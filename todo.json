@@ -36,18 +36,6 @@
    "stopped": true
   },
   {
-   "id": "f96609a9",
-   "text": "Review queue first: on Home, put chats waiting on Kenneth's review at the top, oldest first (from ADE chat 66dcf5d4, see vault wiki/ade-vs-switchboard.md)",
-   "at": 1795722831534,
-   "from": "66dcf5d4-4863-40c3-889c-61f94f6fb067",
-   "name": "To-do 177: Switchboard ADE harness setup",
-   "short": "Review queue first:",
-   "chat": "91055bed-72fd-42c2-bc06-149f8f9a313e",
-   "host": "62903adf5e340f87",
-   "run": 181,
-   "auto": true
-  },
-  {
    "id": "2f2252cb",
    "text": "Ask Kenneth, then build: worktree by default for new code chats (engineer, lead) even when the project is idle, like Cursor and Conductor (from ADE chat 66dcf5d4)",
    "at": 1795714271434,
@@ -680,7 +668,8 @@
   "9c78900d": 1795717175950,
   "fe3e5e59": 1795717175950,
   "64add4d3": 1795717388308,
-  "6f525d61": 1795717498190
+  "6f525d61": 1795717498190,
+  "f96609a9": 1795724076885
  },
  "order": {
   "ids": [
@@ -697,7 +686,69 @@
  },
  "seq": 181,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "c06aa56b",
+   "text": "Read the CI and Release runs from that push. Fix anything still failing on Windows.",
+   "at": 1795700225625,
+   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
+   "name": "To-do 174: Switchboard Windows release gate",
+   "why": "later",
+   "short": "Check CI and Release runs and fix remaining Windows failures"
+  },
+  {
+   "id": "50322515",
+   "text": "Confirm that v0.21.186 has the VSIX and `.sha256` files.",
+   "at": 1795700225625,
+   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
+   "name": "To-do 174: Switchboard Windows release gate",
+   "why": "later"
+  },
+  {
+   "id": "6c2e7914",
+   "text": "Each open page pulls the full state, about 2% of a core per page.",
+   "at": 1795706568481,
+   "from": "cbe983e1-022f-48e9-b336-d57e57464250",
+   "name": "To-do 176: Reduce Switchboard chat lag",
+   "why": "later",
+   "short": "Reduce CPU cost of each open page pulling full state"
+  },
+  {
+   "id": "012572f6",
+   "text": "Each hook event starts a node process, about 31 ms each.",
+   "at": 1795706568481,
+   "from": "cbe983e1-022f-48e9-b336-d57e57464250",
+   "name": "To-do 176: Reduce Switchboard chat lag",
+   "why": "later"
+  },
+  {
+   "id": "eb6ee708",
+   "text": "worktree by default for code chats (asks you first)",
+   "at": 1795717236046,
+   "from": "66dcf5d4-4863-40c3-889c-61f94f6fb067",
+   "why": "later"
+  },
+  {
+   "id": "8d9ab41e",
+   "text": "Instagram scroll in a chat with Code Mode off, because this chat could not use your signed-in Chrome",
+   "at": 1795717236046,
+   "from": "66dcf5d4-4863-40c3-889c-61f94f6fb067",
+   "why": "later",
+   "short": "Scroll Instagram in a chat with Code Mode off"
+  }
+ ],
  "ticked": [
+  {
+   "id": "f96609a9",
+   "text": "Review queue first: on Home, put chats waiting on Kenneth's review at the top, oldest first (from ADE chat 66dcf5d4, see vault wiki/ade-vs-switchboard.md)",
+   "from": "66dcf5d4-4863-40c3-889c-61f94f6fb067",
+   "name": "To-do 177: Switchboard ADE harness setup",
+   "short": "Review queue first:",
+   "run": 181,
+   "auto": true,
+   "at": 1795724076885,
+   "by": "91055bed-72fd-42c2-bc06-149f8f9a313e"
+  },
   {
    "id": "52659460",
    "text": "Do a full UI/UX overhaul, using mirofish ab testing and all tools avaliable adjust components so they make sense to users but also have no problems when running the program. This also includes smart updating (Which should be added directly into switchboard as a button which grabs from the repo and updates. Login functionality, user can login and access saved data/information. Also make sure that there is no user issues. Image if you were a brand new user, moderate user, and senior engineer. Make the site make sense for all roles and make sure coder view is targeted towards senior engineers or people who have coding background. This check also means all the small components and minor details need to be cleaned up and adjusted. This includes rules, information, or even commands that the system should understand.",
@@ -784,66 +835,6 @@
    "short": "Proposed rule (aar of 5b2f2681, needs Kenneth's OK):",
    "run": 172,
    "auto": true
-  },
-  {
-   "id": "b12d727a",
-   "text": "https://www.instagram.com/reel/DgJ1pSxx6m1/?hvrq=NTc4MTIwNjQ2YQ== do an extensive check on the ai rules that are on switchboard and check that all rules are set and made sure",
-   "at": 1795664282983,
-   "by": "f98635dc-bb0c-4195-9ad8-2579c22c763c",
-   "short": "https://www.instagram.com/reel/DgJ1pSxx6m1/?hvrq=NTc4MTIw...",
-   "run": 171,
-   "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "c06aa56b",
-   "text": "Read the CI and Release runs from that push. Fix anything still failing on Windows.",
-   "at": 1795700225625,
-   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
-   "name": "To-do 174: Switchboard Windows release gate",
-   "why": "later",
-   "short": "Check CI and Release runs and fix remaining Windows failures"
-  },
-  {
-   "id": "50322515",
-   "text": "Confirm that v0.21.186 has the VSIX and `.sha256` files.",
-   "at": 1795700225625,
-   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
-   "name": "To-do 174: Switchboard Windows release gate",
-   "why": "later"
-  },
-  {
-   "id": "6c2e7914",
-   "text": "Each open page pulls the full state, about 2% of a core per page.",
-   "at": 1795706568481,
-   "from": "cbe983e1-022f-48e9-b336-d57e57464250",
-   "name": "To-do 176: Reduce Switchboard chat lag",
-   "why": "later",
-   "short": "Reduce CPU cost of each open page pulling full state"
-  },
-  {
-   "id": "012572f6",
-   "text": "Each hook event starts a node process, about 31 ms each.",
-   "at": 1795706568481,
-   "from": "cbe983e1-022f-48e9-b336-d57e57464250",
-   "name": "To-do 176: Reduce Switchboard chat lag",
-   "why": "later"
-  },
-  {
-   "id": "eb6ee708",
-   "text": "worktree by default for code chats (asks you first)",
-   "at": 1795717236046,
-   "from": "66dcf5d4-4863-40c3-889c-61f94f6fb067",
-   "why": "later"
-  },
-  {
-   "id": "8d9ab41e",
-   "text": "Instagram scroll in a chat with Code Mode off, because this chat could not use your signed-in Chrome",
-   "at": 1795717236046,
-   "from": "66dcf5d4-4863-40c3-889c-61f94f6fb067",
-   "why": "later",
-   "short": "Scroll Instagram in a chat with Code Mode off"
   }
  ]
 }
