@@ -49,10 +49,14 @@
   {
    "id": "a142ebd6",
    "text": "Added-claim check on Learn rewrites: new lines in a rewritten note that match no line in the old note or its source transcript get status: unproven. See vault wiki/graph-engineering-memory.md 'GBrain deep pass' item 3. From chat f1a7ccac.",
-   "at": 1795717089177,
+   "at": 1795750473862,
    "from": "f1a7ccac-e039-43b5-ba9e-d6472470bf7f",
    "name": "To-do 175: Gbrain memory research",
-   "short": "Added-claim check on Learn rewrites:"
+   "short": "Added-claim check on Learn rewrites:",
+   "chat": "01eefdb5-a20c-4cff-ac28-d23ef777bc74",
+   "host": "62903adf5e340f87",
+   "run": 188,
+   "auto": true
   },
   {
    "id": "3dbfd2be",
@@ -686,46 +690,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 187,
+ "seq": 188,
  "streak": 130,
- "suggested": [
-  {
-   "id": "c06aa56b",
-   "text": "Read the CI and Release runs from that push. Fix anything still failing on Windows.",
-   "at": 1795700225625,
-   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
-   "name": "To-do 174: Switchboard Windows release gate",
-   "why": "later",
-   "short": "Check CI and Release runs and fix remaining Windows failures"
-  },
-  {
-   "id": "50322515",
-   "text": "Confirm that v0.21.186 has the VSIX and `.sha256` files.",
-   "at": 1795700225625,
-   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
-   "name": "To-do 174: Switchboard Windows release gate",
-   "why": "later"
-  },
-  {
-   "id": "8d9ab41e",
-   "text": "Instagram scroll in a chat with Code Mode off, because this chat could not use your signed-in Chrome",
-   "at": 1795717236046,
-   "from": "66dcf5d4-4863-40c3-889c-61f94f6fb067",
-   "why": "later",
-   "short": "Scroll Instagram in a chat with Code Mode off"
-  }
- ],
  "ticked": [
   {
    "id": "6fcb8efa",
    "text": "Show each note's date (modified, else mtime, day only) on hub_recall seed lines in recall() in extension/src/hub/graph.ts, and add 'when' queries to ~/.claude/memory-gold.json. GBrain's date frame gave +14 points on held-out LoCoMo. See vault wiki/graph-engineering-memory.md 'GBrain deep pass' item 1. From chat f1a7ccac.",
+   "at": 1795750466510,
+   "by": "e0fb3794-df7a-4e5f-a08d-016c26dc9087",
    "from": "f1a7ccac-e039-43b5-ba9e-d6472470bf7f",
    "name": "To-do 175: Gbrain memory research",
    "short": "Show each note's date (modified, else mtime, day only)...",
    "run": 187,
-   "auto": true,
-   "at": 1795750466510,
-   "by": "e0fb3794-df7a-4e5f-a08d-016c26dc9087"
+   "auto": true
   },
   {
    "id": "d841b941",
@@ -814,6 +791,33 @@
    "short": "Setup information for turn, goal, timer, and proactive...",
    "run": 178,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "c06aa56b",
+   "text": "Read the CI and Release runs from that push. Fix anything still failing on Windows.",
+   "at": 1795700225625,
+   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
+   "name": "To-do 174: Switchboard Windows release gate",
+   "why": "later",
+   "short": "Check CI and Release runs and fix remaining Windows failures"
+  },
+  {
+   "id": "50322515",
+   "text": "Confirm that v0.21.186 has the VSIX and `.sha256` files.",
+   "at": 1795700225625,
+   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
+   "name": "To-do 174: Switchboard Windows release gate",
+   "why": "later"
+  },
+  {
+   "id": "8d9ab41e",
+   "text": "Instagram scroll in a chat with Code Mode off, because this chat could not use your signed-in Chrome",
+   "at": 1795717236046,
+   "from": "66dcf5d4-4863-40c3-889c-61f94f6fb067",
+   "why": "later",
+   "short": "Scroll Instagram in a chat with Code Mode off"
   }
  ]
 }
