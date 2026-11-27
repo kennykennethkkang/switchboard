@@ -49,8 +49,12 @@
   {
    "id": "108009a3",
    "text": "Learn proposal for kit/skills/aar/SKILL.md, not applied (27 approved results, need 30). Diff: /Users/kennykennethkkang/.claude/self-improve/runs/2026-11-26T18-31-49-792Z/candidate.diff",
-   "at": 1795718074697,
-   "short": "Learn proposal for kit/skills/aar/SKILL.md, not applied..."
+   "at": 1795751389023,
+   "short": "Learn proposal for kit/skills/aar/SKILL.md, not applied...",
+   "chat": "efb9aeb8-1c68-4a25-8610-8c2877cad509",
+   "host": "62903adf5e340f87",
+   "run": 190,
+   "auto": true
   },
   {
    "id": "a84269a2",
@@ -680,46 +684,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 189,
+ "seq": 190,
  "streak": 130,
- "suggested": [
-  {
-   "id": "c06aa56b",
-   "text": "Read the CI and Release runs from that push. Fix anything still failing on Windows.",
-   "at": 1795700225625,
-   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
-   "name": "To-do 174: Switchboard Windows release gate",
-   "why": "later",
-   "short": "Check CI and Release runs and fix remaining Windows failures"
-  },
-  {
-   "id": "50322515",
-   "text": "Confirm that v0.21.186 has the VSIX and `.sha256` files.",
-   "at": 1795700225625,
-   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
-   "name": "To-do 174: Switchboard Windows release gate",
-   "why": "later"
-  },
-  {
-   "id": "8d9ab41e",
-   "text": "Instagram scroll in a chat with Code Mode off, because this chat could not use your signed-in Chrome",
-   "at": 1795717236046,
-   "from": "66dcf5d4-4863-40c3-889c-61f94f6fb067",
-   "why": "later",
-   "short": "Scroll Instagram in a chat with Code Mode off"
-  }
- ],
  "ticked": [
   {
    "id": "3dbfd2be",
    "text": "Write a one-line reason beside each memory backup (memory-backups, snapshot.mjs) so a bad Learn or memory-fix rewrite can be traced. See vault wiki/graph-engineering-memory.md 'GBrain deep pass' item 4. From chat f1a7ccac.",
+   "at": 1795751376679,
+   "by": "34445750-6ab3-4a27-9c9b-8d6a84382d9f",
    "from": "f1a7ccac-e039-43b5-ba9e-d6472470bf7f",
    "name": "To-do 175: Gbrain memory research",
    "short": "Write a one-line reason beside each memory backup...",
    "run": 189,
-   "auto": true,
-   "at": 1795751376679,
-   "by": "34445750-6ab3-4a27-9c9b-8d6a84382d9f"
+   "auto": true
   },
   {
    "id": "a142ebd6",
@@ -811,6 +788,33 @@
    "short": "Please make sure lint rules and information for how...",
    "run": 179,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "c06aa56b",
+   "text": "Read the CI and Release runs from that push. Fix anything still failing on Windows.",
+   "at": 1795700225625,
+   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
+   "name": "To-do 174: Switchboard Windows release gate",
+   "why": "later",
+   "short": "Check CI and Release runs and fix remaining Windows failures"
+  },
+  {
+   "id": "50322515",
+   "text": "Confirm that v0.21.186 has the VSIX and `.sha256` files.",
+   "at": 1795700225625,
+   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
+   "name": "To-do 174: Switchboard Windows release gate",
+   "why": "later"
+  },
+  {
+   "id": "8d9ab41e",
+   "text": "Instagram scroll in a chat with Code Mode off, because this chat could not use your signed-in Chrome",
+   "at": 1795717236046,
+   "from": "66dcf5d4-4863-40c3-889c-61f94f6fb067",
+   "why": "later",
+   "short": "Scroll Instagram in a chat with Code Mode off"
   }
  ]
 }
