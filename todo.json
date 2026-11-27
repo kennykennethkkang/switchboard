@@ -47,16 +47,6 @@
    "stopped": true
   },
   {
-   "id": "108009a3",
-   "text": "Learn proposal for kit/skills/aar/SKILL.md, not applied (27 approved results, need 30). Diff: /Users/kennykennethkkang/.claude/self-improve/runs/2026-11-26T18-31-49-792Z/candidate.diff",
-   "at": 1795751389023,
-   "short": "Learn proposal for kit/skills/aar/SKILL.md, not applied...",
-   "chat": "efb9aeb8-1c68-4a25-8610-8c2877cad509",
-   "host": "62903adf5e340f87",
-   "run": 190,
-   "auto": true
-  },
-  {
    "id": "a84269a2",
    "text": "Memory consolidation: 10 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-11-26-5046fdca.md. Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
    "at": 1795718584978,
@@ -669,7 +659,8 @@
   "d841b941": 1795747744720,
   "6fcb8efa": 1795750466510,
   "a142ebd6": 1795751222122,
-  "3dbfd2be": 1795751376679
+  "3dbfd2be": 1795751376679,
+  "108009a3": 1795751462518
  },
  "order": {
   "ids": [
@@ -686,7 +677,43 @@
  },
  "seq": 190,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "c06aa56b",
+   "text": "Read the CI and Release runs from that push. Fix anything still failing on Windows.",
+   "at": 1795700225625,
+   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
+   "name": "To-do 174: Switchboard Windows release gate",
+   "why": "later",
+   "short": "Check CI and Release runs and fix remaining Windows failures"
+  },
+  {
+   "id": "50322515",
+   "text": "Confirm that v0.21.186 has the VSIX and `.sha256` files.",
+   "at": 1795700225625,
+   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
+   "name": "To-do 174: Switchboard Windows release gate",
+   "why": "later"
+  },
+  {
+   "id": "8d9ab41e",
+   "text": "Instagram scroll in a chat with Code Mode off, because this chat could not use your signed-in Chrome",
+   "at": 1795717236046,
+   "from": "66dcf5d4-4863-40c3-889c-61f94f6fb067",
+   "why": "later",
+   "short": "Scroll Instagram in a chat with Code Mode off"
+  }
+ ],
  "ticked": [
+  {
+   "id": "108009a3",
+   "text": "Learn proposal for kit/skills/aar/SKILL.md, not applied (27 approved results, need 30). Diff: /Users/kennykennethkkang/.claude/self-improve/runs/2026-11-26T18-31-49-792Z/candidate.diff",
+   "short": "Learn proposal for kit/skills/aar/SKILL.md, not applied...",
+   "run": 190,
+   "auto": true,
+   "at": 1795751462518,
+   "by": "efb9aeb8-1c68-4a25-8610-8c2877cad509"
+  },
   {
    "id": "3dbfd2be",
    "text": "Write a one-line reason beside each memory backup (memory-backups, snapshot.mjs) so a bad Learn or memory-fix rewrite can be traced. See vault wiki/graph-engineering-memory.md 'GBrain deep pass' item 4. From chat f1a7ccac.",
@@ -779,42 +806,6 @@
    "short": "Do a full UI/UX overhaul, using mirofish ab testing and...",
    "run": 180,
    "auto": true
-  },
-  {
-   "id": "6f525d61",
-   "text": "Please make sure lint rules and information for how switchboard should run and any information related to that is properly setup, doesn't have any contradictions, and runs properly. Feel free to ask me questions if there are any issues that come up with rule contradictions or issues in general.",
-   "at": 1795717498190,
-   "by": "e3d8159c-d4e9-4896-ba4b-014764025025",
-   "short": "Please make sure lint rules and information for how...",
-   "run": 179,
-   "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "c06aa56b",
-   "text": "Read the CI and Release runs from that push. Fix anything still failing on Windows.",
-   "at": 1795700225625,
-   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
-   "name": "To-do 174: Switchboard Windows release gate",
-   "why": "later",
-   "short": "Check CI and Release runs and fix remaining Windows failures"
-  },
-  {
-   "id": "50322515",
-   "text": "Confirm that v0.21.186 has the VSIX and `.sha256` files.",
-   "at": 1795700225625,
-   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
-   "name": "To-do 174: Switchboard Windows release gate",
-   "why": "later"
-  },
-  {
-   "id": "8d9ab41e",
-   "text": "Instagram scroll in a chat with Code Mode off, because this chat could not use your signed-in Chrome",
-   "at": 1795717236046,
-   "from": "66dcf5d4-4863-40c3-889c-61f94f6fb067",
-   "why": "later",
-   "short": "Scroll Instagram in a chat with Code Mode off"
   }
  ]
 }
