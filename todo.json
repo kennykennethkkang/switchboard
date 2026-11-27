@@ -50,11 +50,11 @@
    "id": "21110263",
    "text": "Live contradiction probe check (from chat to-do-186-contradiction-probe): once OpenRouter has credits (jev.py status), run probeMemory once on the real notes (Learn's improve run, or a tsx script calling probeMemory(hub state) from extension/src/hub/probe.ts), then read the hits in node ~/.claude/skills/aar/scripts/memory-health.mjs under probed and judge whether they are real conflicts; tune PRESET wording in probe.ts and bump PROBE_V if too many are false.",
    "at": 1795762960114,
+   "chat": "95b3392b-c701-4569-8880-af33062b3791",
+   "host": "62903adf5e340f87",
    "from": "76fa1d15-3d76-4f54-bd58-1b22da219b02",
    "name": "To-do 186: Contradiction probe setup",
    "short": "Live contradiction probe check (from chat...",
-   "chat": "95b3392b-c701-4569-8880-af33062b3791",
-   "host": "62903adf5e340f87",
    "run": 195,
    "auto": true
   },
@@ -81,6 +81,15 @@
    "from": "ac7f1a93-280f-4de6-941c-0f418ed66950",
    "name": "To-do 193: Remove chat container on end",
    "short": "In a container:"
+  },
+  {
+   "id": "c06aa56b-ok",
+   "text": "Read the CI and Release runs from that push. Fix anything still failing on Windows.",
+   "at": 1795769161325,
+   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
+   "name": "To-do 174: Switchboard Windows release gate",
+   "why": "later",
+   "short": "Check CI and Release runs and fix remaining Windows failures"
   }
  ],
  "removed": {
@@ -665,7 +674,8 @@
   "0d4f5aac": 1795761313397,
   "ac8f1da7": 1795761454615,
   "6e2c5fe0": 1795761894062,
-  "75c5239a": 1795762955341
+  "75c5239a": 1795762955341,
+  "c06aa56b": 1795769161325
  },
  "order": {
   "ids": [
@@ -791,15 +801,6 @@
   }
  ],
  "suggested": [
-  {
-   "id": "c06aa56b",
-   "text": "Read the CI and Release runs from that push. Fix anything still failing on Windows.",
-   "at": 1795700225625,
-   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
-   "name": "To-do 174: Switchboard Windows release gate",
-   "why": "later",
-   "short": "Check CI and Release runs and fix remaining Windows failures"
-  },
   {
    "id": "50322515",
    "text": "Confirm that v0.21.186 has the VSIX and `.sha256` files.",
