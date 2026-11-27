@@ -49,10 +49,14 @@
   {
    "id": "0d4f5aac",
    "text": "Live-test In a container (0.21.195, chat 41427fcc): Colima and Docker CLI are installed and running (colima start, not a brew service). Start a Claude chat with In a container in a git repo, do the one /login, and check: the image builds with the claude-code feature, the chat runs at the Mac path, its transcript shows on the board, .git/hooks and .git/config inside are the shadow copies (extension/src/hub/devcontainer.ts).",
-   "at": 1795746565403,
+   "at": 1795752049177,
    "from": "41427fcc-223d-4d97-96f1-d8e9c7c38873",
    "name": "To-do 183: Devcontainer per chat",
-   "short": "Live-test In a container (0.21.195, chat 41427fcc):"
+   "short": "Live-test In a container (0.21.195, chat 41427fcc):",
+   "chat": "5e7a4767-7631-4d92-974b-522a87e3aa62",
+   "host": "62903adf5e340f87",
+   "run": 192,
+   "auto": true
   },
   {
    "id": "6e2c5fe0",
@@ -670,44 +674,17 @@
   ],
   "at": 1795682858753
  },
- "seq": 191,
+ "seq": 192,
  "streak": 130,
- "suggested": [
-  {
-   "id": "c06aa56b",
-   "text": "Read the CI and Release runs from that push. Fix anything still failing on Windows.",
-   "at": 1795700225625,
-   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
-   "name": "To-do 174: Switchboard Windows release gate",
-   "why": "later",
-   "short": "Check CI and Release runs and fix remaining Windows failures"
-  },
-  {
-   "id": "50322515",
-   "text": "Confirm that v0.21.186 has the VSIX and `.sha256` files.",
-   "at": 1795700225625,
-   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
-   "name": "To-do 174: Switchboard Windows release gate",
-   "why": "later"
-  },
-  {
-   "id": "8d9ab41e",
-   "text": "Instagram scroll in a chat with Code Mode off, because this chat could not use your signed-in Chrome",
-   "at": 1795717236046,
-   "from": "66dcf5d4-4863-40c3-889c-61f94f6fb067",
-   "why": "later",
-   "short": "Scroll Instagram in a chat with Code Mode off"
-  }
- ],
  "ticked": [
   {
    "id": "a84269a2",
    "text": "Memory consolidation: 10 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-11-26-5046fdca.md. Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
+   "at": 1795752037398,
+   "by": "9e523ce0-ede8-4daf-837d-b88ceecf975e",
    "short": "Memory consolidation:",
    "run": 191,
-   "auto": true,
-   "at": 1795752037398,
-   "by": "9e523ce0-ede8-4daf-837d-b88ceecf975e"
+   "auto": true
   },
   {
    "id": "108009a3",
@@ -801,6 +778,33 @@
    "short": "Review queue first:",
    "run": 181,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "c06aa56b",
+   "text": "Read the CI and Release runs from that push. Fix anything still failing on Windows.",
+   "at": 1795700225625,
+   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
+   "name": "To-do 174: Switchboard Windows release gate",
+   "why": "later",
+   "short": "Check CI and Release runs and fix remaining Windows failures"
+  },
+  {
+   "id": "50322515",
+   "text": "Confirm that v0.21.186 has the VSIX and `.sha256` files.",
+   "at": 1795700225625,
+   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
+   "name": "To-do 174: Switchboard Windows release gate",
+   "why": "later"
+  },
+  {
+   "id": "8d9ab41e",
+   "text": "Instagram scroll in a chat with Code Mode off, because this chat could not use your signed-in Chrome",
+   "at": 1795717236046,
+   "from": "66dcf5d4-4863-40c3-889c-61f94f6fb067",
+   "why": "later",
+   "short": "Scroll Instagram in a chat with Code Mode off"
   }
  ]
 }
