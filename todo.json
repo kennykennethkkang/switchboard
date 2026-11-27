@@ -24,18 +24,6 @@
    "stopped": true
   },
   {
-   "id": "1b8c9eda",
-   "text": "Release and CI: 3 extension tests fail on ubuntu-latest (dev.test keep awake spawns caffeinate; setup.test 21st key store and dry-run)",
-   "at": 1795700225625,
-   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
-   "before": "afbea17f",
-   "name": "To-do 174: Switchboard Windows release gate",
-   "short": "Release and CI:",
-   "run": 174,
-   "auto": true,
-   "stopped": true
-  },
-  {
    "id": "aaaac3c2",
    "text": "Scroll Kenneth's Instagram (Chrome profile kennethkang0715) for coding, agent and UI/UX reels and map ideas to Switchboard; needs a chat started with CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=0 claude --chrome (from ADE chat 66dcf5d4)",
    "at": 1795746499301,
@@ -711,7 +699,8 @@
   "8c968fbb": 1795789637181,
   "0e8f9ede": 1795790025523,
   "e87dd789": 1795791208565,
-  "dee56c31": 1795791927505
+  "dee56c31": 1795791927505,
+  "1b8c9eda": 1795802403628
  },
  "order": {
   "ids": [
@@ -728,7 +717,40 @@
  },
  "seq": 200,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "e643c33c",
+   "text": "Restore To-do 189's memory-fix `reasons.txt` and its aar SKILL.md lines.",
+   "at": 1795792610666,
+   "from": "70a38f05-1d43-4984-aaab-c7fd8cd18384",
+   "name": "To-do 199: Switchboard to-do in this order",
+   "why": "later",
+   "short": "Restore To-do 189 memory-fix reasons.txt and SKILL.md lines"
+  },
+  {
+   "id": "71a650d2",
+   "text": "to-do dee56c31 covers the `snapshots.test.ts` failure, which came from another chat's work. The To-do 199 chat asked about it, and I told it the fix is its job. Another chat's commit message says it put back the missing `--reason` option in `snapshot.mjs`, so this item may already be fixed.",
+   "at": 1795801888386,
+   "from": "0b18499a-4b43-4f11-86c5-546261eb60e7",
+   "name": "To-do 198: Remove stale chat containers by",
+   "why": "later",
+   "short": "Check whether the snapshots.test.ts failure is already fixed"
+  }
+ ],
  "ticked": [
+  {
+   "id": "1b8c9eda",
+   "text": "Release and CI: 3 extension tests fail on ubuntu-latest (dev.test keep awake spawns caffeinate; setup.test 21st key store and dry-run)",
+   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
+   "before": "afbea17f",
+   "name": "To-do 174: Switchboard Windows release gate",
+   "short": "Release and CI:",
+   "run": 174,
+   "auto": true,
+   "stopped": true,
+   "at": 1795802403628,
+   "by": "c97a0d82-a853-4115-b8e3-bab4f74642cd"
+  },
   {
    "id": "dee56c31",
    "text": "extension/test/snapshots.test.ts fails: \"a reason is kept as one line in the manifest\" expects kit/skills/aar/scripts/snapshot.mjs to take --reason, but neither claude-mods nor extension/kit has it (To-do 189 work, uncommitted in main, its kit half missing). Add --reason to claude-mods kit snapshot.mjs or drop the assertion. Found by To-do 198 (remove stale chat containers).",
@@ -822,37 +844,6 @@
    "short": "Learn proposal for kit/skills/aar/SKILL.md, not applied...",
    "run": 190,
    "auto": true
-  },
-  {
-   "id": "3dbfd2be",
-   "text": "Write a one-line reason beside each memory backup (memory-backups, snapshot.mjs) so a bad Learn or memory-fix rewrite can be traced. See vault wiki/graph-engineering-memory.md 'GBrain deep pass' item 4. From chat f1a7ccac.",
-   "at": 1795751376679,
-   "by": "34445750-6ab3-4a27-9c9b-8d6a84382d9f",
-   "from": "f1a7ccac-e039-43b5-ba9e-d6472470bf7f",
-   "name": "To-do 175: Gbrain memory research",
-   "short": "Write a one-line reason beside each memory backup...",
-   "run": 189,
-   "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "e643c33c",
-   "text": "Restore To-do 189's memory-fix `reasons.txt` and its aar SKILL.md lines.",
-   "at": 1795792610666,
-   "from": "70a38f05-1d43-4984-aaab-c7fd8cd18384",
-   "name": "To-do 199: Switchboard to-do in this order",
-   "why": "later",
-   "short": "Restore To-do 189 memory-fix reasons.txt and SKILL.md lines"
-  },
-  {
-   "id": "71a650d2",
-   "text": "to-do dee56c31 covers the `snapshots.test.ts` failure, which came from another chat's work. The To-do 199 chat asked about it, and I told it the fix is its job. Another chat's commit message says it put back the missing `--reason` option in `snapshot.mjs`, so this item may already be fixed.",
-   "at": 1795801888386,
-   "from": "0b18499a-4b43-4f11-86c5-546261eb60e7",
-   "name": "To-do 198: Remove stale chat containers by",
-   "why": "later",
-   "short": "Check whether the snapshots.test.ts failure is already fixed"
   }
  ]
 }
