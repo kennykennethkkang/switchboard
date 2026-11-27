@@ -103,6 +103,14 @@
    "from": "41427fcc-223d-4d97-96f1-d8e9c7c38873",
    "name": "To-do 183: Devcontainer per chat",
    "short": "Live-test In a container (0.21.195, chat 41427fcc):"
+  },
+  {
+   "id": "6e2c5fe0",
+   "text": "In a container (chat 41427fcc): remove a chat's container when the chat ends. Containers carry label switchboard.dir=<chat folder> (devcontainer.ts containerPrefix); docker rm -f them on SessionEnd or approve, like worktree cleanup in hub-panel-codex.ts.",
+   "at": 1795746565551,
+   "from": "41427fcc-223d-4d97-96f1-d8e9c7c38873",
+   "name": "To-do 183: Devcontainer per chat",
+   "short": "In a container (chat 41427fcc):"
   }
  ],
  "removed": {
