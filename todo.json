@@ -72,12 +72,12 @@
    "id": "c06aa56b-ok",
    "text": "Read the CI and Release runs from that push. Fix anything still failing on Windows.",
    "at": 1795790036730,
+   "chat": "70a38f05-1d43-4984-aaab-c7fd8cd18384",
+   "host": "62903adf5e340f87",
    "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
    "name": "To-do 174: Switchboard Windows release gate",
    "why": "later",
    "short": "Check CI and Release runs and fix remaining Windows failures",
-   "chat": "70a38f05-1d43-4984-aaab-c7fd8cd18384",
-   "host": "62903adf5e340f87",
    "run": 199,
    "auto": true
   },
@@ -120,6 +120,19 @@
    "from": "0b18499a-4b43-4f11-86c5-546261eb60e7",
    "name": "To-do 198: Remove stale chat containers by",
    "short": "extension/test/snapshots.test.ts fails:"
+  },
+  {
+   "id": "e87dd789",
+   "text": "Restore snapshot.mjs --reason (To-do 189's kit change, lost to a kit sync) so snapshots.test.ts passes before the Windows CI push",
+   "at": 1795791208417,
+   "before": "c06aa56b-ok",
+   "chat": "70a38f05-1d43-4984-aaab-c7fd8cd18384",
+   "host": "62903adf5e340f87",
+   "run": 199,
+   "auto": true,
+   "from": "70a38f05-1d43-4984-aaab-c7fd8cd18384",
+   "name": "To-do 199: Switchboard to-do in this order",
+   "short": "Restore snapshot.mjs --reason (To-do 189's kit change,..."
   }
  ],
  "removed": {
