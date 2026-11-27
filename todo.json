@@ -71,11 +71,15 @@
   {
    "id": "c06aa56b-ok",
    "text": "Read the CI and Release runs from that push. Fix anything still failing on Windows.",
-   "at": 1795769161325,
+   "at": 1795790036730,
    "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
    "name": "To-do 174: Switchboard Windows release gate",
    "why": "later",
-   "short": "Check CI and Release runs and fix remaining Windows failures"
+   "short": "Check CI and Release runs and fix remaining Windows failures",
+   "chat": "70a38f05-1d43-4984-aaab-c7fd8cd18384",
+   "host": "62903adf5e340f87",
+   "run": 199,
+   "auto": true
   },
   {
    "id": "50322515-ok",
@@ -721,19 +725,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 198,
+ "seq": 199,
  "streak": 130,
  "ticked": [
   {
    "id": "0e8f9ede",
    "text": "In a container: also remove chat containers by age. sweepContainers (extension/src/hub/devcontainer.ts, 0.21.197) only removes a switchboard.dir container after a 30 s sweep saw claude in it, so one whose chat ended before a window reload, or ran under 30 s, stays. Add an age sweep for running containers with no claude process (from To-do 193).",
+   "at": 1795790025523,
+   "by": "0b18499a-4b43-4f11-86c5-546261eb60e7",
    "from": "ac7f1a93-280f-4de6-941c-0f418ed66950",
    "name": "To-do 193: Remove chat container on end",
    "short": "In a container:",
    "run": 198,
-   "auto": true,
-   "at": 1795790025523,
-   "by": "0b18499a-4b43-4f11-86c5-546261eb60e7"
+   "auto": true
   },
   {
    "id": "bbbc8c3d",
