@@ -38,14 +38,13 @@
   {
    "id": "aaaac3c2",
    "text": "Scroll Kenneth's Instagram (Chrome profile kennethkang0715) for coding, agent and UI/UX reels and map ideas to Switchboard; needs a chat started with CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=0 claude --chrome (from ADE chat 66dcf5d4)",
-   "at": 1795746469041,
+   "at": 1795746499301,
    "from": "66dcf5d4-4863-40c3-889c-61f94f6fb067",
    "name": "To-do 177: Switchboard ADE harness setup",
    "short": "Scroll Kenneth's Instagram (Chrome profile...",
-   "chat": "3042ce8b-0339-49c8-a638-d6b91ecfe614",
-   "host": "62903adf5e340f87",
    "run": 184,
-   "auto": true
+   "auto": true,
+   "stopped": true
   },
   {
    "id": "6fcb8efa",
