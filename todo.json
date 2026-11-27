@@ -60,14 +60,13 @@
   {
    "id": "30936ff3",
    "text": "After Kenneth's one container sign-in (QR-Test window, terminal \"Claude Code: Container live test run pwd\", chat 4ec44919), check its transcript lands in ~/.claude/projects/-Users-kennykennethkkang-Documents-GitHub-QR-Test/ and shows on the board. Then stop the QR-Test container (docker ps, label switchboard.dir) and close the QR-Test window. From To-do 192 (chat 5e7a4767).",
-   "at": 1795774049046,
+   "at": 1795789637181,
    "from": "5e7a4767-7631-4d92-974b-522a87e3aa62",
    "name": "To-do 192: Live-test devcontainer Claude chat",
    "short": "After Kenneth's one container sign-in (QR-Test window,...",
-   "chat": "b5d86ace-1ac5-4b35-b869-005f50fea9bf",
-   "host": "62903adf5e340f87",
    "run": 197,
-   "auto": true
+   "auto": true,
+   "stopped": true
   },
   {
    "id": "0e8f9ede",
@@ -705,7 +704,8 @@
   "75c5239a": 1795762955341,
   "c06aa56b": 1795769161325,
   "8d9ab41e": 1795772178069,
-  "bbbc8c3d": 1795774038442
+  "bbbc8c3d": 1795774038442,
+  "8c968fbb": 1795789637181
  },
  "order": {
   "ids": [
@@ -829,5 +829,6 @@
    "run": 186,
    "auto": true
   }
- ]
+ ],
+ "cleared": 1
 }
