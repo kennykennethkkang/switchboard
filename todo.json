@@ -59,10 +59,14 @@
   {
    "id": "d841b941",
    "text": "Unmarked contradiction probe in the Learn run: pair notes that seed the same recall queries, judge each pair with Jev, cache by content hash, report hits in memory health (report only, memory-fix walks them). See vault wiki/graph-engineering-memory.md 'GBrain deep pass' item 2. From chat f1a7ccac.",
-   "at": 1795717088933,
+   "at": 1795746543986,
    "from": "f1a7ccac-e039-43b5-ba9e-d6472470bf7f",
    "name": "To-do 175: Gbrain memory research",
-   "short": "Unmarked contradiction probe in the Learn run:"
+   "short": "Unmarked contradiction probe in the Learn run:",
+   "chat": "76fa1d15-3d76-4f54-bd58-1b22da219b02",
+   "host": "62903adf5e340f87",
+   "run": 186,
+   "auto": true
   },
   {
    "id": "a142ebd6",
@@ -678,7 +682,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 185,
+ "seq": 186,
  "streak": 130,
  "ticked": [
   {
