@@ -50,12 +50,12 @@
    "id": "6fcb8efa",
    "text": "Show each note's date (modified, else mtime, day only) on hub_recall seed lines in recall() in extension/src/hub/graph.ts, and add 'when' queries to ~/.claude/memory-gold.json. GBrain's date frame gave +14 points on held-out LoCoMo. See vault wiki/graph-engineering-memory.md 'GBrain deep pass' item 1. From chat f1a7ccac.",
    "at": 1795747758304,
+   "chat": "e0fb3794-df7a-4e5f-a08d-016c26dc9087",
+   "host": "62903adf5e340f87",
    "from": "f1a7ccac-e039-43b5-ba9e-d6472470bf7f",
    "name": "To-do 175: Gbrain memory research",
    "short": "Show each note's date (modified, else mtime, day only)...",
    "run": 187,
-   "chat": "e0fb3794-df7a-4e5f-a08d-016c26dc9087",
-   "host": "62903adf5e340f87",
    "auto": true
   },
   {
@@ -101,6 +101,14 @@
    "from": "41427fcc-223d-4d97-96f1-d8e9c7c38873",
    "name": "To-do 183: Devcontainer per chat",
    "short": "In a container (chat 41427fcc):"
+  },
+  {
+   "id": "75c5239a",
+   "text": "Release the recall dates change (worktree to-do 187, hub_recall seed lines show each note's day) after its Merge back: bump the patch version, CHANGELOG line \"hub_recall seed lines show each note's date (modified, else mtime)\", package, install, move the vsix into claude-mods/kit. Worktree was 0.21.185, main 0.21.195, so it was not released there.",
+   "at": 1795748625006,
+   "from": "e0fb3794-df7a-4e5f-a08d-016c26dc9087",
+   "name": "To-do 187: Switchboard to-do in this order",
+   "short": "Release the recall dates change (worktree to-do 187,..."
   }
  ],
  "removed": {
