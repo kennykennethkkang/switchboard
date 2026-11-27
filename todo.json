@@ -112,14 +112,6 @@
    "from": "95b3392b-c701-4569-8880-af33062b3791",
    "name": "To-do 195: Switchboard to-do in this order",
    "short": "Release Switchboard after Merge back of worktree chat..."
-  },
-  {
-   "id": "dee56c31",
-   "text": "extension/test/snapshots.test.ts fails: \"a reason is kept as one line in the manifest\" expects kit/skills/aar/scripts/snapshot.mjs to take --reason, but neither claude-mods nor extension/kit has it (To-do 189 work, uncommitted in main, its kit half missing). Add --reason to claude-mods kit snapshot.mjs or drop the assertion. Found by To-do 198 (remove stale chat containers).",
-   "at": 1795789870061,
-   "from": "0b18499a-4b43-4f11-86c5-546261eb60e7",
-   "name": "To-do 198: Remove stale chat containers by",
-   "short": "extension/test/snapshots.test.ts fails:"
   }
  ],
  "removed": {
@@ -711,7 +703,8 @@
   "bbbc8c3d": 1795774038442,
   "8c968fbb": 1795789637181,
   "0e8f9ede": 1795790025523,
-  "e87dd789": 1795791208565
+  "e87dd789": 1795791208565,
+  "dee56c31": 1795791927505
  },
  "order": {
   "ids": [
@@ -730,16 +723,25 @@
  "streak": 130,
  "ticked": [
   {
+   "id": "dee56c31",
+   "text": "extension/test/snapshots.test.ts fails: \"a reason is kept as one line in the manifest\" expects kit/skills/aar/scripts/snapshot.mjs to take --reason, but neither claude-mods nor extension/kit has it (To-do 189 work, uncommitted in main, its kit half missing). Add --reason to claude-mods kit snapshot.mjs or drop the assertion. Found by To-do 198 (remove stale chat containers).",
+   "from": "0b18499a-4b43-4f11-86c5-546261eb60e7",
+   "name": "To-do 198: Remove stale chat containers by",
+   "short": "extension/test/snapshots.test.ts fails:",
+   "at": 1795791927505,
+   "by": "70a38f05-1d43-4984-aaab-c7fd8cd18384"
+  },
+  {
    "id": "e87dd789",
    "text": "Restore snapshot.mjs --reason (To-do 189's kit change, lost to a kit sync) so snapshots.test.ts passes before the Windows CI push",
+   "at": 1795791208565,
+   "by": "70a38f05-1d43-4984-aaab-c7fd8cd18384",
    "from": "70a38f05-1d43-4984-aaab-c7fd8cd18384",
    "before": "c06aa56b-ok",
    "name": "To-do 199: Switchboard to-do in this order",
    "short": "Restore snapshot.mjs --reason (To-do 189's kit change,...",
    "run": 199,
-   "auto": true,
-   "at": 1795791208565,
-   "by": "70a38f05-1d43-4984-aaab-c7fd8cd18384"
+   "auto": true
   },
   {
    "id": "0e8f9ede",
@@ -823,17 +825,6 @@
    "name": "To-do 175: Gbrain memory research",
    "short": "Write a one-line reason beside each memory backup...",
    "run": 189,
-   "auto": true
-  },
-  {
-   "id": "a142ebd6",
-   "text": "Added-claim check on Learn rewrites: new lines in a rewritten note that match no line in the old note or its source transcript get status: unproven. See vault wiki/graph-engineering-memory.md 'GBrain deep pass' item 3. From chat f1a7ccac.",
-   "at": 1795751222122,
-   "by": "01eefdb5-a20c-4cff-ac28-d23ef777bc74",
-   "from": "f1a7ccac-e039-43b5-ba9e-d6472470bf7f",
-   "name": "To-do 175: Gbrain memory research",
-   "short": "Added-claim check on Learn rewrites:",
-   "run": 188,
    "auto": true
   }
  ]
