@@ -72,11 +72,11 @@
    "id": "0e8f9ede",
    "text": "In a container: also remove chat containers by age. sweepContainers (extension/src/hub/devcontainer.ts, 0.21.197) only removes a switchboard.dir container after a 30 s sweep saw claude in it, so one whose chat ended before a window reload, or ran under 30 s, stays. Add an age sweep for running containers with no claude process (from To-do 193).",
    "at": 1795789646667,
+   "chat": "0b18499a-4b43-4f11-86c5-546261eb60e7",
+   "host": "62903adf5e340f87",
    "from": "ac7f1a93-280f-4de6-941c-0f418ed66950",
    "name": "To-do 193: Remove chat container on end",
    "short": "In a container:",
-   "chat": "0b18499a-4b43-4f11-86c5-546261eb60e7",
-   "host": "62903adf5e340f87",
    "run": 198,
    "auto": true
   },
@@ -120,6 +120,14 @@
    "from": "95b3392b-c701-4569-8880-af33062b3791",
    "name": "To-do 195: Switchboard to-do in this order",
    "short": "Release Switchboard after Merge back of worktree chat..."
+  },
+  {
+   "id": "dee56c31",
+   "text": "extension/test/snapshots.test.ts fails: \"a reason is kept as one line in the manifest\" expects kit/skills/aar/scripts/snapshot.mjs to take --reason, but neither claude-mods nor extension/kit has it (To-do 189 work, uncommitted in main, its kit half missing). Add --reason to claude-mods kit snapshot.mjs or drop the assertion. Found by To-do 198 (remove stale chat containers).",
+   "at": 1795789870061,
+   "from": "0b18499a-4b43-4f11-86c5-546261eb60e7",
+   "name": "To-do 198: Remove stale chat containers by",
+   "short": "extension/test/snapshots.test.ts fails:"
   }
  ],
  "removed": {
