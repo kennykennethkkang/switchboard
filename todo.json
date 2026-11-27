@@ -50,11 +50,11 @@
    "id": "a142ebd6",
    "text": "Added-claim check on Learn rewrites: new lines in a rewritten note that match no line in the old note or its source transcript get status: unproven. See vault wiki/graph-engineering-memory.md 'GBrain deep pass' item 3. From chat f1a7ccac.",
    "at": 1795750473862,
+   "chat": "01eefdb5-a20c-4cff-ac28-d23ef777bc74",
+   "host": "62903adf5e340f87",
    "from": "f1a7ccac-e039-43b5-ba9e-d6472470bf7f",
    "name": "To-do 175: Gbrain memory research",
    "short": "Added-claim check on Learn rewrites:",
-   "chat": "01eefdb5-a20c-4cff-ac28-d23ef777bc74",
-   "host": "62903adf5e340f87",
    "run": 188,
    "auto": true
   },
@@ -101,6 +101,14 @@
    "from": "e0fb3794-df7a-4e5f-a08d-016c26dc9087",
    "name": "To-do 187: Switchboard to-do in this order",
    "short": "Release the recall dates change (worktree to-do 187,..."
+  },
+  {
+   "id": "21110263",
+   "text": "Live contradiction probe check (from chat to-do-186-contradiction-probe): once OpenRouter has credits (jev.py status), run probeMemory once on the real notes (Learn's improve run, or a tsx script calling probeMemory(hub state) from extension/src/hub/probe.ts), then read the hits in node ~/.claude/skills/aar/scripts/memory-health.mjs under probed and judge whether they are real conflicts; tune PRESET wording in probe.ts and bump PROBE_V if too many are false.",
+   "at": 1795751079619,
+   "from": "76fa1d15-3d76-4f54-bd58-1b22da219b02",
+   "name": "To-do 186: Contradiction probe setup",
+   "short": "Live contradiction probe check (from chat..."
   }
  ],
  "removed": {
