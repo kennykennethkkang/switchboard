@@ -81,6 +81,14 @@
    "from": "76fa1d15-3d76-4f54-bd58-1b22da219b02",
    "name": "To-do 186: Contradiction probe setup",
    "short": "Live contradiction probe check (from chat..."
+  },
+  {
+   "id": "bbbc8c3d",
+   "text": "Container chats show as ended on the board while running, and hub-send refuses them (\"that chat is not running\"): claude in the container writes its session file to /sb-claude/sessions with a container pid, never the Mac's ~/.claude/sessions (extension/src/hub/devcontainer.ts mounts). Make the hub see a live container chat, so its terminal and hub-send work. From To-do 192 (chat 5e7a4767), see memory devcontainer-chats.",
+   "at": 1795761313100,
+   "from": "5e7a4767-7631-4d92-974b-522a87e3aa62",
+   "name": "To-do 192: Live-test devcontainer Claude chat",
+   "short": "Container chats show as ended on the board while..."
   }
  ],
  "removed": {
