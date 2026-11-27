@@ -58,18 +58,6 @@
    "stopped": true
   },
   {
-   "id": "bbbc8c3d",
-   "text": "Container chats show as ended on the board while running, and hub-send refuses them (\"that chat is not running\"): claude in the container writes its session file to /sb-claude/sessions with a container pid, never the Mac's ~/.claude/sessions (extension/src/hub/devcontainer.ts mounts). Make the hub see a live container chat, so its terminal and hub-send work. From To-do 192 (chat 5e7a4767), see memory devcontainer-chats.",
-   "at": 1795773358875,
-   "from": "5e7a4767-7631-4d92-974b-522a87e3aa62",
-   "name": "To-do 192: Live-test devcontainer Claude chat",
-   "short": "Container chats show as ended on the board while...",
-   "chat": "ea9c9568-44b4-41b5-b775-a8525f45a6e4",
-   "host": "62903adf5e340f87",
-   "run": 196,
-   "auto": true
-  },
-  {
    "id": "30936ff3",
    "text": "After Kenneth's one container sign-in (QR-Test window, terminal \"Claude Code: Container live test run pwd\", chat 4ec44919), check its transcript lands in ~/.claude/projects/-Users-kennykennethkkang-Documents-GitHub-QR-Test/ and shows on the board. Then stop the QR-Test container (docker ps, label switchboard.dir) and close the QR-Test window. From To-do 192 (chat 5e7a4767).",
    "at": 1795761313257,
@@ -712,7 +700,8 @@
   "6e2c5fe0": 1795761894062,
   "75c5239a": 1795762955341,
   "c06aa56b": 1795769161325,
-  "8d9ab41e": 1795772178069
+  "8d9ab41e": 1795772178069,
+  "bbbc8c3d": 1795774038442
  },
  "order": {
   "ids": [
@@ -730,6 +719,17 @@
  "seq": 196,
  "streak": 130,
  "ticked": [
+  {
+   "id": "bbbc8c3d",
+   "text": "Container chats show as ended on the board while running, and hub-send refuses them (\"that chat is not running\"): claude in the container writes its session file to /sb-claude/sessions with a container pid, never the Mac's ~/.claude/sessions (extension/src/hub/devcontainer.ts mounts). Make the hub see a live container chat, so its terminal and hub-send work. From To-do 192 (chat 5e7a4767), see memory devcontainer-chats.",
+   "from": "5e7a4767-7631-4d92-974b-522a87e3aa62",
+   "name": "To-do 192: Live-test devcontainer Claude chat",
+   "short": "Container chats show as ended on the board while...",
+   "run": 196,
+   "auto": true,
+   "at": 1795774038442,
+   "by": "ea9c9568-44b4-41b5-b775-a8525f45a6e4"
+  },
   {
    "id": "75c5239a",
    "text": "Release the recall dates change (worktree to-do 187, hub_recall seed lines show each note's day) after its Merge back: bump the patch version, CHANGELOG line \"hub_recall seed lines show each note's date (modified, else mtime)\", package, install, move the vsix into claude-mods/kit. Worktree was 0.21.185, main 0.21.195, so it was not released there.",
@@ -823,17 +823,6 @@
    "name": "To-do 175: Gbrain memory research",
    "short": "Unmarked contradiction probe in the Learn run:",
    "run": 186,
-   "auto": true
-  },
-  {
-   "id": "c71bd2de",
-   "text": "Devcontainer per chat: a New chat option to run a Claude chat inside the repo's devcontainer, the main ADE safety gap (from ADE chat 66dcf5d4, see wiki/ade-vs-switchboard.md)",
-   "at": 1795741060895,
-   "by": "41427fcc-223d-4d97-96f1-d8e9c7c38873",
-   "from": "66dcf5d4-4863-40c3-889c-61f94f6fb067",
-   "name": "To-do 177: Switchboard ADE harness setup",
-   "short": "Devcontainer per chat:",
-   "run": 183,
    "auto": true
   }
  ]
