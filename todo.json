@@ -49,10 +49,14 @@
   {
    "id": "6fcb8efa",
    "text": "Show each note's date (modified, else mtime, day only) on hub_recall seed lines in recall() in extension/src/hub/graph.ts, and add 'when' queries to ~/.claude/memory-gold.json. GBrain's date frame gave +14 points on held-out LoCoMo. See vault wiki/graph-engineering-memory.md 'GBrain deep pass' item 1. From chat f1a7ccac.",
-   "at": 1795717088656,
+   "at": 1795746528979,
    "from": "f1a7ccac-e039-43b5-ba9e-d6472470bf7f",
    "name": "To-do 175: Gbrain memory research",
-   "short": "Show each note's date (modified, else mtime, day only)..."
+   "short": "Show each note's date (modified, else mtime, day only)...",
+   "chat": "e834c6d1-491d-4bac-b87c-248b186a2fd7",
+   "host": "62903adf5e340f87",
+   "run": 185,
+   "auto": true
   },
   {
    "id": "d841b941",
@@ -676,7 +680,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 184,
+ "seq": 185,
  "streak": 130,
  "ticked": [
   {
