@@ -71,9 +71,7 @@
   {
    "id": "c06aa56b-ok",
    "text": "Read the CI and Release runs from that push. Fix anything still failing on Windows.",
-   "at": 1795790036730,
-   "chat": "70a38f05-1d43-4984-aaab-c7fd8cd18384",
-   "host": "62903adf5e340f87",
+   "at": 1795792610666,
    "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
    "name": "To-do 174: Switchboard Windows release gate",
    "why": "later",
@@ -725,11 +723,11 @@
   {
    "id": "dee56c31",
    "text": "extension/test/snapshots.test.ts fails: \"a reason is kept as one line in the manifest\" expects kit/skills/aar/scripts/snapshot.mjs to take --reason, but neither claude-mods nor extension/kit has it (To-do 189 work, uncommitted in main, its kit half missing). Add --reason to claude-mods kit snapshot.mjs or drop the assertion. Found by To-do 198 (remove stale chat containers).",
+   "at": 1795791927505,
+   "by": "70a38f05-1d43-4984-aaab-c7fd8cd18384",
    "from": "0b18499a-4b43-4f11-86c5-546261eb60e7",
    "name": "To-do 198: Remove stale chat containers by",
-   "short": "extension/test/snapshots.test.ts fails:",
-   "at": 1795791927505,
-   "by": "70a38f05-1d43-4984-aaab-c7fd8cd18384"
+   "short": "extension/test/snapshots.test.ts fails:"
   },
   {
    "id": "e87dd789",
@@ -826,6 +824,17 @@
    "short": "Write a one-line reason beside each memory backup...",
    "run": 189,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "e643c33c",
+   "text": "Restore To-do 189's memory-fix `reasons.txt` and its aar SKILL.md lines.",
+   "at": 1795792610666,
+   "from": "70a38f05-1d43-4984-aaab-c7fd8cd18384",
+   "name": "To-do 199: Switchboard to-do in this order",
+   "why": "later",
+   "short": "Restore To-do 189 memory-fix reasons.txt and SKILL.md lines"
   }
  ]
 }
