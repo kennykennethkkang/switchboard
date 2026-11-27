@@ -71,12 +71,14 @@
   {
    "id": "c06aa56b-ok",
    "text": "Read the CI and Release runs from that push. Fix anything still failing on Windows.",
-   "at": 1795792610666,
+   "at": 1795792617476,
    "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
    "name": "To-do 174: Switchboard Windows release gate",
    "why": "later",
    "short": "Check CI and Release runs and fix remaining Windows failures",
-   "run": 199,
+   "run": 200,
+   "chat": "c97a0d82-a853-4115-b8e3-bab4f74642cd",
+   "host": "62903adf5e340f87",
    "auto": true
   },
   {
@@ -717,7 +719,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 199,
+ "seq": 200,
  "streak": 130,
  "ticked": [
   {
