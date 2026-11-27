@@ -106,6 +106,14 @@
    "from": "95b3392b-c701-4569-8880-af33062b3791",
    "name": "To-do 195: Switchboard to-do in this order",
    "short": "Mac memory and MiroFish model tuning (from chat..."
+  },
+  {
+   "id": "8d9ab41e-ok",
+   "text": "Instagram scroll in a chat with Code Mode off, because this chat could not use your signed-in Chrome",
+   "at": 1795772178069,
+   "from": "66dcf5d4-4863-40c3-889c-61f94f6fb067",
+   "why": "later",
+   "short": "Scroll Instagram in a chat with Code Mode off"
   }
  ],
  "removed": {
@@ -692,7 +700,8 @@
   "ac8f1da7": 1795761454615,
   "6e2c5fe0": 1795761894062,
   "75c5239a": 1795762955341,
-  "c06aa56b": 1795769161325
+  "c06aa56b": 1795769161325,
+  "8d9ab41e": 1795772178069
  },
  "order": {
   "ids": [
@@ -815,16 +824,6 @@
    "short": "Devcontainer per chat:",
    "run": 183,
    "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "8d9ab41e",
-   "text": "Instagram scroll in a chat with Code Mode off, because this chat could not use your signed-in Chrome",
-   "at": 1795717236046,
-   "from": "66dcf5d4-4863-40c3-889c-61f94f6fb067",
-   "why": "later",
-   "short": "Scroll Instagram in a chat with Code Mode off"
   }
  ]
 }
