@@ -120,19 +120,6 @@
    "from": "0b18499a-4b43-4f11-86c5-546261eb60e7",
    "name": "To-do 198: Remove stale chat containers by",
    "short": "extension/test/snapshots.test.ts fails:"
-  },
-  {
-   "id": "e87dd789",
-   "text": "Restore snapshot.mjs --reason (To-do 189's kit change, lost to a kit sync) so snapshots.test.ts passes before the Windows CI push",
-   "at": 1795791208417,
-   "before": "c06aa56b-ok",
-   "chat": "70a38f05-1d43-4984-aaab-c7fd8cd18384",
-   "host": "62903adf5e340f87",
-   "run": 199,
-   "auto": true,
-   "from": "70a38f05-1d43-4984-aaab-c7fd8cd18384",
-   "name": "To-do 199: Switchboard to-do in this order",
-   "short": "Restore snapshot.mjs --reason (To-do 189's kit change,..."
   }
  ],
  "removed": {
@@ -723,7 +710,8 @@
   "8d9ab41e": 1795772178069,
   "bbbc8c3d": 1795774038442,
   "8c968fbb": 1795789637181,
-  "0e8f9ede": 1795790025523
+  "0e8f9ede": 1795790025523,
+  "e87dd789": 1795791208565
  },
  "order": {
   "ids": [
@@ -741,6 +729,18 @@
  "seq": 199,
  "streak": 130,
  "ticked": [
+  {
+   "id": "e87dd789",
+   "text": "Restore snapshot.mjs --reason (To-do 189's kit change, lost to a kit sync) so snapshots.test.ts passes before the Windows CI push",
+   "from": "70a38f05-1d43-4984-aaab-c7fd8cd18384",
+   "before": "c06aa56b-ok",
+   "name": "To-do 199: Switchboard to-do in this order",
+   "short": "Restore snapshot.mjs --reason (To-do 189's kit change,...",
+   "run": 199,
+   "auto": true,
+   "at": 1795791208565,
+   "by": "70a38f05-1d43-4984-aaab-c7fd8cd18384"
+  },
   {
    "id": "0e8f9ede",
    "text": "In a container: also remove chat containers by age. sweepContainers (extension/src/hub/devcontainer.ts, 0.21.197) only removes a switchboard.dir container after a 30 s sweep saw claude in it, so one whose chat ended before a window reload, or ran under 30 s, stays. Add an age sweep for running containers with no claude process (from To-do 193).",
@@ -834,17 +834,6 @@
    "name": "To-do 175: Gbrain memory research",
    "short": "Added-claim check on Learn rewrites:",
    "run": 188,
-   "auto": true
-  },
-  {
-   "id": "6fcb8efa",
-   "text": "Show each note's date (modified, else mtime, day only) on hub_recall seed lines in recall() in extension/src/hub/graph.ts, and add 'when' queries to ~/.claude/memory-gold.json. GBrain's date frame gave +14 points on held-out LoCoMo. See vault wiki/graph-engineering-memory.md 'GBrain deep pass' item 1. From chat f1a7ccac.",
-   "at": 1795750466510,
-   "by": "e0fb3794-df7a-4e5f-a08d-016c26dc9087",
-   "from": "f1a7ccac-e039-43b5-ba9e-d6472470bf7f",
-   "name": "To-do 175: Gbrain memory research",
-   "short": "Show each note's date (modified, else mtime, day only)...",
-   "run": 187,
    "auto": true
   }
  ]
