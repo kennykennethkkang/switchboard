@@ -50,11 +50,11 @@
    "id": "75c5239a",
    "text": "Release the recall dates change (worktree to-do 187, hub_recall seed lines show each note's day) after its Merge back: bump the patch version, CHANGELOG line \"hub_recall seed lines show each note's date (modified, else mtime)\", package, install, move the vsix into claude-mods/kit. Worktree was 0.21.185, main 0.21.195, so it was not released there.",
    "at": 1795761894749,
+   "chat": "92b202a3-0550-4384-abfc-820068ec2bdb",
+   "host": "62903adf5e340f87",
    "from": "e0fb3794-df7a-4e5f-a08d-016c26dc9087",
    "name": "To-do 187: Switchboard to-do in this order",
    "short": "Release the recall dates change (worktree to-do 187,...",
-   "chat": "92b202a3-0550-4384-abfc-820068ec2bdb",
-   "host": "62903adf5e340f87",
    "run": 194,
    "auto": true
   },
@@ -81,6 +81,14 @@
    "from": "5e7a4767-7631-4d92-974b-522a87e3aa62",
    "name": "To-do 192: Live-test devcontainer Claude chat",
    "short": "After Kenneth's one container sign-in (QR-Test window,..."
+  },
+  {
+   "id": "0e8f9ede",
+   "text": "In a container: also remove chat containers by age. sweepContainers (extension/src/hub/devcontainer.ts, 0.21.197) only removes a switchboard.dir container after a 30 s sweep saw claude in it, so one whose chat ended before a window reload, or ran under 30 s, stays. Add an age sweep for running containers with no claude process (from To-do 193).",
+   "at": 1795762937494,
+   "from": "ac7f1a93-280f-4de6-941c-0f418ed66950",
+   "name": "To-do 193: Remove chat container on end",
+   "short": "In a container:"
   }
  ],
  "removed": {
