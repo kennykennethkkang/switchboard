@@ -47,18 +47,6 @@
    "stopped": true
   },
   {
-   "id": "6fcb8efa",
-   "text": "Show each note's date (modified, else mtime, day only) on hub_recall seed lines in recall() in extension/src/hub/graph.ts, and add 'when' queries to ~/.claude/memory-gold.json. GBrain's date frame gave +14 points on held-out LoCoMo. See vault wiki/graph-engineering-memory.md 'GBrain deep pass' item 1. From chat f1a7ccac.",
-   "at": 1795747758304,
-   "chat": "e0fb3794-df7a-4e5f-a08d-016c26dc9087",
-   "host": "62903adf5e340f87",
-   "from": "f1a7ccac-e039-43b5-ba9e-d6472470bf7f",
-   "name": "To-do 175: Gbrain memory research",
-   "short": "Show each note's date (modified, else mtime, day only)...",
-   "run": 187,
-   "auto": true
-  },
-  {
    "id": "a142ebd6",
    "text": "Added-claim check on Learn rewrites: new lines in a rewritten note that match no line in the old note or its source transcript get status: unproven. See vault wiki/graph-engineering-memory.md 'GBrain deep pass' item 3. From chat f1a7ccac.",
    "at": 1795717089177,
@@ -682,7 +670,8 @@
   "c71bd2de": 1795741060895,
   "6c2e7914": 1795746314627,
   "012572f6": 1795746314627,
-  "d841b941": 1795747744720
+  "d841b941": 1795747744720,
+  "6fcb8efa": 1795750466510
  },
  "order": {
   "ids": [
@@ -699,7 +688,45 @@
  },
  "seq": 187,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "c06aa56b",
+   "text": "Read the CI and Release runs from that push. Fix anything still failing on Windows.",
+   "at": 1795700225625,
+   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
+   "name": "To-do 174: Switchboard Windows release gate",
+   "why": "later",
+   "short": "Check CI and Release runs and fix remaining Windows failures"
+  },
+  {
+   "id": "50322515",
+   "text": "Confirm that v0.21.186 has the VSIX and `.sha256` files.",
+   "at": 1795700225625,
+   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
+   "name": "To-do 174: Switchboard Windows release gate",
+   "why": "later"
+  },
+  {
+   "id": "8d9ab41e",
+   "text": "Instagram scroll in a chat with Code Mode off, because this chat could not use your signed-in Chrome",
+   "at": 1795717236046,
+   "from": "66dcf5d4-4863-40c3-889c-61f94f6fb067",
+   "why": "later",
+   "short": "Scroll Instagram in a chat with Code Mode off"
+  }
+ ],
  "ticked": [
+  {
+   "id": "6fcb8efa",
+   "text": "Show each note's date (modified, else mtime, day only) on hub_recall seed lines in recall() in extension/src/hub/graph.ts, and add 'when' queries to ~/.claude/memory-gold.json. GBrain's date frame gave +14 points on held-out LoCoMo. See vault wiki/graph-engineering-memory.md 'GBrain deep pass' item 1. From chat f1a7ccac.",
+   "from": "f1a7ccac-e039-43b5-ba9e-d6472470bf7f",
+   "name": "To-do 175: Gbrain memory research",
+   "short": "Show each note's date (modified, else mtime, day only)...",
+   "run": 187,
+   "auto": true,
+   "at": 1795750466510,
+   "by": "e0fb3794-df7a-4e5f-a08d-016c26dc9087"
+  },
   {
    "id": "d841b941",
    "text": "Unmarked contradiction probe in the Learn run: pair notes that seed the same recall queries, judge each pair with Jev, cache by content hash, report hits in memory health (report only, memory-fix walks them). See vault wiki/graph-engineering-memory.md 'GBrain deep pass' item 2. From chat f1a7ccac.",
@@ -787,42 +814,6 @@
    "short": "Setup information for turn, goal, timer, and proactive...",
    "run": 178,
    "auto": true
-  },
-  {
-   "id": "6ed638cf",
-   "text": "Make switchboard be a harness that makes vs code go from and ide to an ade and make sure that this is correct. Please check online for more information on ade and feel free to doomscroll on my personal gmail account kennethkang0715@gmail.com on instagram. Only view videos related to code, code work, agents, agent systems, and anything related with coding including UI/UX to see if there is anything else that will be super useful in switchboard to add. Run indefinitely",
-   "at": 1795714271865,
-   "by": "66dcf5d4-4863-40c3-889c-61f94f6fb067",
-   "short": "Make switchboard be a harness that makes vs code go from...",
-   "run": 177,
-   "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "c06aa56b",
-   "text": "Read the CI and Release runs from that push. Fix anything still failing on Windows.",
-   "at": 1795700225625,
-   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
-   "name": "To-do 174: Switchboard Windows release gate",
-   "why": "later",
-   "short": "Check CI and Release runs and fix remaining Windows failures"
-  },
-  {
-   "id": "50322515",
-   "text": "Confirm that v0.21.186 has the VSIX and `.sha256` files.",
-   "at": 1795700225625,
-   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
-   "name": "To-do 174: Switchboard Windows release gate",
-   "why": "later"
-  },
-  {
-   "id": "8d9ab41e",
-   "text": "Instagram scroll in a chat with Code Mode off, because this chat could not use your signed-in Chrome",
-   "at": 1795717236046,
-   "from": "66dcf5d4-4863-40c3-889c-61f94f6fb067",
-   "why": "later",
-   "short": "Scroll Instagram in a chat with Code Mode off"
   }
  ]
 }
