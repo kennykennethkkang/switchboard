@@ -656,7 +656,9 @@
   "f96609a9": 1795724076885,
   "eb6ee708": 1795738701269,
   "2f2252cb": 1795738993576,
-  "c71bd2de": 1795741060895
+  "c71bd2de": 1795741060895,
+  "6c2e7914": 1795746314627,
+  "012572f6": 1795746314627
  },
  "order": {
   "ids": [
@@ -673,61 +675,17 @@
  },
  "seq": 183,
  "streak": 130,
- "suggested": [
-  {
-   "id": "c06aa56b",
-   "text": "Read the CI and Release runs from that push. Fix anything still failing on Windows.",
-   "at": 1795700225625,
-   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
-   "name": "To-do 174: Switchboard Windows release gate",
-   "why": "later",
-   "short": "Check CI and Release runs and fix remaining Windows failures"
-  },
-  {
-   "id": "50322515",
-   "text": "Confirm that v0.21.186 has the VSIX and `.sha256` files.",
-   "at": 1795700225625,
-   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
-   "name": "To-do 174: Switchboard Windows release gate",
-   "why": "later"
-  },
-  {
-   "id": "6c2e7914",
-   "text": "Each open page pulls the full state, about 2% of a core per page.",
-   "at": 1795706568481,
-   "from": "cbe983e1-022f-48e9-b336-d57e57464250",
-   "name": "To-do 176: Reduce Switchboard chat lag",
-   "why": "later",
-   "short": "Reduce CPU cost of each open page pulling full state"
-  },
-  {
-   "id": "012572f6",
-   "text": "Each hook event starts a node process, about 31 ms each.",
-   "at": 1795706568481,
-   "from": "cbe983e1-022f-48e9-b336-d57e57464250",
-   "name": "To-do 176: Reduce Switchboard chat lag",
-   "why": "later"
-  },
-  {
-   "id": "8d9ab41e",
-   "text": "Instagram scroll in a chat with Code Mode off, because this chat could not use your signed-in Chrome",
-   "at": 1795717236046,
-   "from": "66dcf5d4-4863-40c3-889c-61f94f6fb067",
-   "why": "later",
-   "short": "Scroll Instagram in a chat with Code Mode off"
-  }
- ],
  "ticked": [
   {
    "id": "c71bd2de",
    "text": "Devcontainer per chat: a New chat option to run a Claude chat inside the repo's devcontainer, the main ADE safety gap (from ADE chat 66dcf5d4, see wiki/ade-vs-switchboard.md)",
+   "at": 1795741060895,
+   "by": "41427fcc-223d-4d97-96f1-d8e9c7c38873",
    "from": "66dcf5d4-4863-40c3-889c-61f94f6fb067",
    "name": "To-do 177: Switchboard ADE harness setup",
    "short": "Devcontainer per chat:",
    "run": 183,
-   "auto": true,
-   "at": 1795741060895,
-   "by": "41427fcc-223d-4d97-96f1-d8e9c7c38873"
+   "auto": true
   },
   {
    "id": "2f2252cb",
@@ -812,6 +770,33 @@
    "short": "Check online for Gbrain (open github repository for ai...",
    "run": 175,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "c06aa56b",
+   "text": "Read the CI and Release runs from that push. Fix anything still failing on Windows.",
+   "at": 1795700225625,
+   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
+   "name": "To-do 174: Switchboard Windows release gate",
+   "why": "later",
+   "short": "Check CI and Release runs and fix remaining Windows failures"
+  },
+  {
+   "id": "50322515",
+   "text": "Confirm that v0.21.186 has the VSIX and `.sha256` files.",
+   "at": 1795700225625,
+   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
+   "name": "To-do 174: Switchboard Windows release gate",
+   "why": "later"
+  },
+  {
+   "id": "8d9ab41e",
+   "text": "Instagram scroll in a chat with Code Mode off, because this chat could not use your signed-in Chrome",
+   "at": 1795717236046,
+   "from": "66dcf5d4-4863-40c3-889c-61f94f6fb067",
+   "why": "later",
+   "short": "Scroll Instagram in a chat with Code Mode off"
   }
  ]
 }
