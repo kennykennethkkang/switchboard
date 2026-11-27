@@ -844,6 +844,15 @@
    "name": "To-do 199: Switchboard to-do in this order",
    "why": "later",
    "short": "Restore To-do 189 memory-fix reasons.txt and SKILL.md lines"
+  },
+  {
+   "id": "71a650d2",
+   "text": "to-do dee56c31 covers the `snapshots.test.ts` failure, which came from another chat's work. The To-do 199 chat asked about it, and I told it the fix is its job. Another chat's commit message says it put back the missing `--reason` option in `snapshot.mjs`, so this item may already be fixed.",
+   "at": 1795801888386,
+   "from": "0b18499a-4b43-4f11-86c5-546261eb60e7",
+   "name": "To-do 198: Remove stale chat containers by",
+   "why": "later",
+   "short": "Check whether the snapshots.test.ts failure is already fixed"
   }
  ]
 }
