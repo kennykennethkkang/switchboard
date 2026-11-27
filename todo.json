@@ -109,11 +109,11 @@
   },
   {
    "id": "8d9ab41e-ok",
-   "text": "Instagram scroll in a chat with Code Mode off, because this chat could not use your signed-in Chrome",
-   "at": 1795772178069,
+   "text": "Instagram scroll in a chat with Code Mode off, because this chat could not use your signed-in Chrome. Make sure system in switchboard knows when to use code mode and when not to use codemode so that it properly utilizes the correct features when needed. This goes for all aspects of switchboard it should smart and auto select unless I have specifics I want.",
+   "at": 1795772241453,
    "from": "66dcf5d4-4863-40c3-889c-61f94f6fb067",
    "why": "later",
-   "short": "Scroll Instagram in a chat with Code Mode off"
+   "short": "Instagram scroll in a chat with Code Mode off, because..."
   }
  ],
  "removed": {
