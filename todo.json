@@ -659,7 +659,9 @@
   "a142ebd6": 1795751222122,
   "3dbfd2be": 1795751376679,
   "108009a3": 1795751462518,
-  "a84269a2": 1795752037398
+  "a84269a2": 1795752037398,
+  "f1d54255": 1795760378740,
+  "d2cb5b59": 1795760378740
  },
  "order": {
   "ids": [
@@ -807,22 +809,13 @@
    "short": "Scroll Instagram in a chat with Code Mode off"
   },
   {
-   "id": "f1d54255",
-   "text": "Two Armasu notes name different Chrome profiles for Auth0 (Profile 5 and Profile 12).",
-   "at": 1795752627252,
+   "id": "ac8f1da7",
+   "text": "two Armasu notes name different Chrome profiles for Auth0. Two notes in different projects describe the same stuck-job notice.",
+   "at": 1795760378740,
    "from": "9e523ce0-ede8-4daf-837d-b88ceecf975e",
    "name": "To-do 191: Switchboard to-do in this order",
    "why": "later",
-   "short": "Reconcile Auth0 Chrome profile in the two Armasu notes"
-  },
-  {
-   "id": "d2cb5b59",
-   "text": "Two notes in two different projects describe the same stuck-job notice.",
-   "at": 1795752627252,
-   "from": "9e523ce0-ede8-4daf-837d-b88ceecf975e",
-   "name": "To-do 191: Switchboard to-do in this order",
-   "why": "later",
-   "short": "Merge duplicate stuck-job notice notes across two projects"
+   "short": "Reconcile Chrome profile named for Auth0 in two Armasu notes"
   }
  ]
 }
