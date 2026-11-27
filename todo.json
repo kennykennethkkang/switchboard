@@ -60,10 +60,14 @@
   {
    "id": "30936ff3",
    "text": "After Kenneth's one container sign-in (QR-Test window, terminal \"Claude Code: Container live test run pwd\", chat 4ec44919), check its transcript lands in ~/.claude/projects/-Users-kennykennethkkang-Documents-GitHub-QR-Test/ and shows on the board. Then stop the QR-Test container (docker ps, label switchboard.dir) and close the QR-Test window. From To-do 192 (chat 5e7a4767).",
-   "at": 1795761313257,
+   "at": 1795774049046,
    "from": "5e7a4767-7631-4d92-974b-522a87e3aa62",
    "name": "To-do 192: Live-test devcontainer Claude chat",
-   "short": "After Kenneth's one container sign-in (QR-Test window,..."
+   "short": "After Kenneth's one container sign-in (QR-Test window,...",
+   "chat": "b5d86ace-1ac5-4b35-b869-005f50fea9bf",
+   "host": "62903adf5e340f87",
+   "run": 197,
+   "auto": true
   },
   {
    "id": "0e8f9ede",
@@ -716,19 +720,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 196,
+ "seq": 197,
  "streak": 130,
  "ticked": [
   {
    "id": "bbbc8c3d",
    "text": "Container chats show as ended on the board while running, and hub-send refuses them (\"that chat is not running\"): claude in the container writes its session file to /sb-claude/sessions with a container pid, never the Mac's ~/.claude/sessions (extension/src/hub/devcontainer.ts mounts). Make the hub see a live container chat, so its terminal and hub-send work. From To-do 192 (chat 5e7a4767), see memory devcontainer-chats.",
+   "at": 1795774038442,
+   "by": "ea9c9568-44b4-41b5-b775-a8525f45a6e4",
    "from": "5e7a4767-7631-4d92-974b-522a87e3aa62",
    "name": "To-do 192: Live-test devcontainer Claude chat",
    "short": "Container chats show as ended on the board while...",
    "run": 196,
-   "auto": true,
-   "at": 1795774038442,
-   "by": "ea9c9568-44b4-41b5-b775-a8525f45a6e4"
+   "auto": true
   },
   {
    "id": "75c5239a",
