@@ -700,7 +700,8 @@
   "0e8f9ede": 1795790025523,
   "e87dd789": 1795791208565,
   "dee56c31": 1795791927505,
-  "1b8c9eda": 1795802403628
+  "1b8c9eda": 1795802403628,
+  "e643c33c": 1795803083408
  },
  "order": {
   "ids": [
@@ -719,15 +720,6 @@
  "streak": 130,
  "suggested": [
   {
-   "id": "e643c33c",
-   "text": "Restore To-do 189's memory-fix `reasons.txt` and its aar SKILL.md lines.",
-   "at": 1795792610666,
-   "from": "70a38f05-1d43-4984-aaab-c7fd8cd18384",
-   "name": "To-do 199: Switchboard to-do in this order",
-   "why": "later",
-   "short": "Restore To-do 189 memory-fix reasons.txt and SKILL.md lines"
-  },
-  {
    "id": "71a650d2",
    "text": "to-do dee56c31 covers the `snapshots.test.ts` failure, which came from another chat's work. The To-do 199 chat asked about it, and I told it the fix is its job. Another chat's commit message says it put back the missing `--reason` option in `snapshot.mjs`, so this item may already be fixed.",
    "at": 1795801888386,
@@ -739,17 +731,30 @@
  ],
  "ticked": [
   {
+   "id": "e643c33c",
+   "text": "Restore To-do 189's memory-fix `reasons.txt` and its aar SKILL.md lines.",
+   "from": "70a38f05-1d43-4984-aaab-c7fd8cd18384",
+   "name": "To-do 199: Switchboard to-do in this order",
+   "why": "later",
+   "short": "Restore To-do 189 memory-fix reasons.txt and SKILL.md lines",
+   "at": 1795803083408,
+   "shipped": {
+    "sha": "CHANGEL",
+    "subject": "Windows: Learn finds the kit file a self-improve run changed when the run did not name it, so its card shows instead of \"target not found in claude-mods\""
+   }
+  },
+  {
    "id": "1b8c9eda",
    "text": "Release and CI: 3 extension tests fail on ubuntu-latest (dev.test keep awake spawns caffeinate; setup.test 21st key store and dry-run)",
+   "at": 1795802403628,
+   "by": "c97a0d82-a853-4115-b8e3-bab4f74642cd",
    "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
    "before": "afbea17f",
    "name": "To-do 174: Switchboard Windows release gate",
    "short": "Release and CI:",
    "run": 174,
    "auto": true,
-   "stopped": true,
-   "at": 1795802403628,
-   "by": "c97a0d82-a853-4115-b8e3-bab4f74642cd"
+   "stopped": true
   },
   {
    "id": "dee56c31",
@@ -834,15 +839,6 @@
    "by": "9e523ce0-ede8-4daf-837d-b88ceecf975e",
    "short": "Memory consolidation:",
    "run": 191,
-   "auto": true
-  },
-  {
-   "id": "108009a3",
-   "text": "Learn proposal for kit/skills/aar/SKILL.md, not applied (27 approved results, need 30). Diff: /Users/kennykennethkkang/.claude/self-improve/runs/2026-11-26T18-31-49-792Z/candidate.diff",
-   "at": 1795751462518,
-   "by": "efb9aeb8-1c68-4a25-8610-8c2877cad509",
-   "short": "Learn proposal for kit/skills/aar/SKILL.md, not applied...",
-   "run": 190,
    "auto": true
   }
  ]
