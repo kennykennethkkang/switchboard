@@ -114,6 +114,14 @@
    "from": "66dcf5d4-4863-40c3-889c-61f94f6fb067",
    "why": "later",
    "short": "Instagram scroll in a chat with Code Mode off, because..."
+  },
+  {
+   "id": "58adc41a",
+   "text": "Release Switchboard after Merge back of worktree chat to-do-195 (MiroFish credit trim): extension/src/hub/env-setup.ts recipe now local Ollama, extension/src/hub/indefinite.ts DESIGN_ROUND drops the MiroFish sim. Main is at 0.21.197 and the worktree at 0.21.185, so it was not released from the worktree.",
+   "at": 1795773019233,
+   "from": "95b3392b-c701-4569-8880-af33062b3791",
+   "name": "To-do 195: Switchboard to-do in this order",
+   "short": "Release Switchboard after Merge back of worktree chat..."
   }
  ],
  "removed": {
