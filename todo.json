@@ -90,12 +90,21 @@
    "name": "To-do 174: Switchboard Windows release gate",
    "why": "later",
    "short": "Check CI and Release runs and fix remaining Windows failures"
+  },
+  {
+   "id": "50322515-ok",
+   "text": "Confirm that v0.21.186 has the VSIX and `.sha256` files.",
+   "at": 1795769162658,
+   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
+   "name": "To-do 174: Switchboard Windows release gate",
+   "why": "later"
   }
  ],
  "removed": {
   "11422331": 1795595213248,
   "17474366": 1794509875435,
   "38581497": 1795557705653,
+  "50322515": 1795769162658,
   "52659460": 1795722828376,
   "58032070": 1795404119789,
   "60191406": 1793870136284,
@@ -801,14 +810,6 @@
   }
  ],
  "suggested": [
-  {
-   "id": "50322515",
-   "text": "Confirm that v0.21.186 has the VSIX and `.sha256` files.",
-   "at": 1795700225625,
-   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
-   "name": "To-do 174: Switchboard Windows release gate",
-   "why": "later"
-  },
   {
    "id": "8d9ab41e",
    "text": "Instagram scroll in a chat with Code Mode off, because this chat could not use your signed-in Chrome",
