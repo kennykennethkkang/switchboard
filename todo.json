@@ -49,10 +49,14 @@
   {
    "id": "21110263",
    "text": "Live contradiction probe check (from chat to-do-186-contradiction-probe): once OpenRouter has credits (jev.py status), run probeMemory once on the real notes (Learn's improve run, or a tsx script calling probeMemory(hub state) from extension/src/hub/probe.ts), then read the hits in node ~/.claude/skills/aar/scripts/memory-health.mjs under probed and judge whether they are real conflicts; tune PRESET wording in probe.ts and bump PROBE_V if too many are false.",
-   "at": 1795751079619,
+   "at": 1795762960114,
    "from": "76fa1d15-3d76-4f54-bd58-1b22da219b02",
    "name": "To-do 186: Contradiction probe setup",
-   "short": "Live contradiction probe check (from chat..."
+   "short": "Live contradiction probe check (from chat...",
+   "chat": "95b3392b-c701-4569-8880-af33062b3791",
+   "host": "62903adf5e340f87",
+   "run": 195,
+   "auto": true
   },
   {
    "id": "bbbc8c3d",
@@ -676,46 +680,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 194,
+ "seq": 195,
  "streak": 130,
- "suggested": [
-  {
-   "id": "c06aa56b",
-   "text": "Read the CI and Release runs from that push. Fix anything still failing on Windows.",
-   "at": 1795700225625,
-   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
-   "name": "To-do 174: Switchboard Windows release gate",
-   "why": "later",
-   "short": "Check CI and Release runs and fix remaining Windows failures"
-  },
-  {
-   "id": "50322515",
-   "text": "Confirm that v0.21.186 has the VSIX and `.sha256` files.",
-   "at": 1795700225625,
-   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
-   "name": "To-do 174: Switchboard Windows release gate",
-   "why": "later"
-  },
-  {
-   "id": "8d9ab41e",
-   "text": "Instagram scroll in a chat with Code Mode off, because this chat could not use your signed-in Chrome",
-   "at": 1795717236046,
-   "from": "66dcf5d4-4863-40c3-889c-61f94f6fb067",
-   "why": "later",
-   "short": "Scroll Instagram in a chat with Code Mode off"
-  }
- ],
  "ticked": [
   {
    "id": "75c5239a",
    "text": "Release the recall dates change (worktree to-do 187, hub_recall seed lines show each note's day) after its Merge back: bump the patch version, CHANGELOG line \"hub_recall seed lines show each note's date (modified, else mtime)\", package, install, move the vsix into claude-mods/kit. Worktree was 0.21.185, main 0.21.195, so it was not released there.",
+   "at": 1795762955341,
+   "by": "92b202a3-0550-4384-abfc-820068ec2bdb",
    "from": "e0fb3794-df7a-4e5f-a08d-016c26dc9087",
    "name": "To-do 187: Switchboard to-do in this order",
    "short": "Release the recall dates change (worktree to-do 187,...",
    "run": 194,
-   "auto": true,
-   "at": 1795762955341,
-   "by": "92b202a3-0550-4384-abfc-820068ec2bdb"
+   "auto": true
   },
   {
    "id": "6e2c5fe0",
@@ -811,6 +788,33 @@
    "short": "Devcontainer per chat:",
    "run": 183,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "c06aa56b",
+   "text": "Read the CI and Release runs from that push. Fix anything still failing on Windows.",
+   "at": 1795700225625,
+   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
+   "name": "To-do 174: Switchboard Windows release gate",
+   "why": "later",
+   "short": "Check CI and Release runs and fix remaining Windows failures"
+  },
+  {
+   "id": "50322515",
+   "text": "Confirm that v0.21.186 has the VSIX and `.sha256` files.",
+   "at": 1795700225625,
+   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
+   "name": "To-do 174: Switchboard Windows release gate",
+   "why": "later"
+  },
+  {
+   "id": "8d9ab41e",
+   "text": "Instagram scroll in a chat with Code Mode off, because this chat could not use your signed-in Chrome",
+   "at": 1795717236046,
+   "from": "66dcf5d4-4863-40c3-889c-61f94f6fb067",
+   "why": "later",
+   "short": "Scroll Instagram in a chat with Code Mode off"
   }
  ]
 }
