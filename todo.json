@@ -50,11 +50,11 @@
    "id": "6e2c5fe0",
    "text": "In a container (chat 41427fcc): remove a chat's container when the chat ends. Containers carry label switchboard.dir=<chat folder> (devcontainer.ts containerPrefix); docker rm -f them on SessionEnd or approve, like worktree cleanup in hub-panel-codex.ts.",
    "at": 1795761324657,
+   "chat": "ac7f1a93-280f-4de6-941c-0f418ed66950",
+   "host": "62903adf5e340f87",
    "from": "41427fcc-223d-4d97-96f1-d8e9c7c38873",
    "name": "To-do 183: Devcontainer per chat",
    "short": "In a container (chat 41427fcc):",
-   "chat": "ac7f1a93-280f-4de6-941c-0f418ed66950",
-   "host": "62903adf5e340f87",
    "run": 193,
    "auto": true
   },
@@ -670,7 +670,8 @@
   "a84269a2": 1795752037398,
   "f1d54255": 1795760378740,
   "d2cb5b59": 1795760378740,
-  "0d4f5aac": 1795761313397
+  "0d4f5aac": 1795761313397,
+  "ac8f1da7": 1795761454615
  },
  "order": {
   "ids": [
@@ -816,15 +817,6 @@
    "from": "66dcf5d4-4863-40c3-889c-61f94f6fb067",
    "why": "later",
    "short": "Scroll Instagram in a chat with Code Mode off"
-  },
-  {
-   "id": "ac8f1da7",
-   "text": "two Armasu notes name different Chrome profiles for Auth0. Two notes in different projects describe the same stuck-job notice.",
-   "at": 1795760378740,
-   "from": "9e523ce0-ede8-4daf-837d-b88ceecf975e",
-   "name": "To-do 191: Switchboard to-do in this order",
-   "why": "later",
-   "short": "Reconcile Chrome profile named for Auth0 in two Armasu notes"
   }
  ]
 }
