@@ -60,11 +60,11 @@
    "id": "d841b941",
    "text": "Unmarked contradiction probe in the Learn run: pair notes that seed the same recall queries, judge each pair with Jev, cache by content hash, report hits in memory health (report only, memory-fix walks them). See vault wiki/graph-engineering-memory.md 'GBrain deep pass' item 2. From chat f1a7ccac.",
    "at": 1795746543986,
+   "chat": "76fa1d15-3d76-4f54-bd58-1b22da219b02",
+   "host": "62903adf5e340f87",
    "from": "f1a7ccac-e039-43b5-ba9e-d6472470bf7f",
    "name": "To-do 175: Gbrain memory research",
    "short": "Unmarked contradiction probe in the Learn run:",
-   "chat": "76fa1d15-3d76-4f54-bd58-1b22da219b02",
-   "host": "62903adf5e340f87",
    "run": 186,
    "auto": true
   },
@@ -95,6 +95,14 @@
    "text": "Memory consolidation: 10 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-11-26-5046fdca.md. Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
    "at": 1795718584978,
    "short": "Memory consolidation:"
+  },
+  {
+   "id": "0d4f5aac",
+   "text": "Live-test In a container (0.21.195, chat 41427fcc): Colima and Docker CLI are installed and running (colima start, not a brew service). Start a Claude chat with In a container in a git repo, do the one /login, and check: the image builds with the claude-code feature, the chat runs at the Mac path, its transcript shows on the board, .git/hooks and .git/config inside are the shadow copies (extension/src/hub/devcontainer.ts).",
+   "at": 1795746565403,
+   "from": "41427fcc-223d-4d97-96f1-d8e9c7c38873",
+   "name": "To-do 183: Devcontainer per chat",
+   "short": "Live-test In a container (0.21.195, chat 41427fcc):"
   }
  ],
  "removed": {
