@@ -50,11 +50,11 @@
    "id": "0d4f5aac",
    "text": "Live-test In a container (0.21.195, chat 41427fcc): Colima and Docker CLI are installed and running (colima start, not a brew service). Start a Claude chat with In a container in a git repo, do the one /login, and check: the image builds with the claude-code feature, the chat runs at the Mac path, its transcript shows on the board, .git/hooks and .git/config inside are the shadow copies (extension/src/hub/devcontainer.ts).",
    "at": 1795752049177,
+   "chat": "5e7a4767-7631-4d92-974b-522a87e3aa62",
+   "host": "62903adf5e340f87",
    "from": "41427fcc-223d-4d97-96f1-d8e9c7c38873",
    "name": "To-do 183: Devcontainer per chat",
    "short": "Live-test In a container (0.21.195, chat 41427fcc):",
-   "chat": "5e7a4767-7631-4d92-974b-522a87e3aa62",
-   "host": "62903adf5e340f87",
    "run": 192,
    "auto": true
   },
@@ -805,6 +805,24 @@
    "from": "66dcf5d4-4863-40c3-889c-61f94f6fb067",
    "why": "later",
    "short": "Scroll Instagram in a chat with Code Mode off"
+  },
+  {
+   "id": "f1d54255",
+   "text": "Two Armasu notes name different Chrome profiles for Auth0 (Profile 5 and Profile 12).",
+   "at": 1795752627252,
+   "from": "9e523ce0-ede8-4daf-837d-b88ceecf975e",
+   "name": "To-do 191: Switchboard to-do in this order",
+   "why": "later",
+   "short": "Reconcile Auth0 Chrome profile in the two Armasu notes"
+  },
+  {
+   "id": "d2cb5b59",
+   "text": "Two notes in two different projects describe the same stuck-job notice.",
+   "at": 1795752627252,
+   "from": "9e523ce0-ede8-4daf-837d-b88ceecf975e",
+   "name": "To-do 191: Switchboard to-do in this order",
+   "why": "later",
+   "short": "Merge duplicate stuck-job notice notes across two projects"
   }
  ]
 }
