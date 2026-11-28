@@ -46,18 +46,6 @@
    "stopped": true
   },
   {
-   "id": "58adc41a",
-   "text": "Release Switchboard after Merge back of worktree chat to-do-195 (MiroFish credit trim): extension/src/hub/env-setup.ts recipe now local Ollama, extension/src/hub/indefinite.ts DESIGN_ROUND drops the MiroFish sim. Main is at 0.21.197 and the worktree at 0.21.185, so it was not released from the worktree.",
-   "at": 1795868646906,
-   "from": "95b3392b-c701-4569-8880-af33062b3791",
-   "name": "To-do 195: Switchboard to-do in this order",
-   "short": "Release Switchboard after Merge back of worktree chat...",
-   "chat": "8be9a1a8-6937-4995-9aa8-06b01f7c15ae",
-   "host": "62903adf5e340f87",
-   "run": 205,
-   "auto": true
-  },
-  {
    "id": "86260d26",
    "text": "Rule proposal (Learn review of chat b5d86ace, To-do 197; same shape in To-do 174 4b248073 and To-do 199 c06aa56b): ask Kenneth, then in claude-mods/kit/rules.md line 19, after \"never go in the to-do:\" add \"nor does agent work waiting on such a step (file it once the step is done; a chat that picks one up checks the step's state first and, if undone, asks once, re-asks at the 2 h close, then ends with it under For you);\". Why: b5d86ace waited 4 h 20 min on an unmade container /login and changed nothing. Memory: person-gated-todo-check-first.",
    "at": 1795801153717,
@@ -739,7 +727,8 @@
   "6f6f8cdc": 1795860979254,
   "799727b6": 1795860979254,
   "2fb15bce": 1795868058695,
-  "8d9ab41e-ok": 1795868635819
+  "8d9ab41e-ok": 1795868635819,
+  "58adc41a": 1795868689892
  },
  "order": {
   "ids": [
@@ -757,6 +746,17 @@
  "seq": 205,
  "streak": 130,
  "ticked": [
+  {
+   "id": "58adc41a",
+   "text": "Release Switchboard after Merge back of worktree chat to-do-195 (MiroFish credit trim): extension/src/hub/env-setup.ts recipe now local Ollama, extension/src/hub/indefinite.ts DESIGN_ROUND drops the MiroFish sim. Main is at 0.21.197 and the worktree at 0.21.185, so it was not released from the worktree.",
+   "from": "95b3392b-c701-4569-8880-af33062b3791",
+   "name": "To-do 195: Switchboard to-do in this order",
+   "short": "Release Switchboard after Merge back of worktree chat...",
+   "run": 205,
+   "auto": true,
+   "at": 1795868689892,
+   "by": "8be9a1a8-6937-4995-9aa8-06b01f7c15ae"
+  },
   {
    "id": "8d9ab41e-ok",
    "text": "Instagram scroll in a chat with Code Mode off, because this chat could not use your signed-in Chrome. Make sure system in switchboard knows when to use code mode and when not to use codemode so that it properly utilizes the correct features when needed. This goes for all aspects of switchboard it should smart and auto select unless I have specifics I want.",
@@ -854,18 +854,6 @@
    "from": "0b18499a-4b43-4f11-86c5-546261eb60e7",
    "name": "To-do 198: Remove stale chat containers by",
    "short": "extension/test/snapshots.test.ts fails:"
-  },
-  {
-   "id": "e87dd789",
-   "text": "Restore snapshot.mjs --reason (To-do 189's kit change, lost to a kit sync) so snapshots.test.ts passes before the Windows CI push",
-   "at": 1795791208565,
-   "by": "70a38f05-1d43-4984-aaab-c7fd8cd18384",
-   "from": "70a38f05-1d43-4984-aaab-c7fd8cd18384",
-   "before": "c06aa56b-ok",
-   "name": "To-do 199: Switchboard to-do in this order",
-   "short": "Restore snapshot.mjs --reason (To-do 189's kit change,...",
-   "run": 199,
-   "auto": true
   }
  ]
 }
