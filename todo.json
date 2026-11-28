@@ -95,6 +95,14 @@
    "from": "ea9c9568-44b4-41b5-b775-a8525f45a6e4",
    "name": "To-do 196: Container chat board fix",
    "short": "Live test of container chats after Kenneth's first..."
+  },
+  {
+   "id": "7e5444dd",
+   "text": "Release Switchboard after the split-loops worktree (switchboard-accounts-sync-audit-7376) merges into main: bump patch, CHANGELOG (per-ask loops on split cards, splitNote, Re-sync rules / Turn off sync labels), vsix, install. From chat \"split loops per ask, sync check, audit\".",
+   "at": 1795856424406,
+   "from": "b6b638ef-194b-44c0-a317-f47c4853cc52",
+   "name": "Switchboard Accounts Sync Audit",
+   "short": "Release Switchboard after the split-loops worktree..."
   }
  ],
  "removed": {
@@ -714,12 +722,12 @@
   {
    "id": "71a650d2",
    "text": "to-do dee56c31 covers the `snapshots.test.ts` failure, which came from another chat's work. The To-do 199 chat asked about it, and I told it the fix is its job. Another chat's commit message says it put back the missing `--reason` option in `snapshot.mjs`, so this item may already be fixed.",
+   "at": 1795851318913,
+   "by": "ff7894ce-edb4-472f-8779-07571566deaa",
    "from": "0b18499a-4b43-4f11-86c5-546261eb60e7",
    "name": "To-do 198: Remove stale chat containers by",
    "why": "later",
-   "short": "Check whether the snapshots.test.ts failure is already fixed",
-   "at": 1795851318913,
-   "by": "ff7894ce-edb4-472f-8779-07571566deaa"
+   "short": "Check whether the snapshots.test.ts failure is already fixed"
   },
   {
    "id": "50322515-ok",
