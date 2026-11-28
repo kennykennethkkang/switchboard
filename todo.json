@@ -59,11 +59,11 @@
    "id": "55779508",
    "text": "Live test of container chats after Kenneth's first /login in one (check ~/.claude/switchboard/container/.claude.json has oauthAccount first): start a container chat in QR-Test, confirm its board row and terminal show running (0.21.198 containerChats), then send a message from the message box and see it typed in. See memory devcontainer-chats. From chat ea9c9568 (To-do 196).",
    "at": 1795885317513,
+   "chat": "13b61539-9d70-4b4e-a2f8-817693664001",
+   "host": "62903adf5e340f87",
    "from": "ea9c9568-44b4-41b5-b775-a8525f45a6e4",
    "name": "To-do 196: Container chat board fix",
    "short": "Live test of container chats after Kenneth's first...",
-   "chat": "13b61539-9d70-4b4e-a2f8-817693664001",
-   "host": "62903adf5e340f87",
    "run": 208,
    "auto": true
   },
@@ -735,7 +735,8 @@
   "2fb15bce": 1795868058695,
   "8d9ab41e-ok": 1795868635819,
   "58adc41a": 1795868689892,
-  "f42e35c2": 1795885209619
+  "f42e35c2": 1795885209619,
+  "b0ceb4e9": 1795892778609
  },
  "order": {
   "ids": [
@@ -867,13 +868,13 @@
  ],
  "suggested": [
   {
-   "id": "b0ceb4e9",
-   "text": "try a larger local model to improve local reports, which score 12 of 30.",
-   "at": 1795884261277,
+   "id": "112838f2",
+   "text": "test a larger local model, because local reports score 12 of 30. Switchboard should show this in the Suggested tray from this line.",
+   "at": 1795892778609,
    "from": "778947e1-c011-41a9-95f3-d9b0d6d52cbf",
    "name": "To-do 203: Switchboard to-do in this order",
    "why": "later",
-   "short": "Try a larger local model to improve local report scores"
+   "short": "Test a larger local model"
   }
  ]
 }
