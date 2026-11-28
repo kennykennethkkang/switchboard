@@ -56,18 +56,6 @@
    "stopped": true
   },
   {
-   "id": "f42e35c2",
-   "text": "Container chats: always run with Switchboard's own container config (DEFAULT_CONFIG via --override-config), never a repo's devcontainer.json, since they run with permissions bypassed and the RISKY text scan in extension/src/hub/devcontainer.ts:20 misses build, dockerFile and context and can be fooled by an escaped key. Update the 0.21.195 notice in actions.ts and the tests. From chat ea9c9568 (To-do 196).",
-   "at": 1795884804118,
-   "from": "ea9c9568-44b4-41b5-b775-a8525f45a6e4",
-   "name": "To-do 196: Container chat board fix",
-   "short": "Container chats:",
-   "chat": "994def39-60a8-4221-9b9c-5c3e3e377104",
-   "host": "62903adf5e340f87",
-   "run": 207,
-   "auto": true
-  },
-  {
    "id": "55779508",
    "text": "Live test of container chats after Kenneth's first /login in one (check ~/.claude/switchboard/container/.claude.json has oauthAccount first): start a container chat in QR-Test, confirm its board row and terminal show running (0.21.198 containerChats), then send a message from the message box and see it typed in. See memory devcontainer-chats. From chat ea9c9568 (To-do 196).",
    "at": 1795850998169,
@@ -742,7 +730,8 @@
   "799727b6": 1795860979254,
   "2fb15bce": 1795868058695,
   "8d9ab41e-ok": 1795868635819,
-  "58adc41a": 1795868689892
+  "58adc41a": 1795868689892,
+  "f42e35c2": 1795885209619
  },
  "order": {
   "ids": [
@@ -759,7 +748,29 @@
  },
  "seq": 207,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "b0ceb4e9",
+   "text": "try a larger local model to improve local reports, which score 12 of 30.",
+   "at": 1795884261277,
+   "from": "778947e1-c011-41a9-95f3-d9b0d6d52cbf",
+   "name": "To-do 203: Switchboard to-do in this order",
+   "why": "later",
+   "short": "Try a larger local model to improve local report scores"
+  }
+ ],
  "ticked": [
+  {
+   "id": "f42e35c2",
+   "text": "Container chats: always run with Switchboard's own container config (DEFAULT_CONFIG via --override-config), never a repo's devcontainer.json, since they run with permissions bypassed and the RISKY text scan in extension/src/hub/devcontainer.ts:20 misses build, dockerFile and context and can be fooled by an escaped key. Update the 0.21.195 notice in actions.ts and the tests. From chat ea9c9568 (To-do 196).",
+   "from": "ea9c9568-44b4-41b5-b775-a8525f45a6e4",
+   "name": "To-do 196: Container chat board fix",
+   "short": "Container chats:",
+   "run": 207,
+   "auto": true,
+   "at": 1795885209619,
+   "by": "994def39-60a8-4221-9b9c-5c3e3e377104"
+  },
   {
    "id": "58adc41a",
    "text": "Release Switchboard after Merge back of worktree chat to-do-195 (MiroFish credit trim): extension/src/hub/env-setup.ts recipe now local Ollama, extension/src/hub/indefinite.ts DESIGN_ROUND drops the MiroFish sim. Main is at 0.21.197 and the worktree at 0.21.185, so it was not released from the worktree.",
@@ -859,26 +870,6 @@
    "run": 174,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "dee56c31",
-   "text": "extension/test/snapshots.test.ts fails: \"a reason is kept as one line in the manifest\" expects kit/skills/aar/scripts/snapshot.mjs to take --reason, but neither claude-mods nor extension/kit has it (To-do 189 work, uncommitted in main, its kit half missing). Add --reason to claude-mods kit snapshot.mjs or drop the assertion. Found by To-do 198 (remove stale chat containers).",
-   "at": 1795791927505,
-   "by": "70a38f05-1d43-4984-aaab-c7fd8cd18384",
-   "from": "0b18499a-4b43-4f11-86c5-546261eb60e7",
-   "name": "To-do 198: Remove stale chat containers by",
-   "short": "extension/test/snapshots.test.ts fails:"
-  }
- ],
- "suggested": [
-  {
-   "id": "b0ceb4e9",
-   "text": "try a larger local model to improve local reports, which score 12 of 30.",
-   "at": 1795884261277,
-   "from": "778947e1-c011-41a9-95f3-d9b0d6d52cbf",
-   "name": "To-do 203: Switchboard to-do in this order",
-   "why": "later",
-   "short": "Try a larger local model to improve local report scores"
   }
  ]
 }
