@@ -49,10 +49,10 @@
    "id": "86260d26",
    "text": "Rule proposal (Learn review of chat b5d86ace, To-do 197; same shape in To-do 174 4b248073 and To-do 199 c06aa56b): ask Kenneth, then in claude-mods/kit/rules.md line 19, after \"never go in the to-do:\" add \"nor does agent work waiting on such a step (file it once the step is done; a chat that picks one up checks the step's state first and, if undone, asks once, re-asks at the 2 h close, then ends with it under For you);\". Why: b5d86ace waited 4 h 20 min on an unmade container /login and changed nothing. Memory: person-gated-todo-check-first.",
    "at": 1795868691934,
-   "from": "f9329206-4620-42ca-80d8-0edac161ab46",
-   "short": "Rule proposal (Learn review of chat b5d86ace, To-do 197;",
    "chat": "223199f2-9fe6-445d-91b7-40b38704ce4a",
    "host": "62903adf5e340f87",
+   "from": "f9329206-4620-42ca-80d8-0edac161ab46",
+   "short": "Rule proposal (Learn review of chat b5d86ace, To-do 197;",
    "run": 206,
    "auto": true
   },
@@ -127,6 +127,13 @@
    "from": "08fd3743-9c74-4e6e-8281-39fe1ccf49f9",
    "name": "Https www instagram com reel",
    "short": "Compact Switchboard memory MEMORY.md from 160 lines to..."
+  },
+  {
+   "id": "c7b3c2bb",
+   "text": "Proposed kit rule (from AAR of Research chat 842ebb56, Learn run 2026-11-28): in claude-mods/kit/rules.md line 34, after \"it closes at 2 hours, then ask it once more with AskUserQuestion.\" add: \"In a REPL script never await the ask bare: `var ask = tools.AskUserQuestion({...}); a = await Promise.race([ask, sleep(540000)])`; with no answer, put the question in the reply text and end the turn, and read it later with `await ask`.\" Proof: bare awaited asks died at 2 h in 1853c56d and 3c5bfdcc (Switchboard) and twice in 842ebb56 (Research, 4 h lost). The race rule is only in Switchboard memory claude-code-mode, so other projects never see it. Approve before applying.",
+   "at": 1795876998335,
+   "from": "40506439-e746-4388-8bb3-5acb2924368c",
+   "short": "Proposed kit rule (from AAR of Research chat 842ebb56,..."
   }
  ],
  "removed": {
