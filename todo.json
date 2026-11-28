@@ -58,10 +58,14 @@
   {
    "id": "f42e35c2",
    "text": "Container chats: always run with Switchboard's own container config (DEFAULT_CONFIG via --override-config), never a repo's devcontainer.json, since they run with permissions bypassed and the RISKY text scan in extension/src/hub/devcontainer.ts:20 misses build, dockerFile and context and can be fooled by an escaped key. Update the 0.21.195 notice in actions.ts and the tests. From chat ea9c9568 (To-do 196).",
-   "at": 1795850997999,
+   "at": 1795884804118,
    "from": "ea9c9568-44b4-41b5-b775-a8525f45a6e4",
    "name": "To-do 196: Container chat board fix",
-   "short": "Container chats:"
+   "short": "Container chats:",
+   "chat": "994def39-60a8-4221-9b9c-5c3e3e377104",
+   "host": "62903adf5e340f87",
+   "run": 207,
+   "auto": true
   },
   {
    "id": "55779508",
@@ -753,7 +757,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 206,
+ "seq": 207,
  "streak": 130,
  "ticked": [
   {
