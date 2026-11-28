@@ -58,10 +58,14 @@
   {
    "id": "55779508",
    "text": "Live test of container chats after Kenneth's first /login in one (check ~/.claude/switchboard/container/.claude.json has oauthAccount first): start a container chat in QR-Test, confirm its board row and terminal show running (0.21.198 containerChats), then send a message from the message box and see it typed in. See memory devcontainer-chats. From chat ea9c9568 (To-do 196).",
-   "at": 1795850998169,
+   "at": 1795885317513,
    "from": "ea9c9568-44b4-41b5-b775-a8525f45a6e4",
    "name": "To-do 196: Container chat board fix",
-   "short": "Live test of container chats after Kenneth's first..."
+   "short": "Live test of container chats after Kenneth's first...",
+   "chat": "13b61539-9d70-4b4e-a2f8-817693664001",
+   "host": "62903adf5e340f87",
+   "run": 208,
+   "auto": true
   },
   {
    "id": "7e5444dd",
@@ -746,30 +750,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 207,
+ "seq": 208,
  "streak": 130,
- "suggested": [
-  {
-   "id": "b0ceb4e9",
-   "text": "try a larger local model to improve local reports, which score 12 of 30.",
-   "at": 1795884261277,
-   "from": "778947e1-c011-41a9-95f3-d9b0d6d52cbf",
-   "name": "To-do 203: Switchboard to-do in this order",
-   "why": "later",
-   "short": "Try a larger local model to improve local report scores"
-  }
- ],
  "ticked": [
   {
    "id": "f42e35c2",
    "text": "Container chats: always run with Switchboard's own container config (DEFAULT_CONFIG via --override-config), never a repo's devcontainer.json, since they run with permissions bypassed and the RISKY text scan in extension/src/hub/devcontainer.ts:20 misses build, dockerFile and context and can be fooled by an escaped key. Update the 0.21.195 notice in actions.ts and the tests. From chat ea9c9568 (To-do 196).",
+   "at": 1795885209619,
+   "by": "994def39-60a8-4221-9b9c-5c3e3e377104",
    "from": "ea9c9568-44b4-41b5-b775-a8525f45a6e4",
    "name": "To-do 196: Container chat board fix",
    "short": "Container chats:",
    "run": 207,
-   "auto": true,
-   "at": 1795885209619,
-   "by": "994def39-60a8-4221-9b9c-5c3e3e377104"
+   "auto": true
   },
   {
    "id": "58adc41a",
@@ -870,6 +863,17 @@
    "run": 174,
    "auto": true,
    "stopped": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "b0ceb4e9",
+   "text": "try a larger local model to improve local reports, which score 12 of 30.",
+   "at": 1795884261277,
+   "from": "778947e1-c011-41a9-95f3-d9b0d6d52cbf",
+   "name": "To-do 203: Switchboard to-do in this order",
+   "why": "later",
+   "short": "Try a larger local model to improve local report scores"
   }
  ]
 }
