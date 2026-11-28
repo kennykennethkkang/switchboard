@@ -127,6 +127,14 @@
    "from": "b6b638ef-194b-44c0-a317-f47c4853cc52",
    "why": "later",
    "short": "Release Switchboard after the worktree merges into main"
+  },
+  {
+   "id": "ac5dbfb3",
+   "text": "Release the new model watch (model-watch.ts, Settings > Models > Update models) once worktree https-www-instagram-com-reel-3c59 is merged into main: bump past main's version, move the Unreleased CHANGELOG lines under it, package, install, move the vsix into claude-mods/kit. From chat \"Https www instagram com reel\" 2026-11-28.",
+   "at": 1795860946352,
+   "from": "08fd3743-9c74-4e6e-8281-39fe1ccf49f9",
+   "name": "Https www instagram com reel",
+   "short": "Release the new model watch (model-watch.ts, Settings >..."
   }
  ],
  "removed": {
