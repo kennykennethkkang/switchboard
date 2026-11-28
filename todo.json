@@ -107,6 +107,14 @@
    "at": 1795801153717,
    "from": "f9329206-4620-42ca-80d8-0edac161ab46",
    "short": "Rule proposal (Learn review of chat b5d86ace, To-do 197;"
+  },
+  {
+   "id": "f42e35c2",
+   "text": "Container chats: always run with Switchboard's own container config (DEFAULT_CONFIG via --override-config), never a repo's devcontainer.json, since they run with permissions bypassed and the RISKY text scan in extension/src/hub/devcontainer.ts:20 misses build, dockerFile and context and can be fooled by an escaped key. Update the 0.21.195 notice in actions.ts and the tests. From chat ea9c9568 (To-do 196).",
+   "at": 1795850997999,
+   "from": "ea9c9568-44b4-41b5-b775-a8525f45a6e4",
+   "name": "To-do 196: Container chat board fix",
+   "short": "Container chats:"
   }
  ],
  "removed": {
@@ -718,30 +726,15 @@
  },
  "seq": 200,
  "streak": 130,
- "suggested": [
-  {
-   "id": "71a650d2",
-   "text": "to-do dee56c31 covers the `snapshots.test.ts` failure, which came from another chat's work. The To-do 199 chat asked about it, and I told it the fix is its job. Another chat's commit message says it put back the missing `--reason` option in `snapshot.mjs`, so this item may already be fixed.",
-   "at": 1795801888386,
-   "from": "0b18499a-4b43-4f11-86c5-546261eb60e7",
-   "name": "To-do 198: Remove stale chat containers by",
-   "why": "later",
-   "short": "Check whether the snapshots.test.ts failure is already fixed"
-  }
- ],
  "ticked": [
   {
    "id": "e643c33c",
    "text": "Restore To-do 189's memory-fix `reasons.txt` and its aar SKILL.md lines.",
+   "at": 1795803083408,
    "from": "70a38f05-1d43-4984-aaab-c7fd8cd18384",
    "name": "To-do 199: Switchboard to-do in this order",
    "why": "later",
-   "short": "Restore To-do 189 memory-fix reasons.txt and SKILL.md lines",
-   "at": 1795803083408,
-   "shipped": {
-    "sha": "CHANGEL",
-    "subject": "Windows: Learn finds the kit file a self-improve run changed when the run did not name it, so its card shows instead of \"target not found in claude-mods\""
-   }
+   "short": "Restore To-do 189 memory-fix reasons.txt and SKILL.md lines"
   },
   {
    "id": "1b8c9eda",
@@ -840,6 +833,17 @@
    "short": "Memory consolidation:",
    "run": 191,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "71a650d2",
+   "text": "to-do dee56c31 covers the `snapshots.test.ts` failure, which came from another chat's work. The To-do 199 chat asked about it, and I told it the fix is its job. Another chat's commit message says it put back the missing `--reason` option in `snapshot.mjs`, so this item may already be fixed.",
+   "at": 1795801888386,
+   "from": "0b18499a-4b43-4f11-86c5-546261eb60e7",
+   "name": "To-do 198: Remove stale chat containers by",
+   "why": "later",
+   "short": "Check whether the snapshots.test.ts failure is already fixed"
   }
  ]
 }
