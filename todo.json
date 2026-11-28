@@ -46,19 +46,6 @@
    "stopped": true
   },
   {
-   "id": "c06aa56b-ok",
-   "text": "Read the CI and Release runs from that push. Fix anything still failing on Windows.",
-   "at": 1795851183234,
-   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
-   "name": "To-do 174: Switchboard Windows release gate",
-   "why": "later",
-   "short": "Check CI and Release runs and fix remaining Windows failures",
-   "run": 201,
-   "chat": "ff7894ce-edb4-472f-8779-07571566deaa",
-   "host": "62903adf5e340f87",
-   "auto": true
-  },
-  {
    "id": "50322515-ok",
    "text": "Confirm that v0.21.186 has the VSIX and `.sha256` files.",
    "at": 1795769162658,
@@ -707,7 +694,8 @@
   "dee56c31": 1795791927505,
   "1b8c9eda": 1795802403628,
   "e643c33c": 1795803083408,
-  "afbea17f": 1795851076923
+  "afbea17f": 1795851076923,
+  "c06aa56b-ok": 1795851247376
  },
  "order": {
   "ids": [
@@ -724,7 +712,30 @@
  },
  "seq": 201,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "71a650d2",
+   "text": "to-do dee56c31 covers the `snapshots.test.ts` failure, which came from another chat's work. The To-do 199 chat asked about it, and I told it the fix is its job. Another chat's commit message says it put back the missing `--reason` option in `snapshot.mjs`, so this item may already be fixed.",
+   "at": 1795801888386,
+   "from": "0b18499a-4b43-4f11-86c5-546261eb60e7",
+   "name": "To-do 198: Remove stale chat containers by",
+   "why": "later",
+   "short": "Check whether the snapshots.test.ts failure is already fixed"
+  }
+ ],
  "ticked": [
+  {
+   "id": "c06aa56b-ok",
+   "text": "Read the CI and Release runs from that push. Fix anything still failing on Windows.",
+   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
+   "name": "To-do 174: Switchboard Windows release gate",
+   "why": "later",
+   "short": "Check CI and Release runs and fix remaining Windows failures",
+   "run": 201,
+   "auto": true,
+   "at": 1795851247376,
+   "by": "ff7894ce-edb4-472f-8779-07571566deaa"
+  },
   {
    "id": "afbea17f",
    "text": "After the first push of Switchboard 0.21.179 (chat 4da7282f, Windows transfer): read the Release workflow's windows-latest test job in GitHub Actions (gh run list -R kennykennethkkang/switchboard), fix what fails on Windows, then remove continue-on-error from .github/workflows/release.yml so Windows blocks releases. Also confirm the release v0.21.179 has the VSIX and .sha256 assets.",
@@ -823,28 +834,6 @@
    "short": "In a container (chat 41427fcc):",
    "run": 193,
    "auto": true
-  },
-  {
-   "id": "0d4f5aac",
-   "text": "Live-test In a container (0.21.195, chat 41427fcc): Colima and Docker CLI are installed and running (colima start, not a brew service). Start a Claude chat with In a container in a git repo, do the one /login, and check: the image builds with the claude-code feature, the chat runs at the Mac path, its transcript shows on the board, .git/hooks and .git/config inside are the shadow copies (extension/src/hub/devcontainer.ts).",
-   "at": 1795761313397,
-   "by": "5e7a4767-7631-4d92-974b-522a87e3aa62",
-   "from": "41427fcc-223d-4d97-96f1-d8e9c7c38873",
-   "name": "To-do 183: Devcontainer per chat",
-   "short": "Live-test In a container (0.21.195, chat 41427fcc):",
-   "run": 192,
-   "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "71a650d2",
-   "text": "to-do dee56c31 covers the `snapshots.test.ts` failure, which came from another chat's work. The To-do 199 chat asked about it, and I told it the fix is its job. Another chat's commit message says it put back the missing `--reason` option in `snapshot.mjs`, so this item may already be fixed.",
-   "at": 1795801888386,
-   "from": "0b18499a-4b43-4f11-86c5-546261eb60e7",
-   "name": "To-do 198: Remove stale chat containers by",
-   "why": "later",
-   "short": "Check whether the snapshots.test.ts failure is already fixed"
   }
  ]
 }
