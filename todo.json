@@ -46,18 +46,6 @@
    "stopped": true
   },
   {
-   "id": "2fb15bce",
-   "text": "Mac memory and MiroFish model tuning (from chat to-do-195, 2026-11-27). Kenneth: the Mac lags from memory use; MiroFish may use a local model but the Mac must stay usable. 1) Measure memory on this 16 GB M2 (vm_stat, memory_pressure, top by RSS: VS Code windows, Ollama, Switchboard app 3131, next dev, Chrome) and cut what Switchboard or the Mac can safely trim (adjust skill, backups and undo per change). 2) Deep research (deep-research skill) the best local model for MiroFish on 16 GB: JSON reliability, role-play quality, tokens/s, RAM; candidates incl. smaller than gemma3:12b (Q4, 8.1 GB loaded, about 4 tok/s warm here with 9% RAM free, 57 s for 249 tokens) and Ollama knobs (OLLAMA_NUM_PARALLEL=1, OLLAMA_KEEP_ALIVE short, OLLAMA_MAX_LOADED_MODELS=1, num_ctx 16384 via the gemma3-mirofish Modelfile). Free OpenRouter google/gemma-4-31b-it:free costs $0 (about 10 s per call) but hit 429 on the first sim call today. 3) Swap the local tier model in ~/Documents/GitHub/MiroFish/sb-pilot.py TIERS (and ensure_local_model, plus extension/src/hub/env-setup.ts recipe gemma3-mirofish) if research finds a better one. 4) Run enough sims to judge quality: same seed as sim_5f4099b679df (paid qwen-plus report in ~/.claude/switchboard/mirofish/sim_5f4099b679df.md; seeds copied from MiroFish backend/uploads/projects/proj_e5372dbb5a3d/files), at least 2 runs per $0 tier, judge each report against the qwen-plus one with a Claude qa agent that ran none, and let the runs fill ~/.claude/switchboard/mirofish/picks.jsonl so auto tier learns. Only one backend can hold :5001, so run sims one at a time and stop each backend after. Paid tier only for --important sims with credit left; do not spend paid credit for tests. Run python3 sb-pilot_test.py in MiroFish after any sb-pilot edit.",
-   "at": 1795851303247,
-   "chat": "778947e1-c011-41a9-95f3-d9b0d6d52cbf",
-   "host": "62903adf5e340f87",
-   "from": "95b3392b-c701-4569-8880-af33062b3791",
-   "name": "To-do 195: Switchboard to-do in this order",
-   "short": "Mac memory and MiroFish model tuning (from chat...",
-   "run": 203,
-   "auto": true
-  },
-  {
    "id": "8d9ab41e-ok",
    "text": "Instagram scroll in a chat with Code Mode off, because this chat could not use your signed-in Chrome. Make sure system in switchboard knows when to use code mode and when not to use codemode so that it properly utilizes the correct features when needed. This goes for all aspects of switchboard it should smart and auto select unless I have specifics I want.",
    "at": 1795772241453,
@@ -753,7 +741,8 @@
   "ec79e03a": 1795856536611,
   "1cbbe265": 1795860979254,
   "6f6f8cdc": 1795860979254,
-  "799727b6": 1795860979254
+  "799727b6": 1795860979254,
+  "2fb15bce": 1795868058695
  },
  "order": {
   "ids": [
@@ -771,6 +760,17 @@
  "seq": 203,
  "streak": 130,
  "ticked": [
+  {
+   "id": "2fb15bce",
+   "text": "Mac memory and MiroFish model tuning (from chat to-do-195, 2026-11-27). Kenneth: the Mac lags from memory use; MiroFish may use a local model but the Mac must stay usable. 1) Measure memory on this 16 GB M2 (vm_stat, memory_pressure, top by RSS: VS Code windows, Ollama, Switchboard app 3131, next dev, Chrome) and cut what Switchboard or the Mac can safely trim (adjust skill, backups and undo per change). 2) Deep research (deep-research skill) the best local model for MiroFish on 16 GB: JSON reliability, role-play quality, tokens/s, RAM; candidates incl. smaller than gemma3:12b (Q4, 8.1 GB loaded, about 4 tok/s warm here with 9% RAM free, 57 s for 249 tokens) and Ollama knobs (OLLAMA_NUM_PARALLEL=1, OLLAMA_KEEP_ALIVE short, OLLAMA_MAX_LOADED_MODELS=1, num_ctx 16384 via the gemma3-mirofish Modelfile). Free OpenRouter google/gemma-4-31b-it:free costs $0 (about 10 s per call) but hit 429 on the first sim call today. 3) Swap the local tier model in ~/Documents/GitHub/MiroFish/sb-pilot.py TIERS (and ensure_local_model, plus extension/src/hub/env-setup.ts recipe gemma3-mirofish) if research finds a better one. 4) Run enough sims to judge quality: same seed as sim_5f4099b679df (paid qwen-plus report in ~/.claude/switchboard/mirofish/sim_5f4099b679df.md; seeds copied from MiroFish backend/uploads/projects/proj_e5372dbb5a3d/files), at least 2 runs per $0 tier, judge each report against the qwen-plus one with a Claude qa agent that ran none, and let the runs fill ~/.claude/switchboard/mirofish/picks.jsonl so auto tier learns. Only one backend can hold :5001, so run sims one at a time and stop each backend after. Paid tier only for --important sims with credit left; do not spend paid credit for tests. Run python3 sb-pilot_test.py in MiroFish after any sb-pilot edit.",
+   "from": "95b3392b-c701-4569-8880-af33062b3791",
+   "name": "To-do 195: Switchboard to-do in this order",
+   "short": "Mac memory and MiroFish model tuning (from chat...",
+   "run": 203,
+   "auto": true,
+   "at": 1795868058695,
+   "by": "778947e1-c011-41a9-95f3-d9b0d6d52cbf"
+  },
   {
    "id": "71a650d2",
    "text": "to-do dee56c31 covers the `snapshots.test.ts` failure, which came from another chat's work. The To-do 199 chat asked about it, and I told it the fix is its job. Another chat's commit message says it put back the missing `--reason` option in `snapshot.mjs`, so this item may already be fixed.",
@@ -869,18 +869,6 @@
    "short": "In a container:",
    "run": 198,
    "auto": true
-  },
-  {
-   "id": "bbbc8c3d",
-   "text": "Container chats show as ended on the board while running, and hub-send refuses them (\"that chat is not running\"): claude in the container writes its session file to /sb-claude/sessions with a container pid, never the Mac's ~/.claude/sessions (extension/src/hub/devcontainer.ts mounts). Make the hub see a live container chat, so its terminal and hub-send work. From To-do 192 (chat 5e7a4767), see memory devcontainer-chats.",
-   "at": 1795774038442,
-   "by": "ea9c9568-44b4-41b5-b775-a8525f45a6e4",
-   "from": "5e7a4767-7631-4d92-974b-522a87e3aa62",
-   "name": "To-do 192: Live-test devcontainer Claude chat",
-   "short": "Container chats show as ended on the board while...",
-   "run": 196,
-   "auto": true
   }
- ],
- "cleared": 3
+ ]
 }
