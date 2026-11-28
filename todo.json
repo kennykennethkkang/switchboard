@@ -111,6 +111,14 @@
    "from": "b6b638ef-194b-44c0-a317-f47c4853cc52",
    "name": "Switchboard Accounts Sync Audit",
    "short": "Help page (web/components/switchboard/help.tsx):"
+  },
+  {
+   "id": "c4501bd8",
+   "text": "To-do panel (web/components/switchboard/todo-panel.tsx ~259): the 'Sync this project' box hides with no reason when sync.canSync is false; show one line saying why. From chat \"split loops per ask, sync check, audit\".",
+   "at": 1795856425743,
+   "from": "b6b638ef-194b-44c0-a317-f47c4853cc52",
+   "name": "Switchboard Accounts Sync Audit",
+   "short": "To-do panel (web/components/switchboard/todo-panel.tsx..."
   }
  ],
  "removed": {
