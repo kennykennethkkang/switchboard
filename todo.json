@@ -866,5 +866,16 @@
    "name": "To-do 198: Remove stale chat containers by",
    "short": "extension/test/snapshots.test.ts fails:"
   }
+ ],
+ "suggested": [
+  {
+   "id": "b0ceb4e9",
+   "text": "try a larger local model to improve local reports, which score 12 of 30.",
+   "at": 1795884261277,
+   "from": "778947e1-c011-41a9-95f3-d9b0d6d52cbf",
+   "name": "To-do 203: Switchboard to-do in this order",
+   "why": "later",
+   "short": "Try a larger local model to improve local report scores"
+  }
  ]
 }
