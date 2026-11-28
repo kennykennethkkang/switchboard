@@ -48,9 +48,13 @@
   {
    "id": "86260d26",
    "text": "Rule proposal (Learn review of chat b5d86ace, To-do 197; same shape in To-do 174 4b248073 and To-do 199 c06aa56b): ask Kenneth, then in claude-mods/kit/rules.md line 19, after \"never go in the to-do:\" add \"nor does agent work waiting on such a step (file it once the step is done; a chat that picks one up checks the step's state first and, if undone, asks once, re-asks at the 2 h close, then ends with it under For you);\". Why: b5d86ace waited 4 h 20 min on an unmade container /login and changed nothing. Memory: person-gated-todo-check-first.",
-   "at": 1795801153717,
+   "at": 1795868691934,
    "from": "f9329206-4620-42ca-80d8-0edac161ab46",
-   "short": "Rule proposal (Learn review of chat b5d86ace, To-do 197;"
+   "short": "Rule proposal (Learn review of chat b5d86ace, To-do 197;",
+   "chat": "223199f2-9fe6-445d-91b7-40b38704ce4a",
+   "host": "62903adf5e340f87",
+   "run": 206,
+   "auto": true
   },
   {
    "id": "f42e35c2",
@@ -743,19 +747,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 205,
+ "seq": 206,
  "streak": 130,
  "ticked": [
   {
    "id": "58adc41a",
    "text": "Release Switchboard after Merge back of worktree chat to-do-195 (MiroFish credit trim): extension/src/hub/env-setup.ts recipe now local Ollama, extension/src/hub/indefinite.ts DESIGN_ROUND drops the MiroFish sim. Main is at 0.21.197 and the worktree at 0.21.185, so it was not released from the worktree.",
+   "at": 1795868689892,
+   "by": "8be9a1a8-6937-4995-9aa8-06b01f7c15ae",
    "from": "95b3392b-c701-4569-8880-af33062b3791",
    "name": "To-do 195: Switchboard to-do in this order",
    "short": "Release Switchboard after Merge back of worktree chat...",
    "run": 205,
-   "auto": true,
-   "at": 1795868689892,
-   "by": "8be9a1a8-6937-4995-9aa8-06b01f7c15ae"
+   "auto": true
   },
   {
    "id": "8d9ab41e-ok",
