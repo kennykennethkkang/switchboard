@@ -48,10 +48,14 @@
   {
    "id": "50322515-ok",
    "text": "Confirm that v0.21.186 has the VSIX and `.sha256` files.",
-   "at": 1795769162658,
+   "at": 1795851258537,
    "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
    "name": "To-do 174: Switchboard Windows release gate",
-   "why": "later"
+   "why": "later",
+   "chat": "1dabdf22-5ece-45a6-912c-9c85c4440687",
+   "host": "62903adf5e340f87",
+   "run": 202,
+   "auto": true
   },
   {
    "id": "2fb15bce",
@@ -710,31 +714,20 @@
   ],
   "at": 1795682858753
  },
- "seq": 201,
+ "seq": 202,
  "streak": 130,
- "suggested": [
-  {
-   "id": "71a650d2",
-   "text": "to-do dee56c31 covers the `snapshots.test.ts` failure, which came from another chat's work. The To-do 199 chat asked about it, and I told it the fix is its job. Another chat's commit message says it put back the missing `--reason` option in `snapshot.mjs`, so this item may already be fixed.",
-   "at": 1795801888386,
-   "from": "0b18499a-4b43-4f11-86c5-546261eb60e7",
-   "name": "To-do 198: Remove stale chat containers by",
-   "why": "later",
-   "short": "Check whether the snapshots.test.ts failure is already fixed"
-  }
- ],
  "ticked": [
   {
    "id": "c06aa56b-ok",
    "text": "Read the CI and Release runs from that push. Fix anything still failing on Windows.",
+   "at": 1795851247376,
+   "by": "ff7894ce-edb4-472f-8779-07571566deaa",
    "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
    "name": "To-do 174: Switchboard Windows release gate",
    "why": "later",
    "short": "Check CI and Release runs and fix remaining Windows failures",
    "run": 201,
-   "auto": true,
-   "at": 1795851247376,
-   "by": "ff7894ce-edb4-472f-8779-07571566deaa"
+   "auto": true
   },
   {
    "id": "afbea17f",
@@ -834,6 +827,17 @@
    "short": "In a container (chat 41427fcc):",
    "run": 193,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "71a650d2",
+   "text": "to-do dee56c31 covers the `snapshots.test.ts` failure, which came from another chat's work. The To-do 199 chat asked about it, and I told it the fix is its job. Another chat's commit message says it put back the missing `--reason` option in `snapshot.mjs`, so this item may already be fixed.",
+   "at": 1795801888386,
+   "from": "0b18499a-4b43-4f11-86c5-546261eb60e7",
+   "name": "To-do 198: Remove stale chat containers by",
+   "why": "later",
+   "short": "Check whether the snapshots.test.ts failure is already fixed"
   }
  ]
 }
