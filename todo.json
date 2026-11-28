@@ -49,11 +49,11 @@
    "id": "2fb15bce",
    "text": "Mac memory and MiroFish model tuning (from chat to-do-195, 2026-11-27). Kenneth: the Mac lags from memory use; MiroFish may use a local model but the Mac must stay usable. 1) Measure memory on this 16 GB M2 (vm_stat, memory_pressure, top by RSS: VS Code windows, Ollama, Switchboard app 3131, next dev, Chrome) and cut what Switchboard or the Mac can safely trim (adjust skill, backups and undo per change). 2) Deep research (deep-research skill) the best local model for MiroFish on 16 GB: JSON reliability, role-play quality, tokens/s, RAM; candidates incl. smaller than gemma3:12b (Q4, 8.1 GB loaded, about 4 tok/s warm here with 9% RAM free, 57 s for 249 tokens) and Ollama knobs (OLLAMA_NUM_PARALLEL=1, OLLAMA_KEEP_ALIVE short, OLLAMA_MAX_LOADED_MODELS=1, num_ctx 16384 via the gemma3-mirofish Modelfile). Free OpenRouter google/gemma-4-31b-it:free costs $0 (about 10 s per call) but hit 429 on the first sim call today. 3) Swap the local tier model in ~/Documents/GitHub/MiroFish/sb-pilot.py TIERS (and ensure_local_model, plus extension/src/hub/env-setup.ts recipe gemma3-mirofish) if research finds a better one. 4) Run enough sims to judge quality: same seed as sim_5f4099b679df (paid qwen-plus report in ~/.claude/switchboard/mirofish/sim_5f4099b679df.md; seeds copied from MiroFish backend/uploads/projects/proj_e5372dbb5a3d/files), at least 2 runs per $0 tier, judge each report against the qwen-plus one with a Claude qa agent that ran none, and let the runs fill ~/.claude/switchboard/mirofish/picks.jsonl so auto tier learns. Only one backend can hold :5001, so run sims one at a time and stop each backend after. Paid tier only for --important sims with credit left; do not spend paid credit for tests. Run python3 sb-pilot_test.py in MiroFish after any sb-pilot edit.",
    "at": 1795851303247,
+   "chat": "778947e1-c011-41a9-95f3-d9b0d6d52cbf",
+   "host": "62903adf5e340f87",
    "from": "95b3392b-c701-4569-8880-af33062b3791",
    "name": "To-do 195: Switchboard to-do in this order",
    "short": "Mac memory and MiroFish model tuning (from chat...",
-   "chat": "778947e1-c011-41a9-95f3-d9b0d6d52cbf",
-   "host": "62903adf5e340f87",
    "run": 203,
    "auto": true
   },
@@ -692,7 +692,8 @@
   "e643c33c": 1795803083408,
   "afbea17f": 1795851076923,
   "c06aa56b-ok": 1795851247376,
-  "50322515-ok": 1795851299335
+  "50322515-ok": 1795851299335,
+  "71a650d2": 1795851318913
  },
  "order": {
   "ids": [
@@ -710,6 +711,16 @@
  "seq": 203,
  "streak": 130,
  "ticked": [
+  {
+   "id": "71a650d2",
+   "text": "to-do dee56c31 covers the `snapshots.test.ts` failure, which came from another chat's work. The To-do 199 chat asked about it, and I told it the fix is its job. Another chat's commit message says it put back the missing `--reason` option in `snapshot.mjs`, so this item may already be fixed.",
+   "from": "0b18499a-4b43-4f11-86c5-546261eb60e7",
+   "name": "To-do 198: Remove stale chat containers by",
+   "why": "later",
+   "short": "Check whether the snapshots.test.ts failure is already fixed",
+   "at": 1795851318913,
+   "by": "ff7894ce-edb4-472f-8779-07571566deaa"
+  },
   {
    "id": "50322515-ok",
    "text": "Confirm that v0.21.186 has the VSIX and `.sha256` files.",
@@ -809,28 +820,6 @@
    "short": "Container chats show as ended on the board while...",
    "run": 196,
    "auto": true
-  },
-  {
-   "id": "75c5239a",
-   "text": "Release the recall dates change (worktree to-do 187, hub_recall seed lines show each note's day) after its Merge back: bump the patch version, CHANGELOG line \"hub_recall seed lines show each note's date (modified, else mtime)\", package, install, move the vsix into claude-mods/kit. Worktree was 0.21.185, main 0.21.195, so it was not released there.",
-   "at": 1795762955341,
-   "by": "92b202a3-0550-4384-abfc-820068ec2bdb",
-   "from": "e0fb3794-df7a-4e5f-a08d-016c26dc9087",
-   "name": "To-do 187: Switchboard to-do in this order",
-   "short": "Release the recall dates change (worktree to-do 187,...",
-   "run": 194,
-   "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "71a650d2",
-   "text": "to-do dee56c31 covers the `snapshots.test.ts` failure, which came from another chat's work. The To-do 199 chat asked about it, and I told it the fix is its job. Another chat's commit message says it put back the missing `--reason` option in `snapshot.mjs`, so this item may already be fixed.",
-   "at": 1795801888386,
-   "from": "0b18499a-4b43-4f11-86c5-546261eb60e7",
-   "name": "To-do 198: Remove stale chat containers by",
-   "why": "later",
-   "short": "Check whether the snapshots.test.ts failure is already fixed"
   }
  ]
 }
