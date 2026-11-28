@@ -13,17 +13,6 @@
    "auto": true
   },
   {
-   "id": "afbea17f",
-   "text": "After the first push of Switchboard 0.21.179 (chat 4da7282f, Windows transfer): read the Release workflow's windows-latest test job in GitHub Actions (gh run list -R kennykennethkkang/switchboard), fix what fails on Windows, then remove continue-on-error from .github/workflows/release.yml so Windows blocks releases. Also confirm the release v0.21.179 has the VSIX and .sha256 assets.",
-   "at": 1795700225625,
-   "from": "4da7282f-e369-4baf-8e5b-99b061a42257",
-   "name": "To-do 165: Switchboard Desktop Transfer Setup",
-   "short": "After the first push of Switchboard 0.21.179 (chat...",
-   "run": 174,
-   "auto": true,
-   "stopped": true
-  },
-  {
    "id": "aaaac3c2",
    "text": "Scroll Kenneth's Instagram (Chrome profile kennethkang0715) for coding, agent and UI/UX reels and map ideas to Switchboard; needs a chat started with CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=0 claude --chrome (from ADE chat 66dcf5d4)",
    "at": 1795746499301,
@@ -717,7 +706,8 @@
   "e87dd789": 1795791208565,
   "dee56c31": 1795791927505,
   "1b8c9eda": 1795802403628,
-  "e643c33c": 1795803083408
+  "e643c33c": 1795803083408,
+  "afbea17f": 1795851076923
  },
  "order": {
   "ids": [
@@ -734,7 +724,30 @@
  },
  "seq": 200,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "71a650d2",
+   "text": "to-do dee56c31 covers the `snapshots.test.ts` failure, which came from another chat's work. The To-do 199 chat asked about it, and I told it the fix is its job. Another chat's commit message says it put back the missing `--reason` option in `snapshot.mjs`, so this item may already be fixed.",
+   "at": 1795801888386,
+   "from": "0b18499a-4b43-4f11-86c5-546261eb60e7",
+   "name": "To-do 198: Remove stale chat containers by",
+   "why": "later",
+   "short": "Check whether the snapshots.test.ts failure is already fixed"
+  }
+ ],
  "ticked": [
+  {
+   "id": "afbea17f",
+   "text": "After the first push of Switchboard 0.21.179 (chat 4da7282f, Windows transfer): read the Release workflow's windows-latest test job in GitHub Actions (gh run list -R kennykennethkkang/switchboard), fix what fails on Windows, then remove continue-on-error from .github/workflows/release.yml so Windows blocks releases. Also confirm the release v0.21.179 has the VSIX and .sha256 assets.",
+   "from": "4da7282f-e369-4baf-8e5b-99b061a42257",
+   "name": "To-do 165: Switchboard Desktop Transfer Setup",
+   "short": "After the first push of Switchboard 0.21.179 (chat...",
+   "run": 174,
+   "auto": true,
+   "stopped": true,
+   "at": 1795851076923,
+   "by": "4b248073-e953-4013-92b2-7cf1ad827e67"
+  },
   {
    "id": "e643c33c",
    "text": "Restore To-do 189's memory-fix `reasons.txt` and its aar SKILL.md lines.",
@@ -832,26 +845,6 @@
    "short": "Live-test In a container (0.21.195, chat 41427fcc):",
    "run": 192,
    "auto": true
-  },
-  {
-   "id": "a84269a2",
-   "text": "Memory consolidation: 10 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-11-26-5046fdca.md. Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
-   "at": 1795752037398,
-   "by": "9e523ce0-ede8-4daf-837d-b88ceecf975e",
-   "short": "Memory consolidation:",
-   "run": 191,
-   "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "71a650d2",
-   "text": "to-do dee56c31 covers the `snapshots.test.ts` failure, which came from another chat's work. The To-do 199 chat asked about it, and I told it the fix is its job. Another chat's commit message says it put back the missing `--reason` option in `snapshot.mjs`, so this item may already be fixed.",
-   "at": 1795801888386,
-   "from": "0b18499a-4b43-4f11-86c5-546261eb60e7",
-   "name": "To-do 198: Remove stale chat containers by",
-   "why": "later",
-   "short": "Check whether the snapshots.test.ts failure is already fixed"
   }
  ]
 }
