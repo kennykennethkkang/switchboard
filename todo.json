@@ -845,5 +845,15 @@
    "run": 196,
    "auto": true
   }
+ ],
+ "suggested": [
+  {
+   "id": "ec79e03a",
+   "text": "Release Switchboard after this worktree merges into main. Main may hold other chats' work, so I did not package from here.",
+   "at": 1795856529704,
+   "from": "b6b638ef-194b-44c0-a317-f47c4853cc52",
+   "why": "later",
+   "short": "Release Switchboard after the worktree merges into main"
+  }
  ]
 }
