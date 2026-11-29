@@ -69,10 +69,14 @@
   {
    "id": "7e5444dd",
    "text": "Release Switchboard after the split-loops worktree (switchboard-accounts-sync-audit-7376) merges into main: bump patch, CHANGELOG (per-ask loops on split cards, splitNote, Re-sync rules / Turn off sync labels), vsix, install. From chat \"split loops per ask, sync check, audit\".",
-   "at": 1795856424406,
+   "at": 1795932965498,
    "from": "b6b638ef-194b-44c0-a317-f47c4853cc52",
    "name": "Switchboard Accounts Sync Audit",
-   "short": "Release Switchboard after the split-loops worktree..."
+   "short": "Release Switchboard after the split-loops worktree...",
+   "chat": "3cb74816-c7dd-492b-9eac-ea15498dcd75",
+   "host": "62903adf5e340f87",
+   "run": 210,
+   "auto": true
   },
   {
    "id": "bf726f7a",
@@ -752,7 +756,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 209,
+ "seq": 210,
  "streak": 130,
  "ticked": [
   {
@@ -877,6 +881,5 @@
    "why": "later",
    "short": "Test a larger local model"
   }
- ],
- "cleared": 1
+ ]
 }
