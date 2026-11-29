@@ -69,10 +69,14 @@
   {
    "id": "2dead582",
    "text": "Switchboard: release the revived-terminal restart (chat f9745883, worktree research-chats-that-are-listed-32e9) after it merges into main: bump past main's version, move the CHANGELOG Unreleased line under it, package and install. Then check the Research window's 3 waiting chats come back with a Terminal view (GET /hub/chat/screen gives 200).",
-   "at": 1795952595164,
+   "at": 1795958453413,
    "from": "f9745883-d85c-4a21-9df1-7ba86684a9ba",
    "name": "Research chats that are listed",
-   "short": "Switchboard:"
+   "short": "Switchboard:",
+   "chat": "be480bba-c8af-41aa-b1c0-54a740ac1f83",
+   "host": "62903adf5e340f87",
+   "run": 219,
+   "auto": true
   },
   {
    "id": "1a8a2f49",
@@ -717,20 +721,20 @@
   ],
   "at": 1795682858753
  },
- "seq": 218,
+ "seq": 219,
  "streak": 130,
  "ticked": [
   {
    "id": "112838f2-ok",
    "text": "test a larger local model, because local reports score 12 of 30. Switchboard should show this in the Suggested tray from this line.",
+   "at": 1795958452543,
+   "by": "f9ae00d1-12e5-4aa5-b898-a642df37f946",
    "from": "778947e1-c011-41a9-95f3-d9b0d6d52cbf",
    "name": "To-do 203: Switchboard to-do in this order",
    "why": "later",
    "short": "Test a larger local model",
    "run": 218,
-   "auto": true,
-   "at": 1795958452543,
-   "by": "f9ae00d1-12e5-4aa5-b898-a642df37f946"
+   "auto": true
   },
   {
    "id": "c7b3c2bb",
