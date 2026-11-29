@@ -100,19 +100,6 @@
    "at": 1795876998335,
    "from": "40506439-e746-4388-8bb3-5acb2924368c",
    "short": "Proposed kit rule (from AAR of Research chat 842ebb56,..."
-  },
-  {
-   "id": "fac91a16",
-   "text": "Merge worktree https-www-instagram-com-reel-3c59 into main by hand: auto merge clashed on extension/CHANGELOG.md and new-chat.tsx. From To-do 214.",
-   "at": 1795940105846,
-   "before": "ac5dbfb3",
-   "chat": "854f8703-2066-42ac-9b68-607a201497fc",
-   "host": "62903adf5e340f87",
-   "run": 214,
-   "auto": true,
-   "from": "854f8703-2066-42ac-9b68-607a201497fc",
-   "name": "To-do 214: Switchboard to-do in this order",
-   "short": "Merge worktree https-www-instagram-com-reel-3c59 into..."
   }
  ],
  "removed": {
@@ -726,7 +713,8 @@
   "7e5444dd": 1795933029233,
   "bf726f7a": 1795933081477,
   "c4501bd8": 1795933133863,
-  "ec79e03a-ok": 1795933197262
+  "ec79e03a-ok": 1795933197262,
+  "fac91a16": 1795940241757
  },
  "order": {
   "ids": [
@@ -743,7 +731,30 @@
  },
  "seq": 214,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "112838f2",
+   "text": "test a larger local model, because local reports score 12 of 30. Switchboard should show this in the Suggested tray from this line.",
+   "at": 1795892778609,
+   "from": "778947e1-c011-41a9-95f3-d9b0d6d52cbf",
+   "name": "To-do 203: Switchboard to-do in this order",
+   "why": "later",
+   "short": "Test a larger local model"
+  }
+ ],
  "ticked": [
+  {
+   "id": "fac91a16",
+   "text": "Merge worktree https-www-instagram-com-reel-3c59 into main by hand: auto merge clashed on extension/CHANGELOG.md and new-chat.tsx. From To-do 214.",
+   "from": "854f8703-2066-42ac-9b68-607a201497fc",
+   "before": "ac5dbfb3",
+   "name": "To-do 214: Switchboard to-do in this order",
+   "short": "Merge worktree https-www-instagram-com-reel-3c59 into...",
+   "run": 214,
+   "auto": true,
+   "at": 1795940241757,
+   "by": "854f8703-2066-42ac-9b68-607a201497fc"
+  },
   {
    "id": "ec79e03a-ok",
    "text": "Release Switchboard after this worktree merges into main. Main may hold other chats' work, so I did not package from here.",
@@ -841,28 +852,6 @@
    "name": "To-do 198: Remove stale chat containers by",
    "why": "later",
    "short": "Check whether the snapshots.test.ts failure is already fixed"
-  },
-  {
-   "id": "50322515-ok",
-   "text": "Confirm that v0.21.186 has the VSIX and `.sha256` files.",
-   "at": 1795851299335,
-   "by": "1dabdf22-5ece-45a6-912c-9c85c4440687",
-   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
-   "name": "To-do 174: Switchboard Windows release gate",
-   "why": "later",
-   "run": 202,
-   "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "112838f2",
-   "text": "test a larger local model, because local reports score 12 of 30. Switchboard should show this in the Suggested tray from this line.",
-   "at": 1795892778609,
-   "from": "778947e1-c011-41a9-95f3-d9b0d6d52cbf",
-   "name": "To-do 203: Switchboard to-do in this order",
-   "why": "later",
-   "short": "Test a larger local model"
   }
  ]
 }
