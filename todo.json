@@ -67,18 +67,6 @@
    "stopped": true
   },
   {
-   "id": "ac5dbfb3",
-   "text": "Release the new model watch (model-watch.ts, Settings > Models > Update models) once worktree https-www-instagram-com-reel-3c59 is merged into main: bump past main's version, move the Unreleased CHANGELOG lines under it, package, install, move the vsix into claude-mods/kit. From chat \"Https www instagram com reel\" 2026-11-28.",
-   "at": 1795940016857,
-   "chat": "854f8703-2066-42ac-9b68-607a201497fc",
-   "host": "62903adf5e340f87",
-   "from": "08fd3743-9c74-4e6e-8281-39fe1ccf49f9",
-   "name": "Https www instagram com reel",
-   "short": "Release the new model watch (model-watch.ts, Settings >...",
-   "run": 214,
-   "auto": true
-  },
-  {
    "id": "ec49befe",
    "text": "Append the 2026-11-28 new model watch AAR to vault wiki/aar-switchboard.md (it was held by another chat). Lessons are in memory claude-model-alias-probe and worktree-chats (next dev --webpack). From chat \"Https www instagram com reel\".",
    "at": 1795860946636,
@@ -714,7 +702,8 @@
   "bf726f7a": 1795933081477,
   "c4501bd8": 1795933133863,
   "ec79e03a-ok": 1795933197262,
-  "fac91a16": 1795940241757
+  "fac91a16": 1795940241757,
+  "ac5dbfb3": 1795940242392
  },
  "order": {
   "ids": [
@@ -744,16 +733,27 @@
  ],
  "ticked": [
   {
+   "id": "ac5dbfb3",
+   "text": "Release the new model watch (model-watch.ts, Settings > Models > Update models) once worktree https-www-instagram-com-reel-3c59 is merged into main: bump past main's version, move the Unreleased CHANGELOG lines under it, package, install, move the vsix into claude-mods/kit. From chat \"Https www instagram com reel\" 2026-11-28.",
+   "from": "08fd3743-9c74-4e6e-8281-39fe1ccf49f9",
+   "name": "Https www instagram com reel",
+   "short": "Release the new model watch (model-watch.ts, Settings >...",
+   "run": 214,
+   "auto": true,
+   "at": 1795940242392,
+   "by": "854f8703-2066-42ac-9b68-607a201497fc"
+  },
+  {
    "id": "fac91a16",
    "text": "Merge worktree https-www-instagram-com-reel-3c59 into main by hand: auto merge clashed on extension/CHANGELOG.md and new-chat.tsx. From To-do 214.",
+   "at": 1795940241757,
+   "by": "854f8703-2066-42ac-9b68-607a201497fc",
    "from": "854f8703-2066-42ac-9b68-607a201497fc",
    "before": "ac5dbfb3",
    "name": "To-do 214: Switchboard to-do in this order",
    "short": "Merge worktree https-www-instagram-com-reel-3c59 into...",
    "run": 214,
-   "auto": true,
-   "at": 1795940241757,
-   "by": "854f8703-2066-42ac-9b68-607a201497fc"
+   "auto": true
   },
   {
    "id": "ec79e03a-ok",
@@ -842,16 +842,6 @@
    "short": "Mac memory and MiroFish model tuning (from chat...",
    "run": 203,
    "auto": true
-  },
-  {
-   "id": "71a650d2",
-   "text": "to-do dee56c31 covers the `snapshots.test.ts` failure, which came from another chat's work. The To-do 199 chat asked about it, and I told it the fix is its job. Another chat's commit message says it put back the missing `--reason` option in `snapshot.mjs`, so this item may already be fixed.",
-   "at": 1795851318913,
-   "by": "ff7894ce-edb4-472f-8779-07571566deaa",
-   "from": "0b18499a-4b43-4f11-86c5-546261eb60e7",
-   "name": "To-do 198: Remove stale chat containers by",
-   "why": "later",
-   "short": "Check whether the snapshots.test.ts failure is already fixed"
   }
  ]
 }
