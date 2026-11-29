@@ -69,10 +69,14 @@
   {
    "id": "ac5dbfb3",
    "text": "Release the new model watch (model-watch.ts, Settings > Models > Update models) once worktree https-www-instagram-com-reel-3c59 is merged into main: bump past main's version, move the Unreleased CHANGELOG lines under it, package, install, move the vsix into claude-mods/kit. From chat \"Https www instagram com reel\" 2026-11-28.",
-   "at": 1795860946352,
+   "at": 1795940016857,
    "from": "08fd3743-9c74-4e6e-8281-39fe1ccf49f9",
    "name": "Https www instagram com reel",
-   "short": "Release the new model watch (model-watch.ts, Settings >..."
+   "short": "Release the new model watch (model-watch.ts, Settings >...",
+   "chat": "854f8703-2066-42ac-9b68-607a201497fc",
+   "host": "62903adf5e340f87",
+   "run": 214,
+   "auto": true
   },
   {
    "id": "ec49befe",
@@ -724,30 +728,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 213,
+ "seq": 214,
  "streak": 130,
- "suggested": [
-  {
-   "id": "112838f2",
-   "text": "test a larger local model, because local reports score 12 of 30. Switchboard should show this in the Suggested tray from this line.",
-   "at": 1795892778609,
-   "from": "778947e1-c011-41a9-95f3-d9b0d6d52cbf",
-   "name": "To-do 203: Switchboard to-do in this order",
-   "why": "later",
-   "short": "Test a larger local model"
-  }
- ],
  "ticked": [
   {
    "id": "ec79e03a-ok",
    "text": "Release Switchboard after this worktree merges into main. Main may hold other chats' work, so I did not package from here.",
+   "at": 1795933197262,
+   "by": "3f3c1d9c-cac9-4a93-a472-5cb210ddb896",
    "from": "b6b638ef-194b-44c0-a317-f47c4853cc52",
    "why": "later",
    "short": "Release Switchboard after the worktree merges into main",
    "run": 213,
-   "auto": true,
-   "at": 1795933197262,
-   "by": "3f3c1d9c-cac9-4a93-a472-5cb210ddb896"
+   "auto": true
   },
   {
    "id": "c4501bd8",
@@ -846,6 +839,17 @@
    "why": "later",
    "run": 202,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "112838f2",
+   "text": "test a larger local model, because local reports score 12 of 30. Switchboard should show this in the Suggested tray from this line.",
+   "at": 1795892778609,
+   "from": "778947e1-c011-41a9-95f3-d9b0d6d52cbf",
+   "name": "To-do 203: Switchboard to-do in this order",
+   "why": "later",
+   "short": "Test a larger local model"
   }
  ]
 }
