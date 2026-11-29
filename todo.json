@@ -70,11 +70,11 @@
    "id": "ac5dbfb3",
    "text": "Release the new model watch (model-watch.ts, Settings > Models > Update models) once worktree https-www-instagram-com-reel-3c59 is merged into main: bump past main's version, move the Unreleased CHANGELOG lines under it, package, install, move the vsix into claude-mods/kit. From chat \"Https www instagram com reel\" 2026-11-28.",
    "at": 1795940016857,
+   "chat": "854f8703-2066-42ac-9b68-607a201497fc",
+   "host": "62903adf5e340f87",
    "from": "08fd3743-9c74-4e6e-8281-39fe1ccf49f9",
    "name": "Https www instagram com reel",
    "short": "Release the new model watch (model-watch.ts, Settings >...",
-   "chat": "854f8703-2066-42ac-9b68-607a201497fc",
-   "host": "62903adf5e340f87",
    "run": 214,
    "auto": true
   },
@@ -100,6 +100,19 @@
    "at": 1795876998335,
    "from": "40506439-e746-4388-8bb3-5acb2924368c",
    "short": "Proposed kit rule (from AAR of Research chat 842ebb56,..."
+  },
+  {
+   "id": "fac91a16",
+   "text": "Merge worktree https-www-instagram-com-reel-3c59 into main by hand: auto merge clashed on extension/CHANGELOG.md and new-chat.tsx. From To-do 214.",
+   "at": 1795940105846,
+   "before": "ac5dbfb3",
+   "chat": "854f8703-2066-42ac-9b68-607a201497fc",
+   "host": "62903adf5e340f87",
+   "run": 214,
+   "auto": true,
+   "from": "854f8703-2066-42ac-9b68-607a201497fc",
+   "name": "To-do 214: Switchboard to-do in this order",
+   "short": "Merge worktree https-www-instagram-com-reel-3c59 into..."
   }
  ],
  "removed": {
