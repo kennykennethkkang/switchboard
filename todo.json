@@ -67,17 +67,6 @@
    "stopped": true
   },
   {
-   "id": "c7b3c2bb",
-   "text": "Proposed kit rule (from AAR of Research chat 842ebb56, Learn run 2026-11-28): in claude-mods/kit/rules.md line 34, after \"it closes at 2 hours, then ask it once more with AskUserQuestion.\" add: \"In a REPL script never await the ask bare: `var ask = tools.AskUserQuestion({...}); a = await Promise.race([ask, sleep(540000)])`; with no answer, put the question in the reply text and end the turn, and read it later with `await ask`.\" Proof: bare awaited asks died at 2 h in 1853c56d and 3c5bfdcc (Switchboard) and twice in 842ebb56 (Research, 4 h lost). The race rule is only in Switchboard memory claude-code-mode, so other projects never see it. Approve before applying.",
-   "at": 1795950133113,
-   "from": "40506439-e746-4388-8bb3-5acb2924368c",
-   "short": "Proposed kit rule (from AAR of Research chat 842ebb56,...",
-   "chat": "00696d53-4da7-4a6f-a169-e09659e0b0f1",
-   "host": "62903adf5e340f87",
-   "run": 217,
-   "auto": true
-  },
-  {
    "id": "112838f2-ok",
    "text": "test a larger local model, because local reports score 12 of 30. Switchboard should show this in the Suggested tray from this line.",
    "at": 1795949773428,
@@ -703,7 +692,8 @@
   "fac91a16": 1795940241757,
   "ac5dbfb3": 1795940242392,
   "112838f2": 1795949773428,
-  "ec49befe": 1795949853455
+  "ec49befe": 1795949853455,
+  "c7b3c2bb": 1795950239396
  },
  "order": {
   "ids": [
@@ -721,6 +711,16 @@
  "seq": 217,
  "streak": 130,
  "ticked": [
+  {
+   "id": "c7b3c2bb",
+   "text": "Proposed kit rule (from AAR of Research chat 842ebb56, Learn run 2026-11-28): in claude-mods/kit/rules.md line 34, after \"it closes at 2 hours, then ask it once more with AskUserQuestion.\" add: \"In a REPL script never await the ask bare: `var ask = tools.AskUserQuestion({...}); a = await Promise.race([ask, sleep(540000)])`; with no answer, put the question in the reply text and end the turn, and read it later with `await ask`.\" Proof: bare awaited asks died at 2 h in 1853c56d and 3c5bfdcc (Switchboard) and twice in 842ebb56 (Research, 4 h lost). The race rule is only in Switchboard memory claude-code-mode, so other projects never see it. Approve before applying.",
+   "from": "40506439-e746-4388-8bb3-5acb2924368c",
+   "short": "Proposed kit rule (from AAR of Research chat 842ebb56,...",
+   "run": 217,
+   "auto": true,
+   "at": 1795950239396,
+   "by": "00696d53-4da7-4a6f-a169-e09659e0b0f1"
+  },
   {
    "id": "57934308",
    "text": "Compact Switchboard memory MEMORY.md from 160 lines to under 140: merge related notes, one line each, memory-gold --save/--base around the merge. From chat \"Https www instagram com reel\" 2026-11-28.",
@@ -819,17 +819,6 @@
    "name": "To-do 196: Container chat board fix",
    "short": "Container chats:",
    "run": 207,
-   "auto": true
-  },
-  {
-   "id": "58adc41a",
-   "text": "Release Switchboard after Merge back of worktree chat to-do-195 (MiroFish credit trim): extension/src/hub/env-setup.ts recipe now local Ollama, extension/src/hub/indefinite.ts DESIGN_ROUND drops the MiroFish sim. Main is at 0.21.197 and the worktree at 0.21.185, so it was not released from the worktree.",
-   "at": 1795868689892,
-   "by": "8be9a1a8-6937-4995-9aa8-06b01f7c15ae",
-   "from": "95b3392b-c701-4569-8880-af33062b3791",
-   "name": "To-do 195: Switchboard to-do in this order",
-   "short": "Release Switchboard after Merge back of worktree chat...",
-   "run": 205,
    "auto": true
   }
  ]
