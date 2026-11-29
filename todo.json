@@ -67,18 +67,6 @@
    "stopped": true
   },
   {
-   "id": "2dead582",
-   "text": "Switchboard: release the revived-terminal restart (chat f9745883, worktree research-chats-that-are-listed-32e9) after it merges into main: bump past main's version, move the CHANGELOG Unreleased line under it, package and install. Then check the Research window's 3 waiting chats come back with a Terminal view (GET /hub/chat/screen gives 200).",
-   "at": 1795958453413,
-   "chat": "be480bba-c8af-41aa-b1c0-54a740ac1f83",
-   "host": "62903adf5e340f87",
-   "from": "f9745883-d85c-4a21-9df1-7ba86684a9ba",
-   "name": "Research chats that are listed",
-   "short": "Switchboard:",
-   "run": 219,
-   "auto": true
-  },
-  {
    "id": "1a8a2f49",
    "text": "On or after 2026-11-29: release the Live 'Local model' row (worktree what-is-causing-the-insane-4e7f, chat 'What is causing the insane lag') once Approve merges it into main: check main has extension/src/hub/local-models.ts, add a CHANGELOG line ('Live shows a Local model row while Ollama holds a model in RAM: name, size, unload time'), bump the patch, package, install, reload.",
    "at": 1795956265873,
@@ -707,7 +695,8 @@
   "ec49befe": 1795949853455,
   "c7b3c2bb": 1795950239396,
   "112838f2-ok": 1795958452543,
-  "fe54a943": 1795971795406
+  "fe54a943": 1795971795406,
+  "2dead582": 1795983346864
  },
  "order": {
   "ids": [
@@ -725,6 +714,17 @@
  "seq": 219,
  "streak": 130,
  "ticked": [
+  {
+   "id": "2dead582",
+   "text": "Switchboard: release the revived-terminal restart (chat f9745883, worktree research-chats-that-are-listed-32e9) after it merges into main: bump past main's version, move the CHANGELOG Unreleased line under it, package and install. Then check the Research window's 3 waiting chats come back with a Terminal view (GET /hub/chat/screen gives 200).",
+   "from": "f9745883-d85c-4a21-9df1-7ba86684a9ba",
+   "name": "Research chats that are listed",
+   "short": "Switchboard:",
+   "run": 219,
+   "auto": true,
+   "at": 1795983346864,
+   "by": "be480bba-c8af-41aa-b1c0-54a740ac1f83"
+  },
   {
    "id": "112838f2-ok",
    "text": "test a larger local model, because local reports score 12 of 30. Switchboard should show this in the Suggested tray from this line.",
@@ -824,18 +824,6 @@
    "short": "Help page (web/components/switchboard/help.tsx):",
    "run": 211,
    "auto": true
-  },
-  {
-   "id": "7e5444dd",
-   "text": "Release Switchboard after the split-loops worktree (switchboard-accounts-sync-audit-7376) merges into main: bump patch, CHANGELOG (per-ask loops on split cards, splitNote, Re-sync rules / Turn off sync labels), vsix, install. From chat \"split loops per ask, sync check, audit\".",
-   "at": 1795933029233,
-   "by": "3cb74816-c7dd-492b-9eac-ea15498dcd75",
-   "from": "b6b638ef-194b-44c0-a317-f47c4853cc52",
-   "name": "Switchboard Accounts Sync Audit",
-   "short": "Release Switchboard after the split-loops worktree...",
-   "run": 210,
-   "auto": true
   }
- ],
- "cleared": 1
+ ]
 }
