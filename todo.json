@@ -69,10 +69,14 @@
   {
    "id": "bf726f7a",
    "text": "Help page (web/components/switchboard/help.tsx): add a Loops line (Turn, Goal, Timer, Proactive, hover cards in chat-loop.tsx) and a Sync line telling GitHub sync (every 15 min) apart from Re-sync rules. From chat \"split loops per ask, sync check, audit\".",
-   "at": 1795856425130,
+   "at": 1795933040507,
    "from": "b6b638ef-194b-44c0-a317-f47c4853cc52",
    "name": "Switchboard Accounts Sync Audit",
-   "short": "Help page (web/components/switchboard/help.tsx):"
+   "short": "Help page (web/components/switchboard/help.tsx):",
+   "chat": "41d22dfe-b9ba-4133-bda8-4ff8241f0ed1",
+   "host": "62903adf5e340f87",
+   "run": 211,
+   "auto": true
   },
   {
    "id": "c4501bd8",
@@ -745,30 +749,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 210,
+ "seq": 211,
  "streak": 130,
- "suggested": [
-  {
-   "id": "112838f2",
-   "text": "test a larger local model, because local reports score 12 of 30. Switchboard should show this in the Suggested tray from this line.",
-   "at": 1795892778609,
-   "from": "778947e1-c011-41a9-95f3-d9b0d6d52cbf",
-   "name": "To-do 203: Switchboard to-do in this order",
-   "why": "later",
-   "short": "Test a larger local model"
-  }
- ],
  "ticked": [
   {
    "id": "7e5444dd",
    "text": "Release Switchboard after the split-loops worktree (switchboard-accounts-sync-audit-7376) merges into main: bump patch, CHANGELOG (per-ask loops on split cards, splitNote, Re-sync rules / Turn off sync labels), vsix, install. From chat \"split loops per ask, sync check, audit\".",
+   "at": 1795933029233,
+   "by": "3cb74816-c7dd-492b-9eac-ea15498dcd75",
    "from": "b6b638ef-194b-44c0-a317-f47c4853cc52",
    "name": "Switchboard Accounts Sync Audit",
    "short": "Release Switchboard after the split-loops worktree...",
    "run": 210,
-   "auto": true,
-   "at": 1795933029233,
-   "by": "3cb74816-c7dd-492b-9eac-ea15498dcd75"
+   "auto": true
   },
   {
    "id": "f42e35c2",
@@ -867,6 +860,17 @@
    "name": "To-do 199: Switchboard to-do in this order",
    "why": "later",
    "short": "Restore To-do 189 memory-fix reasons.txt and SKILL.md lines"
+  }
+ ],
+ "suggested": [
+  {
+   "id": "112838f2",
+   "text": "test a larger local model, because local reports score 12 of 30. Switchboard should show this in the Suggested tray from this line.",
+   "at": 1795892778609,
+   "from": "778947e1-c011-41a9-95f3-d9b0d6d52cbf",
+   "name": "To-do 203: Switchboard to-do in this order",
+   "why": "later",
+   "short": "Test a larger local model"
   }
  ]
 }
