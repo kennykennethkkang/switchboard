@@ -67,18 +67,6 @@
    "stopped": true
   },
   {
-   "id": "ec79e03a-ok",
-   "text": "Release Switchboard after this worktree merges into main. Main may hold other chats' work, so I did not package from here.",
-   "at": 1795933145546,
-   "from": "b6b638ef-194b-44c0-a317-f47c4853cc52",
-   "why": "later",
-   "short": "Release Switchboard after the worktree merges into main",
-   "chat": "3f3c1d9c-cac9-4a93-a472-5cb210ddb896",
-   "host": "62903adf5e340f87",
-   "run": 213,
-   "auto": true
-  },
-  {
    "id": "ac5dbfb3",
    "text": "Release the new model watch (model-watch.ts, Settings > Models > Update models) once worktree https-www-instagram-com-reel-3c59 is merged into main: bump past main's version, move the Unreleased CHANGELOG lines under it, package, install, move the vsix into claude-mods/kit. From chat \"Https www instagram com reel\" 2026-11-28.",
    "at": 1795860946352,
@@ -720,7 +708,8 @@
   "521bddca": 1795932961918,
   "7e5444dd": 1795933029233,
   "bf726f7a": 1795933081477,
-  "c4501bd8": 1795933133863
+  "c4501bd8": 1795933133863,
+  "ec79e03a-ok": 1795933197262
  },
  "order": {
   "ids": [
@@ -737,7 +726,29 @@
  },
  "seq": 213,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "112838f2",
+   "text": "test a larger local model, because local reports score 12 of 30. Switchboard should show this in the Suggested tray from this line.",
+   "at": 1795892778609,
+   "from": "778947e1-c011-41a9-95f3-d9b0d6d52cbf",
+   "name": "To-do 203: Switchboard to-do in this order",
+   "why": "later",
+   "short": "Test a larger local model"
+  }
+ ],
  "ticked": [
+  {
+   "id": "ec79e03a-ok",
+   "text": "Release Switchboard after this worktree merges into main. Main may hold other chats' work, so I did not package from here.",
+   "from": "b6b638ef-194b-44c0-a317-f47c4853cc52",
+   "why": "later",
+   "short": "Release Switchboard after the worktree merges into main",
+   "run": 213,
+   "auto": true,
+   "at": 1795933197262,
+   "by": "3f3c1d9c-cac9-4a93-a472-5cb210ddb896"
+  },
   {
    "id": "c4501bd8",
    "text": "To-do panel (web/components/switchboard/todo-panel.tsx ~259): the 'Sync this project' box hides with no reason when sync.canSync is false; show one line saying why. From chat \"split loops per ask, sync check, audit\".",
@@ -835,29 +846,6 @@
    "why": "later",
    "run": 202,
    "auto": true
-  },
-  {
-   "id": "c06aa56b-ok",
-   "text": "Read the CI and Release runs from that push. Fix anything still failing on Windows.",
-   "at": 1795851247376,
-   "by": "ff7894ce-edb4-472f-8779-07571566deaa",
-   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
-   "name": "To-do 174: Switchboard Windows release gate",
-   "why": "later",
-   "short": "Check CI and Release runs and fix remaining Windows failures",
-   "run": 201,
-   "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "112838f2",
-   "text": "test a larger local model, because local reports score 12 of 30. Switchboard should show this in the Suggested tray from this line.",
-   "at": 1795892778609,
-   "from": "778947e1-c011-41a9-95f3-d9b0d6d52cbf",
-   "name": "To-do 203: Switchboard to-do in this order",
-   "why": "later",
-   "short": "Test a larger local model"
   }
  ]
 }
