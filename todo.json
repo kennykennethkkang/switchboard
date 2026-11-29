@@ -838,6 +838,15 @@
    "from": "401b21a4-7d68-458b-8888-a919c6dc660c",
    "name": "Why isn't auto merging and",
    "why": "missed"
+  },
+  {
+   "id": "17305482",
+   "text": "I clicked merge all but it seems to still be waiting on merge can you fix that issue because it seems like it is just not working at all",
+   "at": 1795985529906,
+   "from": "401b21a4-7d68-458b-8888-a919c6dc660c",
+   "name": "Why isn't auto merging and",
+   "why": "missed",
+   "short": "I clicked merge all but it seems to still be waiting on..."
   }
  ]
 }
