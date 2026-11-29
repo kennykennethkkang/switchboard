@@ -65,6 +65,14 @@
    "run": 209,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "c5aed89c",
+   "text": "Rule proposal (AAR To-do 220, same as chat 3fcf6a24): in claude-mods kit/rules.md, Code Mode bullet, add: \"A REPL script's sleep() counts toward its 600 s cap; wait over 5 min with perl -e 'sleep N' inside a $ call.\" Ask Kenneth to approve before editing.",
+   "at": 1795984178518,
+   "from": "85519c0b-68ff-4347-b28d-494289035d06",
+   "name": "To-do 220: Switchboard to-do in this order",
+   "short": "Rule proposal (AAR To-do 220, same as chat 3fcf6a24):"
   }
  ],
  "removed": {
@@ -710,13 +718,13 @@
   {
    "id": "1a8a2f49",
    "text": "On or after 2026-11-29: release the Live 'Local model' row (worktree what-is-causing-the-insane-4e7f, chat 'What is causing the insane lag') once Approve merges it into main: check main has extension/src/hub/local-models.ts, add a CHANGELOG line ('Live shows a Local model row while Ollama holds a model in RAM: name, size, unload time'), bump the patch, package, install, reload.",
+   "at": 1795984157359,
+   "by": "85519c0b-68ff-4347-b28d-494289035d06",
    "from": "59fa336c-5b76-4d30-9f8e-48676e449dd8",
    "name": "What is causing the insane",
    "short": "On or after 2026-11-29:",
    "run": 220,
-   "auto": true,
-   "at": 1795984157359,
-   "by": "85519c0b-68ff-4347-b28d-494289035d06"
+   "auto": true
   },
   {
    "id": "2dead582",
