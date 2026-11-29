@@ -69,10 +69,14 @@
   {
    "id": "ec79e03a-ok",
    "text": "Release Switchboard after this worktree merges into main. Main may hold other chats' work, so I did not package from here.",
-   "at": 1795856536611,
+   "at": 1795933145546,
    "from": "b6b638ef-194b-44c0-a317-f47c4853cc52",
    "why": "later",
-   "short": "Release Switchboard after the worktree merges into main"
+   "short": "Release Switchboard after the worktree merges into main",
+   "chat": "3f3c1d9c-cac9-4a93-a472-5cb210ddb896",
+   "host": "62903adf5e340f87",
+   "run": 213,
+   "auto": true
   },
   {
    "id": "ac5dbfb3",
@@ -731,30 +735,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 212,
+ "seq": 213,
  "streak": 130,
- "suggested": [
-  {
-   "id": "112838f2",
-   "text": "test a larger local model, because local reports score 12 of 30. Switchboard should show this in the Suggested tray from this line.",
-   "at": 1795892778609,
-   "from": "778947e1-c011-41a9-95f3-d9b0d6d52cbf",
-   "name": "To-do 203: Switchboard to-do in this order",
-   "why": "later",
-   "short": "Test a larger local model"
-  }
- ],
  "ticked": [
   {
    "id": "c4501bd8",
    "text": "To-do panel (web/components/switchboard/todo-panel.tsx ~259): the 'Sync this project' box hides with no reason when sync.canSync is false; show one line saying why. From chat \"split loops per ask, sync check, audit\".",
+   "at": 1795933133863,
+   "by": "8b91c436-e24c-489f-ad01-c05c3b272bde",
    "from": "b6b638ef-194b-44c0-a317-f47c4853cc52",
    "name": "Switchboard Accounts Sync Audit",
    "short": "To-do panel (web/components/switchboard/todo-panel.tsx...",
    "run": 212,
-   "auto": true,
-   "at": 1795933133863,
-   "by": "8b91c436-e24c-489f-ad01-c05c3b272bde"
+   "auto": true
   },
   {
    "id": "bf726f7a",
@@ -854,6 +847,17 @@
    "short": "Check CI and Release runs and fix remaining Windows failures",
    "run": 201,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "112838f2",
+   "text": "test a larger local model, because local reports score 12 of 30. Switchboard should show this in the Suggested tray from this line.",
+   "at": 1795892778609,
+   "from": "778947e1-c011-41a9-95f3-d9b0d6d52cbf",
+   "name": "To-do 203: Switchboard to-do in this order",
+   "why": "later",
+   "short": "Test a larger local model"
   }
  ]
 }
