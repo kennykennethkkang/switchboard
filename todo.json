@@ -67,18 +67,6 @@
    "stopped": true
   },
   {
-   "id": "c4501bd8",
-   "text": "To-do panel (web/components/switchboard/todo-panel.tsx ~259): the 'Sync this project' box hides with no reason when sync.canSync is false; show one line saying why. From chat \"split loops per ask, sync check, audit\".",
-   "at": 1795933085512,
-   "from": "b6b638ef-194b-44c0-a317-f47c4853cc52",
-   "name": "Switchboard Accounts Sync Audit",
-   "short": "To-do panel (web/components/switchboard/todo-panel.tsx...",
-   "chat": "8b91c436-e24c-489f-ad01-c05c3b272bde",
-   "host": "62903adf5e340f87",
-   "run": 212,
-   "auto": true
-  },
-  {
    "id": "ec79e03a-ok",
    "text": "Release Switchboard after this worktree merges into main. Main may hold other chats' work, so I did not package from here.",
    "at": 1795856536611,
@@ -727,7 +715,8 @@
   "5ad19b13": 1795925083121,
   "521bddca": 1795932961918,
   "7e5444dd": 1795933029233,
-  "bf726f7a": 1795933081477
+  "bf726f7a": 1795933081477,
+  "c4501bd8": 1795933133863
  },
  "order": {
   "ids": [
@@ -744,7 +733,29 @@
  },
  "seq": 212,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "112838f2",
+   "text": "test a larger local model, because local reports score 12 of 30. Switchboard should show this in the Suggested tray from this line.",
+   "at": 1795892778609,
+   "from": "778947e1-c011-41a9-95f3-d9b0d6d52cbf",
+   "name": "To-do 203: Switchboard to-do in this order",
+   "why": "later",
+   "short": "Test a larger local model"
+  }
+ ],
  "ticked": [
+  {
+   "id": "c4501bd8",
+   "text": "To-do panel (web/components/switchboard/todo-panel.tsx ~259): the 'Sync this project' box hides with no reason when sync.canSync is false; show one line saying why. From chat \"split loops per ask, sync check, audit\".",
+   "from": "b6b638ef-194b-44c0-a317-f47c4853cc52",
+   "name": "Switchboard Accounts Sync Audit",
+   "short": "To-do panel (web/components/switchboard/todo-panel.tsx...",
+   "run": 212,
+   "auto": true,
+   "at": 1795933133863,
+   "by": "8b91c436-e24c-489f-ad01-c05c3b272bde"
+  },
   {
    "id": "bf726f7a",
    "text": "Help page (web/components/switchboard/help.tsx): add a Loops line (Turn, Goal, Timer, Proactive, hover cards in chat-loop.tsx) and a Sync line telling GitHub sync (every 15 min) apart from Re-sync rules. From chat \"split loops per ask, sync check, audit\".",
@@ -843,29 +854,6 @@
    "short": "Check CI and Release runs and fix remaining Windows failures",
    "run": 201,
    "auto": true
-  },
-  {
-   "id": "afbea17f",
-   "text": "After the first push of Switchboard 0.21.179 (chat 4da7282f, Windows transfer): read the Release workflow's windows-latest test job in GitHub Actions (gh run list -R kennykennethkkang/switchboard), fix what fails on Windows, then remove continue-on-error from .github/workflows/release.yml so Windows blocks releases. Also confirm the release v0.21.179 has the VSIX and .sha256 assets.",
-   "at": 1795851076923,
-   "by": "4b248073-e953-4013-92b2-7cf1ad827e67",
-   "from": "4da7282f-e369-4baf-8e5b-99b061a42257",
-   "name": "To-do 165: Switchboard Desktop Transfer Setup",
-   "short": "After the first push of Switchboard 0.21.179 (chat...",
-   "run": 174,
-   "auto": true,
-   "stopped": true
-  }
- ],
- "suggested": [
-  {
-   "id": "112838f2",
-   "text": "test a larger local model, because local reports score 12 of 30. Switchboard should show this in the Suggested tray from this line.",
-   "at": 1795892778609,
-   "from": "778947e1-c011-41a9-95f3-d9b0d6d52cbf",
-   "name": "To-do 203: Switchboard to-do in this order",
-   "why": "later",
-   "short": "Test a larger local model"
   }
  ]
 }
