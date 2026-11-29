@@ -86,6 +86,14 @@
    "from": "f9745883-d85c-4a21-9df1-7ba86684a9ba",
    "name": "Research chats that are listed",
    "short": "Switchboard:"
+  },
+  {
+   "id": "1a8a2f49",
+   "text": "On or after 2026-11-29: release the Live 'Local model' row (worktree what-is-causing-the-insane-4e7f, chat 'What is causing the insane lag') once Approve merges it into main: check main has extension/src/hub/local-models.ts, add a CHANGELOG line ('Live shows a Local model row while Ollama holds a model in RAM: name, size, unload time'), bump the patch, package, install, reload.",
+   "at": 1795956265873,
+   "from": "59fa336c-5b76-4d30-9f8e-48676e449dd8",
+   "name": "What is causing the insane",
+   "short": "On or after 2026-11-29:"
   }
  ],
  "removed": {
