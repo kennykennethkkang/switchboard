@@ -69,14 +69,13 @@
   {
    "id": "c5aed89c",
    "text": "Rule proposal (AAR To-do 220, same as chat 3fcf6a24): in claude-mods kit/rules.md, Code Mode bullet, add: \"A REPL script's sleep() counts toward its 600 s cap; wait over 5 min with perl -e 'sleep N' inside a $ call.\" Ask Kenneth to approve before editing.",
-   "at": 1795984183412,
+   "at": 1795984308980,
    "from": "85519c0b-68ff-4347-b28d-494289035d06",
    "name": "To-do 220: Switchboard to-do in this order",
    "short": "Rule proposal (AAR To-do 220, same as chat 3fcf6a24):",
-   "chat": "246159f9-a8ae-41d9-a63a-380db0621005",
-   "host": "62903adf5e340f87",
    "run": 221,
-   "auto": true
+   "auto": true,
+   "stopped": true
   }
  ],
  "removed": {
