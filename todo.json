@@ -65,18 +65,6 @@
    "run": 209,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "1a8a2f49",
-   "text": "On or after 2026-11-29: release the Live 'Local model' row (worktree what-is-causing-the-insane-4e7f, chat 'What is causing the insane lag') once Approve merges it into main: check main has extension/src/hub/local-models.ts, add a CHANGELOG line ('Live shows a Local model row while Ollama holds a model in RAM: name, size, unload time'), bump the patch, package, install, reload.",
-   "at": 1795983358528,
-   "from": "59fa336c-5b76-4d30-9f8e-48676e449dd8",
-   "name": "What is causing the insane",
-   "short": "On or after 2026-11-29:",
-   "chat": "85519c0b-68ff-4347-b28d-494289035d06",
-   "host": "62903adf5e340f87",
-   "run": 220,
-   "auto": true
   }
  ],
  "removed": {
@@ -700,7 +688,8 @@
   "c7b3c2bb": 1795950239396,
   "112838f2-ok": 1795958452543,
   "fe54a943": 1795971795406,
-  "2dead582": 1795983346864
+  "2dead582": 1795983346864,
+  "1a8a2f49": 1795984157359
  },
  "order": {
   "ids": [
@@ -718,6 +707,17 @@
  "seq": 220,
  "streak": 130,
  "ticked": [
+  {
+   "id": "1a8a2f49",
+   "text": "On or after 2026-11-29: release the Live 'Local model' row (worktree what-is-causing-the-insane-4e7f, chat 'What is causing the insane lag') once Approve merges it into main: check main has extension/src/hub/local-models.ts, add a CHANGELOG line ('Live shows a Local model row while Ollama holds a model in RAM: name, size, unload time'), bump the patch, package, install, reload.",
+   "from": "59fa336c-5b76-4d30-9f8e-48676e449dd8",
+   "name": "What is causing the insane",
+   "short": "On or after 2026-11-29:",
+   "run": 220,
+   "auto": true,
+   "at": 1795984157359,
+   "by": "85519c0b-68ff-4347-b28d-494289035d06"
+  },
   {
    "id": "2dead582",
    "text": "Switchboard: release the revived-terminal restart (chat f9745883, worktree research-chats-that-are-listed-32e9) after it merges into main: bump past main's version, move the CHANGELOG Unreleased line under it, package and install. Then check the Research window's 3 waiting chats come back with a Terminal view (GET /hub/chat/screen gives 200).",
@@ -816,17 +816,6 @@
    "name": "Switchboard Accounts Sync Audit",
    "short": "To-do panel (web/components/switchboard/todo-panel.tsx...",
    "run": 212,
-   "auto": true
-  },
-  {
-   "id": "bf726f7a",
-   "text": "Help page (web/components/switchboard/help.tsx): add a Loops line (Turn, Goal, Timer, Proactive, hover cards in chat-loop.tsx) and a Sync line telling GitHub sync (every 15 min) apart from Re-sync rules. From chat \"split loops per ask, sync check, audit\".",
-   "at": 1795933081477,
-   "by": "41d22dfe-b9ba-4133-bda8-4ff8241f0ed1",
-   "from": "b6b638ef-194b-44c0-a317-f47c4853cc52",
-   "name": "Switchboard Accounts Sync Audit",
-   "short": "Help page (web/components/switchboard/help.tsx):",
-   "run": 211,
    "auto": true
   }
  ]
