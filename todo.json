@@ -70,11 +70,11 @@
    "id": "ec49befe",
    "text": "Append the 2026-11-28 new model watch AAR to vault wiki/aar-switchboard.md (it was held by another chat). Lessons are in memory claude-model-alias-probe and worktree-chats (next dev --webpack). From chat \"Https www instagram com reel\".",
    "at": 1795949757973,
+   "chat": "990609b2-c485-4da4-8e7c-6dd22037c5ad",
+   "host": "62903adf5e340f87",
    "from": "08fd3743-9c74-4e6e-8281-39fe1ccf49f9",
    "name": "Https www instagram com reel",
    "short": "Append the 2026-11-28 new model watch AAR to vault...",
-   "chat": "990609b2-c485-4da4-8e7c-6dd22037c5ad",
-   "host": "62903adf5e340f87",
    "run": 215,
    "auto": true
   },
@@ -92,6 +92,15 @@
    "at": 1795876998335,
    "from": "40506439-e746-4388-8bb3-5acb2924368c",
    "short": "Proposed kit rule (from AAR of Research chat 842ebb56,..."
+  },
+  {
+   "id": "112838f2-ok",
+   "text": "test a larger local model, because local reports score 12 of 30. Switchboard should show this in the Suggested tray from this line.",
+   "at": 1795949773428,
+   "from": "778947e1-c011-41a9-95f3-d9b0d6d52cbf",
+   "name": "To-do 203: Switchboard to-do in this order",
+   "why": "later",
+   "short": "Test a larger local model"
   }
  ],
  "removed": {
@@ -707,7 +716,8 @@
   "c4501bd8": 1795933133863,
   "ec79e03a-ok": 1795933197262,
   "fac91a16": 1795940241757,
-  "ac5dbfb3": 1795940242392
+  "ac5dbfb3": 1795940242392,
+  "112838f2": 1795949773428
  },
  "order": {
   "ids": [
@@ -835,17 +845,6 @@
    "short": "Mac memory and MiroFish model tuning (from chat...",
    "run": 203,
    "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "112838f2",
-   "text": "test a larger local model, because local reports score 12 of 30. Switchboard should show this in the Suggested tray from this line.",
-   "at": 1795892778609,
-   "from": "778947e1-c011-41a9-95f3-d9b0d6d52cbf",
-   "name": "To-do 203: Switchboard to-do in this order",
-   "why": "later",
-   "short": "Test a larger local model"
   }
  ]
 }
