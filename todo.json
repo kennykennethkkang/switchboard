@@ -78,6 +78,14 @@
    "short": "Test a larger local model",
    "run": 218,
    "auto": true
+  },
+  {
+   "id": "2dead582",
+   "text": "Switchboard: release the revived-terminal restart (chat f9745883, worktree research-chats-that-are-listed-32e9) after it merges into main: bump past main's version, move the CHANGELOG Unreleased line under it, package and install. Then check the Research window's 3 waiting chats come back with a Terminal view (GET /hub/chat/screen gives 200).",
+   "at": 1795952595164,
+   "from": "f9745883-d85c-4a21-9df1-7ba86684a9ba",
+   "name": "Research chats that are listed",
+   "short": "Switchboard:"
   }
  ],
  "removed": {
@@ -826,6 +834,5 @@
    "run": 207,
    "auto": true
   }
- ],
- "cleared": 1
+ ]
 }
