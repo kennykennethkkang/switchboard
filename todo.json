@@ -69,10 +69,14 @@
   {
    "id": "c4501bd8",
    "text": "To-do panel (web/components/switchboard/todo-panel.tsx ~259): the 'Sync this project' box hides with no reason when sync.canSync is false; show one line saying why. From chat \"split loops per ask, sync check, audit\".",
-   "at": 1795856425743,
+   "at": 1795933085512,
    "from": "b6b638ef-194b-44c0-a317-f47c4853cc52",
    "name": "Switchboard Accounts Sync Audit",
-   "short": "To-do panel (web/components/switchboard/todo-panel.tsx..."
+   "short": "To-do panel (web/components/switchboard/todo-panel.tsx...",
+   "chat": "8b91c436-e24c-489f-ad01-c05c3b272bde",
+   "host": "62903adf5e340f87",
+   "run": 212,
+   "auto": true
   },
   {
    "id": "ec79e03a-ok",
@@ -738,30 +742,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 211,
+ "seq": 212,
  "streak": 130,
- "suggested": [
-  {
-   "id": "112838f2",
-   "text": "test a larger local model, because local reports score 12 of 30. Switchboard should show this in the Suggested tray from this line.",
-   "at": 1795892778609,
-   "from": "778947e1-c011-41a9-95f3-d9b0d6d52cbf",
-   "name": "To-do 203: Switchboard to-do in this order",
-   "why": "later",
-   "short": "Test a larger local model"
-  }
- ],
  "ticked": [
   {
    "id": "bf726f7a",
    "text": "Help page (web/components/switchboard/help.tsx): add a Loops line (Turn, Goal, Timer, Proactive, hover cards in chat-loop.tsx) and a Sync line telling GitHub sync (every 15 min) apart from Re-sync rules. From chat \"split loops per ask, sync check, audit\".",
+   "at": 1795933081477,
+   "by": "41d22dfe-b9ba-4133-bda8-4ff8241f0ed1",
    "from": "b6b638ef-194b-44c0-a317-f47c4853cc52",
    "name": "Switchboard Accounts Sync Audit",
    "short": "Help page (web/components/switchboard/help.tsx):",
    "run": 211,
-   "auto": true,
-   "at": 1795933081477,
-   "by": "41d22dfe-b9ba-4133-bda8-4ff8241f0ed1"
+   "auto": true
   },
   {
    "id": "7e5444dd",
@@ -862,6 +855,17 @@
    "run": 174,
    "auto": true,
    "stopped": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "112838f2",
+   "text": "test a larger local model, because local reports score 12 of 30. Switchboard should show this in the Suggested tray from this line.",
+   "at": 1795892778609,
+   "from": "778947e1-c011-41a9-95f3-d9b0d6d52cbf",
+   "name": "To-do 203: Switchboard to-do in this order",
+   "why": "later",
+   "short": "Test a larger local model"
   }
  ]
 }
