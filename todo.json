@@ -67,18 +67,6 @@
    "stopped": true
   },
   {
-   "id": "57934308",
-   "text": "Compact Switchboard memory MEMORY.md from 160 lines to under 140: merge related notes, one line each, memory-gold --save/--base around the merge. From chat \"Https www instagram com reel\" 2026-11-28.",
-   "at": 1795949863017,
-   "from": "08fd3743-9c74-4e6e-8281-39fe1ccf49f9",
-   "name": "Https www instagram com reel",
-   "short": "Compact Switchboard memory MEMORY.md from 160 lines to...",
-   "chat": "e127b32f-6eb8-46e9-b3f8-cead62a7c7c1",
-   "host": "62903adf5e340f87",
-   "run": 216,
-   "auto": true
-  },
-  {
    "id": "c7b3c2bb",
    "text": "Proposed kit rule (from AAR of Research chat 842ebb56, Learn run 2026-11-28): in claude-mods/kit/rules.md line 34, after \"it closes at 2 hours, then ask it once more with AskUserQuestion.\" add: \"In a REPL script never await the ask bare: `var ask = tools.AskUserQuestion({...}); a = await Promise.race([ask, sleep(540000)])`; with no answer, put the question in the reply text and end the turn, and read it later with `await ask`.\" Proof: bare awaited asks died at 2 h in 1853c56d and 3c5bfdcc (Switchboard) and twice in 842ebb56 (Research, 4 h lost). The race rule is only in Switchboard memory claude-code-mode, so other projects never see it. Approve before applying.",
    "at": 1795876998335,
@@ -101,6 +89,7 @@
   "38581497": 1795557705653,
   "50322515": 1795769162658,
   "52659460": 1795722828376,
+  "57934308": 1795950129548,
   "58032070": 1795404119789,
   "60191406": 1793870136284,
   "88264666": 1793822810406,
@@ -729,6 +718,17 @@
  "streak": 130,
  "ticked": [
   {
+   "id": "57934308",
+   "text": "Compact Switchboard memory MEMORY.md from 160 lines to under 140: merge related notes, one line each, memory-gold --save/--base around the merge. From chat \"Https www instagram com reel\" 2026-11-28.",
+   "from": "08fd3743-9c74-4e6e-8281-39fe1ccf49f9",
+   "name": "Https www instagram com reel",
+   "short": "Compact Switchboard memory MEMORY.md from 160 lines to...",
+   "run": 216,
+   "auto": true,
+   "at": 1795950129548,
+   "by": "e127b32f-6eb8-46e9-b3f8-cead62a7c7c1"
+  },
+  {
    "id": "ec49befe",
    "text": "Append the 2026-11-28 new model watch AAR to vault wiki/aar-switchboard.md (it was held by another chat). Lessons are in memory claude-model-alias-probe and worktree-chats (next dev --webpack). From chat \"Https www instagram com reel\".",
    "at": 1795949853455,
@@ -826,17 +826,6 @@
    "name": "To-do 195: Switchboard to-do in this order",
    "short": "Release Switchboard after Merge back of worktree chat...",
    "run": 205,
-   "auto": true
-  },
-  {
-   "id": "8d9ab41e-ok",
-   "text": "Instagram scroll in a chat with Code Mode off, because this chat could not use your signed-in Chrome. Make sure system in switchboard knows when to use code mode and when not to use codemode so that it properly utilizes the correct features when needed. This goes for all aspects of switchboard it should smart and auto select unless I have specifics I want.",
-   "at": 1795868635819,
-   "by": "dda319ae-c3af-4e03-ab18-d8e85cc90fac",
-   "from": "66dcf5d4-4863-40c3-889c-61f94f6fb067",
-   "why": "later",
-   "short": "Instagram scroll in a chat with Code Mode off, because...",
-   "run": 204,
    "auto": true
   }
  ]
