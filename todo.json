@@ -58,9 +58,7 @@
   {
    "id": "55779508",
    "text": "Live test of container chats after Kenneth's first /login in one (check ~/.claude/switchboard/container/.claude.json has oauthAccount first): start a container chat in QR-Test, confirm its board row and terminal show running (0.21.198 containerChats), then send a message from the message box and see it typed in. See memory devcontainer-chats. From chat ea9c9568 (To-do 196).",
-   "at": 1795885317513,
-   "chat": "13b61539-9d70-4b4e-a2f8-817693664001",
-   "host": "62903adf5e340f87",
+   "at": 1795925017211,
    "from": "ea9c9568-44b4-41b5-b775-a8525f45a6e4",
    "name": "To-do 196: Container chat board fix",
    "short": "Live test of container chats after Kenneth's first...",
@@ -875,6 +873,14 @@
    "name": "To-do 203: Switchboard to-do in this order",
    "why": "later",
    "short": "Test a larger local model"
+  },
+  {
+   "id": "5ad19b13",
+   "text": "Run `colima start`.",
+   "at": 1795925017211,
+   "from": "13b61539-9d70-4b4e-a2f8-817693664001",
+   "name": "To-do 208: Live test container chats",
+   "why": "later"
   }
  ]
 }
