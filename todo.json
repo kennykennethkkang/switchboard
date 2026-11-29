@@ -67,18 +67,6 @@
    "stopped": true
   },
   {
-   "id": "7e5444dd",
-   "text": "Release Switchboard after the split-loops worktree (switchboard-accounts-sync-audit-7376) merges into main: bump patch, CHANGELOG (per-ask loops on split cards, splitNote, Re-sync rules / Turn off sync labels), vsix, install. From chat \"split loops per ask, sync check, audit\".",
-   "at": 1795932965498,
-   "from": "b6b638ef-194b-44c0-a317-f47c4853cc52",
-   "name": "Switchboard Accounts Sync Audit",
-   "short": "Release Switchboard after the split-loops worktree...",
-   "chat": "3cb74816-c7dd-492b-9eac-ea15498dcd75",
-   "host": "62903adf5e340f87",
-   "run": 210,
-   "auto": true
-  },
-  {
    "id": "bf726f7a",
    "text": "Help page (web/components/switchboard/help.tsx): add a Loops line (Turn, Goal, Timer, Proactive, hover cards in chat-loop.tsx) and a Sync line telling GitHub sync (every 15 min) apart from Re-sync rules. From chat \"split loops per ask, sync check, audit\".",
    "at": 1795856425130,
@@ -741,7 +729,8 @@
   "f42e35c2": 1795885209619,
   "b0ceb4e9": 1795892778609,
   "5ad19b13": 1795925083121,
-  "521bddca": 1795932961918
+  "521bddca": 1795932961918,
+  "7e5444dd": 1795933029233
  },
  "order": {
   "ids": [
@@ -758,7 +747,29 @@
  },
  "seq": 210,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "112838f2",
+   "text": "test a larger local model, because local reports score 12 of 30. Switchboard should show this in the Suggested tray from this line.",
+   "at": 1795892778609,
+   "from": "778947e1-c011-41a9-95f3-d9b0d6d52cbf",
+   "name": "To-do 203: Switchboard to-do in this order",
+   "why": "later",
+   "short": "Test a larger local model"
+  }
+ ],
  "ticked": [
+  {
+   "id": "7e5444dd",
+   "text": "Release Switchboard after the split-loops worktree (switchboard-accounts-sync-audit-7376) merges into main: bump patch, CHANGELOG (per-ask loops on split cards, splitNote, Re-sync rules / Turn off sync labels), vsix, install. From chat \"split loops per ask, sync check, audit\".",
+   "from": "b6b638ef-194b-44c0-a317-f47c4853cc52",
+   "name": "Switchboard Accounts Sync Audit",
+   "short": "Release Switchboard after the split-loops worktree...",
+   "run": 210,
+   "auto": true,
+   "at": 1795933029233,
+   "by": "3cb74816-c7dd-492b-9eac-ea15498dcd75"
+  },
   {
    "id": "f42e35c2",
    "text": "Container chats: always run with Switchboard's own container config (DEFAULT_CONFIG via --override-config), never a repo's devcontainer.json, since they run with permissions bypassed and the RISKY text scan in extension/src/hub/devcontainer.ts:20 misses build, dockerFile and context and can be fooled by an escaped key. Update the 0.21.195 notice in actions.ts and the tests. From chat ea9c9568 (To-do 196).",
@@ -856,30 +867,6 @@
    "name": "To-do 199: Switchboard to-do in this order",
    "why": "later",
    "short": "Restore To-do 189 memory-fix reasons.txt and SKILL.md lines"
-  },
-  {
-   "id": "1b8c9eda",
-   "text": "Release and CI: 3 extension tests fail on ubuntu-latest (dev.test keep awake spawns caffeinate; setup.test 21st key store and dry-run)",
-   "at": 1795802403628,
-   "by": "c97a0d82-a853-4115-b8e3-bab4f74642cd",
-   "from": "4b248073-e953-4013-92b2-7cf1ad827e67",
-   "before": "afbea17f",
-   "name": "To-do 174: Switchboard Windows release gate",
-   "short": "Release and CI:",
-   "run": 174,
-   "auto": true,
-   "stopped": true
-  }
- ],
- "suggested": [
-  {
-   "id": "112838f2",
-   "text": "test a larger local model, because local reports score 12 of 30. Switchboard should show this in the Suggested tray from this line.",
-   "at": 1795892778609,
-   "from": "778947e1-c011-41a9-95f3-d9b0d6d52cbf",
-   "name": "To-do 203: Switchboard to-do in this order",
-   "why": "later",
-   "short": "Test a larger local model"
   }
  ]
 }
