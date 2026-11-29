@@ -67,19 +67,6 @@
    "stopped": true
   },
   {
-   "id": "112838f2-ok",
-   "text": "test a larger local model, because local reports score 12 of 30. Switchboard should show this in the Suggested tray from this line.",
-   "at": 1795950253095,
-   "chat": "f9ae00d1-12e5-4aa5-b898-a642df37f946",
-   "host": "62903adf5e340f87",
-   "from": "778947e1-c011-41a9-95f3-d9b0d6d52cbf",
-   "name": "To-do 203: Switchboard to-do in this order",
-   "why": "later",
-   "short": "Test a larger local model",
-   "run": 218,
-   "auto": true
-  },
-  {
    "id": "2dead582",
    "text": "Switchboard: release the revived-terminal restart (chat f9745883, worktree research-chats-that-are-listed-32e9) after it merges into main: bump past main's version, move the CHANGELOG Unreleased line under it, package and install. Then check the Research window's 3 waiting chats come back with a Terminal view (GET /hub/chat/screen gives 200).",
    "at": 1795952595164,
@@ -714,7 +701,8 @@
   "ac5dbfb3": 1795940242392,
   "112838f2": 1795949773428,
   "ec49befe": 1795949853455,
-  "c7b3c2bb": 1795950239396
+  "c7b3c2bb": 1795950239396,
+  "112838f2-ok": 1795958452543
  },
  "order": {
   "ids": [
@@ -732,6 +720,18 @@
  "seq": 218,
  "streak": 130,
  "ticked": [
+  {
+   "id": "112838f2-ok",
+   "text": "test a larger local model, because local reports score 12 of 30. Switchboard should show this in the Suggested tray from this line.",
+   "from": "778947e1-c011-41a9-95f3-d9b0d6d52cbf",
+   "name": "To-do 203: Switchboard to-do in this order",
+   "why": "later",
+   "short": "Test a larger local model",
+   "run": 218,
+   "auto": true,
+   "at": 1795958452543,
+   "by": "f9ae00d1-12e5-4aa5-b898-a642df37f946"
+  },
   {
    "id": "c7b3c2bb",
    "text": "Proposed kit rule (from AAR of Research chat 842ebb56, Learn run 2026-11-28): in claude-mods/kit/rules.md line 34, after \"it closes at 2 hours, then ask it once more with AskUserQuestion.\" add: \"In a REPL script never await the ask bare: `var ask = tools.AskUserQuestion({...}); a = await Promise.race([ask, sleep(540000)])`; with no answer, put the question in the reply text and end the turn, and read it later with `await ask`.\" Proof: bare awaited asks died at 2 h in 1853c56d and 3c5bfdcc (Switchboard) and twice in 842ebb56 (Research, 4 h lost). The race rule is only in Switchboard memory claude-code-mode, so other projects never see it. Approve before applying.",
@@ -829,17 +829,6 @@
    "name": "Switchboard Accounts Sync Audit",
    "short": "Release Switchboard after the split-loops worktree...",
    "run": 210,
-   "auto": true
-  },
-  {
-   "id": "f42e35c2",
-   "text": "Container chats: always run with Switchboard's own container config (DEFAULT_CONFIG via --override-config), never a repo's devcontainer.json, since they run with permissions bypassed and the RISKY text scan in extension/src/hub/devcontainer.ts:20 misses build, dockerFile and context and can be fooled by an escaped key. Update the 0.21.195 notice in actions.ts and the tests. From chat ea9c9568 (To-do 196).",
-   "at": 1795885209619,
-   "by": "994def39-60a8-4221-9b9c-5c3e3e377104",
-   "from": "ea9c9568-44b4-41b5-b775-a8525f45a6e4",
-   "name": "To-do 196: Container chat board fix",
-   "short": "Container chats:",
-   "run": 207,
    "auto": true
   }
  ]
