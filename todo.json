@@ -69,11 +69,15 @@
   {
    "id": "112838f2-ok",
    "text": "test a larger local model, because local reports score 12 of 30. Switchboard should show this in the Suggested tray from this line.",
-   "at": 1795949773428,
+   "at": 1795950253095,
    "from": "778947e1-c011-41a9-95f3-d9b0d6d52cbf",
    "name": "To-do 203: Switchboard to-do in this order",
    "why": "later",
-   "short": "Test a larger local model"
+   "short": "Test a larger local model",
+   "chat": "f9ae00d1-12e5-4aa5-b898-a642df37f946",
+   "host": "62903adf5e340f87",
+   "run": 218,
+   "auto": true
   }
  ],
  "removed": {
@@ -708,18 +712,18 @@
   ],
   "at": 1795682858753
  },
- "seq": 217,
+ "seq": 218,
  "streak": 130,
  "ticked": [
   {
    "id": "c7b3c2bb",
    "text": "Proposed kit rule (from AAR of Research chat 842ebb56, Learn run 2026-11-28): in claude-mods/kit/rules.md line 34, after \"it closes at 2 hours, then ask it once more with AskUserQuestion.\" add: \"In a REPL script never await the ask bare: `var ask = tools.AskUserQuestion({...}); a = await Promise.race([ask, sleep(540000)])`; with no answer, put the question in the reply text and end the turn, and read it later with `await ask`.\" Proof: bare awaited asks died at 2 h in 1853c56d and 3c5bfdcc (Switchboard) and twice in 842ebb56 (Research, 4 h lost). The race rule is only in Switchboard memory claude-code-mode, so other projects never see it. Approve before applying.",
+   "at": 1795950239396,
+   "by": "00696d53-4da7-4a6f-a169-e09659e0b0f1",
    "from": "40506439-e746-4388-8bb3-5acb2924368c",
    "short": "Proposed kit rule (from AAR of Research chat 842ebb56,...",
    "run": 217,
-   "auto": true,
-   "at": 1795950239396,
-   "by": "00696d53-4da7-4a6f-a169-e09659e0b0f1"
+   "auto": true
   },
   {
    "id": "57934308",
