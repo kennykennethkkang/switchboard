@@ -67,18 +67,6 @@
    "stopped": true
   },
   {
-   "id": "bf726f7a",
-   "text": "Help page (web/components/switchboard/help.tsx): add a Loops line (Turn, Goal, Timer, Proactive, hover cards in chat-loop.tsx) and a Sync line telling GitHub sync (every 15 min) apart from Re-sync rules. From chat \"split loops per ask, sync check, audit\".",
-   "at": 1795933040507,
-   "from": "b6b638ef-194b-44c0-a317-f47c4853cc52",
-   "name": "Switchboard Accounts Sync Audit",
-   "short": "Help page (web/components/switchboard/help.tsx):",
-   "chat": "41d22dfe-b9ba-4133-bda8-4ff8241f0ed1",
-   "host": "62903adf5e340f87",
-   "run": 211,
-   "auto": true
-  },
-  {
    "id": "c4501bd8",
    "text": "To-do panel (web/components/switchboard/todo-panel.tsx ~259): the 'Sync this project' box hides with no reason when sync.canSync is false; show one line saying why. From chat \"split loops per ask, sync check, audit\".",
    "at": 1795856425743,
@@ -734,7 +722,8 @@
   "b0ceb4e9": 1795892778609,
   "5ad19b13": 1795925083121,
   "521bddca": 1795932961918,
-  "7e5444dd": 1795933029233
+  "7e5444dd": 1795933029233,
+  "bf726f7a": 1795933081477
  },
  "order": {
   "ids": [
@@ -751,7 +740,29 @@
  },
  "seq": 211,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "112838f2",
+   "text": "test a larger local model, because local reports score 12 of 30. Switchboard should show this in the Suggested tray from this line.",
+   "at": 1795892778609,
+   "from": "778947e1-c011-41a9-95f3-d9b0d6d52cbf",
+   "name": "To-do 203: Switchboard to-do in this order",
+   "why": "later",
+   "short": "Test a larger local model"
+  }
+ ],
  "ticked": [
+  {
+   "id": "bf726f7a",
+   "text": "Help page (web/components/switchboard/help.tsx): add a Loops line (Turn, Goal, Timer, Proactive, hover cards in chat-loop.tsx) and a Sync line telling GitHub sync (every 15 min) apart from Re-sync rules. From chat \"split loops per ask, sync check, audit\".",
+   "from": "b6b638ef-194b-44c0-a317-f47c4853cc52",
+   "name": "Switchboard Accounts Sync Audit",
+   "short": "Help page (web/components/switchboard/help.tsx):",
+   "run": 211,
+   "auto": true,
+   "at": 1795933081477,
+   "by": "41d22dfe-b9ba-4133-bda8-4ff8241f0ed1"
+  },
   {
    "id": "7e5444dd",
    "text": "Release Switchboard after the split-loops worktree (switchboard-accounts-sync-audit-7376) merges into main: bump patch, CHANGELOG (per-ask loops on split cards, splitNote, Re-sync rules / Turn off sync labels), vsix, install. From chat \"split loops per ask, sync check, audit\".",
@@ -851,26 +862,6 @@
    "run": 174,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "e643c33c",
-   "text": "Restore To-do 189's memory-fix `reasons.txt` and its aar SKILL.md lines.",
-   "at": 1795803083408,
-   "from": "70a38f05-1d43-4984-aaab-c7fd8cd18384",
-   "name": "To-do 199: Switchboard to-do in this order",
-   "why": "later",
-   "short": "Restore To-do 189 memory-fix reasons.txt and SKILL.md lines"
-  }
- ],
- "suggested": [
-  {
-   "id": "112838f2",
-   "text": "test a larger local model, because local reports score 12 of 30. Switchboard should show this in the Suggested tray from this line.",
-   "at": 1795892778609,
-   "from": "778947e1-c011-41a9-95f3-d9b0d6d52cbf",
-   "name": "To-do 203: Switchboard to-do in this order",
-   "why": "later",
-   "short": "Test a larger local model"
   }
  ]
 }
