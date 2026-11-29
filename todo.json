@@ -67,18 +67,6 @@
    "stopped": true
   },
   {
-   "id": "ec49befe",
-   "text": "Append the 2026-11-28 new model watch AAR to vault wiki/aar-switchboard.md (it was held by another chat). Lessons are in memory claude-model-alias-probe and worktree-chats (next dev --webpack). From chat \"Https www instagram com reel\".",
-   "at": 1795949757973,
-   "chat": "990609b2-c485-4da4-8e7c-6dd22037c5ad",
-   "host": "62903adf5e340f87",
-   "from": "08fd3743-9c74-4e6e-8281-39fe1ccf49f9",
-   "name": "Https www instagram com reel",
-   "short": "Append the 2026-11-28 new model watch AAR to vault...",
-   "run": 215,
-   "auto": true
-  },
-  {
    "id": "57934308",
    "text": "Compact Switchboard memory MEMORY.md from 160 lines to under 140: merge related notes, one line each, memory-gold --save/--base around the merge. From chat \"Https www instagram com reel\" 2026-11-28.",
    "at": 1795860947155,
@@ -717,7 +705,8 @@
   "ec79e03a-ok": 1795933197262,
   "fac91a16": 1795940241757,
   "ac5dbfb3": 1795940242392,
-  "112838f2": 1795949773428
+  "112838f2": 1795949773428,
+  "ec49befe": 1795949853455
  },
  "order": {
   "ids": [
@@ -735,6 +724,17 @@
  "seq": 215,
  "streak": 130,
  "ticked": [
+  {
+   "id": "ec49befe",
+   "text": "Append the 2026-11-28 new model watch AAR to vault wiki/aar-switchboard.md (it was held by another chat). Lessons are in memory claude-model-alias-probe and worktree-chats (next dev --webpack). From chat \"Https www instagram com reel\".",
+   "from": "08fd3743-9c74-4e6e-8281-39fe1ccf49f9",
+   "name": "Https www instagram com reel",
+   "short": "Append the 2026-11-28 new model watch AAR to vault...",
+   "run": 215,
+   "auto": true,
+   "at": 1795949853455,
+   "by": "990609b2-c485-4da4-8e7c-6dd22037c5ad"
+  },
   {
    "id": "ac5dbfb3",
    "text": "Release the new model watch (model-watch.ts, Settings > Models > Update models) once worktree https-www-instagram-com-reel-3c59 is merged into main: bump past main's version, move the Unreleased CHANGELOG lines under it, package, install, move the vsix into claude-mods/kit. From chat \"Https www instagram com reel\" 2026-11-28.",
@@ -833,17 +833,6 @@
    "why": "later",
    "short": "Instagram scroll in a chat with Code Mode off, because...",
    "run": 204,
-   "auto": true
-  },
-  {
-   "id": "2fb15bce",
-   "text": "Mac memory and MiroFish model tuning (from chat to-do-195, 2026-11-27). Kenneth: the Mac lags from memory use; MiroFish may use a local model but the Mac must stay usable. 1) Measure memory on this 16 GB M2 (vm_stat, memory_pressure, top by RSS: VS Code windows, Ollama, Switchboard app 3131, next dev, Chrome) and cut what Switchboard or the Mac can safely trim (adjust skill, backups and undo per change). 2) Deep research (deep-research skill) the best local model for MiroFish on 16 GB: JSON reliability, role-play quality, tokens/s, RAM; candidates incl. smaller than gemma3:12b (Q4, 8.1 GB loaded, about 4 tok/s warm here with 9% RAM free, 57 s for 249 tokens) and Ollama knobs (OLLAMA_NUM_PARALLEL=1, OLLAMA_KEEP_ALIVE short, OLLAMA_MAX_LOADED_MODELS=1, num_ctx 16384 via the gemma3-mirofish Modelfile). Free OpenRouter google/gemma-4-31b-it:free costs $0 (about 10 s per call) but hit 429 on the first sim call today. 3) Swap the local tier model in ~/Documents/GitHub/MiroFish/sb-pilot.py TIERS (and ensure_local_model, plus extension/src/hub/env-setup.ts recipe gemma3-mirofish) if research finds a better one. 4) Run enough sims to judge quality: same seed as sim_5f4099b679df (paid qwen-plus report in ~/.claude/switchboard/mirofish/sim_5f4099b679df.md; seeds copied from MiroFish backend/uploads/projects/proj_e5372dbb5a3d/files), at least 2 runs per $0 tier, judge each report against the qwen-plus one with a Claude qa agent that ran none, and let the runs fill ~/.claude/switchboard/mirofish/picks.jsonl so auto tier learns. Only one backend can hold :5001, so run sims one at a time and stop each backend after. Paid tier only for --important sims with credit left; do not spend paid credit for tests. Run python3 sb-pilot_test.py in MiroFish after any sb-pilot edit.",
-   "at": 1795868058695,
-   "by": "778947e1-c011-41a9-95f3-d9b0d6d52cbf",
-   "from": "95b3392b-c701-4569-8880-af33062b3791",
-   "name": "To-do 195: Switchboard to-do in this order",
-   "short": "Mac memory and MiroFish model tuning (from chat...",
-   "run": 203,
    "auto": true
   }
  ]
