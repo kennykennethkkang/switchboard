@@ -70,12 +70,12 @@
    "id": "112838f2-ok",
    "text": "test a larger local model, because local reports score 12 of 30. Switchboard should show this in the Suggested tray from this line.",
    "at": 1795950253095,
+   "chat": "f9ae00d1-12e5-4aa5-b898-a642df37f946",
+   "host": "62903adf5e340f87",
    "from": "778947e1-c011-41a9-95f3-d9b0d6d52cbf",
    "name": "To-do 203: Switchboard to-do in this order",
    "why": "later",
    "short": "Test a larger local model",
-   "chat": "f9ae00d1-12e5-4aa5-b898-a642df37f946",
-   "host": "62903adf5e340f87",
    "run": 218,
    "auto": true
   }
@@ -89,6 +89,7 @@
   "57934308": 1795950129548,
   "58032070": 1795404119789,
   "60191406": 1793870136284,
+  "62887498": 1795950375806,
   "88264666": 1793822810406,
   "4323189c": 1793339057827,
   "2af925c8": 1793349145205,
@@ -825,5 +826,6 @@
    "run": 207,
    "auto": true
   }
- ]
+ ],
+ "cleared": 1
 }
