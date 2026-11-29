@@ -69,10 +69,14 @@
   {
    "id": "57934308",
    "text": "Compact Switchboard memory MEMORY.md from 160 lines to under 140: merge related notes, one line each, memory-gold --save/--base around the merge. From chat \"Https www instagram com reel\" 2026-11-28.",
-   "at": 1795860947155,
+   "at": 1795949863017,
    "from": "08fd3743-9c74-4e6e-8281-39fe1ccf49f9",
    "name": "Https www instagram com reel",
-   "short": "Compact Switchboard memory MEMORY.md from 160 lines to..."
+   "short": "Compact Switchboard memory MEMORY.md from 160 lines to...",
+   "chat": "e127b32f-6eb8-46e9-b3f8-cead62a7c7c1",
+   "host": "62903adf5e340f87",
+   "run": 216,
+   "auto": true
   },
   {
    "id": "c7b3c2bb",
@@ -721,19 +725,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 215,
+ "seq": 216,
  "streak": 130,
  "ticked": [
   {
    "id": "ec49befe",
    "text": "Append the 2026-11-28 new model watch AAR to vault wiki/aar-switchboard.md (it was held by another chat). Lessons are in memory claude-model-alias-probe and worktree-chats (next dev --webpack). From chat \"Https www instagram com reel\".",
+   "at": 1795949853455,
+   "by": "990609b2-c485-4da4-8e7c-6dd22037c5ad",
    "from": "08fd3743-9c74-4e6e-8281-39fe1ccf49f9",
    "name": "Https www instagram com reel",
    "short": "Append the 2026-11-28 new model watch AAR to vault...",
    "run": 215,
-   "auto": true,
-   "at": 1795949853455,
-   "by": "990609b2-c485-4da4-8e7c-6dd22037c5ad"
+   "auto": true
   },
   {
    "id": "ac5dbfb3",
