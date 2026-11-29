@@ -69,10 +69,14 @@
   {
    "id": "ec49befe",
    "text": "Append the 2026-11-28 new model watch AAR to vault wiki/aar-switchboard.md (it was held by another chat). Lessons are in memory claude-model-alias-probe and worktree-chats (next dev --webpack). From chat \"Https www instagram com reel\".",
-   "at": 1795860946636,
+   "at": 1795949757973,
    "from": "08fd3743-9c74-4e6e-8281-39fe1ccf49f9",
    "name": "Https www instagram com reel",
-   "short": "Append the 2026-11-28 new model watch AAR to vault..."
+   "short": "Append the 2026-11-28 new model watch AAR to vault...",
+   "chat": "990609b2-c485-4da4-8e7c-6dd22037c5ad",
+   "host": "62903adf5e340f87",
+   "run": 215,
+   "auto": true
   },
   {
    "id": "57934308",
@@ -718,30 +722,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 214,
+ "seq": 215,
  "streak": 130,
- "suggested": [
-  {
-   "id": "112838f2",
-   "text": "test a larger local model, because local reports score 12 of 30. Switchboard should show this in the Suggested tray from this line.",
-   "at": 1795892778609,
-   "from": "778947e1-c011-41a9-95f3-d9b0d6d52cbf",
-   "name": "To-do 203: Switchboard to-do in this order",
-   "why": "later",
-   "short": "Test a larger local model"
-  }
- ],
  "ticked": [
   {
    "id": "ac5dbfb3",
    "text": "Release the new model watch (model-watch.ts, Settings > Models > Update models) once worktree https-www-instagram-com-reel-3c59 is merged into main: bump past main's version, move the Unreleased CHANGELOG lines under it, package, install, move the vsix into claude-mods/kit. From chat \"Https www instagram com reel\" 2026-11-28.",
+   "at": 1795940242392,
+   "by": "854f8703-2066-42ac-9b68-607a201497fc",
    "from": "08fd3743-9c74-4e6e-8281-39fe1ccf49f9",
    "name": "Https www instagram com reel",
    "short": "Release the new model watch (model-watch.ts, Settings >...",
    "run": 214,
-   "auto": true,
-   "at": 1795940242392,
-   "by": "854f8703-2066-42ac-9b68-607a201497fc"
+   "auto": true
   },
   {
    "id": "fac91a16",
@@ -842,6 +835,17 @@
    "short": "Mac memory and MiroFish model tuning (from chat...",
    "run": 203,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "112838f2",
+   "text": "test a larger local model, because local reports score 12 of 30. Switchboard should show this in the Suggested tray from this line.",
+   "at": 1795892778609,
+   "from": "778947e1-c011-41a9-95f3-d9b0d6d52cbf",
+   "name": "To-do 203: Switchboard to-do in this order",
+   "why": "later",
+   "short": "Test a larger local model"
   }
  ]
 }
