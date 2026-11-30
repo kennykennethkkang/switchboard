@@ -80,8 +80,12 @@
   {
    "id": "62f26182",
    "text": "Learn proposal for kit/rules.md, not applied (regressed on final-message). Diff: /Users/kennykennethkkang/.claude/self-improve/runs/2026-11-30T06-30-21-997Z/candidate.diff",
-   "at": 1796020461916,
-   "short": "Learn proposal for kit/rules.md, not applied (regressed..."
+   "at": 1796021193054,
+   "short": "Learn proposal for kit/rules.md, not applied (regressed...",
+   "chat": "5d04b86d-596c-4a24-9300-72cf37fc28c4",
+   "host": "62903adf5e340f87",
+   "run": 223,
+   "auto": true
   },
   {
    "id": "7b5b764d",
@@ -730,18 +734,18 @@
   ],
   "at": 1795682858753
  },
- "seq": 222,
+ "seq": 223,
  "streak": 130,
  "ticked": [
   {
    "id": "74db485c",
    "text": "Smart select turns off the aar skill the rules require (improve-system 2026-11-29, Learn run 87da6cd7). Jev marked aar \"not needed\" (0.06 to 0.29) in 64 of 240 chat profiles since 2026-11-23 (~/.claude/switchboard/chat-profiles/<id>.smart.json why.aar), so at close-out the Skill call fails with \"Skill aar is disabled for model invocation in skillOverrides settings\" and chats retry it 2 to 3 times (about 20 sessions across Switchboard, worktrees, Zellizard-Tracker, Armasu). Fix in extension/src/hub/smart-tools.ts jevStart (line ~185 `cand` filter) and the regex path: never turn off skills every chat's close-out needs (at least aar; check kit/rules.md for others such as humanizer), e.g. a kept-skills list next to ALWAYS in tools.ts. Test: a jevStart test where Jev answers \"not needed\" for aar keeps it on.",
+   "at": 1796021192054,
+   "by": "0bc3015f-660d-4cd2-af25-2e3c08117a06",
    "from": "87da6cd7-2ab3-4cd0-84cc-f514df6912c9",
    "short": "Smart select turns off the aar skill the rules require...",
    "run": 222,
-   "auto": true,
-   "at": 1796021192054,
-   "by": "0bc3015f-660d-4cd2-af25-2e3c08117a06"
+   "auto": true
   },
   {
    "id": "17305482",
