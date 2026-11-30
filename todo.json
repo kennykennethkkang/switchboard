@@ -22,6 +22,14 @@
    "run": 184,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "746286cf",
+   "text": "Switchboard: a held Code Mode question (repl_ id) other than Approve stays shown until the next prompt when its PostToolUse hook is lost. In hub-service.ts missedClosing (or trueUp), read the transcript for a tool_result matching each held ask id and drop it. From chat 'Issue popup questions that happen' (0.21.222 fix in progress.ts Stop, true-state.ts missedHook).",
+   "at": 1796068257565,
+   "from": "9cedcb91-8688-49d2-ae68-c37e02f59193",
+   "name": "Issue popup questions that happen",
+   "short": "Switchboard:"
   }
  ],
  "removed": {
@@ -689,13 +697,13 @@
   {
    "id": "10a22cf2",
    "text": "Kit rule proposal from chat 8970bc (aar): in claude-mods kit/rules.md, under the line about asking peer chats, add: \"SendMessage `to` is the ListAgents row name as printed, never the bracketed ref; a ref answers 'No agent named'.\" Proof: chats f00bfa80, bc1f3bd4 and 8970bc all sent to a ref first. Approve or drop.",
+   "at": 1796068196787,
+   "by": "d0b04158-0e82-4a01-a086-85926b31b815",
    "from": "73eb775d-b4a2-46f1-b96c-ce8a49d97293",
    "name": "Some kind of error came",
    "short": "Kit rule proposal from chat 8970bc (aar):",
    "run": 241,
-   "auto": true,
-   "at": 1796068196787,
-   "by": "d0b04158-0e82-4a01-a086-85926b31b815"
+   "auto": true
   },
   {
    "id": "35d7b666",
