@@ -37,9 +37,7 @@
   {
    "id": "86260d26",
    "text": "Rule proposal (Learn review of chat b5d86ace, To-do 197; same shape in To-do 174 4b248073 and To-do 199 c06aa56b): ask Kenneth, then in claude-mods/kit/rules.md line 19, after \"never go in the to-do:\" add \"nor does agent work waiting on such a step (file it once the step is done; a chat that picks one up checks the step's state first and, if undone, asks once, re-asks at the 2 h close, then ends with it under For you);\". Why: b5d86ace waited 4 h 20 min on an unmade container /login and changed nothing. Memory: person-gated-todo-check-first.",
-   "at": 1796062437296,
-   "chat": "f2a93ff8-f095-4c6f-b131-db201713978c",
-   "host": "62903adf5e340f87",
+   "at": 1796063900809,
    "from": "f9329206-4620-42ca-80d8-0edac161ab46",
    "short": "Rule proposal (Learn review of chat b5d86ace, To-do 197;",
    "run": 234
@@ -715,13 +713,13 @@
   {
    "id": "e3684472",
    "text": "Hub check for off-topic prompts in a running chat (from chat 9ecfdf6c, To-do 915186ed): on each typed UserPromptSubmit, score the prompt against the chat's own name and first prompt with the words()/tf-idf in web/lib/related-chat.ts; a low score on a prompt long enough to judge (skip short follow-ups like \"yes\", \"fix that\") offers to move it to a new chat via todo_add. Calibrate the threshold on a replay of real typed prompts before turning it on.",
+   "at": 1796063312366,
+   "by": "11f92b3c-488e-4570-b62d-fb2c92b8b051",
    "from": "9ecfdf6c-5945-4d8d-9983-379861dd5350",
    "name": "To-do 230: Keep each chat's context on its topic",
    "short": "Hub check for off-topic prompts in a running chat (from...",
    "run": 231,
-   "auto": true,
-   "at": 1796063312366,
-   "by": "11f92b3c-488e-4570-b62d-fb2c92b8b051"
+   "auto": true
   },
   {
    "id": "21110263",
