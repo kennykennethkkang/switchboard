@@ -38,22 +38,22 @@
    "id": "30936ff3",
    "text": "After Kenneth's one container sign-in (QR-Test window, terminal \"Claude Code: Container live test run pwd\", chat 4ec44919), check its transcript lands in ~/.claude/projects/-Users-kennykennethkkang-Documents-GitHub-QR-Test/ and shows on the board. Then stop the QR-Test container (docker ps, label switchboard.dir) and close the QR-Test window. From To-do 192 (chat 5e7a4767).",
    "at": 1796062430930,
+   "chat": "ecb48ac6-d068-477b-9f31-69a814602a0a",
+   "host": "62903adf5e340f87",
    "from": "5e7a4767-7631-4d92-974b-522a87e3aa62",
    "name": "To-do 192: Live-test devcontainer Claude chat",
    "short": "After Kenneth's one container sign-in (QR-Test window,...",
-   "run": 233,
-   "chat": "ecb48ac6-d068-477b-9f31-69a814602a0a",
-   "host": "62903adf5e340f87"
+   "run": 233
   },
   {
    "id": "86260d26",
    "text": "Rule proposal (Learn review of chat b5d86ace, To-do 197; same shape in To-do 174 4b248073 and To-do 199 c06aa56b): ask Kenneth, then in claude-mods/kit/rules.md line 19, after \"never go in the to-do:\" add \"nor does agent work waiting on such a step (file it once the step is done; a chat that picks one up checks the step's state first and, if undone, asks once, re-asks at the 2 h close, then ends with it under For you);\". Why: b5d86ace waited 4 h 20 min on an unmade container /login and changed nothing. Memory: person-gated-todo-check-first.",
-   "at": 1795884800647,
+   "at": 1796062437296,
    "from": "f9329206-4620-42ca-80d8-0edac161ab46",
    "short": "Rule proposal (Learn review of chat b5d86ace, To-do 197;",
-   "run": 206,
-   "auto": true,
-   "stopped": true
+   "run": 234,
+   "chat": "f2a93ff8-f095-4c6f-b131-db201713978c",
+   "host": "62903adf5e340f87"
   },
   {
    "id": "55779508",
@@ -740,7 +740,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 233,
+ "seq": 234,
  "streak": 130,
  "ticked": [
   {
