@@ -76,18 +76,6 @@
    "run": 221,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "0e4285b3",
-   "text": "Release Switchboard 0.21.215 from main once worktrees to-do-222-smart-select-aar-fix-f85e and to-do-225-switchboard-to-do-in-this-orde-90f5 have both merged (git worktree list no longer shows them, main has CLOSE_OUT in extension/src/hub/tools.ts). Installed 0.21.214 was built in the To-do 225 worktree and lacks To-do 222's smart select fix (grep -c CLOSE_OUT in ~/.vscode/extensions/kennykennethkkang.switchboard-0.21.214/dist/extension.js.map is 0), so chats can still start with aar and humanizer off. Run the gate, bump to 0.21.215, put a line saying the aar and humanizer fix ships here, package, install, move the vsix into claude-mods/kit, and grep CLOSE_OUT in the installed map. From To-do 222.",
-   "at": 1796024558598,
-   "chat": "f501830a-cccb-45f3-82d5-a53c4e72df54",
-   "host": "62903adf5e340f87",
-   "from": "0bc3015f-660d-4cd2-af25-2e3c08117a06",
-   "name": "To-do 222: Smart select aar fix",
-   "short": "Release Switchboard 0.21.215 from main once worktrees...",
-   "run": 226,
-   "auto": true
   }
  ],
  "removed": {
@@ -720,7 +708,8 @@
   "7b5b764d": 1796021420578,
   "1f5bc949": 1796021952623,
   "d7a38ed0": 1796023489643,
-  "d09fc2a7": 1796024572718
+  "d09fc2a7": 1796024572718,
+  "0e4285b3": 1796026287237
  },
  "order": {
   "ids": [
@@ -738,6 +727,17 @@
  "seq": 226,
  "streak": 130,
  "ticked": [
+  {
+   "id": "0e4285b3",
+   "text": "Release Switchboard 0.21.215 from main once worktrees to-do-222-smart-select-aar-fix-f85e and to-do-225-switchboard-to-do-in-this-orde-90f5 have both merged (git worktree list no longer shows them, main has CLOSE_OUT in extension/src/hub/tools.ts). Installed 0.21.214 was built in the To-do 225 worktree and lacks To-do 222's smart select fix (grep -c CLOSE_OUT in ~/.vscode/extensions/kennykennethkkang.switchboard-0.21.214/dist/extension.js.map is 0), so chats can still start with aar and humanizer off. Run the gate, bump to 0.21.215, put a line saying the aar and humanizer fix ships here, package, install, move the vsix into claude-mods/kit, and grep CLOSE_OUT in the installed map. From To-do 222.",
+   "from": "0bc3015f-660d-4cd2-af25-2e3c08117a06",
+   "name": "To-do 222: Smart select aar fix",
+   "short": "Release Switchboard 0.21.215 from main once worktrees...",
+   "run": 226,
+   "auto": true,
+   "at": 1796026287237,
+   "by": "f501830a-cccb-45f3-82d5-a53c4e72df54"
+  },
   {
    "id": "d7a38ed0",
    "text": "To-do 1f5bc949 fixes the claim check in `extension/src/hub/learn.ts` that raised the wrong flags.",
@@ -828,17 +828,6 @@
    "short": "Test a larger local model",
    "run": 218,
    "auto": true
-  },
-  {
-   "id": "c7b3c2bb",
-   "text": "Proposed kit rule (from AAR of Research chat 842ebb56, Learn run 2026-11-28): in claude-mods/kit/rules.md line 34, after \"it closes at 2 hours, then ask it once more with AskUserQuestion.\" add: \"In a REPL script never await the ask bare: `var ask = tools.AskUserQuestion({...}); a = await Promise.race([ask, sleep(540000)])`; with no answer, put the question in the reply text and end the turn, and read it later with `await ask`.\" Proof: bare awaited asks died at 2 h in 1853c56d and 3c5bfdcc (Switchboard) and twice in 842ebb56 (Research, 4 h lost). The race rule is only in Switchboard memory claude-code-mode, so other projects never see it. Approve before applying.",
-   "at": 1795950239396,
-   "by": "00696d53-4da7-4a6f-a169-e09659e0b0f1",
-   "from": "40506439-e746-4388-8bb3-5acb2924368c",
-   "short": "Proposed kit rule (from AAR of Research chat 842ebb56,...",
-   "run": 217,
-   "auto": true
   }
- ],
- "cleared": 1
+ ]
 }
