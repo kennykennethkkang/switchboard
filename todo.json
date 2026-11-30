@@ -93,6 +93,12 @@
    "text": "Learn proposal for kit/rules.md, not applied (regressed on final-message). Diff: /Users/kennykennethkkang/.claude/self-improve/runs/2026-11-30T06-30-21-997Z/candidate.diff",
    "at": 1796020461916,
    "short": "Learn proposal for kit/rules.md, not applied (regressed..."
+  },
+  {
+   "id": "7b5b764d",
+   "text": "Memory consolidation: 10 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-11-30-0856a5c3.md, 3 adding claims with no source (marked unproven). Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
+   "at": 1796020975196,
+   "short": "Memory consolidation:"
   }
  ],
  "removed": {
