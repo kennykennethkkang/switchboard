@@ -22,18 +22,6 @@
    "run": 184,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "746286cf",
-   "text": "Switchboard: a held Code Mode question (repl_ id) other than Approve stays shown until the next prompt when its PostToolUse hook is lost. In hub-service.ts missedClosing (or trueUp), read the transcript for a tool_result matching each held ask id and drop it. From chat 'Issue popup questions that happen' (0.21.222 fix in progress.ts Stop, true-state.ts missedHook).",
-   "at": 1796068269372,
-   "chat": "70fc7d66-56d6-4ec7-af73-17dbeeb987e5",
-   "host": "62903adf5e340f87",
-   "from": "9cedcb91-8688-49d2-ae68-c37e02f59193",
-   "name": "Issue popup questions that happen",
-   "short": "Switchboard:",
-   "run": 242,
-   "auto": true
   }
  ],
  "removed": {
@@ -681,7 +669,8 @@
   "30936ff3": 1796065492934,
   "35d7b666": 1796065782346,
   "10a22cf2": 1796068196787,
-  "adf2bf17": 1796068307113
+  "adf2bf17": 1796068307113,
+  "746286cf": 1796069073055
  },
  "order": {
   "ids": [
@@ -699,6 +688,17 @@
  "seq": 242,
  "streak": 130,
  "ticked": [
+  {
+   "id": "746286cf",
+   "text": "Switchboard: a held Code Mode question (repl_ id) other than Approve stays shown until the next prompt when its PostToolUse hook is lost. In hub-service.ts missedClosing (or trueUp), read the transcript for a tool_result matching each held ask id and drop it. From chat 'Issue popup questions that happen' (0.21.222 fix in progress.ts Stop, true-state.ts missedHook).",
+   "from": "9cedcb91-8688-49d2-ae68-c37e02f59193",
+   "name": "Issue popup questions that happen",
+   "short": "Switchboard:",
+   "run": 242,
+   "auto": true,
+   "at": 1796069073055,
+   "by": "70fc7d66-56d6-4ec7-af73-17dbeeb987e5"
+  },
   {
    "id": "10a22cf2",
    "text": "Kit rule proposal from chat 8970bc (aar): in claude-mods kit/rules.md, under the line about asking peer chats, add: \"SendMessage `to` is the ListAgents row name as printed, never the bracketed ref; a ref answers 'No agent named'.\" Proof: chats f00bfa80, bc1f3bd4 and 8970bc all sent to a ref first. Approve or drop.",
@@ -794,18 +794,6 @@
    "short": "Keep each chat's context on its topic:",
    "run": 230,
    "auto": true
-  },
-  {
-   "id": "aa48a38a",
-   "text": "Window reloads for an update kill a chat that is waiting on an AskUserQuestion. idle() in extension/src/hub/idle.ts counts only 'working' chats as mid-turn (HubService.midTurn), so a chat sitting on a question counts as idle; 2 minutes after a peer installs a new version the window reloads, the chat restarts with --resume, and the open question and its REPL state are lost. Seen twice in chat lets-do-updates-to-the-25d1 on 2026-11-30: after 0.21.214 (install 06:58 UTC, stop 07:00) and 0.21.215 (install 08:11, stop 08:45, two minutes after the Left question). Decide the trade-off: holding the reload for any open question also holds it for hours while chats sit on Approve. One option: hold only while a live owned chat has an open AskUserQuestion that is not \"Approve this chat as finished?\", with a cap such as 30 minutes.",
-   "at": 1796031731292,
-   "by": "92b2326a-d364-4ba5-9a41-72f626af95d7",
-   "from": "aace9467-e67f-461c-85d7-eaab6294e4a8",
-   "name": "Lets do updates to the",
-   "short": "Window reloads for an update kill a chat that is waiting...",
-   "run": 229,
-   "auto": true
   }
- ],
- "cleared": 1
+ ]
 }
