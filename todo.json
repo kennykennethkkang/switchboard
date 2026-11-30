@@ -26,10 +26,14 @@
   {
    "id": "d4deaf2c",
    "text": "Autopilot started To-do 241 (d0b04158, 19:46 UTC 2026-11-30) on item 10a22cf2 while To-do 240 (a09e870e, run 240) still had an open AskUserQuestion about it; 241 applied the item. Trace why autopilot re-ran a held item and stop it. From To-do 240.",
-   "at": 1796069352661,
+   "at": 1796069624123,
    "from": "a09e870e-e6ce-4141-8566-25b0abbf6547",
    "name": "To-do 240: Kit rule proposal from chat 8970bc (aar)",
-   "short": "Autopilot started To-do 241 (d0b04158, 19:46 UTC..."
+   "short": "Autopilot started To-do 241 (d0b04158, 19:46 UTC...",
+   "chat": "64951ea7-8262-4700-969f-add18a28a830",
+   "host": "62903adf5e340f87",
+   "run": 244,
+   "auto": true
   }
  ],
  "removed": {
@@ -694,19 +698,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 243,
+ "seq": 244,
  "streak": 130,
  "ticked": [
   {
    "id": "9575dbac",
    "text": "Kit rule fix from To-do 240 (aar): the live rules.md line 'SendMessage `to` is the ListAgents row name as printed, never the bracketed ref' is wrong when two rows share a name (ListAgents showed two 'Some kind of error came' rows on 2026-11-30; the SendMessage tool doc says to append ' [ref]' then). In claude-mods kit/rules.md replace it with: \"SendMessage `to` is the ListAgents row name as printed, with ` [ref]` appended only when two rows share that name; a bare ref answers 'No agent named'.\" Approve or drop.",
+   "at": 1796069613252,
+   "by": "7698e347-cea3-4371-bd88-ffa26a7d0ca5",
    "from": "a09e870e-e6ce-4141-8566-25b0abbf6547",
    "name": "To-do 240: Kit rule proposal from chat 8970bc (aar)",
    "short": "Kit rule fix from To-do 240 (aar):",
    "run": 243,
-   "auto": true,
-   "at": 1796069613252,
-   "by": "7698e347-cea3-4371-bd88-ffa26a7d0ca5"
+   "auto": true
   },
   {
    "id": "746286cf",
