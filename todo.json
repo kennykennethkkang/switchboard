@@ -43,9 +43,7 @@
   {
    "id": "55779508",
    "text": "Live test of container chats after Kenneth's first /login in one (check ~/.claude/switchboard/container/.claude.json has oauthAccount first): start a container chat in QR-Test, confirm its board row and terminal show running (0.21.198 containerChats), then send a message from the message box and see it typed in. See memory devcontainer-chats. From chat ea9c9568 (To-do 196).",
-   "at": 1796062443111,
-   "chat": "b7f9d3ef-8559-4a15-8f27-e886607dce88",
-   "host": "62903adf5e340f87",
+   "at": 1796063901467,
    "from": "ea9c9568-44b4-41b5-b775-a8525f45a6e4",
    "name": "To-do 196: Container chat board fix",
    "short": "Live test of container chats after Kenneth's first...",
