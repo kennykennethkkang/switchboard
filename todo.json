@@ -76,6 +76,13 @@
    "run": 221,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "35bc977a",
+   "text": "Worktree merge undo clobbers main edits (from Learn AAR of chat f501830a, To-do 226): in extension/src/hub/git.ts mergeThreeWay's undo writes each saved `was` back, and mergeWorktrees' \"it changed while merging\" path calls it after checks that take minutes, so any edit made in main meanwhile is lost (0.21.215 bump and CHANGELOG line reverted to 0.21.214 on 2026-11-30). Fix: in undo, put `was` back only when the file still equals the `next` the merge wrote; otherwise leave it and name the file in the kept text. Same idea for the `git apply -R` rev path (it fails safe already). Also consider the mergeOnEnd drain loop in hub-panel-codex.ts checking autoMergeOn. Add a git.test.ts case: edit main during check(), worktree changes, assert the edit survives.",
+   "at": 1796028566875,
+   "from": "db75c39a-9c95-4b7b-853a-5283ac8bac3a",
+   "short": "Worktree merge undo clobbers main edits (from Learn AAR..."
   }
  ],
  "removed": {
@@ -730,13 +737,13 @@
   {
    "id": "0e4285b3",
    "text": "Release Switchboard 0.21.215 from main once worktrees to-do-222-smart-select-aar-fix-f85e and to-do-225-switchboard-to-do-in-this-orde-90f5 have both merged (git worktree list no longer shows them, main has CLOSE_OUT in extension/src/hub/tools.ts). Installed 0.21.214 was built in the To-do 225 worktree and lacks To-do 222's smart select fix (grep -c CLOSE_OUT in ~/.vscode/extensions/kennykennethkkang.switchboard-0.21.214/dist/extension.js.map is 0), so chats can still start with aar and humanizer off. Run the gate, bump to 0.21.215, put a line saying the aar and humanizer fix ships here, package, install, move the vsix into claude-mods/kit, and grep CLOSE_OUT in the installed map. From To-do 222.",
+   "at": 1796026287237,
+   "by": "f501830a-cccb-45f3-82d5-a53c4e72df54",
    "from": "0bc3015f-660d-4cd2-af25-2e3c08117a06",
    "name": "To-do 222: Smart select aar fix",
    "short": "Release Switchboard 0.21.215 from main once worktrees...",
    "run": 226,
-   "auto": true,
-   "at": 1796026287237,
-   "by": "f501830a-cccb-45f3-82d5-a53c4e72df54"
+   "auto": true
   },
   {
    "id": "d7a38ed0",
