@@ -80,8 +80,12 @@
   {
    "id": "7b5b764d",
    "text": "Memory consolidation: 10 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-11-30-0856a5c3.md, 3 adding claims with no source (marked unproven). Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
-   "at": 1796020975196,
-   "short": "Memory consolidation:"
+   "at": 1796021298106,
+   "short": "Memory consolidation:",
+   "chat": "fb416efb-f21e-43be-b0a9-f8c0d5595bec",
+   "host": "62903adf5e340f87",
+   "run": 224,
+   "auto": true
   }
  ],
  "removed": {
@@ -725,17 +729,17 @@
   ],
   "at": 1795682858753
  },
- "seq": 223,
+ "seq": 224,
  "streak": 130,
  "ticked": [
   {
    "id": "62f26182",
    "text": "Learn proposal for kit/rules.md, not applied (regressed on final-message). Diff: /Users/kennykennethkkang/.claude/self-improve/runs/2026-11-30T06-30-21-997Z/candidate.diff",
+   "at": 1796021286825,
+   "by": "5d04b86d-596c-4a24-9300-72cf37fc28c4",
    "short": "Learn proposal for kit/rules.md, not applied (regressed...",
    "run": 223,
-   "auto": true,
-   "at": 1796021286825,
-   "by": "5d04b86d-596c-4a24-9300-72cf37fc28c4"
+   "auto": true
   },
   {
    "id": "74db485c",
