@@ -54,18 +54,6 @@
    "name": "To-do 196: Container chat board fix",
    "short": "Live test of container chats after Kenneth's first...",
    "run": 235
-  },
-  {
-   "id": "e3684472",
-   "text": "Hub check for off-topic prompts in a running chat (from chat 9ecfdf6c, To-do 915186ed): on each typed UserPromptSubmit, score the prompt against the chat's own name and first prompt with the words()/tf-idf in web/lib/related-chat.ts; a low score on a prompt long enough to judge (skip short follow-ups like \"yes\", \"fix that\") offers to move it to a new chat via todo_add. Calibrate the threshold on a replay of real typed prompts before turning it on.",
-   "at": 1796062397480,
-   "chat": "11f92b3c-488e-4570-b62d-fb2c92b8b051",
-   "host": "62903adf5e340f87",
-   "from": "9ecfdf6c-5945-4d8d-9983-379861dd5350",
-   "name": "To-do 230: Keep each chat's context on its topic",
-   "short": "Hub check for off-topic prompts in a running chat (from...",
-   "run": 231,
-   "auto": true
   }
  ],
  "removed": {
@@ -705,7 +693,8 @@
   "b3de0777": 1796030761930,
   "aa48a38a": 1796031731292,
   "915186ed": 1796033893114,
-  "c5aed89c": 1796062564869
+  "c5aed89c": 1796062564869,
+  "e3684472": 1796063312366
  },
  "order": {
   "ids": [
@@ -724,14 +713,25 @@
  "streak": 130,
  "ticked": [
   {
+   "id": "e3684472",
+   "text": "Hub check for off-topic prompts in a running chat (from chat 9ecfdf6c, To-do 915186ed): on each typed UserPromptSubmit, score the prompt against the chat's own name and first prompt with the words()/tf-idf in web/lib/related-chat.ts; a low score on a prompt long enough to judge (skip short follow-ups like \"yes\", \"fix that\") offers to move it to a new chat via todo_add. Calibrate the threshold on a replay of real typed prompts before turning it on.",
+   "from": "9ecfdf6c-5945-4d8d-9983-379861dd5350",
+   "name": "To-do 230: Keep each chat's context on its topic",
+   "short": "Hub check for off-topic prompts in a running chat (from...",
+   "run": 231,
+   "auto": true,
+   "at": 1796063312366,
+   "by": "11f92b3c-488e-4570-b62d-fb2c92b8b051"
+  },
+  {
    "id": "21110263",
    "text": "Live contradiction probe check (from chat to-do-186-contradiction-probe): once OpenRouter has credits (jev.py status), run probeMemory once on the real notes (Learn's improve run, or a tsx script calling probeMemory(hub state) from extension/src/hub/probe.ts), then read the hits in node ~/.claude/skills/aar/scripts/memory-health.mjs under probed and judge whether they are real conflicts; tune PRESET wording in probe.ts and bump PROBE_V if too many are false.",
+   "at": 1796062631038,
+   "by": "356807f5-5a07-459f-803b-6076448ef38c",
    "from": "76fa1d15-3d76-4f54-bd58-1b22da219b02",
    "name": "To-do 186: Contradiction probe setup",
    "short": "Live contradiction probe check (from chat...",
-   "run": 232,
-   "at": 1796062631038,
-   "by": "356807f5-5a07-459f-803b-6076448ef38c"
+   "run": 232
   },
   {
    "id": "c5aed89c",
@@ -815,15 +815,6 @@
    "name": "To-do 224: Memory consolidation review",
    "short": "Fix false flags in addedClaims (extension/src/hub/learn.ts):",
    "run": 225,
-   "auto": true
-  },
-  {
-   "id": "7b5b764d",
-   "text": "Memory consolidation: 10 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-11-30-0856a5c3.md, 3 adding claims with no source (marked unproven). Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
-   "at": 1796021420578,
-   "by": "fb416efb-f21e-43be-b0a9-f8c0d5595bec",
-   "short": "Memory consolidation:",
-   "run": 224,
    "auto": true
   }
  ]
