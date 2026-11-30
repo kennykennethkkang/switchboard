@@ -27,11 +27,11 @@
    "id": "746286cf",
    "text": "Switchboard: a held Code Mode question (repl_ id) other than Approve stays shown until the next prompt when its PostToolUse hook is lost. In hub-service.ts missedClosing (or trueUp), read the transcript for a tool_result matching each held ask id and drop it. From chat 'Issue popup questions that happen' (0.21.222 fix in progress.ts Stop, true-state.ts missedHook).",
    "at": 1796068269372,
+   "chat": "70fc7d66-56d6-4ec7-af73-17dbeeb987e5",
+   "host": "62903adf5e340f87",
    "from": "9cedcb91-8688-49d2-ae68-c37e02f59193",
    "name": "Issue popup questions that happen",
    "short": "Switchboard:",
-   "chat": "70fc7d66-56d6-4ec7-af73-17dbeeb987e5",
-   "host": "62903adf5e340f87",
    "run": 242,
    "auto": true
   }
@@ -680,7 +680,8 @@
   "583ca1a6": 1796064730157,
   "30936ff3": 1796065492934,
   "35d7b666": 1796065782346,
-  "10a22cf2": 1796068196787
+  "10a22cf2": 1796068196787,
+  "adf2bf17": 1796068307113
  },
  "order": {
   "ids": [
@@ -805,5 +806,6 @@
    "run": 229,
    "auto": true
   }
- ]
+ ],
+ "cleared": 1
 }
