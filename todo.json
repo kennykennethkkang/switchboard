@@ -4,12 +4,14 @@
   {
    "id": "4c31f78a",
    "text": "On or after 2026-11-30, compare a week of token use with the 2026-11-23 baseline in vault wiki/token-efficiency.md (cost split, starting context, caches expired during AskUserQuestion). From Token Efficiency Analysis. Suggested, for later.",
-   "at": 1795558369720,
+   "at": 1796080209565,
    "from": "b402e70d-9a29-43c7-b8bd-5095e167d7d6",
    "name": "Token Efficiency Analysis",
    "short": "On or after 2026-11-30, compare a week of token use with...",
    "notBefore": 1796080200000,
-   "run": 132,
+   "run": 246,
+   "chat": "9628188a-1db0-4eb1-abd2-336f13be8b30",
+   "host": "62903adf5e340f87",
    "auto": true
   },
   {
@@ -688,19 +690,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 245,
+ "seq": 246,
  "streak": 130,
  "ticked": [
   {
    "id": "0a481b2a",
    "text": "Release Switchboard once worktree qr-test-page-still-having-3fb0 is merged into main (main 0.21.225, worktree 0.21.212, so it was not released from the worktree). CHANGELOG line: \"A Code Mode question left unanswered at the end of a turn keeps the chat at needs you, and the Research window no longer closes a chat that waits on you.\" Check the installed dist/extension.js.map for \"the script gives up on it\" first: a peer release may already carry it.",
+   "at": 1796074979515,
+   "by": "e99ca5be-ffa0-434b-a5f7-7932405795b8",
    "from": "08acadd5-920a-4dd9-a829-5b137aeb4473",
    "name": "QR test page still having",
    "short": "Release Switchboard once worktree...",
    "run": 245,
-   "auto": true,
-   "at": 1796074979515,
-   "by": "e99ca5be-ffa0-434b-a5f7-7932405795b8"
+   "auto": true
   },
   {
    "id": "d4deaf2c",
