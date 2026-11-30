@@ -26,11 +26,14 @@
   {
    "id": "55779508",
    "text": "Live test of container chats after Kenneth's first /login in one (check ~/.claude/switchboard/container/.claude.json has oauthAccount first): start a container chat in QR-Test, confirm its board row and terminal show running (0.21.198 containerChats), then send a message from the message box and see it typed in. See memory devcontainer-chats. From chat ea9c9568 (To-do 196).",
-   "at": 1796063901467,
+   "at": 1796065503918,
    "from": "ea9c9568-44b4-41b5-b775-a8525f45a6e4",
    "name": "To-do 196: Container chat board fix",
    "short": "Live test of container chats after Kenneth's first...",
-   "run": 235
+   "run": 238,
+   "chat": "9bc8c782-9ef7-4c18-9792-29a2370c8c72",
+   "host": "62903adf5e340f87",
+   "auto": true
   },
   {
    "id": "35d7b666",
@@ -697,19 +700,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 237,
+ "seq": 238,
  "streak": 130,
  "ticked": [
   {
    "id": "30936ff3",
    "text": "After Kenneth's one container sign-in (QR-Test window, terminal \"Claude Code: Container live test run pwd\", chat 4ec44919), check its transcript lands in ~/.claude/projects/-Users-kennykennethkkang-Documents-GitHub-QR-Test/ and shows on the board. Then stop the QR-Test container (docker ps, label switchboard.dir) and close the QR-Test window. From To-do 192 (chat 5e7a4767).",
+   "at": 1796065492934,
+   "by": "ecb48ac6-d068-477b-9f31-69a814602a0a",
    "from": "5e7a4767-7631-4d92-974b-522a87e3aa62",
    "name": "To-do 192: Live-test devcontainer Claude chat",
    "short": "After Kenneth's one container sign-in (QR-Test window,...",
    "run": 237,
-   "auto": true,
-   "at": 1796065492934,
-   "by": "ecb48ac6-d068-477b-9f31-69a814602a0a"
+   "auto": true
   },
   {
    "id": "86260d26",
