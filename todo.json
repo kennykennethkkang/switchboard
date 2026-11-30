@@ -43,6 +43,14 @@
    "name": "To-do 196: Container chat board fix",
    "short": "Live test of container chats after Kenneth's first...",
    "run": 235
+  },
+  {
+   "id": "35d7b666",
+   "text": "Release the off-topic prompt hint (from chat to-do-231-hub-check-for-off-topic-prompt, item e3684472) once worktree to-do-231-hub-check-for-off-topic-prompt-9c4b has merged into main: check .git/switchboard-merge-note and that extension/src/hub/off-topic.ts is in main, then bump, package and install per release-and-reload. Main holds newer uncommitted versions, so never release from the worktree.",
+   "at": 1796064679190,
+   "from": "11f92b3c-488e-4570-b62d-fb2c92b8b051",
+   "name": "To-do 231: Hub check for off-topic prompts in a running chat (fr",
+   "short": "Release the off-topic prompt hint (from chat..."
   }
  ],
  "removed": {
@@ -705,11 +713,11 @@
   {
    "id": "86260d26",
    "text": "Rule proposal (Learn review of chat b5d86ace, To-do 197; same shape in To-do 174 4b248073 and To-do 199 c06aa56b): ask Kenneth, then in claude-mods/kit/rules.md line 19, after \"never go in the to-do:\" add \"nor does agent work waiting on such a step (file it once the step is done; a chat that picks one up checks the step's state first and, if undone, asks once, re-asks at the 2 h close, then ends with it under For you);\". Why: b5d86ace waited 4 h 20 min on an unmade container /login and changed nothing. Memory: person-gated-todo-check-first.",
+   "at": 1796064649103,
+   "by": "f2a93ff8-f095-4c6f-b131-db201713978c",
    "from": "f9329206-4620-42ca-80d8-0edac161ab46",
    "short": "Rule proposal (Learn review of chat b5d86ace, To-do 197;",
-   "run": 234,
-   "at": 1796064649103,
-   "by": "f2a93ff8-f095-4c6f-b131-db201713978c"
+   "run": 234
   },
   {
    "id": "e3684472",
