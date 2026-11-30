@@ -22,18 +22,6 @@
    "run": 184,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "35d7b666",
-   "text": "Release the off-topic prompt hint (from chat to-do-231-hub-check-for-off-topic-prompt, item e3684472) once worktree to-do-231-hub-check-for-off-topic-prompt-9c4b has merged into main: check .git/switchboard-merge-note and that extension/src/hub/off-topic.ts is in main, then bump, package and install per release-and-reload. Main holds newer uncommitted versions, so never release from the worktree.",
-   "at": 1796065638858,
-   "from": "11f92b3c-488e-4570-b62d-fb2c92b8b051",
-   "name": "To-do 231: Hub check for off-topic prompts in a running chat (fr",
-   "short": "Release the off-topic prompt hint (from chat...",
-   "chat": "471b0608-9b1d-44c4-b6e6-67af89345389",
-   "host": "62903adf5e340f87",
-   "run": 239,
-   "auto": true
   }
  ],
  "removed": {
@@ -678,7 +666,8 @@
   "e3684472": 1796063312366,
   "86260d26": 1796064649103,
   "583ca1a6": 1796064730157,
-  "30936ff3": 1796065492934
+  "30936ff3": 1796065492934,
+  "35d7b666": 1796065782346
  },
  "order": {
   "ids": [
@@ -696,6 +685,17 @@
  "seq": 239,
  "streak": 130,
  "ticked": [
+  {
+   "id": "35d7b666",
+   "text": "Release the off-topic prompt hint (from chat to-do-231-hub-check-for-off-topic-prompt, item e3684472) once worktree to-do-231-hub-check-for-off-topic-prompt-9c4b has merged into main: check .git/switchboard-merge-note and that extension/src/hub/off-topic.ts is in main, then bump, package and install per release-and-reload. Main holds newer uncommitted versions, so never release from the worktree.",
+   "from": "11f92b3c-488e-4570-b62d-fb2c92b8b051",
+   "name": "To-do 231: Hub check for off-topic prompts in a running chat (fr",
+   "short": "Release the off-topic prompt hint (from chat...",
+   "run": 239,
+   "auto": true,
+   "at": 1796065782346,
+   "by": "471b0608-9b1d-44c4-b6e6-67af89345389"
+  },
   {
    "id": "55779508",
    "text": "Live test of container chats after Kenneth's first /login in one (check ~/.claude/switchboard/container/.claude.json has oauthAccount first): start a container chat in QR-Test, confirm its board row and terminal show running (0.21.198 containerChats), then send a message from the message box and see it typed in. See memory devcontainer-chats. From chat ea9c9568 (To-do 196).",
@@ -790,16 +790,6 @@
    "name": "To-do 227: Switchboard to-do in this order",
    "short": "Release the merge-undo fix (To-do 227, worktree...",
    "run": 228,
-   "auto": true
-  },
-  {
-   "id": "35bc977a",
-   "text": "Worktree merge undo clobbers main edits (from Learn AAR of chat f501830a, To-do 226): in extension/src/hub/git.ts mergeThreeWay's undo writes each saved `was` back, and mergeWorktrees' \"it changed while merging\" path calls it after checks that take minutes, so any edit made in main meanwhile is lost (0.21.215 bump and CHANGELOG line reverted to 0.21.214 on 2026-11-30). Fix: in undo, put `was` back only when the file still equals the `next` the merge wrote; otherwise leave it and name the file in the kept text. Same idea for the `git apply -R` rev path (it fails safe already). Also consider the mergeOnEnd drain loop in hub-panel-codex.ts checking autoMergeOn. Add a git.test.ts case: edit main during check(), worktree changes, assert the edit survives.",
-   "at": 1796029077011,
-   "by": "9690f1e7-84a3-4692-995c-2b94643b4e54",
-   "from": "db75c39a-9c95-4b7b-853a-5283ac8bac3a",
-   "short": "Worktree merge undo clobbers main edits (from Learn AAR...",
-   "run": 227,
    "auto": true
   }
  ]
