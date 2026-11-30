@@ -76,6 +76,14 @@
    "run": 221,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "915186ed",
+   "text": "Keep each chat's context on its topic: when Kenneth sends a chat a message (or part of one) that is not about that chat's topic, the chat files that part with todo_add so it opens in its own chat, says so in one line, and carries on with its own work. Make it stick: a kit rule in claude-mods/kit/rules.md, and look at whether the hub can spot an off-topic prompt (UserPromptSubmit vs the chat title and first prompt, related-chat.ts) and offer to move it. (from chat To-do 229: reload holds for open questions)",
+   "at": 1796033802919,
+   "from": "92b2326a-d364-4ba5-9a41-72f626af95d7",
+   "name": "To-do 229: Switchboard to-do in this order",
+   "short": "Keep each chat's context on its topic:"
   }
  ],
  "removed": {
@@ -733,13 +741,13 @@
   {
    "id": "aa48a38a",
    "text": "Window reloads for an update kill a chat that is waiting on an AskUserQuestion. idle() in extension/src/hub/idle.ts counts only 'working' chats as mid-turn (HubService.midTurn), so a chat sitting on a question counts as idle; 2 minutes after a peer installs a new version the window reloads, the chat restarts with --resume, and the open question and its REPL state are lost. Seen twice in chat lets-do-updates-to-the-25d1 on 2026-11-30: after 0.21.214 (install 06:58 UTC, stop 07:00) and 0.21.215 (install 08:11, stop 08:45, two minutes after the Left question). Decide the trade-off: holding the reload for any open question also holds it for hours while chats sit on Approve. One option: hold only while a live owned chat has an open AskUserQuestion that is not \"Approve this chat as finished?\", with a cap such as 30 minutes.",
+   "at": 1796031731292,
+   "by": "92b2326a-d364-4ba5-9a41-72f626af95d7",
    "from": "aace9467-e67f-461c-85d7-eaab6294e4a8",
    "name": "Lets do updates to the",
    "short": "Window reloads for an update kill a chat that is waiting...",
    "run": 229,
-   "auto": true,
-   "at": 1796031731292,
-   "by": "92b2326a-d364-4ba5-9a41-72f626af95d7"
+   "auto": true
   },
   {
    "id": "b3de0777",
