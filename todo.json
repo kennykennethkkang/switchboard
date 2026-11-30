@@ -26,10 +26,14 @@
   {
    "id": "35d7b666",
    "text": "Release the off-topic prompt hint (from chat to-do-231-hub-check-for-off-topic-prompt, item e3684472) once worktree to-do-231-hub-check-for-off-topic-prompt-9c4b has merged into main: check .git/switchboard-merge-note and that extension/src/hub/off-topic.ts is in main, then bump, package and install per release-and-reload. Main holds newer uncommitted versions, so never release from the worktree.",
-   "at": 1796064679190,
+   "at": 1796065638858,
    "from": "11f92b3c-488e-4570-b62d-fb2c92b8b051",
    "name": "To-do 231: Hub check for off-topic prompts in a running chat (fr",
-   "short": "Release the off-topic prompt hint (from chat..."
+   "short": "Release the off-topic prompt hint (from chat...",
+   "chat": "471b0608-9b1d-44c4-b6e6-67af89345389",
+   "host": "62903adf5e340f87",
+   "run": 239,
+   "auto": true
   }
  ],
  "removed": {
@@ -689,20 +693,20 @@
   ],
   "at": 1795682858753
  },
- "seq": 238,
+ "seq": 239,
  "streak": 130,
  "ticked": [
   {
    "id": "55779508",
    "text": "Live test of container chats after Kenneth's first /login in one (check ~/.claude/switchboard/container/.claude.json has oauthAccount first): start a container chat in QR-Test, confirm its board row and terminal show running (0.21.198 containerChats), then send a message from the message box and see it typed in. See memory devcontainer-chats. From chat ea9c9568 (To-do 196).",
+   "at": 1796065630945,
+   "by": "9bc8c782-9ef7-4c18-9792-29a2370c8c72",
    "from": "ea9c9568-44b4-41b5-b775-a8525f45a6e4",
    "name": "To-do 196: Container chat board fix",
    "short": "Live test of container chats after Kenneth's first...",
    "run": 238,
    "auto": true,
-   "stopped": true,
-   "at": 1796065630945,
-   "by": "9bc8c782-9ef7-4c18-9792-29a2370c8c72"
+   "stopped": true
   },
   {
    "id": "30936ff3",
