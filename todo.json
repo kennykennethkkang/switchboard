@@ -26,11 +26,13 @@
   {
    "id": "10a22cf2",
    "text": "Kit rule proposal from chat 8970bc (aar): in claude-mods kit/rules.md, under the line about asking peer chats, add: \"SendMessage `to` is the ListAgents row name as printed, never the bracketed ref; a ref answers 'No agent named'.\" Proof: chats f00bfa80, bc1f3bd4 and 8970bc all sent to a ref first. Approve or drop.",
-   "at": 1796068001183,
+   "at": 1796068001468,
    "from": "73eb775d-b4a2-46f1-b96c-ce8a49d97293",
    "name": "Some kind of error came",
    "short": "Kit rule proposal from chat 8970bc (aar):",
-   "run": 240,
+   "run": 241,
+   "chat": "d0b04158-0e82-4a01-a086-85926b31b815",
+   "host": "62903adf5e340f87",
    "auto": true
   }
  ],
@@ -692,7 +694,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 240,
+ "seq": 241,
  "streak": 130,
  "ticked": [
   {
