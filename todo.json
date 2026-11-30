@@ -24,18 +24,6 @@
    "stopped": true
   },
   {
-   "id": "9575dbac",
-   "text": "Kit rule fix from To-do 240 (aar): the live rules.md line 'SendMessage `to` is the ListAgents row name as printed, never the bracketed ref' is wrong when two rows share a name (ListAgents showed two 'Some kind of error came' rows on 2026-11-30; the SendMessage tool doc says to append ' [ref]' then). In claude-mods kit/rules.md replace it with: \"SendMessage `to` is the ListAgents row name as printed, with ` [ref]` appended only when two rows share that name; a bare ref answers 'No agent named'.\" Approve or drop.",
-   "at": 1796069353641,
-   "from": "a09e870e-e6ce-4141-8566-25b0abbf6547",
-   "name": "To-do 240: Kit rule proposal from chat 8970bc (aar)",
-   "short": "Kit rule fix from To-do 240 (aar):",
-   "chat": "7698e347-cea3-4371-bd88-ffa26a7d0ca5",
-   "host": "62903adf5e340f87",
-   "run": 243,
-   "auto": true
-  },
-  {
    "id": "d4deaf2c",
    "text": "Autopilot started To-do 241 (d0b04158, 19:46 UTC 2026-11-30) on item 10a22cf2 while To-do 240 (a09e870e, run 240) still had an open AskUserQuestion about it; 241 applied the item. Trace why autopilot re-ran a held item and stop it. From To-do 240.",
    "at": 1796069352661,
@@ -690,7 +678,8 @@
   "35d7b666": 1796065782346,
   "10a22cf2": 1796068196787,
   "adf2bf17": 1796068307113,
-  "746286cf": 1796069073055
+  "746286cf": 1796069073055,
+  "9575dbac": 1796069613252
  },
  "order": {
   "ids": [
@@ -708,6 +697,17 @@
  "seq": 243,
  "streak": 130,
  "ticked": [
+  {
+   "id": "9575dbac",
+   "text": "Kit rule fix from To-do 240 (aar): the live rules.md line 'SendMessage `to` is the ListAgents row name as printed, never the bracketed ref' is wrong when two rows share a name (ListAgents showed two 'Some kind of error came' rows on 2026-11-30; the SendMessage tool doc says to append ' [ref]' then). In claude-mods kit/rules.md replace it with: \"SendMessage `to` is the ListAgents row name as printed, with ` [ref]` appended only when two rows share that name; a bare ref answers 'No agent named'.\" Approve or drop.",
+   "from": "a09e870e-e6ce-4141-8566-25b0abbf6547",
+   "name": "To-do 240: Kit rule proposal from chat 8970bc (aar)",
+   "short": "Kit rule fix from To-do 240 (aar):",
+   "run": 243,
+   "auto": true,
+   "at": 1796069613252,
+   "by": "7698e347-cea3-4371-bd88-ffa26a7d0ca5"
+  },
   {
    "id": "746286cf",
    "text": "Switchboard: a held Code Mode question (repl_ id) other than Approve stays shown until the next prompt when its PostToolUse hook is lost. In hub-service.ts missedClosing (or trueUp), read the transcript for a tool_result matching each held ask id and drop it. From chat 'Issue popup questions that happen' (0.21.222 fix in progress.ts Stop, true-state.ts missedHook).",
@@ -803,17 +803,6 @@
    "name": "To-do 220: Switchboard to-do in this order",
    "short": "Rule proposal (AAR To-do 220, same as chat 3fcf6a24):",
    "run": 236
-  },
-  {
-   "id": "915186ed",
-   "text": "Keep each chat's context on its topic: when Kenneth sends a chat a message (or part of one) that is not about that chat's topic, the chat files that part with todo_add so it opens in its own chat, says so in one line, and carries on with its own work. Make it stick: a kit rule in claude-mods/kit/rules.md, and look at whether the hub can spot an off-topic prompt (UserPromptSubmit vs the chat title and first prompt, related-chat.ts) and offer to move it. (from chat To-do 229: reload holds for open questions)",
-   "at": 1796033893114,
-   "by": "9ecfdf6c-5945-4d8d-9983-379861dd5350",
-   "from": "92b2326a-d364-4ba5-9a41-72f626af95d7",
-   "name": "To-do 229: Switchboard to-do in this order",
-   "short": "Keep each chat's context on its topic:",
-   "run": 230,
-   "auto": true
   }
  ]
 }
