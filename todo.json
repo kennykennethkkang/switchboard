@@ -67,17 +67,6 @@
    "run": 235
   },
   {
-   "id": "c5aed89c",
-   "text": "Rule proposal (AAR To-do 220, same as chat 3fcf6a24): in claude-mods kit/rules.md, Code Mode bullet, add: \"A REPL script's sleep() counts toward its 600 s cap; wait over 5 min with perl -e 'sleep N' inside a $ call.\" Ask Kenneth to approve before editing.",
-   "at": 1796062446517,
-   "from": "85519c0b-68ff-4347-b28d-494289035d06",
-   "name": "To-do 220: Switchboard to-do in this order",
-   "short": "Rule proposal (AAR To-do 220, same as chat 3fcf6a24):",
-   "run": 236,
-   "chat": "66772db1-a5f3-49d4-bdba-e2f7911ef3ce",
-   "host": "62903adf5e340f87"
-  },
-  {
    "id": "e3684472",
    "text": "Hub check for off-topic prompts in a running chat (from chat 9ecfdf6c, To-do 915186ed): on each typed UserPromptSubmit, score the prompt against the chat's own name and first prompt with the words()/tf-idf in web/lib/related-chat.ts; a low score on a prompt long enough to judge (skip short follow-ups like \"yes\", \"fix that\") offers to move it to a new chat via todo_add. Calibrate the threshold on a replay of real typed prompts before turning it on.",
    "at": 1796062397480,
@@ -725,7 +714,8 @@
   "35bc977a": 1796029077011,
   "b3de0777": 1796030761930,
   "aa48a38a": 1796031731292,
-  "915186ed": 1796033893114
+  "915186ed": 1796033893114,
+  "c5aed89c": 1796062564869
  },
  "order": {
   "ids": [
@@ -743,6 +733,16 @@
  "seq": 236,
  "streak": 130,
  "ticked": [
+  {
+   "id": "c5aed89c",
+   "text": "Rule proposal (AAR To-do 220, same as chat 3fcf6a24): in claude-mods kit/rules.md, Code Mode bullet, add: \"A REPL script's sleep() counts toward its 600 s cap; wait over 5 min with perl -e 'sleep N' inside a $ call.\" Ask Kenneth to approve before editing.",
+   "from": "85519c0b-68ff-4347-b28d-494289035d06",
+   "name": "To-do 220: Switchboard to-do in this order",
+   "short": "Rule proposal (AAR To-do 220, same as chat 3fcf6a24):",
+   "run": 236,
+   "at": 1796062564869,
+   "by": "66772db1-a5f3-49d4-bdba-e2f7911ef3ce"
+  },
   {
    "id": "915186ed",
    "text": "Keep each chat's context on its topic: when Kenneth sends a chat a message (or part of one) that is not about that chat's topic, the chat files that part with todo_add so it opens in its own chat, says so in one line, and carries on with its own work. Make it stick: a kit rule in claude-mods/kit/rules.md, and look at whether the hub can spot an off-topic prompt (UserPromptSubmit vs the chat title and first prompt, related-chat.ts) and offer to move it. (from chat To-do 229: reload holds for open questions)",
@@ -833,16 +833,6 @@
    "by": "5d04b86d-596c-4a24-9300-72cf37fc28c4",
    "short": "Learn proposal for kit/rules.md, not applied (regressed...",
    "run": 223,
-   "auto": true
-  },
-  {
-   "id": "74db485c",
-   "text": "Smart select turns off the aar skill the rules require (improve-system 2026-11-29, Learn run 87da6cd7). Jev marked aar \"not needed\" (0.06 to 0.29) in 64 of 240 chat profiles since 2026-11-23 (~/.claude/switchboard/chat-profiles/<id>.smart.json why.aar), so at close-out the Skill call fails with \"Skill aar is disabled for model invocation in skillOverrides settings\" and chats retry it 2 to 3 times (about 20 sessions across Switchboard, worktrees, Zellizard-Tracker, Armasu). Fix in extension/src/hub/smart-tools.ts jevStart (line ~185 `cand` filter) and the regex path: never turn off skills every chat's close-out needs (at least aar; check kit/rules.md for others such as humanizer), e.g. a kept-skills list next to ALWAYS in tools.ts. Test: a jevStart test where Jev answers \"not needed\" for aar keeps it on.",
-   "at": 1796021192054,
-   "by": "0bc3015f-660d-4cd2-af25-2e3c08117a06",
-   "from": "87da6cd7-2ab3-4cd0-84cc-f514df6912c9",
-   "short": "Smart select turns off the aar skill the rules require...",
-   "run": 222,
    "auto": true
   }
  ]
