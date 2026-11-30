@@ -27,21 +27,13 @@
    "id": "30936ff3",
    "text": "After Kenneth's one container sign-in (QR-Test window, terminal \"Claude Code: Container live test run pwd\", chat 4ec44919), check its transcript lands in ~/.claude/projects/-Users-kennykennethkkang-Documents-GitHub-QR-Test/ and shows on the board. Then stop the QR-Test container (docker ps, label switchboard.dir) and close the QR-Test window. From To-do 192 (chat 5e7a4767).",
    "at": 1796063901817,
+   "chat": "2dec93a2-4f53-44e7-8d33-05853429f429",
+   "host": "62903adf5e340f87",
    "from": "5e7a4767-7631-4d92-974b-522a87e3aa62",
    "name": "To-do 192: Live-test devcontainer Claude chat",
    "short": "After Kenneth's one container sign-in (QR-Test window,...",
    "run": 237,
-   "chat": "2dec93a2-4f53-44e7-8d33-05853429f429",
-   "host": "62903adf5e340f87",
    "auto": true
-  },
-  {
-   "id": "86260d26",
-   "text": "Rule proposal (Learn review of chat b5d86ace, To-do 197; same shape in To-do 174 4b248073 and To-do 199 c06aa56b): ask Kenneth, then in claude-mods/kit/rules.md line 19, after \"never go in the to-do:\" add \"nor does agent work waiting on such a step (file it once the step is done; a chat that picks one up checks the step's state first and, if undone, asks once, re-asks at the 2 h close, then ends with it under For you);\". Why: b5d86ace waited 4 h 20 min on an unmade container /login and changed nothing. Memory: person-gated-todo-check-first.",
-   "at": 1796063900809,
-   "from": "f9329206-4620-42ca-80d8-0edac161ab46",
-   "short": "Rule proposal (Learn review of chat b5d86ace, To-do 197;",
-   "run": 234
   },
   {
    "id": "55779508",
@@ -691,7 +683,8 @@
   "aa48a38a": 1796031731292,
   "915186ed": 1796033893114,
   "c5aed89c": 1796062564869,
-  "e3684472": 1796063312366
+  "e3684472": 1796063312366,
+  "86260d26": 1796064649103
  },
  "order": {
   "ids": [
@@ -709,6 +702,15 @@
  "seq": 237,
  "streak": 130,
  "ticked": [
+  {
+   "id": "86260d26",
+   "text": "Rule proposal (Learn review of chat b5d86ace, To-do 197; same shape in To-do 174 4b248073 and To-do 199 c06aa56b): ask Kenneth, then in claude-mods/kit/rules.md line 19, after \"never go in the to-do:\" add \"nor does agent work waiting on such a step (file it once the step is done; a chat that picks one up checks the step's state first and, if undone, asks once, re-asks at the 2 h close, then ends with it under For you);\". Why: b5d86ace waited 4 h 20 min on an unmade container /login and changed nothing. Memory: person-gated-todo-check-first.",
+   "from": "f9329206-4620-42ca-80d8-0edac161ab46",
+   "short": "Rule proposal (Learn review of chat b5d86ace, To-do 197;",
+   "run": 234,
+   "at": 1796064649103,
+   "by": "f2a93ff8-f095-4c6f-b131-db201713978c"
+  },
   {
    "id": "e3684472",
    "text": "Hub check for off-topic prompts in a running chat (from chat 9ecfdf6c, To-do 915186ed): on each typed UserPromptSubmit, score the prompt against the chat's own name and first prompt with the words()/tf-idf in web/lib/related-chat.ts; a low score on a prompt long enough to judge (skip short follow-ups like \"yes\", \"fix that\") offers to move it to a new chat via todo_add. Calibrate the threshold on a replay of real typed prompts before turning it on.",
@@ -802,17 +804,6 @@
    "name": "To-do 224: Memory consolidation review",
    "why": "later",
    "short": "Fix wrong flags from claim check in learn.ts"
-  },
-  {
-   "id": "1f5bc949",
-   "text": "Fix false flags in addedClaims (extension/src/hub/learn.ts): a term cut from a glob (`fit-of-the-day-*` to `fit-of-the-day`) or a {a,b} list fails `found` because the source has '-' right after it, so the note gets status: unproven and loses its MEMORY.md line. Let a trimmed or split term match as a prefix, with a learn test using the 2026-11-30 armasu-fotd-slice-state case. Found by chat fb416efb.",
-   "at": 1796021952623,
-   "by": "e9048f85-a839-414f-9acf-2bc1f310ecfd",
-   "from": "fb416efb-f21e-43be-b0a9-f8c0d5595bec",
-   "name": "To-do 224: Memory consolidation review",
-   "short": "Fix false flags in addedClaims (extension/src/hub/learn.ts):",
-   "run": 225,
-   "auto": true
   }
  ]
 }
