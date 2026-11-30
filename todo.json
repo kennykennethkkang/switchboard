@@ -76,17 +76,6 @@
    "run": 221,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "35bc977a",
-   "text": "Worktree merge undo clobbers main edits (from Learn AAR of chat f501830a, To-do 226): in extension/src/hub/git.ts mergeThreeWay's undo writes each saved `was` back, and mergeWorktrees' \"it changed while merging\" path calls it after checks that take minutes, so any edit made in main meanwhile is lost (0.21.215 bump and CHANGELOG line reverted to 0.21.214 on 2026-11-30). Fix: in undo, put `was` back only when the file still equals the `next` the merge wrote; otherwise leave it and name the file in the kept text. Same idea for the `git apply -R` rev path (it fails safe already). Also consider the mergeOnEnd drain loop in hub-panel-codex.ts checking autoMergeOn. Add a git.test.ts case: edit main during check(), worktree changes, assert the edit survives.",
-   "at": 1796028572010,
-   "from": "db75c39a-9c95-4b7b-853a-5283ac8bac3a",
-   "short": "Worktree merge undo clobbers main edits (from Learn AAR...",
-   "chat": "9690f1e7-84a3-4692-995c-2b94643b4e54",
-   "host": "62903adf5e340f87",
-   "run": 227,
-   "auto": true
   }
  ],
  "removed": {
@@ -720,7 +709,8 @@
   "1f5bc949": 1796021952623,
   "d7a38ed0": 1796023489643,
   "d09fc2a7": 1796024572718,
-  "0e4285b3": 1796026287237
+  "0e4285b3": 1796026287237,
+  "35bc977a": 1796029077011
  },
  "order": {
   "ids": [
@@ -738,6 +728,16 @@
  "seq": 227,
  "streak": 130,
  "ticked": [
+  {
+   "id": "35bc977a",
+   "text": "Worktree merge undo clobbers main edits (from Learn AAR of chat f501830a, To-do 226): in extension/src/hub/git.ts mergeThreeWay's undo writes each saved `was` back, and mergeWorktrees' \"it changed while merging\" path calls it after checks that take minutes, so any edit made in main meanwhile is lost (0.21.215 bump and CHANGELOG line reverted to 0.21.214 on 2026-11-30). Fix: in undo, put `was` back only when the file still equals the `next` the merge wrote; otherwise leave it and name the file in the kept text. Same idea for the `git apply -R` rev path (it fails safe already). Also consider the mergeOnEnd drain loop in hub-panel-codex.ts checking autoMergeOn. Add a git.test.ts case: edit main during check(), worktree changes, assert the edit survives.",
+   "from": "db75c39a-9c95-4b7b-853a-5283ac8bac3a",
+   "short": "Worktree merge undo clobbers main edits (from Learn AAR...",
+   "run": 227,
+   "auto": true,
+   "at": 1796029077011,
+   "by": "9690f1e7-84a3-4692-995c-2b94643b4e54"
+  },
   {
    "id": "0e4285b3",
    "text": "Release Switchboard 0.21.215 from main once worktrees to-do-222-smart-select-aar-fix-f85e and to-do-225-switchboard-to-do-in-this-orde-90f5 have both merged (git worktree list no longer shows them, main has CLOSE_OUT in extension/src/hub/tools.ts). Installed 0.21.214 was built in the To-do 225 worktree and lacks To-do 222's smart select fix (grep -c CLOSE_OUT in ~/.vscode/extensions/kennykennethkkang.switchboard-0.21.214/dist/extension.js.map is 0), so chats can still start with aar and humanizer off. Run the gate, bump to 0.21.215, put a line saying the aar and humanizer fix ships here, package, install, move the vsix into claude-mods/kit, and grep CLOSE_OUT in the installed map. From To-do 222.",
@@ -826,18 +826,6 @@
    "name": "Research chats that are listed",
    "short": "Switchboard:",
    "run": 219,
-   "auto": true
-  },
-  {
-   "id": "112838f2-ok",
-   "text": "test a larger local model, because local reports score 12 of 30. Switchboard should show this in the Suggested tray from this line.",
-   "at": 1795958452543,
-   "by": "f9ae00d1-12e5-4aa5-b898-a642df37f946",
-   "from": "778947e1-c011-41a9-95f3-d9b0d6d52cbf",
-   "name": "To-do 203: Switchboard to-do in this order",
-   "why": "later",
-   "short": "Test a larger local model",
-   "run": 218,
    "auto": true
   }
  ]
