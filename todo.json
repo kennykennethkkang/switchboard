@@ -701,7 +701,8 @@
   "112838f2-ok": 1795958452543,
   "fe54a943": 1795971795406,
   "2dead582": 1795983346864,
-  "1a8a2f49": 1795984157359
+  "1a8a2f49": 1795984157359,
+  "bbec7c06": 1796010813657
  },
  "order": {
   "ids": [
@@ -718,29 +719,15 @@
  },
  "seq": 221,
  "streak": 130,
- "suggested": [
-  {
-   "id": "bbec7c06",
-   "text": "is itall fixed?",
-   "at": 1795985155136,
-   "from": "401b21a4-7d68-458b-8888-a919c6dc660c",
-   "name": "Why isn't auto merging and",
-   "why": "missed"
-  }
- ],
  "ticked": [
   {
    "id": "17305482",
    "text": "I clicked merge all but it seems to still be waiting on merge can you fix that issue because it seems like it is just not working at all",
+   "at": 1795986515827,
    "from": "401b21a4-7d68-458b-8888-a919c6dc660c",
    "name": "Why isn't auto merging and",
    "why": "missed",
-   "short": "I clicked merge all but it seems to still be waiting on...",
-   "at": 1795986515827,
-   "shipped": {
-    "sha": "CHANGEL",
-    "subject": "Ship shows a running worktree merge as it happens: the current step, how many worktrees are done, a timer and a bar; the worktree being merged reads Merging now, and the repo row reads Merging 1 of 2."
-   }
+   "short": "I clicked merge all but it seems to still be waiting on..."
   },
   {
    "id": "1a8a2f49",
