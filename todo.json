@@ -30,6 +30,14 @@
    "from": "a09e870e-e6ce-4141-8566-25b0abbf6547",
    "name": "To-do 240: Kit rule proposal from chat 8970bc (aar)",
    "short": "Kit rule fix from To-do 240 (aar):"
+  },
+  {
+   "id": "d4deaf2c",
+   "text": "Autopilot started To-do 241 (d0b04158, 19:46 UTC 2026-11-30) on item 10a22cf2 while To-do 240 (a09e870e, run 240) still had an open AskUserQuestion about it; 241 applied the item. Trace why autopilot re-ran a held item and stop it. From To-do 240.",
+   "at": 1796069352661,
+   "from": "a09e870e-e6ce-4141-8566-25b0abbf6547",
+   "name": "To-do 240: Kit rule proposal from chat 8970bc (aar)",
+   "short": "Autopilot started To-do 241 (d0b04158, 19:46 UTC..."
   }
  ],
  "removed": {
