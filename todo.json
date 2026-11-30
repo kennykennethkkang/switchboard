@@ -76,6 +76,14 @@
    "run": 221,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "e3684472",
+   "text": "Hub check for off-topic prompts in a running chat (from chat 9ecfdf6c, To-do 915186ed): on each typed UserPromptSubmit, score the prompt against the chat's own name and first prompt with the words()/tf-idf in web/lib/related-chat.ts; a low score on a prompt long enough to judge (skip short follow-ups like \"yes\", \"fix that\") offers to move it to a new chat via todo_add. Calibrate the threshold on a replay of real typed prompts before turning it on.",
+   "at": 1796062386810,
+   "from": "9ecfdf6c-5945-4d8d-9983-379861dd5350",
+   "name": "To-do 230: Keep each chat's context on its topic",
+   "short": "Hub check for off-topic prompts in a running chat (from..."
   }
  ],
  "removed": {
@@ -734,13 +742,13 @@
   {
    "id": "915186ed",
    "text": "Keep each chat's context on its topic: when Kenneth sends a chat a message (or part of one) that is not about that chat's topic, the chat files that part with todo_add so it opens in its own chat, says so in one line, and carries on with its own work. Make it stick: a kit rule in claude-mods/kit/rules.md, and look at whether the hub can spot an off-topic prompt (UserPromptSubmit vs the chat title and first prompt, related-chat.ts) and offer to move it. (from chat To-do 229: reload holds for open questions)",
+   "at": 1796033893114,
+   "by": "9ecfdf6c-5945-4d8d-9983-379861dd5350",
    "from": "92b2326a-d364-4ba5-9a41-72f626af95d7",
    "name": "To-do 229: Switchboard to-do in this order",
    "short": "Keep each chat's context on its topic:",
    "run": 230,
-   "auto": true,
-   "at": 1796033893114,
-   "by": "9ecfdf6c-5945-4d8d-9983-379861dd5350"
+   "auto": true
   },
   {
    "id": "aa48a38a",
