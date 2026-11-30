@@ -727,13 +727,13 @@
   {
    "id": "1f5bc949",
    "text": "Fix false flags in addedClaims (extension/src/hub/learn.ts): a term cut from a glob (`fit-of-the-day-*` to `fit-of-the-day`) or a {a,b} list fails `found` because the source has '-' right after it, so the note gets status: unproven and loses its MEMORY.md line. Let a trimmed or split term match as a prefix, with a learn test using the 2026-11-30 armasu-fotd-slice-state case. Found by chat fb416efb.",
+   "at": 1796021952623,
+   "by": "e9048f85-a839-414f-9acf-2bc1f310ecfd",
    "from": "fb416efb-f21e-43be-b0a9-f8c0d5595bec",
    "name": "To-do 224: Memory consolidation review",
    "short": "Fix false flags in addedClaims (extension/src/hub/learn.ts):",
    "run": 225,
-   "auto": true,
-   "at": 1796021952623,
-   "by": "e9048f85-a839-414f-9acf-2bc1f310ecfd"
+   "auto": true
   },
   {
    "id": "7b5b764d",
@@ -826,6 +826,17 @@
    "short": "Compact Switchboard memory MEMORY.md from 160 lines to...",
    "run": 216,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "d7a38ed0",
+   "text": "To-do 1f5bc949 fixes the claim check in `extension/src/hub/learn.ts` that raised the wrong flags.",
+   "at": 1796023371305,
+   "from": "fb416efb-f21e-43be-b0a9-f8c0d5595bec",
+   "name": "To-do 224: Memory consolidation review",
+   "why": "later",
+   "short": "Fix wrong flags from claim check in learn.ts"
   }
  ]
 }
