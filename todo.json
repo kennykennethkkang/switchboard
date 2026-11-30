@@ -76,18 +76,6 @@
    "run": 221,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "915186ed",
-   "text": "Keep each chat's context on its topic: when Kenneth sends a chat a message (or part of one) that is not about that chat's topic, the chat files that part with todo_add so it opens in its own chat, says so in one line, and carries on with its own work. Make it stick: a kit rule in claude-mods/kit/rules.md, and look at whether the hub can spot an off-topic prompt (UserPromptSubmit vs the chat title and first prompt, related-chat.ts) and offer to move it. (from chat To-do 229: reload holds for open questions)",
-   "at": 1796033812064,
-   "from": "92b2326a-d364-4ba5-9a41-72f626af95d7",
-   "name": "To-do 229: Switchboard to-do in this order",
-   "short": "Keep each chat's context on its topic:",
-   "chat": "9ecfdf6c-5945-4d8d-9983-379861dd5350",
-   "host": "62903adf5e340f87",
-   "run": 230,
-   "auto": true
   }
  ],
  "removed": {
@@ -724,7 +712,8 @@
   "0e4285b3": 1796026287237,
   "35bc977a": 1796029077011,
   "b3de0777": 1796030761930,
-  "aa48a38a": 1796031731292
+  "aa48a38a": 1796031731292,
+  "915186ed": 1796033893114
  },
  "order": {
   "ids": [
@@ -742,6 +731,17 @@
  "seq": 230,
  "streak": 130,
  "ticked": [
+  {
+   "id": "915186ed",
+   "text": "Keep each chat's context on its topic: when Kenneth sends a chat a message (or part of one) that is not about that chat's topic, the chat files that part with todo_add so it opens in its own chat, says so in one line, and carries on with its own work. Make it stick: a kit rule in claude-mods/kit/rules.md, and look at whether the hub can spot an off-topic prompt (UserPromptSubmit vs the chat title and first prompt, related-chat.ts) and offer to move it. (from chat To-do 229: reload holds for open questions)",
+   "from": "92b2326a-d364-4ba5-9a41-72f626af95d7",
+   "name": "To-do 229: Switchboard to-do in this order",
+   "short": "Keep each chat's context on its topic:",
+   "run": 230,
+   "auto": true,
+   "at": 1796033893114,
+   "by": "9ecfdf6c-5945-4d8d-9983-379861dd5350"
+  },
   {
    "id": "aa48a38a",
    "text": "Window reloads for an update kill a chat that is waiting on an AskUserQuestion. idle() in extension/src/hub/idle.ts counts only 'working' chats as mid-turn (HubService.midTurn), so a chat sitting on a question counts as idle; 2 minutes after a peer installs a new version the window reloads, the chat restarts with --resume, and the open question and its REPL state are lost. Seen twice in chat lets-do-updates-to-the-25d1 on 2026-11-30: after 0.21.214 (install 06:58 UTC, stop 07:00) and 0.21.215 (install 08:11, stop 08:45, two minutes after the Left question). Decide the trade-off: holding the reload for any open question also holds it for hours while chats sit on Approve. One option: hold only while a live owned chat has an open AskUserQuestion that is not \"Approve this chat as finished?\", with a cap such as 30 minutes.",
@@ -832,15 +832,6 @@
    "short": "Smart select turns off the aar skill the rules require...",
    "run": 222,
    "auto": true
-  },
-  {
-   "id": "17305482",
-   "text": "I clicked merge all but it seems to still be waiting on merge can you fix that issue because it seems like it is just not working at all",
-   "at": 1795986515827,
-   "from": "401b21a4-7d68-458b-8888-a919c6dc660c",
-   "name": "Why isn't auto merging and",
-   "why": "missed",
-   "short": "I clicked merge all but it seems to still be waiting on..."
   }
  ]
 }
