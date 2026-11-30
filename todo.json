@@ -24,17 +24,6 @@
    "stopped": true
   },
   {
-   "id": "55779508",
-   "text": "Live test of container chats after Kenneth's first /login in one (check ~/.claude/switchboard/container/.claude.json has oauthAccount first): start a container chat in QR-Test, confirm its board row and terminal show running (0.21.198 containerChats), then send a message from the message box and see it typed in. See memory devcontainer-chats. From chat ea9c9568 (To-do 196).",
-   "at": 1796065625200,
-   "from": "ea9c9568-44b4-41b5-b775-a8525f45a6e4",
-   "name": "To-do 196: Container chat board fix",
-   "short": "Live test of container chats after Kenneth's first...",
-   "run": 238,
-   "auto": true,
-   "stopped": true
-  },
-  {
    "id": "35d7b666",
    "text": "Release the off-topic prompt hint (from chat to-do-231-hub-check-for-off-topic-prompt, item e3684472) once worktree to-do-231-hub-check-for-off-topic-prompt-9c4b has merged into main: check .git/switchboard-merge-note and that extension/src/hub/off-topic.ts is in main, then bump, package and install per release-and-reload. Main holds newer uncommitted versions, so never release from the worktree.",
    "at": 1796064679190,
@@ -51,6 +40,7 @@
   "38581497": 1795557705653,
   "50322515": 1795769162658,
   "52659460": 1795722828376,
+  "55779508": 1796065630945,
   "57934308": 1795950129548,
   "58032070": 1795404119789,
   "60191406": 1793870136284,
@@ -703,6 +693,18 @@
  "streak": 130,
  "ticked": [
   {
+   "id": "55779508",
+   "text": "Live test of container chats after Kenneth's first /login in one (check ~/.claude/switchboard/container/.claude.json has oauthAccount first): start a container chat in QR-Test, confirm its board row and terminal show running (0.21.198 containerChats), then send a message from the message box and see it typed in. See memory devcontainer-chats. From chat ea9c9568 (To-do 196).",
+   "from": "ea9c9568-44b4-41b5-b775-a8525f45a6e4",
+   "name": "To-do 196: Container chat board fix",
+   "short": "Live test of container chats after Kenneth's first...",
+   "run": 238,
+   "auto": true,
+   "stopped": true,
+   "at": 1796065630945,
+   "by": "9bc8c782-9ef7-4c18-9792-29a2370c8c72"
+  },
+  {
    "id": "30936ff3",
    "text": "After Kenneth's one container sign-in (QR-Test window, terminal \"Claude Code: Container live test run pwd\", chat 4ec44919), check its transcript lands in ~/.claude/projects/-Users-kennykennethkkang-Documents-GitHub-QR-Test/ and shows on the board. Then stop the QR-Test container (docker ps, label switchboard.dir) and close the QR-Test window. From To-do 192 (chat 5e7a4767).",
    "at": 1796065492934,
@@ -794,17 +796,6 @@
    "from": "db75c39a-9c95-4b7b-853a-5283ac8bac3a",
    "short": "Worktree merge undo clobbers main edits (from Learn AAR...",
    "run": 227,
-   "auto": true
-  },
-  {
-   "id": "0e4285b3",
-   "text": "Release Switchboard 0.21.215 from main once worktrees to-do-222-smart-select-aar-fix-f85e and to-do-225-switchboard-to-do-in-this-orde-90f5 have both merged (git worktree list no longer shows them, main has CLOSE_OUT in extension/src/hub/tools.ts). Installed 0.21.214 was built in the To-do 225 worktree and lacks To-do 222's smart select fix (grep -c CLOSE_OUT in ~/.vscode/extensions/kennykennethkkang.switchboard-0.21.214/dist/extension.js.map is 0), so chats can still start with aar and humanizer off. Run the gate, bump to 0.21.215, put a line saying the aar and humanizer fix ships here, package, install, move the vsix into claude-mods/kit, and grep CLOSE_OUT in the installed map. From To-do 222.",
-   "at": 1796026287237,
-   "by": "f501830a-cccb-45f3-82d5-a53c4e72df54",
-   "from": "0bc3015f-660d-4cd2-af25-2e3c08117a06",
-   "name": "To-do 222: Smart select aar fix",
-   "short": "Release Switchboard 0.21.215 from main once worktrees...",
-   "run": 226,
    "auto": true
   }
  ]
