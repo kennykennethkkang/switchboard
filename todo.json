@@ -76,18 +76,6 @@
    "run": 221,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "aa48a38a",
-   "text": "Window reloads for an update kill a chat that is waiting on an AskUserQuestion. idle() in extension/src/hub/idle.ts counts only 'working' chats as mid-turn (HubService.midTurn), so a chat sitting on a question counts as idle; 2 minutes after a peer installs a new version the window reloads, the chat restarts with --resume, and the open question and its REPL state are lost. Seen twice in chat lets-do-updates-to-the-25d1 on 2026-11-30: after 0.21.214 (install 06:58 UTC, stop 07:00) and 0.21.215 (install 08:11, stop 08:45, two minutes after the Left question). Decide the trade-off: holding the reload for any open question also holds it for hours while chats sit on Approve. One option: hold only while a live owned chat has an open AskUserQuestion that is not \"Approve this chat as finished?\", with a cap such as 30 minutes.",
-   "at": 1796030763032,
-   "from": "aace9467-e67f-461c-85d7-eaab6294e4a8",
-   "name": "Lets do updates to the",
-   "short": "Window reloads for an update kill a chat that is waiting...",
-   "chat": "92b2326a-d364-4ba5-9a41-72f626af95d7",
-   "host": "62903adf5e340f87",
-   "run": 229,
-   "auto": true
   }
  ],
  "removed": {
@@ -723,7 +711,8 @@
   "d09fc2a7": 1796024572718,
   "0e4285b3": 1796026287237,
   "35bc977a": 1796029077011,
-  "b3de0777": 1796030761930
+  "b3de0777": 1796030761930,
+  "aa48a38a": 1796031731292
  },
  "order": {
   "ids": [
@@ -741,6 +730,17 @@
  "seq": 229,
  "streak": 130,
  "ticked": [
+  {
+   "id": "aa48a38a",
+   "text": "Window reloads for an update kill a chat that is waiting on an AskUserQuestion. idle() in extension/src/hub/idle.ts counts only 'working' chats as mid-turn (HubService.midTurn), so a chat sitting on a question counts as idle; 2 minutes after a peer installs a new version the window reloads, the chat restarts with --resume, and the open question and its REPL state are lost. Seen twice in chat lets-do-updates-to-the-25d1 on 2026-11-30: after 0.21.214 (install 06:58 UTC, stop 07:00) and 0.21.215 (install 08:11, stop 08:45, two minutes after the Left question). Decide the trade-off: holding the reload for any open question also holds it for hours while chats sit on Approve. One option: hold only while a live owned chat has an open AskUserQuestion that is not \"Approve this chat as finished?\", with a cap such as 30 minutes.",
+   "from": "aace9467-e67f-461c-85d7-eaab6294e4a8",
+   "name": "Lets do updates to the",
+   "short": "Window reloads for an update kill a chat that is waiting...",
+   "run": 229,
+   "auto": true,
+   "at": 1796031731292,
+   "by": "92b2326a-d364-4ba5-9a41-72f626af95d7"
+  },
   {
    "id": "b3de0777",
    "text": "Release the merge-undo fix (To-do 227, worktree to-do-227-switchboard-to-do-in-this-orde-e422) once Ship merges it into main: bump past main's version (0.21.215 at filing), CHANGELOG bullet: \"A worktree merge undone because the worktree changed during its checks no longer wipes edits main made meanwhile (the 0.21.215 bump was lost this way); an auto merge queued at chat end is skipped once auto merge is off.\" Then package and install per release-and-reload.",
@@ -829,17 +829,6 @@
    "name": "Why isn't auto merging and",
    "why": "missed",
    "short": "I clicked merge all but it seems to still be waiting on..."
-  },
-  {
-   "id": "1a8a2f49",
-   "text": "On or after 2026-11-29: release the Live 'Local model' row (worktree what-is-causing-the-insane-4e7f, chat 'What is causing the insane lag') once Approve merges it into main: check main has extension/src/hub/local-models.ts, add a CHANGELOG line ('Live shows a Local model row while Ollama holds a model in RAM: name, size, unload time'), bump the patch, package, install, reload.",
-   "at": 1795984157359,
-   "by": "85519c0b-68ff-4347-b28d-494289035d06",
-   "from": "59fa336c-5b76-4d30-9f8e-48676e449dd8",
-   "name": "What is causing the insane",
-   "short": "On or after 2026-11-29:",
-   "run": 220,
-   "auto": true
   }
  ]
 }
