@@ -76,6 +76,14 @@
    "run": 221,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "1f5bc949",
+   "text": "Fix false flags in addedClaims (extension/src/hub/learn.ts): a term cut from a glob (`fit-of-the-day-*` to `fit-of-the-day`) or a {a,b} list fails `found` because the source has '-' right after it, so the note gets status: unproven and loses its MEMORY.md line. Let a trimmed or split term match as a prefix, with a learn test using the 2026-11-30 armasu-fotd-slice-state case. Found by chat fb416efb.",
+   "at": 1796021491143,
+   "from": "fb416efb-f21e-43be-b0a9-f8c0d5595bec",
+   "name": "To-do 224: Memory consolidation review",
+   "short": "Fix false flags in addedClaims (extension/src/hub/learn.ts):"
   }
  ],
  "removed": {
@@ -726,11 +734,11 @@
   {
    "id": "7b5b764d",
    "text": "Memory consolidation: 10 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-11-30-0856a5c3.md, 3 adding claims with no source (marked unproven). Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
+   "at": 1796021420578,
+   "by": "fb416efb-f21e-43be-b0a9-f8c0d5595bec",
    "short": "Memory consolidation:",
    "run": 224,
-   "auto": true,
-   "at": 1796021420578,
-   "by": "fb416efb-f21e-43be-b0a9-f8c0d5595bec"
+   "auto": true
   },
   {
    "id": "62f26182",
