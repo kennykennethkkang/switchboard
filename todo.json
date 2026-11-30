@@ -76,16 +76,6 @@
    "run": 221,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "7b5b764d",
-   "text": "Memory consolidation: 10 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-11-30-0856a5c3.md, 3 adding claims with no source (marked unproven). Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
-   "at": 1796021298106,
-   "short": "Memory consolidation:",
-   "chat": "fb416efb-f21e-43be-b0a9-f8c0d5595bec",
-   "host": "62903adf5e340f87",
-   "run": 224,
-   "auto": true
   }
  ],
  "removed": {
@@ -714,7 +704,8 @@
   "1a8a2f49": 1795984157359,
   "bbec7c06": 1796010813657,
   "74db485c": 1796021192054,
-  "62f26182": 1796021286825
+  "62f26182": 1796021286825,
+  "7b5b764d": 1796021420578
  },
  "order": {
   "ids": [
@@ -732,6 +723,15 @@
  "seq": 224,
  "streak": 130,
  "ticked": [
+  {
+   "id": "7b5b764d",
+   "text": "Memory consolidation: 10 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-11-30-0856a5c3.md, 3 adding claims with no source (marked unproven). Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
+   "short": "Memory consolidation:",
+   "run": 224,
+   "auto": true,
+   "at": 1796021420578,
+   "by": "fb416efb-f21e-43be-b0a9-f8c0d5595bec"
+  },
   {
    "id": "62f26182",
    "text": "Learn proposal for kit/rules.md, not applied (regressed on final-message). Diff: /Users/kennykennethkkang/.claude/self-improve/runs/2026-11-30T06-30-21-997Z/candidate.diff",
@@ -824,17 +824,6 @@
    "name": "Https www instagram com reel",
    "short": "Append the 2026-11-28 new model watch AAR to vault...",
    "run": 215,
-   "auto": true
-  },
-  {
-   "id": "ac5dbfb3",
-   "text": "Release the new model watch (model-watch.ts, Settings > Models > Update models) once worktree https-www-instagram-com-reel-3c59 is merged into main: bump past main's version, move the Unreleased CHANGELOG lines under it, package, install, move the vsix into claude-mods/kit. From chat \"Https www instagram com reel\" 2026-11-28.",
-   "at": 1795940242392,
-   "by": "854f8703-2066-42ac-9b68-607a201497fc",
-   "from": "08fd3743-9c74-4e6e-8281-39fe1ccf49f9",
-   "name": "Https www instagram com reel",
-   "short": "Release the new model watch (model-watch.ts, Settings >...",
-   "run": 214,
    "auto": true
   }
  ]
