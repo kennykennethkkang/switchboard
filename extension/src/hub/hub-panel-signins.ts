@@ -7,6 +7,7 @@ import { CLI_APPS } from './cli-logins'
 import { LOGINS, applyLink, applyLogin, loginFor, pruneLinks, readLinks, readLogins, writeLogins, type LinkCommand, type LoginCommand } from './logins'
 import { keyStatus, keyStore, keyTest, removeKey, saveKey, testKey } from './keys'
 import { envSetup, fillRecipes } from './env-setup'
+import { sendContainerCode, startContainerLogin } from './container-login'
 import { refuse, type HubReply } from './hub-panel-shared'
 
 /** The Sign-ins panel's commands: AWS profiles, logins, keys and the browser pick. */
@@ -180,6 +181,13 @@ export function signInsPanel(d: { refreshAws: (force?: boolean) => Promise<void>
         if ('error' in r) return refuse(r.error)
         hub.set({ signIns: { ...hub.get().signIns, envSetup: r } })
         return true
+      }
+      case 'hub-container-login':
+        startContainerLogin(s => hub.set({ signIns: { ...hub.get().signIns, container: s } }), url => openLogin(url, undefined, projectBrowser(), 'container'))
+        return true
+      case 'hub-container-code': {
+        const problem = sendContainerCode(m.code.trim())
+        return problem ? refuse(problem) : true
       }
       case 'hub-browser': {
         let problem: string | undefined

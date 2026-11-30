@@ -14,9 +14,9 @@ import type { AiId, ChatProfile, ChatRow, NewChatAi } from './types'
 import { autoOn, autoPick, fiveHour, keywordRole, labelTask, pickRun, scoreTask, withUltrathink, type Effort } from './picker'
 import { logPick, readPick, type PickRow } from './picks'
 import { logDrafts, readLearned, smartRun, type SmartDraft } from './smart-select'
-import { ensureResearchRoot } from './research'
+import { ensureResearchRoot, isResearch } from './research'
 import { stripResearchInstructions } from './research-question'
-import { ensureWorkbench, WORKBENCH_NOTE } from './adjustments'
+import { ensureWorkbench, WORKBENCH_NOTE, WORKBENCH_ROOT } from './adjustments'
 import { presetFor } from './jev-project'
 import { AIS, chatTerminal, cliPath, codexFirst, codexPaste, codexReady, saveCodexOwn, shareKitWithHermes } from './ais'
 import { quickAsk, withBrief } from './brain'
@@ -27,7 +27,7 @@ import { awsBinary, browserEnv, chromeCall, chromeChoice, deleteAwsProfile, logi
 import { SHELL, ask, shellQuote, chainBase, codexArgs, scriptBody, scriptLine, chainVersion, freshPrompt, inWorkspace, labelNote, newChatCommand, nextChainName, projectName, repoTop, stillRunning, ultracodeFlags } from './projects'
 import { insideCwd, libraryInventory, projectInventory, safeFile } from './local'
 import { addWorktree } from './git'
-import { CONTAINER_SETTINGS, containerPrefix, defaultConfigFile, hasOwnConfig, riskyKeys } from './devcontainer'
+import { CONTAINER_SETTINGS, containerPrefix, defaultConfigFile, hasOwnConfig } from './devcontainer'
 import { saveGroup } from './split'
 import { matchCodexStarts, recordArchive, recordChain, type CodexStart } from './chains'
 import { RC_NAME, rcRunning, rcRunningNow, rcServerCommand } from './sessions'
@@ -35,14 +35,16 @@ import { titleFor } from './title'
 import { heldLabel, moveTodoChat, projectOf, todoEnv, type RunLabel } from './todo'
 import { trustFolder, trustedWindowRoots } from './trust'
 import { openChatTerminal, tags } from './terminals'
+import { launchFlags } from './terminal-tags'
 import { KEY_ENV, setupState, setupSteps, type SetupKit } from './setup'
-import { FLAGGED, chatSettings, cleanProfile, clearIndefinite, defaultProfile, handoffSettings, indefiniteOn, nameNote, saveProfile, savedProfile, startProfile, syncIndefinite, toolsNote, uiSdkNote } from './tools'
-import { jevStart, readPrecedence, saveSmartStart, withGoal } from './smart-tools'
+import { CHROME_NOTE, FLAGGED, chatSettings, cleanProfile, clearIndefinite, defaultProfile, handoffSettings, indefiniteOn, nameNote, saveProfile, savedProfile, startProfile, syncIndefinite, toolsNote, uiSdkNote } from './tools'
+import { jevStart, noCodeMode, readPrecedence, saveSmartStart, withGoal } from './smart-tools'
 import { newChatInputs } from './new-chat-inputs'
 import { tuiEnv } from './controls'
 import { EVERY, goalLine, type Every, type LoopPick } from './loop'
 import { editor } from '../editor'
 import { kitDir } from '../constants'
+import { readSeen } from './model-watch'
 
 // A window opened by `code` from inside a chat inherits Claude's child marker, and a chat started
 // under it saves no transcript (no --resume, no handoff). Chat terminals drop it; null unsets.
@@ -148,7 +150,7 @@ function freshTerminal(name: string, cwd: string): vscode.Terminal {
 const worktreeName = (title: string) => `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '') || 'chat'}-${crypto.randomUUID().slice(0, 4)}`
 
 /** The run's own picks from the command (hub-new-chat, hub-todo-run); unset fields are filled by the auto pick unless auto is false; no auto follows the gear's Auto pick per task. */
-export type RunOpts = { model?: string; effort?: Effort; ultracode?: boolean; advisor?: string; auto?: boolean; research?: boolean; workbench?: boolean; /** Claude only: run in the repo's devcontainer (devcontainer.ts). */ container?: boolean }
+export type RunOpts = { model?: string; effort?: Effort; ultracode?: boolean; advisor?: string; auto?: boolean; research?: boolean; workbench?: boolean; /** Claude only: run in Switchboard's own devcontainer (devcontainer.ts). */ container?: boolean }
 export type Run = { ai: AiId; model?: string; effort?: string; ultracode: boolean; ultrathink: boolean; reason?: string; row?: Omit<PickRow, 'at' | 'session' | 'project'>; /** Smart select's model and effort picks, logged once the chat has an id. */ smart?: SmartDraft[] }
 
 /**
@@ -172,7 +174,7 @@ export async function resolveRun(want: NewChatAi, text: string | undefined, fold
   const explicit = claude ? { ...mine, model: o.model ?? gear.model, effort: o.effort ?? gear.effortLevel }
     : { model: o.model ?? ask.codexModel, effort: o.effort ?? (ask.codexEffort as Effort | undefined) }
   const windows = [...s.live.flatMap(l => l.limits), ...(claude ? s.limitsKept?.windows ?? [] : s.codexKept ?? [])]
-  const input = { text: goal, role: claude ? 'lead' : labels.role ?? keywordRole(goal), ai, unattended, usage5h: fiveHour(windows, claude ? 'five_hour' : 'codex_five_hour', resetMs), jevDifficulty: labels.difficulty, explicit }
+  const input = { text: goal, role: claude ? 'lead' : labels.role ?? keywordRole(goal), ai, unattended, usage5h: fiveHour(windows, claude ? 'five_hour' : 'codex_five_hour', resetMs), jevDifficulty: labels.difficulty, explicit, bases: readSeen()?.bases }
   const { run: p, drafts } = claude ? smartRun(input, pickRun(input), goal, readLearned()) : { run: pickRun(input), drafts: undefined }
   // The notice only when the pick filled something in.
   const filled = !explicit.model || !explicit.effort || p.ultrathink || (o.ultracode === undefined && p.ultracode)
@@ -196,7 +198,7 @@ export async function resolveRun(want: NewChatAi, text: string | undefined, fold
  * todo: a To-do run's label (runLabel): the chat is named `To-do N: <title>` and gets it as SWITCHBOARD_TODO.
  * group: a split's group id (split.ts), saved once the session id is known.
  * worktree: Claude only, starts in repo/.claude/worktrees/<slug> on branch worktree-<slug>.
- * container: Claude only, runs in the repo's devcontainer, else Switchboard's default one, at the same path.
+ * container: Claude only, runs in Switchboard's own devcontainer (never the repo's), at the same path.
  * run: the run's own model, effort and ultracode, auto false, research (resolveRun). A To-do run counts as unattended.
  * research: starts in the research folder instead, with a note that skips the finishing steps; workbench: in its Workbench folder, to change things.
  */
@@ -264,20 +266,21 @@ export async function newChat(folder: string, text: string | undefined, remote: 
   }
   // A picked chat always has an id, so the log row and a later handoff can find it.
   // A container chat too: its pid is not on the Mac, so only the id ties it to its terminal.
-  const sessionId = id ?? (profile || picked.row || run?.container ? crypto.randomUUID() : undefined)
+  // Containers have no Chrome to drive.
+  const noCode = !run?.container && noCodeMode(text ?? '')
+  const sessionId = id ?? (profile || picked.row || run?.container || noCode ? crypto.randomUUID() : undefined)
   try {
-    const settings = chatSettings(sessionId, profile, noRemote)
+    const settings = chatSettings(sessionId, profile, noRemote, undefined, noCode)
     if (sessionId && profile) setChatProfile(sessionId, profile)
     if (sessionId && jev) saveSmartStart(sessionId, jev.why)
     // A worktree's own .git is a link into top, so the whole repo goes in.
     const box = run?.container ? top ?? repoTop(cwd) : undefined
     if (run?.container && !box) throw new Error('A container chat needs a git repo')
-    const risky = box && hasOwnConfig(box) ? riskyKeys(box) : []
-    if (risky.length) void vscode.window.showInformationMessage(`This repo's devcontainer.json sets ${risky.join(', ')}, so the chat uses Switchboard's default container instead`)
-    const prefix = box ? containerPrefix({ repo: box, cwd, override: hasOwnConfig(box) && !risky.length ? undefined : defaultConfigFile() }) : undefined
+    if (box && hasOwnConfig(box)) void vscode.window.showInformationMessage("This repo's devcontainer.json is not used: container chats run with permissions bypassed, so they always use Switchboard's own container")
+    const prefix = box ? containerPrefix({ repo: box, cwd, override: defaultConfigFile() }) : undefined
     const fx = ultracodeFlags({ effort: picked.effort, ultracode: picked.ultracode, settings: box ? CONTAINER_SETTINGS : settings })
     const message = picked.ultrathink ? withUltrathink(text ?? '') : text ?? ''
-    command = newChatCommand({ textFile: messageFile(withPointer(message, rulesState.ready.claude, rulesState.kit)), name: title, remote: remote && !box ? title : undefined, branch, sessionId, settings: fx.settings, prefix, model: picked.model, effort: fx.effort, advisor: run?.advisor, system: [settings && profile ? toolsNote(profile, new Set(inv.filter(i => i.held).map(i => i.name)), about) : '', myName(), accountsNote(readLogins(), readLinks(), where, hub.get().signIns.chrome, browserFor(hub.get().signIns.browsers ?? {}, where)) ?? '', uiSdkNote(where) ?? '', run?.research ? (run.workbench ? WORKBENCH_NOTE : RESEARCH_NOTE) : ''].filter(Boolean).join(' ') || undefined }, SHELL)
+    command = newChatCommand({ textFile: messageFile(withPointer(message, rulesState.ready.claude, rulesState.kit)), name: title, remote: remote && !box ? title : undefined, branch, sessionId, settings: fx.settings, prefix, model: picked.model, effort: fx.effort, advisor: run?.advisor, system: [settings && profile ? toolsNote(profile, new Set(inv.filter(i => i.held).map(i => i.name)), about) : '', noCode ? '' : CHROME_NOTE, myName(), accountsNote(readLogins(), readLinks(), where, hub.get().signIns.chrome, browserFor(hub.get().signIns.browsers ?? {}, where)) ?? '', uiSdkNote(where) ?? '', run?.research ? (run.workbench ? WORKBENCH_NOTE : RESEARCH_NOTE) : ''].filter(Boolean).join(' ') || undefined }, SHELL)
   } catch (err) {
     return (err as Error).message
   }
@@ -553,6 +556,25 @@ export async function resumeChat(sessionId: string, ai: AiId, prompt?: string, f
   t.show(true)
   t.sendText(typed(AIS[ai].resumeCommand(sessionId, myName()) + (prompt ? ` ${shellQuote(prompt, SHELL)}` : '')))
   return undefined
+}
+
+/** Runs a live Claude chat again in its own terminal with --resume, its model and effort: after a window reload the old
+ * command has no screen copy, so Switchboard's Terminal view stays empty and typing is off; a fresh command has one. */
+export async function restartInPlace(t: vscode.Terminal, c: ChatRow): Promise<void> {
+  if (!/^[0-9a-f-]{8,64}$/i.test(c.sessionId) || c.pid <= 0) return
+  const args = await new Promise<string>(ok => execFile('ps', ['-ww', '-o', 'args=', '-p', String(c.pid)], (err, out) => ok(err ? '' : String(out))))
+  // A reused pid is not this chat.
+  if (!args.includes(c.sessionId)) return
+  try { process.kill(c.pid, 'SIGTERM') } catch { return }
+  for (let i = 0; i < 40; i++) {
+    await new Promise(r => setTimeout(r, 250))
+    try { process.kill(c.pid, 0) } catch {
+      const notes = [myName(), isResearch(c.cwd) ? RESEARCH_NOTE : '', isResearch(c.cwd, WORKBENCH_ROOT) ? WORKBENCH_NOTE : ''].filter(Boolean).join(' ')
+      const flags = launchFlags(args).map(([f, v]) => ` ${f} ${shellQuote(v, SHELL)}`).join('')
+      t.sendText(typed(AIS.claude.resumeCommand(c.sessionId, notes) + flags))
+      return
+    }
+  }
 }
 
 /** A name git does not have yet: the name, then name-2 up to name-9. */

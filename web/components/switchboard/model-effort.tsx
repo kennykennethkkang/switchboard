@@ -2,20 +2,21 @@
 // Model, effort, ultracode and advisor for one run: New chat's footer and the To-do Start popover.
 // Auto on: picker.ts picks per task. Off: the selects show, '' leaves that flag to the defaults.
 import { useId, type CSSProperties } from 'react'
-import type { AiId } from '@/lib/hub-types'
-import { EFFORTS, MODELS, advisorsFor, heldLine, type RunPicks } from '@/lib/model-effort'
+import type { AiId, HubState } from '@/lib/hub-types'
+import { EFFORTS, MODELS, advisorsFor, heldLine, withFamilies, type RunPicks } from '@/lib/model-effort'
 import { autoLine } from '@/lib/auto-reason'
 
 const lab: CSSProperties = { display: 'flex', gap: 8, alignItems: 'center', minWidth: 0, color: 'var(--hub-mute)', fontSize: 13 }
 const hint: CSSProperties = { font: '400 12px/1.4 var(--hub-sans)', color: 'var(--hub-mute)', minWidth: 0 }
 
-/** task: the text Auto reads, for the one-line pick under the switch. usage: the 5h % of the account that will run it (fiveHourUse); from 60% Auto holds the costly picks and says so. Hermes gets nothing. */
-export function ModelEffort({ ai, value, onChange, compact, usage, task }: { ai: AiId; value: RunPicks; onChange: (v: RunPicks) => void; compact?: boolean; usage?: number; task?: string }) {
+/** task: the text Auto reads, for the one-line pick under the switch. watch: the new model watch's aliases and benched bases. usage: the 5h % of the account that will run it (fiveHourUse); from 60% Auto holds the costly picks and says so. Hermes gets nothing. */
+export function ModelEffort({ ai, value, onChange, compact, usage, task, watch }: { ai: AiId; value: RunPicks; onChange: (v: RunPicks) => void; compact?: boolean; usage?: number; task?: string; watch?: HubState['models'] }) {
   const id = useId()
-  const models = MODELS[ai]
-  if (!models) return null
+  const list = MODELS[ai]
+  if (!list) return null
+  const models = ai === 'claude' ? withFamilies(list, watch?.ids) : list
   const set = (p: Partial<RunPicks>) => onChange({ ...value, ...p })
-  const why = value.auto && task ? autoLine(task, ai, usage ?? 0) : undefined
+  const why = value.auto && task ? autoLine(task, ai, usage ?? 0, watch?.bases) : undefined
   const held = usage === undefined ? undefined : heldLine(usage, value.auto)
   const advisors = advisorsFor(value.auto ? undefined : value.model)
   const select = (name: string, list: Array<[string, string]>, v: string | undefined, to: (v: string | undefined) => void) =>

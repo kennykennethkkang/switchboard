@@ -4,10 +4,10 @@ import { hub } from './hub-service'
 import { chatTerminal } from './ais'
 import { execFile } from 'child_process'
 import { readProcessTable } from './reap'
-import { ANSI, restoredOurs, TerminalTags, type TermMemo } from './terminal-tags'
+import { ANSI, restoredOurs, revivedNoScreen, TerminalTags, type TermMemo } from './terminal-tags'
 import type { ChatRow } from './types'
 import { editor } from '../editor'
-import { watchScreens } from './screen-watch'
+import { hasScreen, watchScreens } from './screen-watch'
 import { postWindow, readWindows } from './dev'
 
 const ICON = 'radio-tower'
@@ -123,6 +123,22 @@ export async function syncTerminals(chats: ChatRow[]): Promise<void> {
   await renameActive(vscode.window.activeTerminal, chats)
   post()
   await saveMemo().catch(() => {})
+}
+
+// Chats handed back to the caller for a restart since this window loaded, so each goes once.
+const restarted = new Set<string>()
+
+/** Live chats whose terminal this window revived after a reload with no screen copy; the caller restarts each in place. */
+export async function revivedChats(chats: ChatRow[]): Promise<[vscode.Terminal, ChatRow][]> {
+  const working = new Set(hub.get().progress.filter(p => p.state === 'working').map(p => p.sessionId))
+  const out: [vscode.Terminal, ChatRow][] = []
+  for (const c of chats) {
+    const t = tags.ourOf(c.sessionId), pid = t && await t.processId
+    if (!t || !pid || !revivedNoScreen(c, restored[pid]?.sessionId, hasScreen(t), working, restarted)) continue
+    restarted.add(c.sessionId)
+    out.push([t, c])
+  }
+  return out
 }
 
 /** A row's terminal, shown with focus (only a click lands here). close: ours only, never the user's. */

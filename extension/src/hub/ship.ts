@@ -3,7 +3,7 @@
  */
 import * as fs from 'fs'
 import * as path from 'path'
-import { autoMergeOn, git, mergeBusy, mergeNote, realOf, status, worktreesOf } from './git'
+import { autoMergeOn, git, mergeBusy, mergeNote, mergeStep, realOf, status, worktreesOf } from './git'
 import type { ShipRepo } from './types'
 
 const count = async (root: string, args: string[]) => Number((await git(root, ['rev-list', '--count', ...args])).out.trim()) || 0
@@ -21,10 +21,10 @@ async function readOne(root: string, live: (wt: string) => boolean): Promise<Shi
     // The project's own spelling of the path, so a tree's id starts with its repo's.
     return [{ id: path.join(root, path.relative(realOf(root), wt)), name: path.basename(wt), ...(t.branch ? { branch: t.branch } : {}), files: t.files.length, commits: head ? await count(root, [`HEAD..${head}`]) : 0, live: live(wt) }]
   }))
-  const note = mergeNote(root)
+  const note = mergeNote(root), busy = mergeBusy(root), step = busy ? mergeStep(root) : undefined
   return {
     id: root, name: path.basename(root), ...(s.branch ? { branch: s.branch } : {}), files: s.files.length, ahead, behind: s.behind, auto: autoMergeOn(root), trees: trees.flat(),
-    ...(mergeBusy(root) ? { merging: true } : {}), ...(note ? { merge: { text: note.text, ok: note.ok, at: note.at } } : {}),
+    ...(busy ? { merging: true } : {}), ...(step ? { step } : {}), ...(note ? { merge: { text: note.text, ok: note.ok, at: note.at } } : {}),
   }
 }
 

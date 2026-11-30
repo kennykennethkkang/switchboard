@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { looksMulti, mergeBack, newGroupId } from './split-plan'
+import { looksMulti, mergeBack, newGroupId, splitNote } from './split-plan'
 
 test('looksMulti: real multi asks', () => {
   assert.equal(looksMulti("Please fix it so it doesn't require user access to use plugins and switchboard gives automatic access to it. Using gemini or any other skills look at these videos. Please make sure cache keeper is implemented. Remove any redundancy inside of instructions. Also allow user to click on lead to see what is going on."), true)
@@ -51,4 +51,11 @@ test('mergeBack: edited, removed or blank asks keep what is left', () => {
   assert.equal(mergeBack('1. a\n2. b', ['a', 'b'], ['a2', 'b']), 'a2\n\nb')
   assert.equal(mergeBack('1. a\n2. b\n3. c', ['a', 'b', 'c'], ['a', 'c']), 'a\n\nc')
   assert.equal(mergeBack('1. a\n2. b', ['a', 'b'], ['a', '  ']), 'a')
+})
+
+test('splitNote: names the other asks and their numbers, cuts long ones', () => {
+  assert.equal(splitNote(['fix login', 'add dark mode', 'check CI'], 1), '(Ask 2 of 3, split from one message. Other chats take: 1) fix login; 3) check CI. Do only this ask.)')
+  const note = splitNote(['a', 'x'.repeat(200)], 0)
+  assert.ok(note.includes('2) ' + 'x'.repeat(79) + '…'))
+  assert.ok(!note.includes('x'.repeat(80)))
 })

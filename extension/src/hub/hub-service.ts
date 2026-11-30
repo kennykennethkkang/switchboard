@@ -23,6 +23,7 @@ import { recordSentBack } from './chains'
 import { foldPathCase, saveMerged } from '../fs-utils'
 import { writeJsonAtomic } from '../hook-entries'
 import { MirofishPoller } from './mirofish'
+import { LocalModelsPoller } from './local-models'
 import { crowdLive, dismissCrowd } from './crowd-live'
 import { sourceChecks } from './source-check'
 import type { AiId, Ask, CacheKeep, ChatLink, ChatUnlink, ChatProgress, ChatRow, ChatState, DeviceAsk, HandoffWait, HubState, InboxDraft, InboxItem, JevRun, KeptLimits, Limit, LimitPause, Server, SessionLive, StuckItem } from './types'
@@ -188,6 +189,7 @@ export class HubService {
   // When each chat last ran jev.py, from its own Bash hook.
   private readonly jevAsked = new Map<string, number>()
   private mirofish?: MirofishPoller
+  private localModels?: LocalModelsPoller
   private codexWaits: HandoffWait[] = []
   private readonly closeFailed = new TypedEventEmitter<string>()
   readonly onCloseFailed = this.closeFailed.event
@@ -430,6 +432,8 @@ export class HubService {
     this.mirofish = new MirofishPoller({ translate })
     const poller = this.mirofish
     poller.start(mirofish => this.set({ mirofish, mirofishReports: poller.reports() }))
+    this.localModels = new LocalModelsPoller()
+    this.localModels.start(localModels => this.set({ localModels }))
   }
 
   /** Hides a stalled MiroFish sim or a stopped crowd-ab run from the Live page. */
@@ -440,6 +444,8 @@ export class HubService {
   stopMirofish(): void {
     this.mirofish?.dispose()
     this.mirofish = undefined
+    this.localModels?.dispose()
+    this.localModels = undefined
     if (this.crowd) clearInterval(this.crowd)
     this.crowd = undefined
     if (this.sources) clearInterval(this.sources)

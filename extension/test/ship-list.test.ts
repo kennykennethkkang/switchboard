@@ -4,7 +4,7 @@ import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import { execFileSync } from 'child_process'
-import { addWorktree, autoMergeOn, cleanWorktree, endedMerges, gitOp, mergeBusy, mergeNote, mergeWorktrees, queueEnded, readRepo, setAutoMerge, triedLately, worktreeFolder } from '../src/hub/git'
+import { addWorktree, autoMergeOn, cleanWorktree, endedMerges, gitOp, mergeBusy, mergeNote, mergeStep, mergeWorktrees, queueEnded, readRepo, setAutoMerge, triedLately, worktreeFolder } from '../src/hub/git'
 import { readShip, shipFolder } from '../src/hub/ship'
 import { excludeWorktrees } from '../src/hub/advanced'
 
@@ -142,6 +142,35 @@ describe('merge note and lock', () => {
     assert.equal(n?.ok, true)
     assert.match(n?.text ?? '', /Merged noted into main/)
     assert.ok(n?.tried?.noted)
+  })
+
+  it('writes each step for the Ship page while it runs and clears it after', async () => {
+    const wt = add('stepped'); fs.writeFileSync(path.join(wt, 'n.txt'), 'n\n')
+    const seen: string[] = []
+    await mergeWorktrees(main, idle, async () => { const s = mergeStep(main); if (s) seen.push(`${s.text}|${s.done}/${s.total}|${s.tree}`); return { ok: true, text: 'ok' } }, wt)
+    assert.deepEqual(seen, ['Running the checks on main before merging|0/1|stepped', 'Running the checks with stepped merged|0/1|stepped'])
+    assert.equal(mergeStep(main), undefined)
+  })
+
+  it('runs no checks when every worktree clashes, and spaces out the retries of one that keeps failing', async () => {
+    commit(main, 'c.txt', '1\n')
+    const wt = add('clashy'); fs.writeFileSync(path.join(wt, 'c.txt'), 'w\n')
+    fs.writeFileSync(path.join(main, 'c.txt'), 'm\n')
+    let runs = 0
+    const count = async () => { runs++; return { ok: true, text: 'ok' } }
+    const r = await mergeWorktrees(main, idle, count, wt)
+    assert.match(r.text, /Kept clashy: clashes with main/)
+    assert.equal(runs, 0)
+    assert.equal(triedLately(wt, Date.now() + 11 * 60_000), false)
+    await mergeWorktrees(main, idle, count, wt)
+    assert.equal(mergeNote(main)?.fails?.clashy, 2)
+    assert.equal(triedLately(wt, Date.now() + 11 * 60_000), true)
+    assert.equal(triedLately(wt, Date.now() + 21 * 60_000), false)
+    sh(main, 'checkout', '--', 'c.txt')
+    const ok = await mergeWorktrees(main, idle, count, wt)
+    assert.equal(ok.ok, true, ok.text)
+    assert.equal(mergeNote(main)?.fails?.clashy, undefined)
+    sh(main, 'checkout', '--', 'c.txt')
   })
 
   it('notes a failing check too, and a one-worktree merge never counts as the quiet sweep', async () => {

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { chatGroups, benchPrompt, blockHits, pauseValue, gearRows, keywordHit, roleModels, sweepBadge, sweepTip, sweptNow } from './gear-rows'
+import { chatGroups, benchPrompt, modelsLine, blockHits, pauseValue, gearRows, keywordHit, roleModels, sweepBadge, sweepTip, sweptNow } from './gear-rows'
 import type { Connection, Installed, SweepRecord } from './hub-types'
 import { demoHub } from './hub-demo'
 
@@ -153,4 +153,11 @@ test('chatGroups: five headings, every label once, strays join Advanced', () => 
   assert.deepEqual(g.map(([h]) => h), ['Chats', 'Notices', 'Windows and phone', 'Advanced'])
   assert.deepEqual(g.flatMap(([, r]) => r.map(x => x.label)).sort(), [...labels].sort())
   assert.ok(g.find(([h]) => h === 'Advanced')![1].some(r => r.label === 'Advanced mode in X'))
+})
+
+test('Update models hint lists the alias ids, the age and the last outcome', () => {
+  assert.match(modelsLine(undefined), /^Not checked yet\./)
+  const line = modelsLine({ busy: false, at: 1, ids: { opus: 'claude-opus-5-5' }, note: 'No new model' }, 2 * 3_600_000)
+  assert.match(line, /^Runs opus claude-opus-5-5, checked 2h ago\./)
+  assert.match(line, /Last: No new model\.$/)
 })

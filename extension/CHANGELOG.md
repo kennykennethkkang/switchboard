@@ -1,5 +1,64 @@
 # Changelog
 
+## 0.21.212
+
+- Ship shows a running worktree merge as it happens: the current step, how many worktrees are done, a timer and a bar; the worktree being merged reads Merging now, and the repo row reads Merging 1 of 2. The list refreshes every tick while a merge runs, not once a minute
+- Auto merge queues every worktree whose chat has ended, not only ones this window saw end, so leftovers from before a reload or a failed try merge too
+- A merge reads each worktree for clashes before running the repo's checks, so a run where every worktree clashes takes seconds, not a full test run
+- A worktree that keeps failing to merge is retried after 10 minutes, then 20, 40, up to 160
+
+## 0.21.211
+
+- Worktree auto merge no longer keeps every parallel worktree over the release files: a CHANGELOG.md clash keeps both entries, and a package.json clash on the version line alone takes the higher version
+
+## 0.21.210
+
+- Live shows a Local model row while Ollama holds a model in RAM: name, size, unload time
+- Chats whose terminal came back after a window reload (an update reload, say) start again in the same terminal with --resume and their model and effort, once they are not mid-turn: Switchboard's Terminal view and typing were empty and off for them
+
+## 0.21.209
+
+- Auth0 is a gated bundle like aws-core: off in a new chat until a prompt says "auth0" (Smart select), or tool_on turns it on
+
+## 0.21.208
+
+- New model watch: after each Claude Code update Switchboard asks each alias (haiku, sonnet, opus, fable, and any new family the CLI names) which model it runs. A changed id runs Check health and starts a Models update chat: `claude doctor`, the model-bench skill, role picks applied, and Auto's base model per role saved to ~/.claude/switchboard/model-watch.json. Auto uses those bases from the next chat on
+- Settings > Models > Update models runs the same check by hand and shows what each alias runs and when it was checked
+- New chat, To-do and role model menus list a new alias family as soon as the watch finds it
+- Help lists Loops and Sync, and the To-do sync line says when a project has no origin remote to sync to
+
+## 0.21.207
+
+- Sign-ins: a "Claude in containers" row under AI sign-ins. Sign in runs claude auth login in a throwaway container bound to the container login folder, opens the claude.ai page in Chrome and takes the code in a box, so container chats need no /login in their own terminal (works from the phone too). After it, container chats skip Claude's first-run theme screen
+- New chat split: each ask card has its own loop picker (Auto picks per ask, a pick by hand is kept), and each chat from a split is told the other asks and that it does only its own (splitNote in web/lib/split-plan.ts). A Goal, Timer or Proactive picked by hand keeps the message whole
+- Settings: the rules button reads Re-sync rules, sync's off button reads Turn off sync (tooltip: your files stay as they are), and the Sync row and account card say it syncs every 15 minutes
+
+## 0.21.206
+
+- In a container: chats always run on Switchboard's own container config (passed with --override-config), never the repo's devcontainer.json. The 0.21.195 key scan missed build, dockerFile and context and could be fooled by an escaped key name; a repo with its own config now gets a notice that it is not used
+- In a container: npx starts the devcontainer CLI with --prefix on Switchboard's container folder, so a CLI the repo ships in node_modules, or the repo's .npmrc, can no longer run on the Mac
+
+## 0.21.205
+
+- Smart select picks Code Mode per chat: a first message that needs Claude in Chrome or computer use (signed-in Chrome, a Chrome profile, scrolling an Instagram feed, "code mode off") starts the chat with Code Mode off in its own settings, kept on resume and handoff. "code mode on" keeps it on. Code Mode chats are told to hand a Chrome step to a new chat with todo_add
+
+## 0.21.204
+
+- New chat: every option has a small i button with a short card (Does, For, Note) in place of long hover titles. Escape closes an open card first. The text lives in web/lib/new-chat-info.ts, and a test keeps each line short
+
+## 0.21.203
+
+- MiroFish Set up writes LLM_MODEL_NAME=qwen3-mirofish: sb-pilot's local tier moved from gemma3:12b (no tool calls, 8.1 GB loaded, about 4 tok/s) to qwen3 4b instruct (tool calls for OASIS actions, 3.9 GB, about 17 tok/s on the M2)
+
+## Unreleased
+
+- Chats whose terminal came back after a window reload (an update reload, say) start again in the same terminal with --resume and their model and effort, once they are not mid-turn: Switchboard's Terminal view and typing were empty and off for them
+## 0.21.203
+
+- Screen tab: click the terminal (or focus it and press Enter) to type straight into it, keys and pastes included; F6 hands the keyboard back. A pasted block keeps its line breaks instead of sending each line
+- Screen tab keys: Backspace and Shift-Tab join the row, and More keys adds New line, Delete, Home, End, Page up and down and Ctrl-A, B, D, E, G, K, L, O, R, T, U and W
+- Windows: Screen typing works. The check for claude or codex in the terminal used ps and a tty, so every key was refused; it now walks the shell's process tree. The screen is parsed wide and shown as wide as it is drawn, since Windows has no stty to give the real size
+
 ## 0.21.202
 
 - Set up no longer installs skills that went unused for a month or repeat others: ten from emilkowalski/skills (animate, apple-design and emil-design-eng stay), minimalist-ui and industrial-brutalist-ui, caveman and find-skills

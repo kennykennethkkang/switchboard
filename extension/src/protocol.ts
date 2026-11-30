@@ -145,6 +145,9 @@ export type WebviewToExtensionMessage =
   | { type: 'hub-pause'; action: 'resume' | 'cancel' }
   | { type: 'hub-hand-to'; sessionId: string }
   | { type: 'hub-ai-login'; ai: AiId }
+  /** Container chats' Claude login: start (or start over) claude auth login in a container, then hand it the pasted code. */
+  | { type: 'hub-container-login' }
+  | { type: 'hub-container-code'; code: string }
   | { type: 'hub-new-chat'; path: string; text?: string; remote: boolean; branch?: string; ai?: AiId; tools?: ChatProfile; repo?: { create: string; private: boolean } | { clone: string }; waitOn?: string[]; /** Chats started from one split share it. */ group?: string; /** Claude only: start in its own git worktree. */ worktree?: boolean; /** Claude only: run in the repo's devcontainer, else Switchboard's default one. */ container?: boolean; /** The run's own picks (picker.ts fills what is unset while auto is not false): Claude model alias, effort level, ultracode (at xhigh it is --effort ultracode), no auto pick, start in the research folder with the research note. */ model?: string; effort?: 'low' | 'medium' | 'high' | 'xhigh' | 'max'; ultracode?: boolean; /** Claude only: --advisor, a model Claude consults mid-task. */ advisor?: string; auto?: boolean; research?: boolean; /** With research: start in the Workbench folder with its note. */ workbench?: boolean; /** Claude only: start in a Goal or Timer loop (loop.ts). */ loop?: { mode: 'turn' | 'goal' | 'timer'; doneWhen?: string; everyMin?: 10 | 30 | 60 | 180 | 1440; text?: string }; /** New chat's loop pick for Smart select to learn from (loop.ts SmartLoop). */ smartLoop?: { task: string; pick: 'turn' | 'goal' | 'timer' | 'proactive'; why: string; final?: 'turn' | 'goal' | 'timer' | 'proactive' } }
   /** Cut a New chat message into its separate asks; answered by hub-split-result with the same reqId. */
   | { type: 'hub-split'; reqId: string; path: string; text: string }
@@ -173,6 +176,8 @@ export type WebviewToExtensionMessage =
   | { type: 'hub-snapshot-restore'; id: string }
   /** Check health: fills HubState.health. */
   | { type: 'hub-health' }
+  /** Update models: probe the aliases, run Check health, start the Models update chat in path. */
+  | { type: 'hub-models-update'; path: string }
   /** Fix safe ones: ids limits it to those results, none fixes every fixable one. */
   | { type: 'hub-health-fix'; ids?: string[] }
   /** Save a stages run (a folder under <path>/.switchboard/stages) as a pipeline; reloads HubState.pipelines. */

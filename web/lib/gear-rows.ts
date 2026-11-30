@@ -87,6 +87,14 @@ export const blockHits = (q: string) => BLOCKS.filter(b => keywordHit(`${b.label
 /** What Models > Test models types into its new chat. */
 export const benchPrompt = 'Run the model-bench skill: benchmark each role on the current Claude models, then show me the results and a recommended model per role.'
 
+/** Models > Update models hint: what each alias runs now, when it was checked, and the last outcome. */
+export function modelsLine(m: HubState['models'], now = Date.now()): string {
+  const ids = Object.entries(m?.ids ?? {}).map(([a, id]) => `${a} ${id}`).join(', ')
+  const when = m?.at ? `, checked ${Math.max(0, Math.round((now - m.at) / 3_600_000))}h ago` : ''
+  const head = ids ? `Runs ${ids}${when}.` : 'Not checked yet.'
+  return `${head} Runs doctor and Check health, benches the models, and updates the role and Auto picks. Runs by itself after a Claude Code update brings a new model.${m?.note ? ` Last: ${m.note}.` : ''}`
+}
+
 /** The pause-at value a switch sets: on brings back the last % (50 to 100), else 99; off is null. */
 export const pauseValue = (on: boolean, last?: number) => (on ? (last !== undefined && last >= 50 && last <= 100 ? last : 99) : null)
 

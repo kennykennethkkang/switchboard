@@ -25,6 +25,8 @@ export type PickInput = {
   /** Escalation steps learned on these files (usage-meter model-learn), and times Kenneth sent the chat back. */
   learned?: number
   sentBack?: number
+  /** Base model per role from the last Models update (model-watch.ts); a value off the ladder is ignored. */
+  bases?: Record<string, string>
 }
 export type RunPick = { model: string; effort: Effort; ultracode: boolean; ultrathink: boolean; reason: string }
 
@@ -111,7 +113,7 @@ export const roleBounds = (role?: string) => { const r = ROLES[role && ROLES[rol
 export function pickRun(i: PickInput): RunPick {
   if (i.ai === 'codex') return pickCodexRun(i)
   const name = i.role && ROLES[i.role] ? i.role : 'lead'
-  const role = ROLES[name], lead = name === 'lead', x = i.explicit ?? {}
+  const bench = i.bases?.[name], role = { ...ROLES[name], ...(bench && LADDER.includes(bench) ? { base: bench } : {}) }, lead = name === 'lead', x = i.explicit ?? {}
   const f = scoreTask(i), { C, T } = f
   // Model: the role's base moved by C; fable only for the hardest (C >= 6).
   let m = clamp(at(LADDER, role.base) + (C <= -2 ? -1 : C <= 2 ? 0 : C <= 5 ? 1 : 2), at(LADDER, role.floor), at(LADDER, role.ceil))

@@ -10,6 +10,18 @@ import { Branch } from './worktree-merge'
 
 const HOLD_MS = 30_000
 const when = (at: number) => { const t = ago(at); return t === 'now' ? 'just now' : `${t} ago` }
+const clock = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
+
+/** A running merge's step, how many worktrees are done, and how long this step has run. The ticking clock sits outside the status text. */
+function MergeProgress({ step }: { step?: ShipRepo['step'] }) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [])
+  if (!step) return <>Merging. The repo's checks run first, this can take a few minutes.</>
+  return <>
+    <span className="sp-step"><b>{step.text}</b> · {step.done} of {step.total} done<span aria-hidden> · {clock(now - step.at)}</span></span>
+    <span className="sp-bar" aria-hidden><i style={{ width: `${Math.min(100, (step.done + 0.5) / Math.max(1, step.total) * 100)}%` }} /></span>
+  </>
+}
 
 /** A repo's worktrees on Ship: merge one, all that are ready, or let them merge on their own. They go into the branch the checkout is on. */
 export function ShipTrees({ repo, only, globalOff, phone, send, onPick }: {
@@ -57,7 +69,7 @@ export function ShipTrees({ repo, only, globalOff, phone, send, onPick }: {
           return (
             <li key={t.id} className="sp-tree" onKeyDown={e => { if (e.key === 'Escape' && ask === t.id) close() }}>
               <span className="sp-tree-name"><Branch /><b>{t.name}</b><span>{treeLine(t)}</span></span>
-              <span className="sp-badge" data-tone={s.tone}>{sent === t.id || (sent === 'all' && s.can === 'merge') ? 'Merging' : s.text}</span>
+              <span className="sp-badge" data-tone={repo.step?.tree === t.name ? 'blue' : s.tone}>{repo.step?.tree === t.name ? 'Merging now' : sent === t.id || (sent === 'all' && s.can === 'merge') ? 'Merging' : s.text}</span>
               <span className="sp-tree-acts">
                 {!only && <button type="button" className="hub-btn sm" aria-label={`Review ${t.name}`} onClick={() => onPick(t.id)}>Review</button>}
                 {!phone && s.can !== 'no' && <button type="button" className={`hub-btn sm${only && s.can === 'merge' && !busy && ask !== t.id ? ' primary' : ''}`} aria-label={`${label}: ${t.name}`} aria-disabled={busy || undefined} aria-expanded={ask === t.id}
@@ -79,7 +91,7 @@ export function ShipTrees({ repo, only, globalOff, phone, send, onPick }: {
       </div>}
       {phone && ready.length > 0 && <p className="sp-empty">Merge from the Mac.</p>}
       <p ref={status} tabIndex={-1} className="sp-merge" role="status" data-bad={!busy && repo.merge && !repo.merge.ok ? true : undefined}>
-        {busy ? 'Merging. The repo\'s checks run first, this can take a few minutes.' : repo.merge ? `${repo.merge.text} (${when(repo.merge.at)})` : ''}
+        {busy ? <MergeProgress step={repo.step} /> : repo.merge ? `${repo.merge.text} (${when(repo.merge.at)})` : ''}
       </p>
     </Sec>
   )

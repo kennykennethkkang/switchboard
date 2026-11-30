@@ -11,6 +11,8 @@ export const NO_TYPING: DemoTyping = { typed: '', said: [] }
 export function demoType(s: DemoTyping, i: ScreenInput): DemoTyping {
   if ('text' in i) return { ...s, typed: s.typed + i.text }
   if (i.key === 'enter') return s.typed ? { typed: '', said: [...s.said, s.typed].slice(-3) } : s
+  if (i.key === 'backspace') return { ...s, typed: [...s.typed].slice(0, -1).join('') }
+  if (i.key === 'newline') return { ...s, typed: s.typed + ' ' }
   return i.key === 'esc' || i.key === 'ctrl-c' ? { ...s, typed: '' } : s
 }
 

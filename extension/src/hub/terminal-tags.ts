@@ -19,6 +19,15 @@ export const CHAT_PREFIX = /^(Claude Code|Claude|Codex|Hermes): /
 /** A terminal VS Code revived after a reload: the icon comes back as a plain { id }, so match the id, or the chat name if the icon was dropped. */
 export const restoredOurs = (icon: unknown, name: string, iconId = 'radio-tower') => (icon as { id?: unknown } | undefined)?.id === iconId || CHAT_PREFIX.test(name)
 
+/** A live Claude chat in a terminal a reload revived (its memo names the chat) with no screen copy: it gets a fresh command there.
+ * Never mid-turn, once per window load. */
+export const revivedNoScreen = (c: ChatRow, memo: string | undefined, screen: boolean, working: ReadonlySet<string>, done: ReadonlySet<string>): boolean =>
+  c.live && c.pid > 0 && (c.ai ?? 'claude') === 'claude' && memo === c.sessionId && !screen && c.status !== 'busy' && !working.has(c.sessionId) && !done.has(c.sessionId)
+
+/** --model and --effort from a running claude's ps args, first match each, to carry into its --resume. */
+export const launchFlags = (args: string): [string, string][] =>
+  ['--model', '--effort'].flatMap(f => { const v = new RegExp(`(?:^|\\s)${f} ([\\w.[\\]-]+)`).exec(args)?.[1]; return v ? [[f, v] as [string, string]] : [] })
+
 const inside = (cwd: string, root: string) => cwd === root || cwd.startsWith(root + path.sep)
 
 export class TerminalTags<T extends Term> {

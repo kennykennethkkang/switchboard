@@ -12,6 +12,9 @@ export const MODELS: Partial<Record<AiId, Array<[string, string]>>> = {
   claude: [['fable', 'Fable'], ['opus', 'Opus'], ['sonnet', 'Sonnet'], ['haiku', 'Haiku']],
   codex: [['gpt-6-luna', 'gpt-6-luna'], ['gpt-5.6-terra', 'gpt-5.6-terra'], ['gpt-5.6-luna', 'gpt-5.6-luna']],
 }
+/** A model menu plus any alias family the new model watch found that the menu lacks (model-watch.ts). */
+export const withFamilies = <T extends string>(list: Array<[T, string]>, ids?: Record<string, string>): Array<[T, string]> =>
+  [...list, ...Object.keys(ids ?? {}).filter(a => !list.some(([m]) => m === a)).map(a => [a as T, a[0].toUpperCase() + a.slice(1)] as [T, string])]
 // Claude's --advisor: it must rank at or above the chat's model, or Claude Code leaves it off.
 const ADVISORS: Array<[string, string]> = [['fable', 'Fable'], ['opus', 'Opus'], ['sonnet', 'Sonnet']]
 const RANK = ['haiku', 'sonnet', 'opus', 'fable']

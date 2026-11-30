@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { emptyHub } from './hub-demo'
-import { advisorsFor, fiveHourUse, heldLine, runFields, startPicks } from './model-effort'
+import { advisorsFor, fiveHourUse, heldLine, runFields, startPicks, withFamilies } from './model-effort'
 
 const now = Date.now()
 const later = new Date(now + 3600_000).toISOString()
@@ -55,4 +55,10 @@ test('startPicks: auto unless the gear turned it off', () => {
   const off = emptyHub()
   off.controls.switchboard.autoPick = false
   assert.deepEqual(startPicks(off), { auto: false })
+})
+
+test('withFamilies adds an alias family the menu lacks', () => {
+  const list: Array<[string, string]> = [['opus', 'Opus']]
+  assert.deepEqual(withFamilies(list, { opus: 'claude-opus-5-5', mythos: 'claude-mythos-5' }), [['opus', 'Opus'], ['mythos', 'Mythos']])
+  assert.deepEqual(withFamilies(list), list)
 })

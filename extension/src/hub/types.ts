@@ -66,13 +66,16 @@ export type ApiKeyName = 'GEMINI_API_KEY' | 'OPENROUTER_API_KEY' | 'PERPLEXITY_A
 export type EnvSetup = { folder: string; file: string; filled: string[]; kept: string[]; missing: Array<{ name: string; key?: ApiKeyName }>; at: number }
 export type ApiKey = { name: ApiKeyName; saved: boolean; last4?: string; checked?: { ok: boolean; at: number; reason?: string } }
 /** apps, links, keys: an older extension sends none. */
-export type SignIns = { chrome: ChromeProfile[]; projects: Record<string, string>; window?: string; apps?: WebApp[]; links?: Links; /** Chrome folder per project folder, '' Chrome's last used profile; a login's own pick wins. */ browsers?: Record<string, string>; keys?: ApiKey[]; envSetup?: EnvSetup; /** The last failed sign-in per row (aws:<profile>, login:<app>:<id>), redacted. */ errors?: Record<string, string>; /** Per row: the Chrome pick a sign-in skipped for being deleted, and where it opened instead. */ notes?: Record<string, string>; /** Web apps with a CLI login running (cli-logins.ts); their Sign in waits for it. */ busy?: string[] }
+export type SignIns = { chrome: ChromeProfile[]; projects: Record<string, string>; window?: string; apps?: WebApp[]; links?: Links; /** Chrome folder per project folder, '' Chrome's last used profile; a login's own pick wins. */ browsers?: Record<string, string>; keys?: ApiKey[]; envSetup?: EnvSetup; /** The last failed sign-in per row (aws:<profile>, login:<app>:<id>), redacted. */ errors?: Record<string, string>; /** Per row: the Chrome pick a sign-in skipped for being deleted, and where it opened instead. */ notes?: Record<string, string>; /** Web apps with a CLI login running (cli-logins.ts); their Sign in waits for it. */ busy?: string[]; container?: ContainerLogin }
+/** Container chats' own Claude login (container-login.ts): waiting while claude auth login runs, url once it printed one. */
+export type ContainerLogin = { signedIn: boolean; email?: string; waiting?: boolean; url?: string; error?: string }
 /** One Jev run from the usage mod, tied to the chat that ran it when known. */
 export type JevRun = { sessionId?: string; preset?: string; items: number; costUsd: number; seconds: number; at: number }
 /** Set up Jev's jobs for one project, its newest runs (gate: one command each) and what those runs cost. */
 export type JevProject = { project: string; jobs: { done: boolean; gate: boolean; tells: boolean; route: boolean }; runs: { job: string; at: number; items: number; costUsd: number; result?: string }[]; costUsd: number }
 /** One agent action from a MiroFish sim, newest first in the feed. */
 export type MirofishPost = { at: string; who: string; platform: string; action: string; text?: string; /** text is Switchboard's English of a non-English post. */ translated?: boolean }
+export type LocalModel = { name: string; bytes: number; until?: string }
 export type MirofishState = { simId: string; step: 'rounds' | 'report' | 'done'; round: number; rounds: number; percent: number; startedAt?: string; elapsedMs?: number; etaMs?: number; reportReady: boolean; reportExcerpt?: string; feed?: MirofishPost[]; /** While the report is written: percent and sections done. */ reportPercent?: number; reportSections?: number; reportError?: string; /** Switchboard stopped retrying the report. */ reportGaveUp?: boolean; reportId?: string; /** The report is saved in ~/.claude/switchboard/mirofish. */ saved?: boolean; /** The rounds have not moved for 30 minutes. */ stalled?: boolean }
 /** A MiroFish report Switchboard saved; only the newest carries its markdown. */
 export type MirofishReport = { simId: string; reportId?: string; title: string; at: string; summary?: string; requirement?: string; file: string; markdown?: string; /** markdown is Switchboard's English of a non-English report. */ translated?: boolean }
@@ -209,6 +212,8 @@ export type HubState = {
   snapshots?: Snapshot[]
   /** The last Check health run: busy while it or Fix runs (health.ts). */
   health?: { busy: boolean; at?: number; results: HealthResult[] }
+  /** The new model watch (model-watch.ts): alias ids, the Claude Code version they were probed on, auto mode's benched bases; busy while a probe runs; note: the last outcome. An older extension sends none. */
+  models?: { busy: boolean; cli?: string; at?: number; ids: Record<string, string>; bases?: Record<string, string>; note?: string }
   /** Saved Advanced mode pipelines (pipelines.ts). */
   pipelines?: PipelineInfo[]
   /** Yesterday's numbers against the day before and the same weekday last week (notify.ts dailyTrend). */
@@ -248,6 +253,8 @@ export type HubState = {
   /** Jev per project folder (jev-project.ts); an older extension sends none. */
   jevProjects?: Record<string, JevProject>
   mirofish?: MirofishState
+  /** Models Ollama currently has loaded in memory. */
+  localModels?: LocalModel[]
   /** Saved MiroFish reports, newest first (mirofish.ts); an older extension sends none. */
   mirofishReports?: MirofishReport[]
   /** The newest crowd-ab run while fresh; an older extension sends none. */
@@ -283,8 +290,8 @@ export type Changes = { sessionId: string; cwd: string; files: ChangedFile[]; at
 /** A worktree Ship lists under its repo. commits: ones the checkout's HEAD lacks; live: a chat runs in it. */
 export type ShipTree = { id: string; name: string; branch?: string; files: number; commits: number; live: boolean; /** Merges once its chat ends. */ queued?: boolean }
 /** A repo Ship lists, chat or no chat. id: its path, which hub-changes and hub-git take in place of a chat's sessionId. auto: worktrees merge on their own.
- * merging: a merge runs now, in any window; merge: the last one's outcome. */
-export type ShipRepo = { id: string; name: string; branch?: string; files: number; ahead: number; behind: number; auto: boolean; trees: ShipTree[]; merging?: boolean; merge?: { text: string; ok: boolean; at: number } }
+ * merging: a merge runs now, in any window; step: what it is doing (done of total worktrees, tree: the one it is on, at: when the step began); merge: the last one's outcome. */
+export type ShipRepo = { id: string; name: string; branch?: string; files: number; ahead: number; behind: number; auto: boolean; trees: ShipTree[]; merging?: boolean; step?: { text: string; done: number; total: number; tree?: string; at: number }; merge?: { text: string; ok: boolean; at: number } }
 /** One file git status lists, relative to the repo root. from: a rename's old path. */
 export type RepoFile = { path: string; status: 'modified' | 'added' | 'deleted' | 'renamed' | 'untracked' | 'conflict'; from?: string }
 export type GitOp = 'sync' | 'commit' | 'commit-push' | 'switch' | 'create' | 'undo' | 'discard' | 'pr' | 'stash' | 'pop' | 'delete-branch' | 'rerun' | 'ship' | 'push' | 'merge-back' | 'merge-all'

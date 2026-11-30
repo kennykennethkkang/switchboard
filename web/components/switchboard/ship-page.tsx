@@ -24,14 +24,14 @@ function Row({ r, pick, onPick }: { r: ShipRepo; pick?: Pick; onPick: (id: strin
     <li>
       <button type="button" className="sp-item" aria-pressed={pick?.repo.id === r.id && !pick.tree} onClick={() => onPick(r.id)}>
         <span className="sp-item-name"><b>{r.name}</b><span>{repoLine(r)}</span></span>
-        {r.merging ? <span className="sp-badge" data-tone="blue">Merging</span> : r.branch && <span className="sp-badge">{r.branch}</span>}
+        {r.merging ? <span className="sp-badge" data-tone="blue">{r.step ? `Merging ${Math.min(r.step.done + 1, r.step.total)} of ${r.step.total}` : 'Merging'}</span> : r.branch && <span className="sp-badge">{r.branch}</span>}
       </button>
       {r.trees.length > 0 && <ul role="list" className="sp-sub-list">
         {r.trees.map(t => {
           const s = treeState(t, r.merging)
           return <li key={t.id}><button type="button" className="sp-item sm" aria-pressed={pick?.tree?.id === t.id} onClick={() => onPick(t.id)}>
             <span className="sp-item-name"><b><Branch />{t.name}</b><span>{treeLine(t)}</span></span>
-            <span className="sp-badge" data-tone={s.tone}>{s.text}</span>
+            <span className="sp-badge" data-tone={r.step?.tree === t.name ? 'blue' : s.tone}>{r.step?.tree === t.name ? 'Merging now' : s.text}</span>
           </button></li>
         })}
       </ul>}
@@ -53,7 +53,7 @@ function Detail({ hub, cards, pick, onPick, onChat, phone, send, dev, terminals,
   const into = row.branch ?? 'the checkout'
   const next = !repo ? 'Reading the repo...'
     : tree ? (treeState(tree, row.merging).can === 'merge' ? `Merge it into ${into}.` : treeState(tree, row.merging).text + '.')
-    : row.merging ? 'A worktree is merging. Wait for its checks.'
+    : row.merging ? (row.step ? `${row.step.text}. ${row.step.done} of ${row.step.total} worktrees done.` : 'A worktree is merging. Wait for its checks.')
     : repo.files.length ? `Commit the ${repo.files.length} uncommitted ${repo.files.length === 1 ? 'file' : 'files'}.`
     : repo.ahead > 0 ? (repo.pr ? 'Push the new commits to the open PR.' : 'Push, then open a PR.')
     : repo.pr && repo.pr.state.toUpperCase() === 'OPEN' ? 'Merge the PR once checks pass.'

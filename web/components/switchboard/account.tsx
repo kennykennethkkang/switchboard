@@ -68,10 +68,10 @@ export function Account({ where, onHelp, simple, onCoder }: { where: 'rail' | 't
       </button>
       {open && <div ref={pop} id="acct-pop" role="dialog" aria-label="Account and updates" className="hub-pop acct-pop">
         <section className="acct-sec">
-          <div className="acct-head"><Face login={login} /><span><b>{name}</b><span>{s?.on ? `GitHub sync, last ${s.last ? since(s.last) : 'never'}` : 'GitHub keeps memory, the vault and settings the same on every computer.'}</span></span></div>
+          <div className="acct-head"><Face login={login} /><span><b>{name}</b><span>{s?.on ? `GitHub sync every 15 min, last ${s.last ? since(s.last) : 'never'}` : 'GitHub keeps memory, the vault and settings the same on every computer.'}</span></span></div>
           {s?.note && <p className="acct-note">{s.note}</p>}
           {s?.on
-            ? <div className="acct-row"><button type="button" className="hub-btn sm" disabled={s.busy} onClick={() => send({ type: 'hub-sync-now' })}>{s.busy ? 'Syncing' : 'Sync now'}</button><button type="button" className="hub-btn sm" onClick={() => send({ type: 'hub-sync-off' })}>Turn off sync</button></div>
+            ? <div className="acct-row"><button type="button" className="hub-btn sm" disabled={s.busy} onClick={() => send({ type: 'hub-sync-now' })}>{s.busy ? 'Syncing' : 'Sync now'}</button><button type="button" className="hub-btn sm" title="Stops syncing. Your files stay as they are." onClick={() => send({ type: 'hub-sync-off' })}>Turn off sync</button></div>
             : <button type="button" className="hub-btn primary acct-wide" onClick={() => send({ type: 'hub-sync-sign-in' })}>Sign in with GitHub</button>}
         </section>
         <section className="acct-sec">

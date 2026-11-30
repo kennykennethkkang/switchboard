@@ -51,6 +51,11 @@
 .sp-merge { margin: 0; font-size: 12px; line-height: 1.5; color: var(--hub-mute); overflow-wrap: anywhere; }
 .sp-merge[data-bad] { color: var(--hub-red); }
 .sp-merge:empty { margin-top: -12px; }
+.sp-step { display: block; }
+.sp-step b { font-weight: 500; color: var(--hub-ink); }
+.sp-bar { display: block; height: 4px; margin-top: 6px; border-radius: 2px; background: var(--hub-hair); overflow: hidden; }
+.sp-bar > i { display: block; height: 100%; background: var(--hub-blue); transition: width 300ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .sp-bar > i { transition: none; } }
 .sp-merge:focus-visible { outline: 2px solid var(--hub-blue); outline-offset: 2px; }
 .sp-work, .sp-more { display: grid; gap: 12px; min-width: 0; }
 .sp-empty { margin: 0; color: var(--hub-ash); font-size: 13px; }

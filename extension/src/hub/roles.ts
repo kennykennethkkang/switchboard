@@ -4,6 +4,7 @@
  */
 import * as fs from 'fs'
 import * as path from 'path'
+import { readSeen } from './model-watch'
 
 /** What the gear may write; inherit runs the role on the main chat's model. */
 export const ROLE_MODELS = ['inherit', 'fable', 'opus', 'sonnet', 'haiku'] as const
@@ -25,9 +26,12 @@ export function withModel(text: string, model: string): string | undefined {
   return next + text.slice(front.length)
 }
 
+/** A known alias, or a new family the model watch found running (model-watch.ts). */
+export const roleModelOk = (model: string, seen = readSeen()) => (ROLE_MODELS as readonly string[]).includes(model) || (/^[a-z]{3,12}$/.test(model) && !!seen && Object.hasOwn(seen.ids, model))
+
 /** Rewrites one role's model line; the reason when refused. role must name a file already in dir. */
 export function setRoleModel(dir: string, role: string, model: string): string | undefined {
-  if (!(ROLE_MODELS as readonly string[]).includes(model)) return `unknown model ${model}`
+  if (!roleModelOk(model)) return `unknown model ${model}`
   let names: string[] = []
   try { names = fs.readdirSync(dir) } catch { /* no agents folder */ }
   if (!/^[\w.-]+$/.test(role) || !names.includes(`${role}.md`)) return `no role named ${role}`

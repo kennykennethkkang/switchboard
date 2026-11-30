@@ -575,6 +575,18 @@ button.hub-done:active > span { transform: scale(0.9); }
 .hub-tip-at { position: relative; min-width: 0; }
 .hub-tip-box { position: relative; }
 .hub-tip { position: absolute; left: 0; top: 100%; padding-top: 6px; z-index: 5; width: min(520px, calc(100vw - 32px)); }
+.nc-opt { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+.nc-info { display: inline-flex; flex: none; }
+.nc-info-btn { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--hub-hair-strong); background: transparent; color: var(--hub-mute); font: 500 11px/1 var(--hub-sans); font-style: italic; cursor: help; display: grid; place-items: center; padding: 0; }
+.nc-info-btn:hover, .nc-info-btn[aria-expanded="true"] { color: var(--hub-ink); border-color: var(--hub-ink); }
+.nc-info .hub-tip { width: min(340px, calc(100vw - 32px)); }
+.nc-info .hub-tip.nc-info-end { left: auto; right: 0; }
+.nc-info-card { display: grid; gap: 6px; padding: 12px; border-radius: 10px; font: 400 13px/1.45 var(--hub-sans); font-style: normal; text-align: left; color: var(--hub-body); background: var(--hub-elev); border: 1px solid var(--hub-hair-strong); box-shadow: var(--hub-shadow-pop); }
+.nc-info-card > b { font-weight: 500; color: var(--hub-ink); }
+.nc-info-card dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; margin: 0; }
+.nc-info-card dl > div { display: contents; }
+.nc-info-card dt { color: var(--hub-mute); font-size: 12px; line-height: 19px; }
+.nc-info-card dd { margin: 0; }
 .hub-more { position: relative; display: inline-flex; align-items: center; }
 .hub-more-btn {
   width: 28px; height: 28px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--hub-mute); cursor: pointer;
@@ -953,6 +965,9 @@ button.hub-done:active > span { transform: scale(0.9); }
 .hub-split-card > textarea:hover { border-color: var(--hub-hair); }
 .hub-split-card > .hub-related { grid-column: 1 / -1; padding: 0 8px; }
 .hub-split-x { align-self: start; }
+.hub-split-loop { grid-column: 1 / -1; display: grid; gap: 4px; padding: 0 8px; }
+.hub-split-loop > p { margin: 0; font-size: 13px; color: var(--hub-mute); }
+.hub-split-loop > p > b { font-weight: 500; color: var(--hub-ink); }
 .hub-split-acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .hub-split-acts > .hub-btn.primary { margin-left: auto; }
 .hub-checking { display: flex; align-items: center; gap: 8px; margin: 0; font: 400 13px/1.4 var(--hub-sans); color: var(--hub-mute); }

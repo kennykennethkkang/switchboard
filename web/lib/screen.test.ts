@@ -1,7 +1,7 @@
 /** The Screen tab's fetches and its poll: once a second while visible, backing off when there is no screen. */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { fitScale, KEY_LABELS, loadScreen, pollScreen, readable, sendKeys, type Screen } from './screen'
+import { fitScale, inputsOf, KEY_LABELS, MAIN_KEYS, typer, loadScreen, pollScreen, readable, sendKeys, type Screen } from './screen'
 
 const SCREEN: Screen = { cols: 80, rows: 24, text: 'hi', running: true, at: 1, typing: false }
 const settle = () => new Promise<void>(r => setImmediate(r))
@@ -118,7 +118,9 @@ test('fitScale: fits the width, but text stays between 11px and 14px', () => {
 })
 
 test('KEY_LABELS: every key the Mac allows has a button label and a spoken name', () => {
-  assert.deepEqual(Object.keys(KEY_LABELS).sort(), ['ctrl-c', 'down', 'enter', 'esc', 'left', 'right', 'tab', 'up'])
+  assert.deepEqual(Object.keys(KEY_LABELS).sort(), ['backspace', 'ctrl-a', 'ctrl-b', 'ctrl-c', 'ctrl-d', 'ctrl-e', 'ctrl-g', 'ctrl-k', 'ctrl-l', 'ctrl-o', 'ctrl-r', 'ctrl-t', 'ctrl-u', 'ctrl-w',
+    'delete', 'down', 'end', 'enter', 'esc', 'home', 'left', 'newline', 'pagedown', 'pageup', 'right', 'shift-tab', 'tab', 'up'])
+  for (const k of MAIN_KEYS) assert.ok(KEY_LABELS[k], k)
   for (const [short, name] of Object.values(KEY_LABELS)) assert.ok(short && name)
 })
 
@@ -150,4 +152,48 @@ test('readable: drops box frames and side bars, keeps every word and the tree ma
     '>',
   ].join('\n'))
   assert.equal(readable(''), '')
+})
+
+test('inputsOf: keys typed into the terminal become the inputs the Mac takes', () => {
+  assert.deepEqual(inputsOf('\r'), [{ key: 'enter' }])
+  assert.deepEqual(inputsOf('h'), [{ text: 'h' }])
+  assert.deepEqual(inputsOf('\x7f'), [{ key: 'backspace' }])
+  assert.deepEqual(inputsOf('\x1b[A'), [{ key: 'up' }])
+  assert.deepEqual(inputsOf('\x1bOB'), [{ key: 'down' }])
+  assert.deepEqual(inputsOf('\x1b[Z'), [{ key: 'shift-tab' }])
+  assert.deepEqual(inputsOf('\x1b'), [{ key: 'esc' }])
+  assert.deepEqual(inputsOf('\x1b\r'), [{ key: 'newline' }])
+  assert.deepEqual(inputsOf('\x03'), [{ key: 'ctrl-c' }])
+  assert.deepEqual(inputsOf('\x0f'), [{ key: 'ctrl-o' }])
+  assert.deepEqual(inputsOf('\x1a'), [])
+  assert.deepEqual(inputsOf('\x1b[15~'), [])
+  assert.deepEqual(inputsOf('\x1b[15~x\x1bOP'), [{ text: 'x' }])
+  assert.deepEqual(inputsOf('\x1bX'), [])
+})
+
+test('inputsOf: a paste keeps its line breaks as new lines, not Enter', () => {
+  assert.deepEqual(inputsOf('one\rtwo\r\nthree'), [{ text: 'one' }, { key: 'newline' }, { text: 'two' }, { key: 'newline' }, { text: 'three' }])
+  assert.deepEqual(inputsOf('\x1b[200~a\tb\x1b[201~'), [{ text: 'a' }, { key: 'tab' }, { text: 'b' }])
+  assert.deepEqual(inputsOf('naïve 日本 🙂'), [{ text: 'naïve 日本 🙂' }])
+})
+
+test('typer: sends in order, merges text that waits, drops the rest after a refusal', async () => {
+  const sent: unknown[] = []
+  let open: (() => void) | undefined
+  const send = (i: unknown) => new Promise<boolean>(done => { sent.push(i); open = () => done(!(typeof i === 'object' && i && 'key' in i && i.key === 'esc')) })
+  const type = typer(send as never)
+  const p = type([{ text: 'a' }])
+  void type([{ text: 'b' }]); void type([{ text: 'c' }, { key: 'enter' }])
+  while (sent.length < 3) { open?.(); await new Promise(r => setTimeout(r, 0)) }
+  open?.(); await p
+  assert.deepEqual(sent, [{ text: 'a' }, { text: 'bc' }, { key: 'enter' }])
+  sent.length = 0
+  const big = type([{ text: '🙂'.repeat(1500) }])
+  while (sent.length < 2) { open?.(); await new Promise(r => setTimeout(r, 0)) }
+  open?.(); await big
+  assert.deepEqual(sent.map(i => (i as { text: string }).text.length), [2000, 1000])
+  sent.length = 0
+  const q = type([{ key: 'esc' }]); void type([{ text: 'lost' }])
+  open?.(); await q
+  assert.deepEqual(sent, [{ key: 'esc' }])
 })

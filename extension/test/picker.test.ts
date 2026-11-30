@@ -241,3 +241,12 @@ describe('autoOn', () => {
     assert.equal(autoOn(false, true), false)
   })
 })
+
+describe('pickRun: Models update bases', () => {
+  it('moves a role base to the benched one and ignores an off-ladder value', () => {
+    const at = (bases?: Record<string, string>) => pickRun({ text: 'research the cache options', role: 'researcher', ai: 'claude', usage5h: 0, bases }).model
+    assert.equal(at(), 'haiku')
+    assert.equal(at({ researcher: 'sonnet' }), 'sonnet')
+    assert.equal(at({ researcher: 'mythos' }), 'haiku')
+  })
+})

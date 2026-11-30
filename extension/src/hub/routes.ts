@@ -41,7 +41,7 @@ import { isAi } from './ais'
 import { isLoopPick, isSmartLoop } from './loop'
 import { isRepoAsk } from './projects'
 import { isKeyName } from './keys'
-import { CODEX_EFFORTS, CODEX_MODELS, ROLE_MODELS } from './roles'
+import { CODEX_EFFORTS, CODEX_MODELS, roleModelOk } from './roles'
 import { questionAsk } from './progress'
 import { answerQuestion, closeQuestion, openQuestion, questionOf, waitQuestion } from './questions'
 import { phoneAsk } from './phone'
@@ -137,6 +137,8 @@ const SHAPES: { [T in HubCommand['type']]: { [K in Exclude<keyof Extract<HubComm
   'hub-pause': { action: oneOf('resume', 'cancel') },
   'hub-hand-to': { sessionId: str },
   'hub-ai-login': { ai: isAi },
+  'hub-container-login': {},
+  'hub-container-code': { code: v => typeof v === 'string' && v.length <= 512 },
   'hub-new-chat': { path: str, text: opt(str), remote: bool, branch: opt(str), ai: opt(isAi), tools: opt(profile), repo: opt(isRepoAsk), waitOn: opt(v => Array.isArray(v) && v.length <= 20 && v.every(x => typeof x === 'string')), group: opt(str), worktree: opt(bool), container: opt(bool), model: opt(model), effort: opt(oneOf('low', 'medium', 'high', 'xhigh', 'max')), ultracode: opt(bool), advisor: opt(model), auto: opt(bool), research: opt(bool), workbench: opt(bool), loop: opt(isLoopPick), smartLoop: opt(isSmartLoop) },
   'hub-split': { reqId: str, path: str, text: v => typeof v === 'string' && v.length <= SPLIT_MAX },
   'hub-pick-tools': { text: str, path: opt(str) },
@@ -153,6 +155,7 @@ const SHAPES: { [T in HubCommand['type']]: { [K in Exclude<keyof Extract<HubComm
   'hub-snapshots': {},
   'hub-snapshot-restore': { id: str },
   'hub-health': {},
+  'hub-models-update': { path: str },
   'hub-health-fix': { ids: opt(v => Array.isArray(v) && v.length <= 50 && v.every(x => typeof x === 'string')) },
   'hub-pipeline-save': { path: str, run: str, name: v => typeof v === 'string' && v.length <= 80 },
   'hub-pipelines': {},
@@ -196,7 +199,7 @@ const SHAPES: { [T in HubCommand['type']]: { [K in Exclude<keyof Extract<HubComm
   'hub-update-reload': {},
   'hub-setup': {},
   'hub-rules-sync': {},
-  'hub-role-model': { role: str, model: oneOf(...ROLE_MODELS) },
+  'hub-role-model': { role: str, model: v => typeof v === 'string' && roleModelOk(v) },
   'hub-role-codex': { role: str, model: oneOf('default', ...CODEX_MODELS), effort: oneOf('default', ...CODEX_EFFORTS) },
   'hub-rc-server': { folder: str, on: bool },
   'hub-handoff': { sessionId: str },

@@ -213,6 +213,37 @@ describe('merge back uncommitted worktree work', () => {
     sh(main, 'checkout', '--', 'list.txt')
   })
 
+  it('settles release clashes: both changelog entries and the higher version', async () => {
+    const pkg = (v: string) => `{\n  "name": "x",\n  "version": "${v}",\n  "license": "MIT"\n}\n`
+    fs.writeFileSync(path.join(main, 'CHANGELOG.md'), '# Changelog\n\n## 1.0.0\n\n- first\n')
+    fs.writeFileSync(path.join(main, 'package.json'), pkg('1.0.0'))
+    sh(main, 'add', '.'); sh(main, 'commit', '-qm', 'release files')
+    const wt = add('release')
+    fs.writeFileSync(path.join(wt, 'CHANGELOG.md'), '# Changelog\n\n## 1.0.1\n\n- wt\n\n## 1.0.0\n\n- first\n')
+    fs.writeFileSync(path.join(wt, 'package.json'), pkg('1.0.1'))
+    fs.writeFileSync(path.join(main, 'CHANGELOG.md'), '# Changelog\n\n## 1.0.2\n\n- main\n\n## 1.0.0\n\n- first\n')
+    fs.writeFileSync(path.join(main, 'package.json'), pkg('1.0.2'))
+    const r = await gitOp(wt, { op: 'merge-back', confirmed: true }, undefined, false, idle)
+    assert.equal(r.ok, true, r.text)
+    assert.equal(fs.readFileSync(path.join(main, 'package.json'), 'utf8'), pkg('1.0.2'))
+    const log = fs.readFileSync(path.join(main, 'CHANGELOG.md'), 'utf8')
+    assert.match(log, /- main/); assert.match(log, /- wt/); assert.doesNotMatch(log, /<{7}/)
+    assert.ok(!fs.existsSync(wt))
+    sh(main, 'checkout', '--', 'CHANGELOG.md', 'package.json')
+  })
+
+  it('still clashes on package.json when more than the version differs', async () => {
+    const wt = add('pkgclash')
+    const p = path.join(main, 'package.json'), base = fs.readFileSync(p, 'utf8')
+    fs.writeFileSync(path.join(wt, 'package.json'), base.replace('"MIT"', '"ISC"').replace('1.0.0', '1.0.1'))
+    fs.writeFileSync(p, base.replace('"MIT"', '"BSD"').replace('1.0.0', '1.0.2'))
+    const r = await gitOp(wt, { op: 'merge-back', confirmed: true }, undefined, false, idle)
+    assert.equal(r.ok, false)
+    assert.match(r.text, /package\.json/)
+    assert.ok(fs.existsSync(wt))
+    sh(main, 'checkout', '--', 'package.json')
+  })
+
   it('lands nothing when one file merges and another conflicts', async () => {
     const wt = nearby('threehalf')
     fs.writeFileSync(path.join(wt, 'a.txt'), 'wt a\n')

@@ -9,7 +9,8 @@ import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { useFlash } from '@/hooks/use-flash'
 import type { HubState, SettingKey, SwitchboardKey } from '@/lib/hub-types'
 import { editorName } from '@/lib/editor'
-import { chatGroups, benchPrompt, blockHits, gearRows, pauseValue, sweepBadge, sweptNow } from '@/lib/gear-rows'
+import { chatGroups, benchPrompt, blockHits, gearRows, modelsLine, pauseValue, sweepBadge, sweptNow } from '@/lib/gear-rows'
+import { withFamilies } from '@/lib/model-effort'
 import type { HubCommand } from '@/lib/vscode-bridge'
 import { SignIns } from './sign-ins'
 import { UpdateButton, updateLine, updateOf, versionLabel } from './account'
@@ -182,7 +183,7 @@ export function Gear({ hub, send, problem, start = 'Chats', folder }: { hub: Hub
     { section: 'Chats', label: 'Pause near the limit', hint: 'When the 5-hour or weekly limit reaches this %, every chat is told to stop and wait; Switchboard resumes them in order a minute after it resets. Applies to the 5-hour and weekly limits alike. Terminals stay open.',
       control: <span style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>
         <Switch label="Pause near the limit" on={sb.pauseAt !== null} onChange={next => own('pauseAt', pauseValue(next, lastPause))} />
-        {sb.pauseAt !== null && <input key={sb.pauseAt ?? 99} type="number" min={50} max={100} className="hub-select" aria-label="Pause chats at %" defaultValue={sb.pauseAt ?? 99} style={{ width: 64, cursor: 'text' }}
+        {sb.pauseAt !== null && <input key={sb.pauseAt ?? 99} type="number" min={50} max={100} className="hub-select" aria-label="Pause chats at %" title="50 to 100" defaultValue={sb.pauseAt ?? 99} style={{ width: 64, cursor: 'text' }}
           onBlur={e => { const v = Math.round(Number(e.target.value)); if (v >= 50 && v <= 100 && v !== (sb.pauseAt ?? 99)) own('pauseAt', v) }}
           onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} />}
         {sb.pauseAt !== null && <span aria-hidden style={{ color: 'var(--hub-ash)' }}>%</span>}
@@ -260,7 +261,7 @@ export function Gear({ hub, send, problem, start = 'Chats', folder }: { hub: Hub
           </span>) }
       }
       const value = r.model && r.model !== 'inherit' ? r.model : 'inherit'
-      const options: Array<[string, string]> = [['inherit', `Inherit (${lead})`], ...ROLE_MODELS]
+      const options: Array<[string, string]> = [['inherit', `Inherit (${lead})`], ...withFamilies(ROLE_MODELS, hub.models?.ids)]
       // A full model id in the file shows as its own option.
       if (!options.some(o => o[0] === value)) options.push([value, value])
       const pick = <Pick label={`${r.name} model`} options={options} value={value} muted={value === 'inherit'} onChange={v => { if (v !== value) send({ type: 'hub-role-model', role: r.name, model: v as RoleModel }) }} />
@@ -271,7 +272,9 @@ export function Gear({ hub, send, problem, start = 'Chats', folder }: { hub: Hub
     }),
     // folder: the project the To-do and Jev card follow; no project, no button.
     ...(folder ? [{ section: 'Models', group: 'tail', label: 'Test models', hint: 'Runs each role on every model and suggests the best value.',
-      control: <button type="button" className="hub-btn" onClick={() => send({ type: 'hub-new-chat', path: folder, text: benchPrompt, remote: false })}>Test models</button> }] satisfies Row[] : []),
+      control: <button type="button" className="hub-btn" onClick={() => send({ type: 'hub-new-chat', path: folder, text: benchPrompt, remote: false })}>Test models</button> },
+    { section: 'Models', group: 'tail', label: 'Update models', hint: modelsLine(hub.models),
+      control: <button type="button" className="hub-btn" disabled={hub.models?.busy} onClick={() => send({ type: 'hub-models-update', path: folder })}>{hub.models?.busy ? 'Checking' : 'Update models'}</button> }] satisfies Row[] : []),
 
     { section: 'Integrations', label: 'Hooks', hint: 'Claude Code reports each chat\'s progress to Switchboard. Off removes the hooks from ~/.claude/settings.json.',
       control: <Switch label="Hooks" on={sb.hooks} onChange={next => own('hooks', next)} /> },
@@ -282,7 +285,7 @@ export function Gear({ hub, send, problem, start = 'Chats', folder }: { hub: Hub
     { section: 'Integrations', label: 'Sync rules and roles', hint: `${hub.controls.rulesNote ?? 'Not synced yet'}. Writes ~/.claude/CLAUDE.md, ~/.codex/AGENTS.md and ~/.claude/agents; files you edited are kept.`,
       control: (
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-          <button type="button" className="hub-link" onClick={() => send({ type: 'hub-rules-sync' })}>Sync now</button>
+          <button type="button" className="hub-link" onClick={() => send({ type: 'hub-rules-sync' })}>Re-sync rules</button>
           <Switch label="Sync rules and roles" on={sb.syncRules} onChange={next => own('syncRules', next)} />
         </span>
       ) },
@@ -325,10 +328,10 @@ export function Gear({ hub, send, problem, start = 'Chats', folder }: { hub: Hub
         <Line row={{ section: 'Installed', label: 'Export kit', hint: 'Roles, skills, plugins and mods as one folder you can copy to another Mac.',
           control: <button type="button" className="hub-btn" onClick={() => send({ type: 'hub-kit-export' })}>Export</button> }} />
         <Line row={{ section: 'Installed', label: 'Sync', hint: hub.sync?.on
-          ? `Signed in as ${hub.sync.login ?? 'GitHub'}, last sync ${hub.sync.last ? syncAgo(hub.sync.last) : 'never'}${hub.sync.note ? `. ${hub.sync.note}` : ''}`
+          ? `Signed in as ${hub.sync.login ?? 'GitHub'}, last sync ${hub.sync.last ? syncAgo(hub.sync.last) : 'never'}${hub.sync.note ? `. ${hub.sync.note}` : ''}. Syncs by itself every 15 minutes.`
           : 'Sign in with GitHub to keep memory, the vault and settings the same on every computer.',
           control: hub.sync?.on
-            ? <><button type="button" className="hub-btn" disabled={hub.sync.busy} onClick={() => send({ type: 'hub-sync-now' })}>{hub.sync.busy ? 'Syncing' : 'Sync now'}</button> <button type="button" className="hub-btn" onClick={() => send({ type: 'hub-sync-off' })}>Turn off</button></>
+            ? <><button type="button" className="hub-btn" disabled={hub.sync.busy} onClick={() => send({ type: 'hub-sync-now' })}>{hub.sync.busy ? 'Syncing' : 'Sync now'}</button> <button type="button" className="hub-btn" title="Stops syncing. Your files stay as they are." onClick={() => send({ type: 'hub-sync-off' })}>Turn off sync</button></>
             : <button type="button" className="hub-btn" onClick={() => send({ type: 'hub-sync-sign-in' })}>Sign in with GitHub</button> }} />
         <Sweep hub={hub} send={send} />
         <ToolPrecedence hub={hub} send={send} />

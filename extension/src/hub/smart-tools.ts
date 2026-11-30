@@ -43,6 +43,13 @@ const RULES: Array<[RegExp, string, string[]]> = [
   [/(^|\s)\/feedback\b|\bfeedback (about|on|for|to) (claude code|anthropic)\b/i, 'feedback words', ['SendFeedback']],
   [/\b(an?|the|full|new) (google |claude )?doc(ument)?\b/i, 'document words', ['mcp:claude.ai Claude Docs', 'mcp:claude.ai Google Drive']],
 ]
+const CODE_ON = /\bcode ?mode (on|enabled)\b/i
+const CODE_OFF = /\b(code ?mode (off|disabled)|without code ?mode|no code ?mode)\b/i
+const CHROME = /\b(claude[- ]in[- ]chrome|computer[- ]use|(signed|logged)[- ]in (chrome|browser|accounts?)|chrome profiles?|(control|drive) (my|the|kenneth'?s) (mac|screen|desktop)|(scroll|brows)\w* (through )?(my |kenneth'?s |his |her |their )?(instagram|tiktok|facebook|linkedin|twitter|x\.com|gmail|feed|reels|inbox))\b/i
+
+/** Claude in Chrome and computer use do not run in Code Mode, so a first message that needs them starts the chat without it; "code mode on" or "off" in the message decides first. */
+export const noCodeMode = (text: string) => !CODE_ON.test(text) && (CODE_OFF.test(text) || CHROME.test(text))
+
 const short = (n: string) => n.split('@')[0]
 const usable = (inv: Installed[]) => inv.filter(i => (i.kind === 'plugin' || i.kind === 'builtin' || i.kind === 'mcp' || (i.kind === 'skill' && i.enabled)) && !FLAGGED.includes(i.name))
 const asPick = (i: Installed, rule: string): Pick => ({ name: i.name, kind: i.kind as Pick['kind'], rule, ...(i.held ? { held: true } : {}) })

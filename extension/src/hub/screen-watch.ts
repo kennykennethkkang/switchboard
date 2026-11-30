@@ -5,10 +5,13 @@
  */
 import * as vscode from 'vscode'
 import { execFile } from 'child_process'
-import { agentForeground, parseSize, Screens, setScreenHost, type Host, type Size } from './screen'
+import { agentForeground, agentInTree, parseSize, PS_TREE, Screens, setScreenHost, type Host, type Size } from './screen'
 
 const screens = new Screens<vscode.Terminal>()
-const run = (cmd: string, args: string[]) => new Promise<string>(done => execFile(cmd, args, { timeout: 2000, windowsHide: true }, (err, out) => done(err ? '' : String(out))))
+const run = (cmd: string, args: string[], timeout = 2000) => new Promise<string>(done => execFile(cmd, args, { timeout, windowsHide: true, maxBuffer: 8 << 20 }, (err, out) => done(err ? '' : String(out))))
+const WIN = process.platform === 'win32'
+// Windows: no stty, so the screen is parsed this wide and reported as wide as it is drawn.
+const WIDE: Size = { cols: 400, rows: 50 }
 
 /** The terminal's tty name (ttys003, pts/3), from its shell's pid. Not on Windows. */
 async function ttyOf(t: vscode.Terminal): Promise<string | undefined> {
@@ -24,9 +27,25 @@ async function sizeOf(t: vscode.Terminal): Promise<Size | undefined> {
   return tty ? parseSize(await run('stty', [process.platform === 'darwin' ? '-f' : '-F', `/dev/${tty}`, 'size'])) : undefined
 }
 
-async function agentIn(t: vscode.Terminal): Promise<boolean> {
+async function agentNow(t: vscode.Terminal): Promise<boolean> {
+  if (WIN) {
+    const pid = await t.processId
+    return !!pid && agentInTree(await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', PS_TREE], 10_000), pid)
+  }
   const tty = await ttyOf(t)
   return !!tty && agentForeground(await run('ps', ['-ww', '-t', tty, '-o', 'stat=,args=']))
+}
+
+// Windows: a yes holds a couple of seconds, so typing key by key does not run powershell (about a second) each time.
+// shortcut: a key sent in those 2 s after the agent quits reaches the shell; ps elsewhere is fast enough to check every key.
+const agentSeen = new WeakMap<vscode.Terminal, number>()
+const AGENT_MS = 2000
+async function agentIn(t: vscode.Terminal): Promise<boolean> {
+  if (WIN && Date.now() - (agentSeen.get(t) ?? 0) < AGENT_MS) return true
+  const on = await agentNow(t)
+  if (on) agentSeen.set(t, Date.now())
+  else agentSeen.delete(t)
+  return on
 }
 
 async function follow(e: vscode.TerminalShellExecutionStartEvent): Promise<void> {
@@ -36,7 +55,7 @@ async function follow(e: vscode.TerminalShellExecutionStartEvent): Promise<void>
     const stream = e.execution.read()
     screens.start(t)
     const size = sizeOf(t)
-    void size.then(s => { if (s) screens.resize(t, s) })
+    void size.then(s => { if (s) screens.resize(t, s); else if (WIN) screens.resize(t, WIDE, true) })
     let first = true
     for await (const data of stream) {
       // The first write waits for the size, so the opening frame is parsed at the width it was drawn for.
@@ -72,6 +91,9 @@ const hostFor = (find: (session: string) => vscode.Terminal | undefined): Host =
     return { status: 204 }
   },
 })
+
+/** Whether a screen copy follows this terminal; a terminal revived by a reload has none. */
+export const hasScreen = (t: vscode.Terminal): boolean => screens.has(t)
 
 /** find: the terminal tied to a chat (terminals.ts tags). */
 export function watchScreens(find: (session: string) => vscode.Terminal | undefined): vscode.Disposable {

@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import * as path from 'node:path'
-import { TerminalTags, ANSI, restoredOurs } from '../src/hub/terminal-tags'
+import { TerminalTags, ANSI, restoredOurs, revivedNoScreen, launchFlags } from '../src/hub/terminal-tags'
 import type { ChatRow } from '../src/hub/types'
 
 type Fake = { name: string; exitStatus?: unknown; disposed: boolean; pid: number; processId: Promise<number>; dispose(): void }
@@ -191,5 +191,26 @@ describe('terminal tags', () => {
   it('maps every window color to an ansi color', () => {
     assert.equal(ANSI.violet, 'terminal.ansiMagenta')
     assert.equal(Object.keys(ANSI).length, 7)
+  })
+  it('a live Claude chat in a revived terminal with no screen copy is restarted once, never mid-turn', () => {
+    const c = chat('s1', 'x', { pid: 42, status: 'waiting' })
+    const none = new Set<string>()
+    assert.equal(revivedNoScreen(c, 's1', false, none, none), true)
+    assert.equal(revivedNoScreen(c, 's1', true, none, none), false, 'its screen copy runs')
+    assert.equal(revivedNoScreen(c, undefined, false, none, none), false, 'not revived by a reload')
+    assert.equal(revivedNoScreen(c, 's2', false, none, none), false, 'the memo names another chat')
+    assert.equal(revivedNoScreen(c, 's1', false, new Set(['s1']), none), false, 'mid-turn')
+    assert.equal(revivedNoScreen({ ...c, status: 'busy' }, 's1', false, none, none), false, 'busy')
+    assert.equal(revivedNoScreen(c, 's1', false, none, new Set(['s1'])), false, 'already restarted')
+    assert.equal(revivedNoScreen({ ...c, ai: 'codex' }, 's1', false, none, none), false, 'Claude only')
+    assert.equal(revivedNoScreen({ ...c, pid: 0 }, 's1', false, none, none), false, 'container chat')
+    assert.equal(revivedNoScreen({ ...c, live: false }, 's1', false, none, none), false, 'ended')
+  })
+
+  it('carries --model and --effort from the running command into the resume', () => {
+    const args = 'claude --name To-do 1: fix --session-id 0159 --model opus --effort high --settings /p/s.json --append-system-prompt use --model haiku here'
+    assert.deepEqual(launchFlags(args), [['--model', 'opus'], ['--effort', 'high']])
+    assert.deepEqual(launchFlags('claude --resume 0159 --model claude-opus-5-5[1m]'), [['--model', 'claude-opus-5-5[1m]']])
+    assert.deepEqual(launchFlags('claude --resume 0159'), [])
   })
 })

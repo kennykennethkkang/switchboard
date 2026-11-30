@@ -4,7 +4,7 @@ import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import type { ChatProfile, Installed } from '../src/hub/types'
-import { applyPicks, designSet, indexPick, pickTools, readSmart, smartEvent, watchTools, withGoal } from '../src/hub/smart-tools'
+import { applyPicks, designSet, indexPick, noCodeMode, pickTools, readSmart, smartEvent, watchTools, withGoal } from '../src/hub/smart-tools'
 import { defaultProfile } from '../src/hub/tools'
 
 const inv: Installed[] = [
@@ -267,4 +267,20 @@ test('applyPicks: a built-in goes on in extras, and the rest of the profile ride
   assert.equal(r.profile.indefinite, 5)
   const back = applyPicks(r.profile, xinv, pickTools('publish it as an artifact', undefined, xinv), r.record, 2)
   assert.deepEqual([back.profile.extras!.Workflow, back.profile.extras!.Artifact], [false, true])
+})
+
+test('noCodeMode: Chrome, computer use and social feed words start a chat without Code Mode; the message can choose', () => {
+  for (const t of [
+    "Scroll Kenneth's Instagram (Chrome profile kennethkang0715) for coding reels",
+    'Instagram scroll in a chat with Code Mode off',
+    'use claude-in-chrome to check the dashboard',
+    'needs computer use to click through System Settings',
+    'read my gmail inbox in the signed-in Chrome',
+  ]) assert.equal(noCodeMode(t), true, t)
+  for (const t of [
+    'fix the layout of the chat list',
+    'make Switchboard know when to use code mode',
+    'scroll my Instagram but keep code mode on',
+    'open the page in Chrome for Kenneth',
+  ]) assert.equal(noCodeMode(t), false, t)
 })

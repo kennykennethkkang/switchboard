@@ -260,6 +260,7 @@ function SyncFold({ folders, todos, ops }: { folders: string[]; todos: Record<st
             Sync this project
           </label>}
         </div>
+        {!sync.canSync && sync.state === 'local' && <p className="hub-todo-sync" style={{ color: 'var(--hub-ash)' }}>Sync this project needs a git repo with an origin remote.</p>}
         {sync.remote && <p className="hub-todo-sync">
           <span style={{ flex: '1 1 200px' }}>The list on origin cannot be read, so sync is stopped. Replacing it pushes only this list.</span>
           <button type="button" className="hub-btn sm" onClick={() => { if (replacing === f) { setReplacing(null); ops.send({ type: 'hub-todo-replace', path: f, remote: sync.remote! }) } else setReplacing(f) }}>

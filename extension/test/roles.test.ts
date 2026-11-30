@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
-import { CODEX_EFFORTS, CODEX_MODELS, codexOf, setRoleCodex, withCodex, modelOf, setRoleModel, withModel } from '../src/hub/roles'
+import { roleModelOk, CODEX_EFFORTS, CODEX_MODELS, codexOf, setRoleCodex, withCodex, modelOf, setRoleModel, withModel } from '../src/hub/roles'
 import { commandProblem } from '../src/hub/routes'
 
 const QA = '---\nname: qa\ndescription: tests\nmodel: opus\nmaxTurns: 40\n---\n\nmodel: not this one\n'
@@ -133,4 +133,12 @@ describe('blind qa', () => {
   it('the lead keeps the engineer report out of the qa brief', () => {
     assert.match(fs.readFileSync(path.join(kit, 'rules.md'), 'utf8'), /qa brief carries only the task, the acceptance checks and the diff or paths/)
   })
+})
+
+it('roleModelOk takes a family only once the model watch saw it run', () => {
+  assert.equal(roleModelOk('opus', undefined), true)
+  assert.equal(roleModelOk('mythos', undefined), false)
+  assert.equal(roleModelOk('mythos', { ids: { mythos: 'claude-mythos-5' } }), true)
+  assert.equal(roleModelOk('bad name', { ids: { 'bad name': 'x' } }), false)
+  assert.equal(roleModelOk('constructor', { ids: {} }), false)
 })

@@ -5,7 +5,7 @@ import * as os from 'os'
 import * as path from 'path'
 import type { Installed } from '../src/hub/types'
 import { ask, askMode } from '../src/hub/projects'
-import { FLAGGED, clearIndefinite, indefiniteOn, syncIndefinite, chatSettings, cleanName, handoffSettings, isNoRemote, nameNote, cleanProfile, defaultProfile, startProfile, profileSettings, readProfiles, resumeSettingsArg, saveProfile, toolsNote, turnOn, uiSdkNote, withLibrary, TOOLS_NOTE } from '../src/hub/tools'
+import { FLAGGED, clearIndefinite, isNoCodeMode, indefiniteOn, syncIndefinite, chatSettings, cleanName, handoffSettings, isNoRemote, nameNote, cleanProfile, defaultProfile, startProfile, profileSettings, readProfiles, resumeSettingsArg, saveProfile, toolsNote, turnOn, uiSdkNote, withLibrary, TOOLS_NOTE } from '../src/hub/tools'
 
 askMode.file = path.join(os.tmpdir(), `ask-mode-${process.pid}.json`)
 
@@ -29,7 +29,7 @@ const BY = { ...LB, permissions: { defaultMode: 'bypassPermissions' }, skipDange
 
 test('defaultProfile: every plugin on but the gated bundles, mods and archived skills left out', () => {
   assert.deepEqual(defaultProfile(inv), {
-    plugins: { 'superpowers@superpowers-dev': true, 'bland@bland': false, 'marketing-skills@marketingskills': false, 'auth0@claude-plugins-official': true, 'aws-core@claude-plugins-official': false, 'playwright@claude-plugins-official': false },
+    plugins: { 'superpowers@superpowers-dev': true, 'bland@bland': false, 'marketing-skills@marketingskills': false, 'auth0@claude-plugins-official': false, 'aws-core@claude-plugins-official': false, 'playwright@claude-plugins-official': false },
     skills: { phone: true, 'taste-design': true },
     extras: { 'mcp:scrapling': false },
   })
@@ -48,7 +48,7 @@ test('gated tools stay off by default and survive a saved on profile', () => {
 })
 
 test('defaultProfile: everything on but the second security-guidance, whose hooks would run twice', () => {
-  const names = ['auth0@claude-plugins-official', 'stitch-design@google-labs-code-stitch-skills', 'code-simplifier@claude-plugins-official', 'github@claude-plugins-official', 'security-guidance@claude-code-plugins']
+  const names = ['stitch-design@google-labs-code-stitch-skills', 'code-simplifier@claude-plugins-official', 'github@claude-plugins-official', 'security-guidance@claude-code-plugins']
   const d = defaultProfile([...names.map(name => ({ kind: 'plugin' as const, name, enabled: false })), ...['image-to-code-skill', 'gsap-scrolltrigger'].map(name => ({ kind: 'skill' as const, name, enabled: true }))])
   assert.deepEqual(FLAGGED, ['security-guidance@claude-code-plugins'])
   assert.equal(d.plugins['security-guidance@claude-code-plugins'], false)
@@ -539,4 +539,26 @@ test('toolsNote: off built-ins are named with their use past the plugin cap', ()
   assert.match(n, /Artifact \(publish an HTML page/)
   assert.match(n, /Workflow \(/)
   assert.match(n, /and 25 more/)
+})
+
+test('no Code Mode: env 0 in the file and inline, kept on resume and handoff, beside the Artifact switch', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tools-'))
+  const id = 'b1f8fad5-d9cb-469f-a165-70867728950e'
+  const p = { plugins: {}, skills: {}, extras: { Artifact: false } }
+  const file = chatSettings(id, p, false, dir, true)
+  assert.equal(isNoCodeMode(id, dir), true)
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).env, { CLAUDE_CODE_DISABLE_ARTIFACT: '1', CLAUDE_CODE_EXPERIMENTAL_CODE_MODE: '0' })
+  resumeSettingsArg(id, dir, '', 'posix')
+  assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).env.CLAUDE_CODE_EXPERIMENTAL_CODE_MODE, '0')
+  const bare = 'b2f8fad5-d9cb-469f-a165-70867728950e'
+  assert.equal(JSON.parse(chatSettings(bare, undefined, false, dir, true)).env.CLAUDE_CODE_EXPERIMENTAL_CODE_MODE, '0')
+  assert.match(resumeSettingsArg(bare, dir, '', 'posix'), /"CLAUDE_CODE_EXPERIMENTAL_CODE_MODE":"0"/)
+  const next = 'b3f8fad5-d9cb-469f-a165-70867728950e'
+  handoffSettings(id, next, p, dir)
+  assert.equal(isNoCodeMode(next, dir), true)
+  // A Code Mode chat gets neither the env line nor the marker.
+  const plain = 'b4f8fad5-d9cb-469f-a165-70867728950e'
+  const f2 = chatSettings(plain, p, false, dir)
+  assert.equal(isNoCodeMode(plain, dir), false)
+  assert.deepEqual(JSON.parse(fs.readFileSync(f2, 'utf8')).env, { CLAUDE_CODE_DISABLE_ARTIFACT: '1' })
 })

@@ -87,11 +87,14 @@ import { randomUUID } from 'crypto'
 import { dailyTrend, fillDraft, notifyIndefiniteDone, notifyAwsExpiry, notifyPaused, notifyStuck } from './notify'
 import { listSnapshots, restoreSnapshot } from './snapshots'
 import { checkHealth, fixHealth } from './health'
+import { readSeen, updatePrompt, watchModels } from './model-watch'
+import { tryLock } from '../fs-utils'
 import { listPipelines, savePipeline, seedPipeline, takeSeeded } from './pipelines'
 import { sendPush } from './web-push'
 import { STUCK, byOwner, fixText, loops, sampleDue, type OwnedStuck } from './stuck'
 import { psCost, sampleStuck, stopStuck } from './stuck-sampler'
 import { readUploads, uploadEvents } from './uploads'
+import { containerAccount } from './container-login'
 import { devRows, knownDev, needsWindow, postLocal, postWindow, readDev, readFocused, readOwnedStuck, readWindows, sendHome, serve, setAwake, writeFocused } from './dev'
 
 const log = createLogger('Hub')
@@ -232,6 +235,12 @@ export function startHub(context: vscode.ExtensionContext): void {
   store = context.globalState
   for (const id of store.get<string[]>(HANDED_KEY) ?? []) S.handedOff.add(id)
   hub.runner = c => handleHubMessage(c as WebviewToExtensionMessage)
+  hub.set({ models: { busy: false, ...(readSeen() ?? { ids: {} }) } })
+  // New model watch: a minute after the window starts, then every 6 hours; it probes only after a Claude Code update.
+  if (context.extensionMode === vscode.ExtensionMode.Production) {
+    const first = setTimeout(() => void updateModels(false), 60_000), every = setInterval(() => void updateModels(false), 6 * 3_600_000)
+    context.subscriptions.push({ dispose: () => { clearTimeout(first); clearInterval(every) } })
+  }
   hub.sweep = sweepCall
   hub.voiceClip = b => voice ? voice.clip(b) : Promise.reject(new Error('Voice is not running in this window.'))
   hub.onDevice = d => {
@@ -354,7 +363,9 @@ export function startHub(context: vscode.ExtensionContext): void {
     await refreshDev(servers)
     hub.set({ starred: starredRows(stars, hub.get(), notes, readChains()) })
     // Ship and the other projects' lists are several git runs per repo and worktree; Ship's own buttons read it at once.
-    if (Date.now() - S.shipAt >= REPOS_EVERY_MS) await refreshShip().catch(err => log.warn('Ship list failed:', err))
+    // A running merge, here or in another window, refreshes each tick so its steps show as they happen.
+    const merging = hub.get().ship?.some(r => r.merging || mergeBusy(r.id))
+    if (Date.now() - S.shipAt >= (merging ? 0 : REPOS_EVERY_MS)) await refreshShip().catch(err => log.warn('Ship list failed:', err))
     await refreshChanges(true)
     await loadTodos(todoFolders(ws)).catch(err => log.warn('To-do lists failed:', err))
     if (Date.now() - S.extraAt >= REPOS_EVERY_MS) {
@@ -622,8 +633,10 @@ function paintWindow(own: string, color: WindowColor): void {
 /** Chrome profiles, the profile picked per project, and this window's AWS_PROFILE for its terminals. */
 function readSignIns(): void {
   const { projects, browsers } = readPrefs()
-  const { errors, notes, busy } = hub.get().signIns ?? {}
-  hub.set({ signIns: { chrome: readChrome(), projects, browsers, ...(workspace() ? { window: workspace() } : {}), apps: readLogins(), links: readLinks(), keys: keyStatus(), ...(errors ? { errors } : {}), ...(notes ? { notes } : {}), ...(busy?.length ? { busy } : {}) } })
+  const { errors, notes, busy, container } = hub.get().signIns ?? {}
+  // waiting and url only while a sign-in runs; the last run's error stays until a run ends well.
+  const acct = containerAccount()
+  hub.set({ signIns: { container: container?.waiting ? { ...container, ...acct } : { ...acct, ...(container?.error ? { error: container.error } : {}) }, chrome: readChrome(), projects, browsers, ...(workspace() ? { window: workspace() } : {}), apps: readLogins(), links: readLinks(), keys: keyStatus(), ...(errors ? { errors } : {}), ...(notes ? { notes } : {}), ...(busy?.length ? { busy } : {}) } })
   applyWindowAws(projects, browsers)
 }
 
@@ -1085,6 +1098,31 @@ const CARD_LINK = 'Kenneth linked these in Switchboard'
 
 // New chats from New chat that wait on others: sent once the chat runs and takes messages, which waitFor needs.
 const pendingWaits = new Map<string, { on: string[]; at: number }>()
+const MODELS_LOCK = path.join(os.homedir(), '.claude', 'switchboard', 'model-watch.lock')
+/** The new model watch and the gear's Update models: probe the aliases; on a new model (or force) run Check health and start the Models update chat. */
+async function updateModels(force: boolean, folder?: string): Promise<void> {
+  // One window probes at a time; the rest see the written file and skip.
+  const release = tryLock(MODELS_LOCK, 10 * 60_000)
+  if (!release) { if (force) refuse('Another window is checking the models'); return }
+  const was = hub.get().models ?? { busy: false, ids: {} }
+  hub.set({ models: { ...was, busy: true } })
+  try {
+    const r = await watchModels(force)
+    let note = r.run ? undefined : r.seen ? 'No new model' : 'Could not reach Claude; tries again after the next Claude Code update'
+    if (r.run) {
+      hub.set({ health: { busy: true, results: hub.get().health?.results ?? [] } })
+      void checkHealth().then(results => hub.set({ health: { busy: false, at: Date.now(), results } })).catch(() => hub.set({ health: { busy: false, results: [] } }))
+      const folders = (vscode.workspace.workspaceFolders ?? []).map(f => f.uri.fsPath), projects = hub.get().projects
+      const to = folder ?? (projects.find(p => folders.includes(p.path)) ?? projects[0])?.path
+      const problem = to ? await newChat(to, updatePrompt(r.news, r.seen?.ids ?? {}), false, undefined) : 'No project to start the Models update chat in'
+      note = problem ?? (r.news.length ? `Started the Models update: ${r.news.join('; ')}` : 'Started the Models update')
+    }
+    hub.set({ models: { ...(r.seen ?? was), busy: false, note } })
+  } catch (err) {
+    hub.set({ models: { ...was, busy: false, note: (err as Error).message } })
+  } finally { release() }
+}
+
 /** The run's own picks a hub-new-chat or hub-todo-run carries. */
 const runOpts = (m: { model?: string; effort?: RunOpts['effort']; ultracode?: boolean; advisor?: string; auto?: boolean; research?: boolean; workbench?: boolean; container?: boolean }): RunOpts => ({ model: m.model, effort: m.effort, ultracode: m.ultracode, advisor: m.advisor, auto: m.auto, research: m.research, workbench: m.workbench, container: m.container })
 /** newChat for a hub-new-chat: a Claude chat's id is picked here so its waits and group can find it; a new Codex chat's id is only known once it runs, so it cannot wait yet. */
@@ -1393,6 +1431,9 @@ export function handleHubMessage(m: WebviewToExtensionMessage): boolean | string
         .catch(err => { hub.set({ health: { busy: false, results: was?.results ?? [] } }); refuse((err as Error).message) })
       return true
     }
+    case 'hub-models-update':
+      void updateModels(true, m.path)
+      return true
     case 'hub-pipeline-save':
     case 'hub-pipelines':
     case 'hub-pipeline-seed':

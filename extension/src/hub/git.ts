@@ -554,7 +554,9 @@ export function queueEnded(queue: Map<string, string>, wt: string, on = true, no
   if (!triedLately(wt, now)) queue.set(wt, wt)
 }
 /** Any window tried this worktree in the last 10 minutes. */
-export const triedLately = (wt: string, now = Date.now()) => now - (mergeNote(mainOf(wt))?.tried?.[path.basename(wt)] ?? 0) < RETRY_MS
+export const triedLately = (wt: string, now = Date.now()) => { const n = mergeNote(mainOf(wt)), k = path.basename(wt); return now - (n?.tried?.[k] ?? 0) < retryGap(n?.fails?.[k]) }
+/** 10 minutes, doubled for each try in a row that kept the worktree, up to 160. */
+const retryGap = (fails = 0) => RETRY_MS * 2 ** Math.min(Math.max(fails - 1, 0), 4)
 
 export type Check = (dir: string) => Promise<{ ok: boolean; text: string }>
 const CHECK_MS = 10 * 60_000
@@ -612,9 +614,9 @@ const gitBuf = (args: string[]) => new Promise<{ code: number; out: Buffer }>(do
 
 /**
  * For a patch that clashes with main: each file merged three-way from base with git merge-file, all or nothing. Renames, mode changes,
- * binaries and links are left to a person. Returns how to put main's copies back, or the files that conflict.
+ * binaries and links are left to a person. Returns how to put main's copies back, or the files that conflict. dry: writes nothing.
  */
-async function mergeThreeWay(main: string, wt: string, base: string, patch: string, skip: string[]): Promise<{ undo: () => Promise<Ran> } | { clash: string[]; err?: string }> {
+async function mergeThreeWay(main: string, wt: string, base: string, patch: string, skip: string[], dry = false): Promise<{ undo: () => Promise<Ran> } | { clash: string[]; err?: string }> {
   if (/^(rename from|copy from|old mode|new mode|GIT binary patch)/m.test(patch)) return { clash: [] }
   const list = await git(main, ['apply', '--numstat', '-z', ...skip.map(f => `--exclude=${f}`)], SLOW, patch)
   if (!list.ok) return { clash: [] }
@@ -645,12 +647,16 @@ async function mergeThreeWay(main: string, wt: string, base: string, patch: stri
       const [o, a, t] = ['main', 'base', 'worktree'].map(n => path.join(tmp, n))
       fs.writeFileSync(o, mine.buf); fs.writeFileSync(a, was); fs.writeFileSync(t, theirs.buf)
       // Exit code = conflict count.
-      const m = await gitBuf(['merge-file', '-p', o, a, t])
+      let m = await gitBuf(['merge-file', '-p', o, a, t])
+      // Every chat bumps the version and tops the changelog, so parallel chats always clash there: keep both entries and the higher version.
+      if (m.code && /^changelog\.md$/i.test(path.basename(f))) m = await gitBuf(['merge-file', '-p', '--union', o, a, t])
+      else if (m.code && path.basename(f) === 'package.json') m = higherVersion(m.out)
       if (m.code) clash.push(f)
       else plan.push({ f, was: mine, next: { buf: m.out, mode: mine.mode } })
     }
   } finally { fs.rmSync(tmp, { recursive: true, force: true }) }
   if (clash.length || !plan.length) return { clash }
+  if (dry) return { undo: async () => ({ ok: true, out: '', err: '' }) }
   const put = (f: string, v?: { buf: Buffer; mode: number }) => {
     const p = path.join(main, f)
     if (!v) { fs.rmSync(p, { force: true }); return }
@@ -663,6 +669,17 @@ async function mergeThreeWay(main: string, wt: string, base: string, patch: stri
   }
   try { for (const s of plan) put(s.f, s.next) } catch (err) { const back = await undo(); return { clash: [], err: `could not write the merge (${(err as Error).message})${back.ok ? '' : `, and putting main back failed (${back.err}); check main`}` } }
   return { undo }
+}
+
+const newer = (a: string, b: string) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0) ? a : b; return a }
+/** A package.json merge whose only conflicts are the version line on both sides, settled to the higher version; code 1 if anything else clashes. */
+function higherVersion(out: Buffer): { code: number; out: Buffer } {
+  const v = /^\s*"version": "([\d.]+)",?\n/
+  const text = out.toString('utf8').replace(/^<{7} .*\n(.*\n)(?:\|{7} .*\n[\s\S]*?)?={7}\n(.*\n)>{7} .*\n/gm, (hunk, mine: string, theirs: string) => {
+    const a = v.exec(mine)?.[1], b = v.exec(theirs)?.[1]
+    return a && b ? (newer(a, b) === a ? mine : theirs) : hunk
+  })
+  return /^<{7} /m.test(text) ? { code: 1, out } : { code: 0, out: Buffer.from(text) }
 }
 
 /** Gitlinks (nested repos) in the patch that main does not track as one: the patch carries only their commit id, and removing the folder deletes them. */
@@ -750,15 +767,23 @@ export function setAutoMerge(main: string, on: boolean): void {
   repoCache.clear()
 }
 const noteFile = (main: string) => path.join(main, '.git', 'switchboard-merge-note')
-export type MergeNote = { text: string; ok: boolean; at: number; /** Worktree name to when it was last tried. */ tried?: Record<string, number> }
+export type MergeNote = { text: string; ok: boolean; at: number; /** Worktree name to when it was last tried. */ tried?: Record<string, number>; /** Worktree name to how many tries in a row kept it. */ fails?: Record<string, number> }
 /** The last worktree merge in this repo, by any window. */
 export function mergeNote(main: string): MergeNote | undefined {
   try { const n = JSON.parse(fs.readFileSync(noteFile(main), 'utf8')) as MergeNote; return typeof n.text === 'string' && typeof n.at === 'number' ? n : undefined } catch { return undefined }
 }
-function noteMerge(main: string, r: GitResult, names: string[], now = Date.now()): void {
-  const old = Object.entries(mergeNote(main)?.tried ?? {}).filter(([, at]) => now - at < RETRY_MS)
-  const tried = Object.fromEntries([...old, ...names.map(n => [n, now] as const)])
-  try { fs.writeFileSync(noteFile(main), JSON.stringify({ text: r.text, ok: r.ok, at: now, tried })) } catch { /* only the note is lost */ }
+function noteMerge(main: string, r: GitResult, names: string[], failed: string[], now = Date.now()): void {
+  const n = mergeNote(main)
+  const old = Object.entries(n?.tried ?? {}).filter(([k, at]) => now - at < retryGap(n?.fails?.[k]))
+  const tried = Object.fromEntries([...old, ...names.map(k => [k, now] as const)])
+  const fails = Object.fromEntries([...Object.entries(n?.fails ?? {}).filter(([k]) => k in tried && !names.includes(k)), ...failed.map(k => [k, (n?.fails?.[k] ?? 0) + 1] as const)])
+  try { fs.writeFileSync(noteFile(main), JSON.stringify({ text: r.text, ok: r.ok, at: now, tried, ...(failed.length || Object.keys(fails).length ? { fails } : {}) })) } catch { /* only the note is lost */ }
+}
+const stepFile = (main: string) => path.join(main, '.git', 'switchboard-merge-step')
+/** What a running merge in this repo is doing now, by any window. done: worktrees finished of total; tree: the one it is on. */
+export type MergeStep = { text: string; done: number; total: number; tree?: string; at: number }
+export function mergeStep(main: string): MergeStep | undefined {
+  try { const s = JSON.parse(fs.readFileSync(stepFile(main), 'utf8')) as MergeStep; return typeof s.text === 'string' && typeof s.done === 'number' && typeof s.total === 'number' ? s : undefined } catch { return undefined }
 }
 /** When any window last finished a merge-all in this repo (0: never). */
 export const lastMergeRun = (main: string) => { try { return fs.statSync(ranFile(main)).mtimeMs } catch { return 0 } }
@@ -794,18 +819,22 @@ export async function mergeWorktrees(root: string, live: (wt: string) => boolean
   const token = takeLock(main)
   if (!token) return no('A merge is already running for this repo')
   const into = await checkoutBranch(main) ?? 'the main checkout'
+  const step = (text: string, done: number, tree?: string) => {
+    touchLock(main)
+    try { fs.writeFileSync(stepFile(main), JSON.stringify({ text, done, total: idle.length, ...(tree ? { tree } : {}), at: Date.now() })) } catch { /* only the progress line is lost */ }
+  }
   let last: GitResult | undefined
+  const merged: string[] = [], kept: string[] = []
   try {
-    const first = await check(main)
-    if (!first.ok) return last = no(`Checks already fail in the main checkout (${first.text}), so nothing was merged`)
-    const merged: string[] = [], kept: string[] = []
+    // Main's checks run once, just before the first patch that applies, so a run where every worktree clashes costs only git.
+    let first: { ok: boolean; text: string } | undefined
     const undo = async (name: string, rev: () => Promise<Ran>, why1: string) => {
       const back = await rev()
       kept.push(back.ok ? `${name}: ${why1}, undone` : `${name}: ${why1}, and undoing it failed (${why(back)}); check main`)
     }
-    for (const wt of idle) {
+    for (const [i, wt] of idle.entries()) {
       const name = path.basename(wt)
-      touchLock(main)
+      step(`Reading ${name}`, i, name)
       if (!(await unlockStale(main, wt))) { kept.push(`${name}: a chat holds it`); continue }
       const p = await worktreePatch(main, wt)
       if (!p.ok) { kept.push(`${name}: ${why(p)}`); continue }
@@ -814,12 +843,23 @@ export async function mergeWorktrees(root: string, live: (wt: string) => boolean
       const skip = sameInMain(main, wt, p.out)
       let rev = () => git(main, ['apply', '-R', '--binary', ...skip.map(f => `--exclude=${f}`)], SLOW, p.out)
       if (p.out.trim()) {
-        const a = await git(main, ['apply', '--binary', ...skip.map(f => `--exclude=${f}`)], SLOW, p.out)
+        const excl = skip.map(f => `--exclude=${f}`)
+        const fits = await git(main, ['apply', '--check', '--binary', ...excl], SLOW, p.out)
+        const dry: Awaited<ReturnType<typeof mergeThreeWay>> | undefined = fits.ok ? undefined : p.base ? await mergeThreeWay(main, wt, p.base, p.out, skip, true) : { clash: [] }
+        if (dry && 'clash' in dry) { kept.push(`${name}: clashes with ${into} (${dry.clash.length ? `both changed the same lines in ${dry.clash.join(', ')}` : dry.err ?? why(fits)})`); continue }
+        if (!first) {
+          step(`Running the checks on ${into} before merging`, i, name)
+          first = await check(main)
+          if (!first.ok) return last = no(`Checks already fail in the main checkout (${first.text}), so nothing was merged`)
+        }
+        step(`Merging ${name} into ${into}`, i, name)
+        const a = await git(main, ['apply', '--binary', ...excl], SLOW, p.out)
         if (!a.ok) {
           const m: Awaited<ReturnType<typeof mergeThreeWay>> = p.base ? await mergeThreeWay(main, wt, p.base, p.out, skip) : { clash: [] }
           if ('clash' in m) { kept.push(`${name}: clashes with ${into} (${m.clash.length ? `both changed the same lines in ${m.clash.join(', ')}` : m.err ?? why(a)})`); continue }
           rev = m.undo
         }
+        step(`Running the checks with ${name} merged`, i, name)
         const c = await check(main)
         touchLock(main)
         if (!c.ok) { await undo(name, rev, c.text); continue }
@@ -846,11 +886,13 @@ export async function mergeWorktrees(root: string, live: (wt: string) => boolean
       if (rm.ok && branch && branch !== 'HEAD') await git(main, ['branch', '-d', branch])
       merged.push(rm.ok ? name : `${name} (folder stayed: ${why(rm)})`)
     }
-    const text = [merged.length ? `Merged ${merged.join(', ')} into ${into} as uncommitted changes; ${first.text}` : 'Nothing merged',
+    const text = [merged.length ? `Merged ${merged.join(', ')} into ${into} as uncommitted changes${first ? `; ${first.text}` : ''}` : 'Nothing merged',
       kept.length ? `Kept ${kept.join('; ')}` : '', idle.length < all.length ? `${plural(all.length - idle.length, 'worktree')} with a running chat left alone` : '']
     return last = { ok: merged.length > 0, text: text.filter(Boolean).join('. ') + '. Nothing was committed or pushed' }
   } finally {
-    if (last) noteMerge(main, last, idle.map(w => path.basename(w)))
+    const names = idle.map(w => path.basename(w))
+    if (last) noteMerge(main, last, names, names.filter(n => !merged.some(m => m === n || m.startsWith(`${n} (`))))
+    fs.rmSync(stepFile(main), { force: true })
     // One worktree's merge is not the quiet sweep.
     if (!only) try { fs.writeFileSync(ranFile(main), String(Date.now())) } catch { /* next run just repeats */ }
     dropLock(main, token)
@@ -1212,7 +1254,7 @@ async function runOp(root: string, c: GitCmd, gh: string | undefined, inUse: boo
       const rm = await git(w.main, ['worktree', 'remove', w.wt])
       if (!rm.ok) return { ok: true, text: `Merged ${s.branch} into ${head}, but the worktree stayed: ${why(rm)}` }
       await git(w.main, ['branch', '-d', s.branch])
-      noteMerge(w.main, { ok: true, text: `Merged ${s.branch} into ${head}. Nothing was pushed` }, [path.basename(w.wt)])
+      noteMerge(w.main, { ok: true, text: `Merged ${s.branch} into ${head}. Nothing was pushed` }, [path.basename(w.wt)], [])
       return { ok: true, text: `Merged ${s.branch} into ${head} and removed the worktree. Nothing was pushed` }
     }
     case 'merge-all': return c.confirmed ? mergeWorktrees(root, live, repoChecks, c.only) : no('Confirm the merge first')

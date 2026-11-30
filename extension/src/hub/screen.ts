@@ -20,8 +20,8 @@ export function parseSize(out: string): Size | undefined {
   return m && Number(m[1]) > 0 && Number(m[2]) > 0 ? { rows: Number(m[1]), cols: Number(m[2]) } : undefined
 }
 
-/** wrapped: the terminal itself wrapped this row onto the one above it. */
-type Row = { plain: string; ansi: string; full: boolean; wrapped: boolean }
+/** wrapped: the terminal itself wrapped this row onto the one above it. width: cells up to the last drawn one. */
+type Row = { plain: string; ansi: string; full: boolean; wrapped: boolean; width: number }
 
 function sgr(c: IBufferCell): string {
   const p: Array<number | string> = []
@@ -50,10 +50,10 @@ function rowsOf(term: Terminal): Row[] {
   const out: Row[] = []
   for (let y = 0; y < term.rows; y++) {
     const line = buf.getLine(buf.baseY + y)
-    if (!line) { out.push({ plain: '', ansi: '', full: false, wrapped: false }); continue }
+    if (!line) { out.push({ plain: '', ansi: '', full: false, wrapped: false, width: 0 }); continue }
     const plain = line.translateToString(true)
-    let last = -1
-    for (let x = term.cols - 1; x >= 0 && last < 0; x--) { const c = line.getCell(x, cell); if (c && !blank(c)) last = x }
+    let last = -1, lastW = 1
+    for (let x = term.cols - 1; x >= 0 && last < 0; x--) { const c = line.getCell(x, cell); if (c && !blank(c)) { last = x; lastW = c.getWidth() || 1 } }
     let ansi = '', cur = ''
     for (let x = 0; x <= last; x++) {
       const c = line.getCell(x, cell)
@@ -62,7 +62,7 @@ function rowsOf(term: Terminal): Row[] {
       if (st !== cur) { ansi += `\x1b[0${st ? `;${st}` : ''}m`; cur = st }
       ansi += c.getChars() || ' '
     }
-    out.push({ plain, ansi: cur ? `${ansi}\x1b[0m` : ansi, full: plain.length >= term.cols - 1, wrapped: line.isWrapped })
+    out.push({ plain, ansi: cur ? `${ansi}\x1b[0m` : ansi, full: plain.length >= term.cols - 1, wrapped: line.isWrapped, width: last + lastW })
   }
   while (out.length && !out.at(-1)!.plain && !out.at(-1)!.ansi) out.pop()
   return out
@@ -106,7 +106,8 @@ function safe(rows: Row[]): { text: string; ansi: string } {
   return { text: keep.map(k => k.text).join('\n'), ansi: keep.map(k => k.ansi).join('\n') }
 }
 
-type Shot = { term: Terminal; running: boolean; at: number; gone: boolean; q: Promise<unknown> }
+/** guess: the real size is unknown (Windows has no stty), so the screen is parsed wide and reported as wide as drawn. */
+type Shot = { term: Terminal; running: boolean; at: number; gone: boolean; guess: boolean; q: Promise<unknown> }
 
 /** One headless terminal per key. Every step queues behind the one before, since xterm parses writes later. */
 export class Screens<K> {
@@ -126,7 +127,7 @@ export class Screens<K> {
     let s = this.all.get(key)
     if (!s) {
       // scrollback 0: only what the screen shows is kept.
-      s = { term: new Terminal({ cols, rows, scrollback: 0, allowProposedApi: true }), running: true, at: Date.now(), gone: false, q: Promise.resolve() }
+      s = { term: new Terminal({ cols, rows, scrollback: 0, allowProposedApi: true }), running: true, at: Date.now(), gone: false, guess: false, q: Promise.resolve() }
       this.all.set(key, s)
       return
     }
@@ -146,9 +147,9 @@ export class Screens<K> {
     if (s) void this.step(s, () => { s.running = false })
   }
 
-  resize(key: K, size: Partial<Size>): void {
+  resize(key: K, size: Partial<Size>, guess = false): void {
     const s = this.all.get(key), { cols, rows } = fit(size)
-    if (s) void this.step(s, () => { if (s.term.cols !== cols || s.term.rows !== rows) s.term.resize(cols, rows) })
+    if (s) void this.step(s, () => { s.guess = guess; if (s.term.cols !== cols || s.term.rows !== rows) s.term.resize(cols, rows) })
   }
 
   /** The screen now, once what was written before it is parsed. Undefined for a terminal never started or dropped. */
@@ -157,8 +158,9 @@ export class Screens<K> {
     if (!s) return Promise.resolve(undefined)
     return this.step(s, () => {
       if (s.gone) return undefined
-      const { text, ansi: colour } = safe(rowsOf(s.term))
-      return { cols: s.term.cols, rows: s.term.rows, text, ...(ansi ? { ansi: colour } : {}), running: s.running, at: s.at }
+      const rows = rowsOf(s.term), { text, ansi: colour } = safe(rows)
+      const cols = s.guess ? fit({ cols: Math.max(0, ...rows.map(r => r.width)) }).cols : s.term.cols
+      return { cols, rows: s.term.rows, text, ...(ansi ? { ansi: colour } : {}), running: s.running, at: s.at }
     })
   }
 
@@ -173,7 +175,12 @@ export class Screens<K> {
 }
 
 // Typing: printable text, or one named key. Never a raw byte or an escape, so a request cannot say anything the keyboard could not.
-const KEYS: Record<string, string> = { enter: '\r', esc: '\x1b', up: '\x1b[A', down: '\x1b[B', right: '\x1b[C', left: '\x1b[D', tab: '\t', 'ctrl-c': '\x03' }
+// newline is Ctrl-J, which claude and codex take as a line break in the prompt. No Ctrl-Z: it would suspend the agent.
+const KEYS: Record<string, string> = {
+  enter: '\r', newline: '\n', esc: '\x1b', up: '\x1b[A', down: '\x1b[B', right: '\x1b[C', left: '\x1b[D', tab: '\t', 'shift-tab': '\x1b[Z',
+  backspace: '\x7f', delete: '\x1b[3~', home: '\x1b[H', end: '\x1b[F', pageup: '\x1b[5~', pagedown: '\x1b[6~',
+  ...Object.fromEntries([...'abcdeglkortuw'].map(c => [`ctrl-${c}`, String.fromCharCode(c.charCodeAt(0) - 96)])),
+}
 const TEXT_MAX = 2000
 const UNPRINTABLE = /[\p{Cc}\p{Zl}\p{Zp}]/u
 
@@ -190,16 +197,43 @@ const AGENTS = new Set(['claude', 'codex'])
 const RUNTIMES = new Set(['node', 'nodejs', 'bun', 'deno'])
 const base = (p: string) => p.split(/[\\/]/).pop()!.replace(/\.(js|mjs|cjs|exe)$/i, '')
 
+/** A command line's words; Windows quotes paths with spaces in them. */
+const words = (cmd: string) => [...cmd.matchAll(/"([^"]*)"|(\S+)/g)].map(m => m[1] ?? m[2])
+
+/** Whether a command line is claude or codex itself, or a runtime running one. */
+function isAgent([prog, ...rest]: string[]): boolean {
+  if (!prog) return false
+  if (AGENTS.has(base(prog))) return true
+  const script = RUNTIMES.has(base(prog)) ? rest.find(a => !a.startsWith('-')) : undefined
+  return !!script && (AGENTS.has(base(script)) || /[\\/]@(anthropic-ai[\\/]claude-code|openai[\\/]codex)[\\/]/.test(script))
+}
+
 /** The rows of `ps -t <tty> -o stat=,args=`: whether a foreground one (stat has +) runs claude or codex itself. */
 export function agentForeground(psOut: string): boolean {
   return psOut.split('\n').some(line => {
-    const [stat, prog, ...rest] = line.trim().split(/\s+/)
-    if (!stat?.includes('+') || !prog) return false
-    if (AGENTS.has(base(prog))) return true
-    const script = RUNTIMES.has(base(prog)) ? rest.find(a => !a.startsWith('-')) : undefined
-    return !!script && (AGENTS.has(base(script)) || /[\\/]@(anthropic-ai[\\/]claude-code|openai[\\/]codex)[\\/]/.test(script))
+    const [stat, ...cmd] = line.trim().split(/\s+/)
+    return !!stat?.includes('+') && isAgent(cmd)
   })
 }
+
+/** Windows: rows of "pid ppid command line" (PS_TREE); whether claude or codex runs under the shell `root`. No job control there, so any descendant counts. */
+export function agentInTree(list: string, root: number): boolean {
+  const kids = new Map<number, Array<{ pid: number; cmd: string }>>()
+  for (const line of list.split(/\r?\n/)) {
+    const m = /^\s*(\d+)\s+(\d+)\s*(.*)$/.exec(line)
+    if (m) kids.set(Number(m[2]), [...kids.get(Number(m[2])) ?? [], { pid: Number(m[1]), cmd: m[3] }])
+  }
+  const seen = new Set([root]), todo = [root]
+  while (todo.length) {
+    for (const k of kids.get(todo.pop()!) ?? []) {
+      if (seen.has(k.pid)) continue
+      if (isAgent(words(k.cmd))) return true
+      seen.add(k.pid); todo.push(k.pid)
+    }
+  }
+  return false
+}
+export const PS_TREE = 'Get-CimInstance Win32_Process | ForEach-Object { "$($_.ProcessId) $($_.ParentProcessId) $($_.CommandLine)" }'
 
 /** 404: no such terminal; 403: typing is off; 409: claude or codex is not what runs there. */
 export type Typed = { status: 204 } | { status: 400 | 403 | 404 | 409; problem: string }

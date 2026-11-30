@@ -68,7 +68,7 @@ jobs:
         run: |
           VSIX=$(find extension -maxdepth 1 -name '*.vsix' -print -quit)
           test -n "$VSIX"
-          sha256sum "$VSIX" > "$VSIX.sha256"
+          (cd extension && sha256sum "$(basename "$VSIX")") > "$VSIX.sha256"
           awk -v version="$VERSION" '
             $0 == "## " version { printing=1 }
             printing && /^## / && $0 != "## " version { exit }

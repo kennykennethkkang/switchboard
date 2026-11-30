@@ -1234,7 +1234,7 @@ function Panel({ node, court, hub, shared, colors: c, cast: set, sent, onPick, o
         return <div className="bp-pad bp-form">
           <textarea className="bp-text" rows={3} aria-label="Research question" placeholder="What should it look into, or change on this device?" value={ask0}
             onChange={e => setAsk0(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) go() }} />
-          <ModelEffort ai="claude" value={picks} onChange={setPicks} usage={fiveHourUse(hub, 'claude')} compact />
+          <ModelEffort ai="claude" value={picks} onChange={setPicks} usage={fiveHourUse(hub, 'claude')} compact watch={hub.models} />
           <button type="button" className="hub-btn primary sm" disabled={!ask0.trim() || !proj} onClick={() => go()}>Research</button>
           <button type="button" className="hub-btn sm" disabled={!ask0.trim() || !proj} onClick={() => go(true)} title="Starts a Workbench chat that makes the change on this device, with a log and Undo">Change it</button>
           <p className="bp-said" role="status">{asked && <>Started in the Research window. {asked}</>}</p>

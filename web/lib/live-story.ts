@@ -1,4 +1,4 @@
-import type { CrowdLive, MirofishState } from './hub-types'
+import type { CrowdLive, LocalModel, MirofishState } from './hub-types'
 
 export type Tone = 'run' | 'done' | 'bad'
 /** head: the verdict in a few words; short: lowercase-safe clause for the page headline; line: the full plain sentence. */
@@ -69,6 +69,13 @@ export function mirofishStory(m: MirofishState): MirofishStory {
     : { tone: 'run', head: 'Saving the report', short: 'saving the report', topic: t, line: 'The report is written. Switchboard saves it on the next check.' }
   const sec = m.reportSections ? ` ${m.reportSections} section${m.reportSections === 1 ? '' : 's'} written.` : ''
   return { tone: 'run', head: 'Writing the report', short: 'writing the report', topic: t, line: `All ${m.rounds} rounds done. Writing the report, a few minutes.${sec}` }
+}
+
+export function localModelStory(model: LocalModel, now = Date.now()): string {
+  const ram = `${(model.bytes / 1e9).toFixed(1)} GB of RAM`
+  if (!model.until) return `${model.name} uses ${ram}`
+  const left = Date.parse(model.until) - now
+  return `${model.name} uses ${ram} · ${left <= 0 ? 'unloading now' : `unloads in ${Math.max(1, Math.ceil(left / 60_000))} min`}`
 }
 
 /** Still moving: rounds or report under way, not stalled, report not given up. */

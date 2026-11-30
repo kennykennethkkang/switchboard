@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { CrowdLive, MirofishState } from './hub-types'
-import { crowdStory, liveHeadline, mfRunning, mirofishStory } from './live-story'
+import type { CrowdLive, LocalModel, MirofishState } from './hub-types'
+import { crowdStory, liveHeadline, localModelStory, mfRunning, mirofishStory } from './live-story'
 
 const crowd = (over: Partial<CrowdLive> = {}): CrowdLive => ({ run: 'r', startedAt: 0, lastAt: 50_000, items: 2000, done: 1340, ended: false, votes: [{ label: 'List', n: 402 }, { label: 'Map', n: 188 }], noPreference: 80, feed: [], ...over })
 const sim = (over: Partial<MirofishState> = {}): MirofishState => ({ simId: 's', step: 'rounds', round: 7, rounds: 10, percent: 70, etaMs: 460_000, reportReady: false, ...over })
@@ -60,4 +60,10 @@ test('headline: a report that gave up is not a running test', () => {
   assert.equal(mfRunning(failed), false)
   assert.equal(mfRunning(sim({ step: 'report', reportGaveUp: true })), false)
   assert.equal(mfRunning(sim()), true)
+})
+
+test('local model story shows RAM and unload time', () => {
+  const model: LocalModel = { name: 'qwen3-8b-mirofish', bytes: 6_300_000_000, until: '2026-11-29T12:02:00Z' }
+  assert.equal(localModelStory(model, Date.parse('2026-11-29T12:00:00Z')), 'qwen3-8b-mirofish uses 6.3 GB of RAM · unloads in 2 min')
+  assert.equal(localModelStory({ ...model, until: '2026-11-29T11:59:00Z' }, Date.parse('2026-11-29T12:00:00Z')), 'qwen3-8b-mirofish uses 6.3 GB of RAM · unloading now')
 })

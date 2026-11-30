@@ -9,7 +9,7 @@ import { fileName, loadOutputs, loadShot, loadTranscript, type ChatMessage, type
 import { chatStory, groupMessages, parseReport, trivial, type Story, type Tone } from '@/lib/chat-story'
 import { demoChat } from '@/lib/hub-demo'
 import type { HubState } from '@/lib/hub-types'
-import { KEY_LABELS, loadScreen, readable, PHONE_SCREEN, pollScreen, sendKeys, type Screen, type ScreenInput, type ScreenKey } from '@/lib/screen'
+import { inputsOf, KEY_LABELS, loadScreen, MAIN_KEYS, readable, PHONE_SCREEN, pollScreen, sendKeys, typer, type Screen, type ScreenInput, type ScreenKey } from '@/lib/screen'
 import { demoScreen, demoType, NO_TYPING } from '@/lib/screen-demo'
 import { vscodeBridge } from '@/lib/vscode-bridge'
 import './chat-view.css'
@@ -260,6 +260,10 @@ function ScreenTab({ sessionId, demo, copy }: { sessionId: string; demo?: HubSta
     setKick(k => k + 1)
     return true
   }
+  // Keys typed into the terminal itself go one at a time, in order. A ref, so the queue outlives renders.
+  const sendNow = useRef(send)
+  sendNow.current = send
+  const [type] = useState(() => typer(i => sendNow.current(i)))
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (text) {
@@ -268,6 +272,7 @@ function ScreenTab({ sessionId, demo, copy }: { sessionId: string; demo?: HubSta
     }
     await send({ key: 'enter' })
   }
+  const keyButton = (k: ScreenKey) => <button key={k} type="button" className="hub-btn" aria-label={KEY_LABELS[k][1]} onClick={() => void send({ key: k })}>{KEY_LABELS[k][0]}</button>
   if (!s) {
     if (miss === undefined) return <p className="cv-mute" role="status">Reading the screen…</p>
     if (miss === null) return <p className="cv-mute">No terminal for this chat on this Mac. Chats started before their window loaded, ended chats and Codex chats have none.</p>
@@ -286,7 +291,7 @@ function ScreenTab({ sessionId, demo, copy }: { sessionId: string; demo?: HubSta
       </div>
       {look === 'text'
         ? <pre className="cv-txt" tabIndex={0} aria-label="Terminal screen as text">{readable(s.text) || ' '}</pre>
-        : <Suspense fallback={<p className="cv-mute cv-xt-wait" role="status">Drawing the terminal…</p>}><ScreenXterm screen={s} fit={fit} /></Suspense>}
+        : <Suspense fallback={<p className="cv-mute cv-xt-wait" role="status">Drawing the terminal…</p>}><ScreenXterm screen={s} fit={fit} onInput={state !== 'gone' && s.typing ? d => void type(inputsOf(d)) : undefined} /></Suspense>}
       {state === 'gone' ? null
         : s.typing ? (
           <div className="cv-bar">
@@ -296,8 +301,14 @@ function ScreenTab({ sessionId, demo, copy }: { sessionId: string; demo?: HubSta
               <button type="submit" className="hub-btn">Send</button>
             </form>
             <div className="cv-keys" role="group" aria-label="Keys">
-              {(Object.keys(KEY_LABELS) as ScreenKey[]).map(k => <button key={k} type="button" className="hub-btn" aria-label={KEY_LABELS[k][1]} onClick={() => void send({ key: k })}>{KEY_LABELS[k][0]}</button>)}
+              {MAIN_KEYS.map(k => keyButton(k))}
             </div>
+            <details className="cv-more">
+              <summary>More keys</summary>
+              <div className="cv-keys" role="group" aria-label="More keys">
+                {(Object.keys(KEY_LABELS) as ScreenKey[]).filter(k => !MAIN_KEYS.includes(k)).map(k => keyButton(k))}
+              </div>
+            </details>
             {problem && <p className="cv-err-line" role="alert">{problem}</p>}
           </div>
         )

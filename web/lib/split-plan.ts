@@ -14,6 +14,12 @@ export function looksMulti(text: string): boolean {
   return t.split(/[.!?]+\s+/).slice(1).some(s => JOINER.test(s.trim())) || t.split(/\n+|,\s*/).slice(1).some(s => SOFT.test(s.trim()))
 }
 
+/** Told to each chat from a split, so it does only its own ask and knows who took the rest. */
+export function splitNote(asks: string[], i: number): string {
+  const others = asks.flatMap((a, j) => j === i ? [] : [`${j + 1}) ${a.length > 80 ? a.slice(0, 79).trimEnd() + '…' : a}`])
+  return `(Ask ${i + 1} of ${asks.length}, split from one message. Other chats take: ${others.join('; ')}. Do only this ask.)`
+}
+
 /** Chats started from one split share it. */
 export const newGroupId = (now = Date.now()) => `g-${now.toString(36)}`
 

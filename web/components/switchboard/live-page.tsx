@@ -1,8 +1,8 @@
 'use client'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import type { CrowdLive, HubState, MirofishReport, MirofishState } from '@/lib/hub-types'
-import { crowdStory, mfRunning, mirofishStory, type Story } from '@/lib/live-story'
+import type { CrowdLive, HubState, LocalModel, MirofishReport, MirofishState } from '@/lib/hub-types'
+import { crowdStory, localModelStory, mfRunning, mirofishStory, type Story } from '@/lib/live-story'
 import { runningChecks } from '@/lib/source-check'
 import type { SmartState } from '@/lib/smart'
 import type { HubCommand } from '@/lib/vscode-bridge'
@@ -14,8 +14,8 @@ import './live-page.css'
 type Send = (m: HubCommand) => void
 
 /** Runs still moving: a MiroFish sim in its rounds or report, a crowd-ab run not ended, a source check still being written. */
-export const liveCount = (h: Pick<HubState, 'mirofish' | 'crowdAb'> & Partial<Pick<HubState, 'sourceChecks'>>) =>
-  (h.mirofish && mfRunning(h.mirofish) ? 1 : 0) + (h.crowdAb && !h.crowdAb.ended && !h.crowdAb.stopped ? 1 : 0) + runningChecks(h.sourceChecks)
+export const liveCount = (h: Pick<HubState, 'mirofish' | 'crowdAb'> & Partial<Pick<HubState, 'sourceChecks' | 'localModels'>>) =>
+  (h.mirofish && mfRunning(h.mirofish) ? 1 : 0) + (h.crowdAb && !h.crowdAb.ended && !h.crowdAb.stopped ? 1 : 0) + (h.localModels?.length ?? 0) + runningChecks(h.sourceChecks)
 
 const tone = (s: Story) => s.tone === 'bad' ? 'bad' : s.tone === 'done' ? 'done' : 'run'
 const when = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) }
@@ -81,7 +81,7 @@ function ReportList({ reports, send, max }: { reports: MirofishReport[]; send: S
 const mfPct = (m: MirofishState) => m.step === 'rounds' ? m.percent : m.step === 'report' ? m.reportPercent ?? 0 : 100
 const crowdLive = (c?: CrowdLive) => !!c && !c.ended && !c.stopped
 
-type Props = { smart?: SmartState; mirofish?: MirofishState; crowd?: CrowdLive; reports?: MirofishReport[]; sourceChecks?: HubState['sourceChecks']; send: Send }
+type Props = { smart?: SmartState; mirofish?: MirofishState; localModels?: LocalModel[]; crowd?: CrowdLive; reports?: MirofishReport[]; sourceChecks?: HubState['sourceChecks']; send: Send }
 
 const mfPill = (m: MirofishState, s: Story) => m.stalled && m.step === 'rounds' ? 'Stalled' : s.tone === 'bad' ? 'Needs a look' : m.step === 'done' ? 'Finished' : m.step === 'report' ? 'Writing' : 'Live'
 
@@ -106,16 +106,17 @@ function RunRow({ name, pill, tn, pct: p, line, live, children }: { name: string
   )
 }
 
-function RunningRows({ mirofish, crowd, sourceChecks, send }: Pick<Props, 'mirofish' | 'crowd' | 'sourceChecks' | 'send'>) {
+function RunningRows({ mirofish, localModels, crowd, sourceChecks, send }: Pick<Props, 'mirofish' | 'localModels' | 'crowd' | 'sourceChecks' | 'send'>) {
   const cs = crowd && crowdStory(crowd), ms = mirofish && mirofishStory(mirofish)
   const checks = (sourceChecks ?? []).filter(r => !r.done)
   const showCrowd = crowd && cs && crowdLive(crowd), showMf = mirofish && ms && mfRunning(mirofish)
-  const any = !!showCrowd || !!showMf || checks.length > 0
+  const any = !!showCrowd || !!showMf || !!localModels?.length || checks.length > 0
   if (!any) return <p className="lv-idle">Nothing is running right now.</p>
   return (
     <ul className="lv-runs" aria-label="Running now">
       {crowd && cs && showCrowd && <RunRow name="Crowd test" pill="Live" tn={tone(cs)} pct={pct(crowd.done, crowd.items)} line={cs.line} live />}
       {mirofish && ms && showMf && <RunRow name="MiroFish simulation" pill={mfPill(mirofish, ms)} tn={tone(ms)} pct={mfPct(mirofish)} line={ms.line} live={mfRunning(mirofish)}><MfActs mirofish={mirofish} send={send} /></RunRow>}
+      {localModels?.map(model => <RunRow key={model.name} name="Local model" pill="Loaded" tn="run" line={localModelStory(model)} live />)}
       {checks.map(r => <RunRow key={r.id} name="Source check" pill="Running" tn="run" live line={`${r.question} · ${r.sources.length} source${r.sources.length === 1 ? '' : 's'} scored so far`} />)}
     </ul>
   )
@@ -155,16 +156,16 @@ function MfStuck({ mirofish, send }: { mirofish?: MirofishState; send: Send }) {
 
 const checkCards = (runs: NonNullable<HubState['sourceChecks']>, send: Send) => <div className="sc-list">{runs.map(r => <SourceCheckCard key={r.id} run={r} send={send} compact />)}</div>
 
-export function LivePage({ mirofish, crowd, reports = [], sourceChecks = [], smart, send }: Props) {
+export function LivePage({ mirofish, localModels, crowd, reports = [], sourceChecks = [], smart, send }: Props) {
   const [tab, setTab] = useState<'run' | 'res' | 'rep' | 'smart'>('run')
   const hasSmart = !!smart && (smart.picks.length > 0 || smart.rates.length > 0)
-  if (!mirofish && !crowd && !reports.length && !sourceChecks?.length && !hasSmart) return (
+  if (!mirofish && !localModels?.length && !crowd && !reports.length && !sourceChecks?.length && !hasSmart) return (
     <section className="cp-card" style={{ display: 'grid', gap: 6, padding: '32px 4px', color: 'var(--hub-ash)' }}>
       <strong style={{ color: 'var(--hub-ink)', fontSize: 15 }}>Nothing running</strong>
       <span>Long checks show up here as they run: a source check on a research answer, a crowd of simulated users rating a design, or a MiroFish simulation. Finished MiroFish reports are saved and kept here, in English.</span>
     </section>
   )
-  const running = liveCount({ mirofish, crowdAb: crowd, sourceChecks })
+  const running = liveCount({ mirofish, localModels, crowdAb: crowd, sourceChecks })
   const rates = smart?.rates ?? []
   const nAll = rates.reduce((s, r) => s + r.n, 0), kept = nAll ? Math.round(100 * rates.reduce((s, r) => s + r.useful, 0) / nAll) : undefined
   const done = (sourceChecks ?? []).filter(r => r.done)
@@ -180,7 +181,7 @@ export function LivePage({ mirofish, crowd, reports = [], sourceChecks = [], sma
     <div className="lv lv-b pk-page">
       {stats}
       <Seg label="Live view" value={tab} onChange={setTab} options={[['run', 'Running', running], ['res', 'Results', resN], ['rep', 'Reports', reports.length], ['smart', 'Smart', smart?.picks.length ?? 0]]} />
-      {tab === 'run' && <RunningRows mirofish={mirofish} crowd={crowd} sourceChecks={sourceChecks} send={send} />}
+      {tab === 'run' && <RunningRows mirofish={mirofish} localModels={localModels} crowd={crowd} sourceChecks={sourceChecks} send={send} />}
       {tab === 'res' && <>
         <MfStuck mirofish={mirofish} send={send} />
         <CrowdResult crowd={crowd} send={send} />

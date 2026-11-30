@@ -4,7 +4,7 @@
  */
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { agentForeground, keyBytes, parseSize, readScreen, Screens, typeKeys, type Host } from '../src/hub/screen'
+import { agentForeground, agentInTree, keyBytes, parseSize, readScreen, Screens, typeKeys, type Host } from '../src/hub/screen'
 
 // A claude-like frame: box, colors, a cursor-up redraw over an older status line, wide text.
 const FRAME = [
@@ -44,6 +44,18 @@ describe('Screens', () => {
     s.end('t')
     const snap = await s.snapshot('t', false)
     assert.deepEqual([snap?.cols, snap?.rows, snap?.running], [30, 8, false])
+  })
+
+  it('reports a guessed size as wide as the screen is drawn', async () => {
+    const s = new Screens<string>()
+    s.start('t')
+    s.resize('t', { cols: 400, rows: 50 }, true)
+    await s.write('t', 'hello\r\n' + 'x'.repeat(93))
+    assert.deepEqual([(await s.snapshot('t', false))?.cols, (await s.snapshot('t', false))?.rows], [93, 50])
+    await s.write('t', '\x1b[2J\x1b[Hhi')
+    assert.equal((await s.snapshot('t', false))?.cols, 20)
+    await s.write('t', '\x1b[2J\x1b[H' + '界'.repeat(20))
+    assert.equal((await s.snapshot('t', false))?.cols, 40)
   })
 
   it('clears the screen when a new command starts', async () => {
@@ -208,11 +220,15 @@ describe('keyBytes', () => {
     const want = { enter: '\r', esc: '\x1b', up: '\x1b[A', down: '\x1b[B', right: '\x1b[C', left: '\x1b[D', tab: '\t', 'ctrl-c': '\x03' }
     for (const [key, bytes] of Object.entries(want)) assert.deepEqual(keyBytes({ key }), { ok: true, bytes }, key)
   })
+  it('maps the editing keys and the Ctrl keys claude and codex use', () => {
+    const want = { newline: '\n', 'shift-tab': '\x1b[Z', backspace: '\x7f', delete: '\x1b[3~', home: '\x1b[H', end: '\x1b[F', pageup: '\x1b[5~', pagedown: '\x1b[6~', 'ctrl-d': '\x04', 'ctrl-o': '\x0f', 'ctrl-r': '\x12', 'ctrl-l': '\x0c', 'ctrl-a': '\x01', 'ctrl-w': '\x17' }
+    for (const [key, bytes] of Object.entries(want)) assert.deepEqual(keyBytes({ key }), { ok: true, bytes }, key)
+  })
   it('refuses control bytes, escapes and newlines in text', () => {
     for (const text of ['a\x1bb', '\x1b[A', 'a\nb', 'a\rb', 'a\tb', '\x03', 'a\x00b', 'a\x7fb', 'a\u0085b', 'a b']) assert.equal(keyBytes({ text }).ok, false, JSON.stringify(text))
   })
   it('refuses a key that is not named, both fields, neither, a wrong type, and a huge text', () => {
-    for (const bad of [{ key: 'f5' }, { key: 'ctrl-d' }, { key: '\x1b' }, { text: 'a', key: 'enter' }, {}, { text: '' }, { text: 5 }, { key: 7 }, null, 'x', [], { text: 'a'.repeat(2001) }]) {
+    for (const bad of [{ key: 'f5' }, { key: 'ctrl-z' }, { key: 'ctrl-\\' }, { key: 'toString' }, { key: '\x1b' }, { text: 'a', key: 'enter' }, {}, { text: '' }, { text: 5 }, { key: 7 }, null, 'x', [], { text: 'a'.repeat(2001) }]) {
       assert.equal(keyBytes(bad).ok, false, JSON.stringify(bad))
     }
     assert.equal(keyBytes({ text: 'a'.repeat(2000) }).ok, true)
@@ -236,6 +252,21 @@ describe('agentForeground', () => {
     assert.equal(agentForeground(ps('S+   less claude.md')), false)
     assert.equal(agentForeground(ps('S+   node server.js --name claude')), false)
     assert.equal(agentForeground(ps('S+   /bin/bash ./claude-helper.sh')), false)
+  })
+})
+
+describe('agentInTree', () => {
+  const list = (...rows: string[]) => rows.join('\r\n')
+  it('finds claude or codex anywhere under the shell, quoted Windows paths included', () => {
+    assert.equal(agentInTree(list('100 1 C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe', '200 100 C:\\Users\\k\\.local\\bin\\claude.exe --settings {}'), 100), true)
+    assert.equal(agentInTree(list('100 1 pwsh.exe', '150 100 C:\\Windows\\system32\\cmd.exe /d /s /c "codex"', '200 150 "C:\\Program Files\\nodejs\\node.exe" "C:\\Users\\k\\AppData\\Roaming\\npm\\node_modules\\@openai\\codex\\bin\\codex.js"'), 100), true)
+    assert.equal(agentInTree(list('100 1 pwsh.exe', '200 100 "C:\\Program Files\\nodejs\\node.exe" C:\\x\\node_modules\\@anthropic-ai\\claude-code\\cli.js'), 100), true)
+  })
+  it('is false for a bare shell, another program, or an agent under another shell', () => {
+    assert.equal(agentInTree('', 100), false)
+    assert.equal(agentInTree(list('100 1 pwsh.exe', '200 100 notepad.exe claude.md'), 100), false)
+    assert.equal(agentInTree(list('100 1 pwsh.exe', '300 1 pwsh.exe', '400 300 claude.exe'), 100), false)
+    assert.equal(agentInTree(list('100 200 pwsh.exe', '200 100 pwsh.exe'), 100), false)
   })
 })
 

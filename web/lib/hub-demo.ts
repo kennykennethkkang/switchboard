@@ -410,6 +410,7 @@ function baseHub(now: number): HubState {
       { at: new Date(now - 45e3).toISOString(), who: 'Marcus Lee', platform: 'twitter', action: 'liked', text: 'Switchboard finally shows which chat needs me without me hunting through tabs.' },
       { at: new Date(now - 70e3).toISOString(), who: 'Dana Ortiz', platform: 'twitter', action: 'posted', text: 'Tried the phone mode today. It called me for a design pick while I was out. Weird but useful.' },
     ] },
+    localModels: [{ name: 'qwen3-8b-mirofish', bytes: 6_300_000_000, until: new Date(now + 2 * 60e3).toISOString() }],
     mirofishReports: [
       { simId: 'sim-demo-6', reportId: 'report-demo-6', title: 'Status first, map second', at: new Date(now - 2 * 3600e3).toISOString(), requirement: 'Which view do people open first to see which chats need them?', file: '/Users/k/.claude/switchboard/mirofish/sim-demo-6.md',
         markdown: '# Status first, map second\n\n> Most of the panel checked the list of status dots before anything else; the map was opened when something looked wrong.\n\n## What people did\n\n**Busy users** scanned the dots and left within seconds. **Curious users** opened the map after a red dot to see which agent was stuck.\n\n- 7 of 10 agents posted about the list first\n- 3 asked for the map to open on a red dot\n\n## What it means\n\nKeep the list as the landing view and link each red dot straight to its spot on the map.' },
@@ -631,6 +632,7 @@ function baseHub(now: number): HubState {
         'login:auth0:a-me': 'Chrome could not open profile "Personal": it is in use by another Chrome window.',
       },
       keys: [{ name: 'GEMINI_API_KEY', saved: true, last4: 'q7Xk', checked: { ok: true, at: now - 3_600_000 } }, { name: 'OPENROUTER_API_KEY', saved: false }],
+      container: { signedIn: false },
       apps: [{
         id: 'auth0', name: 'Auth0', url: 'https://manage.auth0.com/', active: 'a-work', cli: true,
         logins: [
@@ -686,7 +688,30 @@ const DEMO_DRAFT = [
   '- Redirect test covers the Safari loop',
 ].join('\n')
 
+let shipMerge: { repo: string; names: string[]; at: number } | undefined
+const DEMO_STEP_MS = 3000
+/** The running demo merge's step, or its outcome once every step has run. */
+function demoMergeStep(h: HubState, now: number): HubState {
+  const m = shipMerge
+  if (!m) return h
+  const i = Math.floor((now - m.at) / DEMO_STEP_MS), n = m.names.length
+  const repo = h.ship?.find(r => r.id === m.repo)
+  if (!repo) { shipMerge = undefined; return h }
+  if (i <= n) {
+    const k = Math.max(0, i - 1), tree = m.names[k]
+    const step = { text: i === 0 ? `Running the checks on ${repo.branch} before merging` : `Running the checks with ${tree} merged`, done: k, total: n, tree, at: m.at + i * DEMO_STEP_MS }
+    if (repo.step?.text === step.text) return h
+    return { ...h, ship: h.ship!.map(r => (r.id === m.repo ? { ...r, merging: true, step } : r)) }
+  }
+  shipMerge = undefined
+  const gone = repo.trees.filter(t => m.names.includes(t.name))
+  const merge = { text: `Merged ${m.names.join(', ')} into ${repo.branch} as uncommitted changes; typecheck and test passed. Nothing was committed or pushed`, ok: true, at: now }
+  const next = { ...h, ship: h.ship!.map(r => (r.id === m.repo ? { ...r, merging: undefined, step: undefined, trees: r.trees.filter(t => !gone.includes(t)), merge, files: r.files + gone.reduce((s, t) => s + t.files, 0) } : r)) }
+  return h.repo && isShipId(h.repo.sessionId) ? demoApply(next, { type: 'hub-changes', sessionId: h.repo.sessionId }) : next
+}
+
 export function demoTick(h: HubState, now: number): HubState {
+  if (shipMerge) h = demoMergeStep(h, now)
   if (h.pause?.resumeAt && now >= h.pause.resumeAt) h = { ...h, pause: undefined }
   // Pure, since strict mode runs state updaters twice.
   if (unlinkAt && now >= unlinkAt && h.links?.some(l => l.auto)) h = { ...h, links: h.links.filter(l => !l.auto) }
@@ -916,10 +941,10 @@ export function demoApply(h: HubState, c: HubCommand): HubState {
       const at = shipOf(h.ship ?? [], isShipId(c.sessionId) ? c.sessionId : undefined)
       if (at && (c.op === 'merge-back' || c.op === 'merge-all')) {
         const gone = c.op === 'merge-all' ? at.repo.trees.filter(t => !t.live) : at.tree ? [at.tree] : []
-        const trees = at.tree?.live ? at.repo.trees.map(t => (t.id === at.tree!.id ? { ...t, queued: true } : t)) : at.repo.trees.filter(t => !gone.includes(t))
-        const merge = { text: `Merged ${gone.map(t => t.name).join(', ')} into ${at.repo.branch} as uncommitted changes; typecheck and test passed. Nothing was committed or pushed`, ok: true, at: Date.now() }
-        const next = { ...h, ship: h.ship!.map(r => (r.id === at.repo.id ? { ...r, trees, ...(at.tree?.live ? {} : { merge, files: r.files + gone.reduce((n, t) => n + t.files, 0) }) } : r)) }
-        return h.repo && isShipId(h.repo.sessionId) ? demoApply(next, { type: 'hub-changes', sessionId: h.repo.sessionId }) : next
+        if (at.tree?.live) return { ...h, ship: h.ship!.map(r => (r.id === at.repo.id ? { ...r, trees: r.trees.map(t => (t.id === at.tree!.id ? { ...t, queued: true } : t)) } : r)) }
+        // Plays the steps like the extension: main's checks, then each worktree's, about 3 s each; demoTick lands it.
+        shipMerge = { repo: at.repo.id, names: gone.map(t => t.name), at: Date.now() }
+        return demoMergeStep(h, Date.now())
       }
       const r = h.repo?.sessionId === c.sessionId ? h.repo : demoRepo(h, c.sessionId)
       const done = (text: string, patch: Partial<RepoView> = {}) => ({ ...h, repo: { ...r, ...patch, result: { text: `Demo: ${text}`, ok: true, at: Date.now() } } })
@@ -1032,6 +1057,10 @@ export function demoApply(h: HubState, c: HubCommand): HubState {
       if (!c.name.trim() || apps.some(a => a.name.toLowerCase() === c.name.trim().toLowerCase())) return h
       return { ...h, signIns: { ...h.signIns, apps: [...apps, { id: `app-${Date.now()}`, name: c.name.trim(), url: c.url, logins: [] }] } }
     }
+    case 'hub-container-login':
+      return { ...h, signIns: { ...h.signIns, container: { signedIn: false, waiting: true, url: 'https://claude.ai/oauth/authorize?code=true&state=demo' } } }
+    case 'hub-container-code':
+      return { ...h, signIns: { ...h.signIns, container: { signedIn: true, email: 'k@example.com' } } }
     case 'hub-key-save':
     case 'hub-key-test':
     case 'hub-key-remove': {

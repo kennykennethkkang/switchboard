@@ -15,7 +15,7 @@ const RECIPES: Record<string, Record<string, Want>> = {
     // local Ollama costs nothing; sb-pilot.py picks free or paid OpenRouter per run
     LLM_API_KEY: { value: 'ollama' },
     LLM_BASE_URL: { value: 'http://localhost:11434/v1' },
-    LLM_MODEL_NAME: { value: 'gemma3-mirofish' },
+    LLM_MODEL_NAME: { value: 'qwen3-mirofish' },
     ZEP_API_KEY: { key: 'ZEP_API_KEY' },
     OASIS_DEFAULT_MAX_ROUNDS: { value: '10' },
   },

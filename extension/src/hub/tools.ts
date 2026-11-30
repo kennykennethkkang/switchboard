@@ -29,7 +29,7 @@ export const FLAGGED: string[] = ['security-guidance@claude-code-plugins']
 export const ALWAYS = ['superpowers', 'ponytail', 'code-review', 'context7']
 // Big niche bundles, off in a new chat so the rest of the skill listing keeps its descriptions.
 // Smart turns one on from its keywords (smart-tools.ts RULES), tool_on any time. Short name -> what it is for.
-export const GATED: Record<string, string> = { 'marketing-skills': 'SEO, copy, ads, pricing, launches', 'aws-core': 'AWS services', bland: 'voice agents and phone calls', founder: 'startup pricing, pitch decks, go-to-market, fundraising', playwright: 'browser automation over MCP, when agent-browser is not enough' }
+export const GATED: Record<string, string> = { 'marketing-skills': 'SEO, copy, ads, pricing, launches', 'aws-core': 'AWS services', bland: 'voice agents and phone calls', founder: 'startup pricing, pitch decks, go-to-market, fundraising', playwright: 'browser automation over MCP, when agent-browser is not enough', auth0: 'adding Auth0 sign-in to an app' }
 // Claude Code drops skill descriptions past this share of context (default 0.01).
 export const LISTING = { skillListingBudgetFraction: 0.02 }
 const MCP = 'mcp:'
@@ -189,13 +189,22 @@ const fileOf = (id: string, dir: string, ext = 'json') => {
 
 // --settings outranks ~/.claude/settings.json, so this turns auto-connect off for one chat and leaves the user's choice alone.
 const NO_REMOTE = { remoteControlAtStartup: false }
-const inline = (noRemote: boolean) => JSON.stringify({ ...(noRemote ? NO_REMOTE : {}), ...mode() })
+// A 0 anywhere beats the user's 1. A chat started without Code Mode only resumes without it, and the reverse, so it is fixed at start.
+const NO_CODE = { CLAUDE_CODE_EXPERIMENTAL_CODE_MODE: '0' }
+const withMarks = (s: Record<string, unknown>, noRemote: boolean, noCode: boolean) =>
+  ({ ...s, ...(noRemote ? NO_REMOTE : {}), ...(noCode ? { env: { ...(s.env as object | undefined), ...NO_CODE } } : {}) })
+const inline = (noRemote: boolean, noCode = false) => JSON.stringify({ ...(noRemote ? NO_REMOTE : {}), ...withMarks(mode(), false, noCode) })
+
+/** Told to a chat in Code Mode, which has neither tool. */
+export const CHROME_NOTE = 'Claude in Chrome and computer use do not run in Code Mode: file a step that needs them with the switchboard todo_add tool and say it needs the signed-in Chrome; Switchboard starts that chat with Code Mode off.'
 
 /** A chat that must never connect to Remote Control (a To-do run) has an empty <id>.noremote here; every writer and reader checks it. */
 export const isNoRemote = (id: string, dir = PROFILES) => ID.test(id) && fs.existsSync(fileOf(id, dir, 'noremote'))
-function markNoRemote(id: string, dir: string): void {
+/** A chat started without Code Mode (it needs Claude in Chrome or computer use) has an empty <id>.nocodemode. */
+export const isNoCodeMode = (id: string, dir = PROFILES) => ID.test(id) && fs.existsSync(fileOf(id, dir, 'nocodemode'))
+function mark(id: string, dir: string, ext: 'noremote' | 'nocodemode'): void {
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 })
-  fs.writeFileSync(fileOf(id, dir, 'noremote'), '', { mode: 0o600 })
+  fs.writeFileSync(fileOf(id, dir, ext), '', { mode: 0o600 })
 }
 
 /** Writes the profile and the settings file made from it, Remote Control off for a no-remote chat; returns the settings file's path. */
@@ -203,22 +212,23 @@ export function saveProfile(id: string, p: ChatProfile, dir = PROFILES): string 
   const file = fileOf(id, dir, 'settings.json')
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 })
   fs.writeFileSync(fileOf(id, dir), `${JSON.stringify(p, null, 2)}\n`, { mode: 0o600 })
-  fs.writeFileSync(file, `${JSON.stringify({ ...profileSettings(p), ...(isNoRemote(id, dir) ? NO_REMOTE : {}) }, null, 2)}\n`, { mode: 0o600 })
+  fs.writeFileSync(file, `${JSON.stringify(withMarks(profileSettings(p), isNoRemote(id, dir), isNoCodeMode(id, dir)), null, 2)}\n`, { mode: 0o600 })
   return file
 }
 
-/** A new chat's --settings: its profile's file, else the mode inline, with the off switch for a no-remote chat. noRemote marks the chat for good. */
-export function chatSettings(id: string | undefined, p: ChatProfile | undefined, noRemote = false, dir = PROFILES): string {
-  if (id && noRemote) markNoRemote(id, dir)
+/** A new chat's --settings: its profile's file, else the mode inline, with the off switches for a no-remote or no-Code-Mode chat. Each marks the chat for good. */
+export function chatSettings(id: string | undefined, p: ChatProfile | undefined, noRemote = false, dir = PROFILES, noCode = false): string {
+  if (id && noRemote) mark(id, dir, 'noremote')
+  if (id && noCode) mark(id, dir, 'nocodemode')
   if (id && p) return saveProfile(id, p, dir)
-  return inline(noRemote || !!(id && isNoRemote(id, dir)))
+  return inline(noRemote || !!(id && isNoRemote(id, dir)), noCode || !!(id && isNoCodeMode(id, dir)))
 }
 
-/** A handoff's fresh chat takes the old one's tools and its Remote Control switch. off: start it without --remote-control too. */
+/** A handoff's fresh chat takes the old one's tools, its Remote Control switch and its Code Mode switch. off: start it without --remote-control too. */
 export function handoffSettings(from: string, to: string, p: ChatProfile | undefined, dir = PROFILES): { settings?: string; off: boolean } {
   const off = isNoRemote(from, dir)
   // A failed write still keeps off, so a To-do chat never starts on Remote Control.
-  try { return { settings: chatSettings(to, p, off, dir), off } } catch { return { off } }
+  try { return { settings: chatSettings(to, p, off, dir, isNoCodeMode(from, dir)), off } } catch { return { off } }
 }
 
 /** Saved profiles by session id; ids without one are left out. */
@@ -244,7 +254,7 @@ export function resumeSettingsArg(id: string, dir = PROFILES, extra = '', shell:
   const append = [note === TOOLS_NOTE ? '' : note, extra].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim()
   if (p) saveProfile(id, p, dir)
   else if (has) remode(file)
-  const settings = has ? file : inline(isNoRemote(id, dir))
+  const settings = has ? file : inline(isNoRemote(id, dir), isNoCodeMode(id, dir))
   return ` --settings ${shellQuote(settings, shell)}${append ? ` --append-system-prompt ${shellQuote(append, shell)}` : ''}`
 }
 

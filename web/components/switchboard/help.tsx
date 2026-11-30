@@ -21,6 +21,8 @@ export function Help({ onClose, findKey }: { onClose: () => void; findKey: strin
         <dt>Sign in and updates</dt><dd>The account button, or Settings.</dd>
         <dt>Find</dt><dd>{findKey} finds any chat or command.</dd>
         <dt>Coder view</dt><dd>Adds Live, Ship, Map, models and every setting.</dd>
+        <dt>Loops</dt><dd>Under a chat's title: Turn, Goal, Timer or Proactive. Hover one to see what it is for and when it stops.</dd>
+        <dt>Sync</dt><dd>GitHub sync copies memory, the vault and settings to your other computers every 15 minutes. Re-sync rules, in Settings, rewrites your Claude rules and roles from the kit now.</dd>
       </dl>
       <div className="help-acts"><button type="button" className="hub-btn" autoFocus onClick={() => dlg.current?.close()}>Close</button></div>
     </dialog>

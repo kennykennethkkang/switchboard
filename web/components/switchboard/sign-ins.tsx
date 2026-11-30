@@ -6,7 +6,7 @@
  * The extension checks names, regions and URLs again; this panel only keeps obvious typos from being sent.
  */
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import type { ApiKey, AwsProfile, ChatRow, HubState, WebApp, WebLogin } from '@/lib/hub-types'
+import type { ApiKey, AwsProfile, ChatRow, ContainerLogin, HubState, WebApp, WebLogin } from '@/lib/hub-types'
 import { editorName } from '@/lib/editor'
 import { vscodeBridge, type HubCommand } from '@/lib/vscode-bridge'
 import { projectName } from '@/lib/archive'
@@ -641,8 +641,40 @@ function Ais({ hub, send }: { hub: HubState; send: Send }) {
             {a.installed && a.signedIn !== true && <button type="button" className="hub-btn primary" title={a.id === 'codex' ? 'Opens codex login in a terminal; on a remote machine run codex login --device-auth instead' : `Opens ${a.name} sign in in a terminal`} onClick={() => send({ type: 'hub-ai-login', ai: a.id })}>Sign in</button>}
           </span>
         </li>
-      ))}</ul>
+      ))}{hub.signIns?.container && <ContainerRow c={hub.signIns.container} failed={hub.signIns.errors?.container} send={send} />}</ul>
     </section>
+  )
+}
+
+/** Container chats' own Claude login: Sign in runs claude auth login in a container, opens its page in Chrome and takes the code here. */
+function ContainerRow({ c, failed, send }: { c: ContainerLogin; failed?: string; send: Send }) {
+  const [code, setCode] = useState('')
+  const v = code.trim()
+  const bad = !!v && !/^[A-Za-z0-9_\-#.~]{8,512}$/.test(v)
+  const open = (e: { preventDefault(): void }) => { if (vscodeBridge?.isVSCode && c.url) { e.preventDefault(); send({ type: 'hub-open-url', url: c.url }) } }
+  return (
+    <li className="si-row">
+      <span className="si-main">
+        <span className="si-title">
+          <strong>Claude in containers</strong>
+          {c.signedIn ? <Chip tone="green" text="Signed in" /> : c.waiting ? <Chip tone="yellow" text="Waiting" /> : c.error ? <Chip tone="red" text="Failed" /> : <Chip tone="yellow" text="Signed out" />}
+        </span>
+        <span className="si-meta">{c.email ?? 'One login for every container chat, apart from the one on this Mac.'}</span>
+        {c.waiting && !c.url && <span className="si-note" role="status">Starting a container for the sign-in. The first time takes a minute or two.</span>}
+        {c.waiting && c.url && <>
+          <span className="si-note" role="status">Sign in on the claude.ai page in Chrome, then paste the code it shows. <a className="hub-link" href={c.url} target="_blank" rel="noreferrer" onClick={open}>Open the page again</a></span>
+          <form className="si-form" style={{ margin: '4px 0 0', width: '100%' }} onSubmit={e => { e.preventDefault(); if (v && !bad) { send({ type: 'hub-container-code', code: v }); setCode('') } }}>
+            <input autoComplete="off" spellCheck={false} aria-label="Code from the claude.ai page" placeholder="Paste the code" value={code} maxLength={512} onChange={e => setCode(e.target.value)} style={{ flex: '1 1 180px' }} />
+            <button type="submit" className="hub-btn primary" disabled={!v || bad}>Send code</button>
+            {bad && <span role="alert" className="si-err si-wide">That does not look like the code: one line, no spaces.</span>}
+          </form>
+        </>}
+        <Failed text={c.error ?? (c.signedIn ? undefined : failed)} />
+      </span>
+      <span className="si-acts">
+        <button type="button" className={c.signedIn || c.waiting ? 'hub-btn' : 'hub-btn primary'} onClick={() => send({ type: 'hub-container-login' })}>{c.waiting ? 'Start over' : c.signedIn ? 'Sign in again' : 'Sign in'}</button>
+      </span>
+    </li>
   )
 }
 

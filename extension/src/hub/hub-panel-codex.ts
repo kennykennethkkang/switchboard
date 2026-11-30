@@ -7,9 +7,9 @@ import * as path from 'path'
 import { continueText, hub, pauseText, resetMs } from './hub-service'
 import { indefiniteOn, readProfiles } from './tools'
 import { newestPlanFile } from './local'
-import { bindCodexTerminals, codexExited, closeCodexChat, codexTied, sendToCodex, continueInFreshChat, headBranch, newChat, resumeChat, indefiniteDone, setCheckBack, noteCheckBack, type RunOpts } from './actions'
+import { bindCodexTerminals, codexExited, closeCodexChat, codexTied, sendToCodex, continueInFreshChat, headBranch, newChat, restartInPlace, resumeChat, indefiniteDone, setCheckBack, noteCheckBack, type RunOpts } from './actions'
 import { readDoneCheck, stampedChats } from './approve'
-import { syncTerminals } from './terminals'
+import { revivedChats, syncTerminals } from './terminals'
 import { codexFiles, endedCodex, lastCodexPrompt, lastCodexTurn, readAis, rolloutLines } from './ais'
 import { budgetEnd, codexRound, goalCheck, goalFor, goalHandoffLine, roundText, runGate, usageLine, type GateExec } from './indefinite'
 import { archiveRow, backAgain, dueForHandoff, fullCodex, idleHandedOff, readArchive, recordArchive, removeArchive } from './chains'
@@ -55,12 +55,12 @@ export function codexPanel(d: {
     hub.trueUp()
     startWaits()
     // Every known repo is scanned, a chat or not; a worktree whose chat ended (SessionEnd) goes at once, others after 10 idle minutes.
-    // One that still holds work is queued to merge, when its chat was seen ending here.
+    // One that still holds work is queued to merge; triedLately spaces out the tries for one that keeps failing.
     const auto = hub.get().controls.switchboard.autoMerge !== false
     const fast: string[] = []
     const roots = hub.get().projects.map(p => p.path)
     for (const w of [...endedWorktrees(wtSeen, sweepChats(chats, hub.get().progress), Date.now(), worktreeDirs(chats.map(c => c.cwd), roots), fast), ...fast]) {
-      void cleanWorktree(w).then(gone => { if (gone) log.info(`Removed merged worktree ${w}`); else if (fast.includes(w)) queueEnded(mergeOnEnd, w, auto && autoMergeOn(mainOf(w))) }).catch(err => log.warn('Worktree cleanup failed:', err))
+      void cleanWorktree(w).then(gone => { if (gone) log.info(`Removed merged worktree ${w}`); else queueEnded(mergeOnEnd, w, auto && autoMergeOn(mainOf(w))) }).catch(err => log.warn('Worktree cleanup failed:', err))
     }
     if (Date.now() - boxSweptAt > 30_000) {
       boxSweptAt = Date.now()
@@ -86,7 +86,8 @@ export function codexPanel(d: {
       }
     }
     refreshStages(chats)
-    void syncTerminals(chats).catch(err => log.warn('Terminal list failed:', err))
+    void syncTerminals(chats).then(() => revivedChats(chats)).then(list => { for (const [t, c] of list) void restartInPlace(t, c) })
+      .catch(err => log.warn('Terminal list failed:', err))
     const ended = endedCodex(chats, codexTied, codexExited).filter(c => !hub.get().archive.some(a => a.sessionId === c.sessionId))
     for (const c of ended) {
       try { recordArchive(archiveRow(c, undefined, true)) } catch (err) { log.warn('Archive failed:', err) }
