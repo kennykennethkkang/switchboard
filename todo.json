@@ -81,13 +81,21 @@
    "id": "b3de0777",
    "text": "Release the merge-undo fix (To-do 227, worktree to-do-227-switchboard-to-do-in-this-orde-e422) once Ship merges it into main: bump past main's version (0.21.215 at filing), CHANGELOG bullet: \"A worktree merge undone because the worktree changed during its checks no longer wipes edits main made meanwhile (the 0.21.215 bump was lost this way); an auto merge queued at chat end is skipped once auto merge is off.\" Then package and install per release-and-reload.",
    "at": 1796029082062,
+   "chat": "bd654d04-67f8-4dcc-b2e1-b973224f91af",
+   "host": "62903adf5e340f87",
    "from": "9690f1e7-84a3-4692-995c-2b94643b4e54",
    "name": "To-do 227: Switchboard to-do in this order",
    "short": "Release the merge-undo fix (To-do 227, worktree...",
-   "chat": "bd654d04-67f8-4dcc-b2e1-b973224f91af",
-   "host": "62903adf5e340f87",
    "run": 228,
    "auto": true
+  },
+  {
+   "id": "aa48a38a",
+   "text": "Window reloads for an update kill a chat that is waiting on an AskUserQuestion. idle() in extension/src/hub/idle.ts counts only 'working' chats as mid-turn (HubService.midTurn), so a chat sitting on a question counts as idle; 2 minutes after a peer installs a new version the window reloads, the chat restarts with --resume, and the open question and its REPL state are lost. Seen twice in chat lets-do-updates-to-the-25d1 on 2026-11-30: after 0.21.214 (install 06:58 UTC, stop 07:00) and 0.21.215 (install 08:11, stop 08:45, two minutes after the Left question). Decide the trade-off: holding the reload for any open question also holds it for hours while chats sit on Approve. One option: hold only while a live owned chat has an open AskUserQuestion that is not \"Approve this chat as finished?\", with a cap such as 30 minutes.",
+   "at": 1796029630757,
+   "from": "aace9467-e67f-461c-85d7-eaab6294e4a8",
+   "name": "Lets do updates to the",
+   "short": "Window reloads for an update kill a chat that is waiting..."
   }
  ],
  "removed": {
