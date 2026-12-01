@@ -26,10 +26,14 @@
   {
    "id": "9496408b",
    "text": "After the worktree ui-overhaul-a-b-testing-5ddb merges into main (read Ship's merge.text in /hub/state, never poll main): release Switchboard (bump, package, install). This worktree already holds the 6f3d UI round, the Folio house look and the Lab page, so this release also covers to-do 25cbd50f; check the installed version first.",
-   "at": 1796124519323,
+   "at": 1796126207074,
    "from": "9362d705-2cf4-424f-b706-8140be086336",
    "name": "UI Overhaul A B Testing",
-   "short": "After the worktree ui-overhaul-a-b-testing-5ddb merges..."
+   "short": "After the worktree ui-overhaul-a-b-testing-5ddb merges...",
+   "chat": "6063310c-f4c0-4782-a791-cf40d9d4094a",
+   "host": "62903adf5e340f87",
+   "run": 253,
+   "auto": true
   },
   {
    "id": "c42a8305",
@@ -714,48 +718,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 252,
+ "seq": 253,
  "streak": 130,
- "suggested": [
-  {
-   "id": "ef962e61",
-   "text": "remove the worktree `qr-test-page-still-having-3fb0`. Main already has its other change, and Ship will keep failing to merge it until it is gone.",
-   "at": 1796100970881,
-   "from": "e99ca5be-ffa0-434b-a5f7-7932405795b8",
-   "name": "To-do 245: Release Switchboard once worktree...",
-   "why": "later",
-   "short": "Remove worktree qr-test-page-still-having-3fb0"
-  },
-  {
-   "id": "c38a1204",
-   "text": "Are updates made in please lets do a bigger overhaul in overall design, color, and how it looks. Keep doing it till you create a version that is modern, sleek, and different like apple. Make sure to",
-   "at": 1796124570207,
-   "from": "9362d705-2cf4-424f-b706-8140be086336",
-   "name": "UI Overhaul A B Testing",
-   "why": "missed",
-   "short": "Are updates made in please lets do a bigger overhaul in..."
-  },
-  {
-   "id": "f5494e63",
-   "text": "Please make sure styling choice is very modern and different from everyone else.",
-   "at": 1796124570207,
-   "from": "9362d705-2cf4-424f-b706-8140be086336",
-   "name": "UI Overhaul A B Testing",
-   "why": "missed",
-   "short": "Please make sure styling choice is very modern and..."
-  }
- ],
  "ticked": [
   {
    "id": "a722f021",
    "text": "usage-meter smart switch false escalation: in chat UI Overhaul A B Testing (2026-12-01) three designer subagents each built a different look file and each added one import line to web/components/switchboard/switchboard.tsx; learnRun in claude-mods kit/mods/usage-meter/hooks/model.ts counted the shared switchboard.tsx as overlap, so it logged '3 redesign rounds' and raised the designer role to opus for those files. Make overlaps() ignore a file that each run only appended to (or require the same primary file), add a test with three runs that share only switchboard.tsx, bump the plugin.",
+   "at": 1796126198230,
+   "by": "2d272a7d-9141-48d6-a11f-dfc7c40b0d6e",
    "from": "9362d705-2cf4-424f-b706-8140be086336",
    "name": "UI Overhaul A B Testing",
    "short": "usage-meter smart switch false escalation:",
    "run": 252,
-   "auto": true,
-   "at": 1796126198230,
-   "by": "2d272a7d-9141-48d6-a11f-dfc7c40b0d6e"
+   "auto": true
   },
   {
    "id": "e0f78d03",
@@ -854,6 +829,35 @@
    "short": "Switchboard:",
    "run": 242,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "ef962e61",
+   "text": "remove the worktree `qr-test-page-still-having-3fb0`. Main already has its other change, and Ship will keep failing to merge it until it is gone.",
+   "at": 1796100970881,
+   "from": "e99ca5be-ffa0-434b-a5f7-7932405795b8",
+   "name": "To-do 245: Release Switchboard once worktree...",
+   "why": "later",
+   "short": "Remove worktree qr-test-page-still-having-3fb0"
+  },
+  {
+   "id": "c38a1204",
+   "text": "Are updates made in please lets do a bigger overhaul in overall design, color, and how it looks. Keep doing it till you create a version that is modern, sleek, and different like apple. Make sure to",
+   "at": 1796124570207,
+   "from": "9362d705-2cf4-424f-b706-8140be086336",
+   "name": "UI Overhaul A B Testing",
+   "why": "missed",
+   "short": "Are updates made in please lets do a bigger overhaul in..."
+  },
+  {
+   "id": "f5494e63",
+   "text": "Please make sure styling choice is very modern and different from everyone else.",
+   "at": 1796124570207,
+   "from": "9362d705-2cf4-424f-b706-8140be086336",
+   "name": "UI Overhaul A B Testing",
+   "why": "missed",
+   "short": "Please make sure styling choice is very modern and..."
   }
  ]
 }
