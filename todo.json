@@ -22,6 +22,14 @@
    "run": 249,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "e0f78d03",
+   "text": "Check whether unreasonably large A/B rounds improve results or only cost more: rerun 2 past Switchboard design questions with a known Kenneth pick through crowd-ab at n=1000, 5000 and 20000 (both orders plus --panel) and MiroFish at 20 vs 60 agents and 10 vs 40 rounds (free tier); compare verdict stability, interval width, usable round-0 stances, herding and cost per changed verdict, then write the finding to the vault and a memory note the testing recommender can read. Asked by Kenneth in chat 'UI Overhaul A B Testing' (2026-12-01).",
+   "at": 1796114809652,
+   "from": "9362d705-2cf4-424f-b706-8140be086336",
+   "name": "UI Overhaul A B Testing",
+   "short": "Check whether unreasonably large A/B rounds improve..."
   }
  ],
  "removed": {
@@ -698,27 +706,16 @@
  },
  "seq": 250,
  "streak": 130,
- "suggested": [
-  {
-   "id": "ef962e61",
-   "text": "remove the worktree `qr-test-page-still-having-3fb0`. Main already has its other change, and Ship will keep failing to merge it until it is gone.",
-   "at": 1796100970881,
-   "from": "e99ca5be-ffa0-434b-a5f7-7932405795b8",
-   "name": "To-do 245: Release Switchboard once worktree...",
-   "why": "later",
-   "short": "Remove worktree qr-test-page-still-having-3fb0"
-  }
- ],
  "ticked": [
   {
    "id": "48bf38e0",
    "text": "Rule proposal, ask Kenneth (from Learn AAR of chat 1922aa50): in claude-mods kit/rules.md line 20, the \"Steps only a person can do by hand\" bullet, after \"then ends with it under For you)\" add: \"; a to-do gated on a Ship worktree merge reads Ship's merge.text in /hub/state (Ship skips a worktree whose chat is still live, even one parked on a question), never polls main for the file\". Proof: To-do 247 (0.21.227, 2026-12-01) and To-do 249 (chat 1922aa50, 17 min polling main for web/lib/phone-nav.ts) both hit it; memory release-waits-on-ship-merge has both cases.",
+   "at": 1796113848971,
+   "by": "61beb95b-0ac8-475f-b6ae-e40b935460dd",
    "from": "4a02f32d-8614-4c5d-b689-039463b2d139",
    "short": "Rule proposal, ask Kenneth (from Learn AAR of chat...",
    "run": 250,
-   "auto": true,
-   "at": 1796113848971,
-   "by": "61beb95b-0ac8-475f-b6ae-e40b935460dd"
+   "auto": true
   },
   {
    "id": "3c87a2a0",
@@ -818,6 +815,17 @@
    "short": "Release the off-topic prompt hint (from chat...",
    "run": 239,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "ef962e61",
+   "text": "remove the worktree `qr-test-page-still-having-3fb0`. Main already has its other change, and Ship will keep failing to merge it until it is gone.",
+   "at": 1796100970881,
+   "from": "e99ca5be-ffa0-434b-a5f7-7932405795b8",
+   "name": "To-do 245: Release Switchboard once worktree...",
+   "why": "later",
+   "short": "Remove worktree qr-test-page-still-having-3fb0"
   }
  ]
 }
