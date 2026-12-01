@@ -11,6 +11,14 @@
    "run": 184,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "3c87a2a0",
+   "text": "Proposed fix (aar, chat i-want-to-update-switchboard-6f3d): in ~/Documents/GitHub/MiroFish/sb-pilot.py, after the prepare step, read the agent names the sim made and stop with \"no people in the seeds: add a people file\" when there are fewer than 5 agents. Proof: sim_b3827e2ebd6e (2026-11-30) got 3 product agents (Switchboard, Claude, Codex) when people.md was left out, and design-choice-testing records 1 agent from screen-only seeds on 2026-11-09. Approve before applying.",
+   "at": 1796109292531,
+   "from": "c2c9d777-3ec2-449a-85fe-1fd74ee94fc1",
+   "name": "I want to update switchboard",
+   "short": "Proposed fix (aar, chat i-want-to-update-switchboard-6f3d):"
   }
  ],
  "removed": {
@@ -682,28 +690,17 @@
  },
  "seq": 247,
  "streak": 130,
- "suggested": [
-  {
-   "id": "ef962e61",
-   "text": "remove the worktree `qr-test-page-still-having-3fb0`. Main already has its other change, and Ship will keep failing to merge it until it is gone.",
-   "at": 1796100970881,
-   "from": "e99ca5be-ffa0-434b-a5f7-7932405795b8",
-   "name": "To-do 245: Release Switchboard once worktree...",
-   "why": "later",
-   "short": "Remove worktree qr-test-page-still-having-3fb0"
-  }
- ],
  "ticked": [
   {
    "id": "6b50c0b0",
    "text": "Release Switchboard once worktree switchboard-is-showing-two-chats-5eb5 is merged into main (check git log for \"dead container\" in sessions.ts first). CHANGELOG line: \"Stopped container chats no longer linger on the board as ghost rows; a failed Docker check no longer hides a live one.\" From chat \"Switchboard is showing two chats for qr test\".",
+   "at": 1796109055316,
+   "by": "857247d7-c1de-46ca-a818-04f680febeda",
    "from": "7c27a2d9-83bb-4028-b4b2-17a969e8652e",
    "name": "Switchboard is showing two chats",
    "short": "Release Switchboard once worktree...",
    "run": 247,
-   "auto": true,
-   "at": 1796109055316,
-   "by": "857247d7-c1de-46ca-a818-04f680febeda"
+   "auto": true
   },
   {
    "id": "4c31f78a",
@@ -804,6 +801,17 @@
    "short": "After Kenneth's one container sign-in (QR-Test window,...",
    "run": 237,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "ef962e61",
+   "text": "remove the worktree `qr-test-page-still-having-3fb0`. Main already has its other change, and Ship will keep failing to merge it until it is gone.",
+   "at": 1796100970881,
+   "from": "e99ca5be-ffa0-434b-a5f7-7932405795b8",
+   "name": "To-do 245: Release Switchboard once worktree...",
+   "why": "later",
+   "short": "Remove worktree qr-test-page-still-having-3fb0"
   }
  ]
 }
