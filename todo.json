@@ -663,7 +663,8 @@
   "9575dbac": 1796069613252,
   "d4deaf2c": 1796070326360,
   "0a481b2a": 1796074979515,
-  "4c31f78a": 1796080296963
+  "4c31f78a": 1796080296963,
+  "ad9c2624": 1796100970881
  },
  "order": {
   "ids": [
@@ -793,13 +794,13 @@
  ],
  "suggested": [
   {
-   "id": "ad9c2624",
-   "text": "remove the worktree `qr-test-page-still-having-3fb0`. Ship will keep failing to merge it until it is gone. Type \"finish here\" and I will remove it now, or \"new chat\" and I will file it as a to-do.",
-   "at": 1796091167540,
+   "id": "ef962e61",
+   "text": "remove the worktree `qr-test-page-still-having-3fb0`. Main already has its other change, and Ship will keep failing to merge it until it is gone.",
+   "at": 1796100970881,
    "from": "e99ca5be-ffa0-434b-a5f7-7932405795b8",
    "name": "To-do 245: Release Switchboard once worktree...",
    "why": "later",
-   "short": "Remove the leftover qr-test-page-still-having-3fb0 worktree"
+   "short": "Remove worktree qr-test-page-still-having-3fb0"
   }
  ]
 }
