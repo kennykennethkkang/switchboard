@@ -11,18 +11,6 @@
    "run": 184,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "6b50c0b0",
-   "text": "Release Switchboard once worktree switchboard-is-showing-two-chats-5eb5 is merged into main (check git log for \"dead container\" in sessions.ts first). CHANGELOG line: \"Stopped container chats no longer linger on the board as ghost rows; a failed Docker check no longer hides a live one.\" From chat \"Switchboard is showing two chats for qr test\".",
-   "at": 1796108191612,
-   "from": "7c27a2d9-83bb-4028-b4b2-17a969e8652e",
-   "name": "Switchboard is showing two chats",
-   "short": "Release Switchboard once worktree...",
-   "chat": "857247d7-c1de-46ca-a818-04f680febeda",
-   "host": "62903adf5e340f87",
-   "run": 247,
-   "auto": true
   }
  ],
  "removed": {
@@ -676,7 +664,8 @@
   "d4deaf2c": 1796070326360,
   "0a481b2a": 1796074979515,
   "4c31f78a": 1796080296963,
-  "ad9c2624": 1796100970881
+  "ad9c2624": 1796100970881,
+  "6b50c0b0": 1796109055316
  },
  "order": {
   "ids": [
@@ -693,7 +682,29 @@
  },
  "seq": 247,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "ef962e61",
+   "text": "remove the worktree `qr-test-page-still-having-3fb0`. Main already has its other change, and Ship will keep failing to merge it until it is gone.",
+   "at": 1796100970881,
+   "from": "e99ca5be-ffa0-434b-a5f7-7932405795b8",
+   "name": "To-do 245: Release Switchboard once worktree...",
+   "why": "later",
+   "short": "Remove worktree qr-test-page-still-having-3fb0"
+  }
+ ],
  "ticked": [
+  {
+   "id": "6b50c0b0",
+   "text": "Release Switchboard once worktree switchboard-is-showing-two-chats-5eb5 is merged into main (check git log for \"dead container\" in sessions.ts first). CHANGELOG line: \"Stopped container chats no longer linger on the board as ghost rows; a failed Docker check no longer hides a live one.\" From chat \"Switchboard is showing two chats for qr test\".",
+   "from": "7c27a2d9-83bb-4028-b4b2-17a969e8652e",
+   "name": "Switchboard is showing two chats",
+   "short": "Release Switchboard once worktree...",
+   "run": 247,
+   "auto": true,
+   "at": 1796109055316,
+   "by": "857247d7-c1de-46ca-a818-04f680febeda"
+  },
   {
    "id": "4c31f78a",
    "text": "On or after 2026-11-30, compare a week of token use with the 2026-11-23 baseline in vault wiki/token-efficiency.md (cost split, starting context, caches expired during AskUserQuestion). From Token Efficiency Analysis. Suggested, for later.",
@@ -793,26 +804,6 @@
    "short": "After Kenneth's one container sign-in (QR-Test window,...",
    "run": 237,
    "auto": true
-  },
-  {
-   "id": "86260d26",
-   "text": "Rule proposal (Learn review of chat b5d86ace, To-do 197; same shape in To-do 174 4b248073 and To-do 199 c06aa56b): ask Kenneth, then in claude-mods/kit/rules.md line 19, after \"never go in the to-do:\" add \"nor does agent work waiting on such a step (file it once the step is done; a chat that picks one up checks the step's state first and, if undone, asks once, re-asks at the 2 h close, then ends with it under For you);\". Why: b5d86ace waited 4 h 20 min on an unmade container /login and changed nothing. Memory: person-gated-todo-check-first.",
-   "at": 1796064649103,
-   "by": "f2a93ff8-f095-4c6f-b131-db201713978c",
-   "from": "f9329206-4620-42ca-80d8-0edac161ab46",
-   "short": "Rule proposal (Learn review of chat b5d86ace, To-do 197;",
-   "run": 234
-  }
- ],
- "suggested": [
-  {
-   "id": "ef962e61",
-   "text": "remove the worktree `qr-test-page-still-having-3fb0`. Main already has its other change, and Ship will keep failing to merge it until it is gone.",
-   "at": 1796100970881,
-   "from": "e99ca5be-ffa0-434b-a5f7-7932405795b8",
-   "name": "To-do 245: Release Switchboard once worktree...",
-   "why": "later",
-   "short": "Remove worktree qr-test-page-still-having-3fb0"
   }
  ]
 }
