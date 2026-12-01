@@ -26,10 +26,14 @@
   {
    "id": "e0f78d03",
    "text": "Check whether unreasonably large A/B rounds improve results or only cost more: rerun 2 past Switchboard design questions with a known Kenneth pick through crowd-ab at n=1000, 5000 and 20000 (both orders plus --panel) and MiroFish at 20 vs 60 agents and 10 vs 40 rounds (free tier); compare verdict stability, interval width, usable round-0 stances, herding and cost per changed verdict, then write the finding to the vault and a memory note the testing recommender can read. Asked by Kenneth in chat 'UI Overhaul A B Testing' (2026-12-01).",
-   "at": 1796114809652,
+   "at": 1796114819508,
    "from": "9362d705-2cf4-424f-b706-8140be086336",
    "name": "UI Overhaul A B Testing",
-   "short": "Check whether unreasonably large A/B rounds improve..."
+   "short": "Check whether unreasonably large A/B rounds improve...",
+   "chat": "93664543-b561-4c90-9b10-feaaa9599203",
+   "host": "62903adf5e340f87",
+   "run": 251,
+   "auto": true
   }
  ],
  "removed": {
@@ -704,7 +708,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 250,
+ "seq": 251,
  "streak": 130,
  "ticked": [
   {
