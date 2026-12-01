@@ -26,9 +26,13 @@
   {
    "id": "48bf38e0",
    "text": "Rule proposal, ask Kenneth (from Learn AAR of chat 1922aa50): in claude-mods kit/rules.md line 20, the \"Steps only a person can do by hand\" bullet, after \"then ends with it under For you)\" add: \"; a to-do gated on a Ship worktree merge reads Ship's merge.text in /hub/state (Ship skips a worktree whose chat is still live, even one parked on a question), never polls main for the file\". Proof: To-do 247 (0.21.227, 2026-12-01) and To-do 249 (chat 1922aa50, 17 min polling main for web/lib/phone-nav.ts) both hit it; memory release-waits-on-ship-merge has both cases.",
-   "at": 1796113649690,
+   "at": 1796113664027,
    "from": "4a02f32d-8614-4c5d-b689-039463b2d139",
-   "short": "Rule proposal, ask Kenneth (from Learn AAR of chat..."
+   "short": "Rule proposal, ask Kenneth (from Learn AAR of chat...",
+   "chat": "61beb95b-0ac8-475f-b6ae-e40b935460dd",
+   "host": "62903adf5e340f87",
+   "run": 250,
+   "auto": true
   }
  ],
  "removed": {
@@ -702,7 +706,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 249,
+ "seq": 250,
  "streak": 130,
  "ticked": [
   {
