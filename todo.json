@@ -24,18 +24,6 @@
    "stopped": true
   },
   {
-   "id": "e0f78d03",
-   "text": "Check whether unreasonably large A/B rounds improve results or only cost more: rerun 2 past Switchboard design questions with a known Kenneth pick through crowd-ab at n=1000, 5000 and 20000 (both orders plus --panel) and MiroFish at 20 vs 60 agents and 10 vs 40 rounds (free tier); compare verdict stability, interval width, usable round-0 stances, herding and cost per changed verdict, then write the finding to the vault and a memory note the testing recommender can read. Asked by Kenneth in chat 'UI Overhaul A B Testing' (2026-12-01).",
-   "at": 1796114819508,
-   "chat": "93664543-b561-4c90-9b10-feaaa9599203",
-   "host": "62903adf5e340f87",
-   "from": "9362d705-2cf4-424f-b706-8140be086336",
-   "name": "UI Overhaul A B Testing",
-   "short": "Check whether unreasonably large A/B rounds improve...",
-   "run": 251,
-   "auto": true
-  },
-  {
    "id": "a722f021",
    "text": "usage-meter smart switch false escalation: in chat UI Overhaul A B Testing (2026-12-01) three designer subagents each built a different look file and each added one import line to web/components/switchboard/switchboard.tsx; learnRun in claude-mods kit/mods/usage-meter/hooks/model.ts counted the shared switchboard.tsx as overlap, so it logged '3 redesign rounds' and raised the designer role to opus for those files. Make overlaps() ignore a file that each run only appended to (or require the same primary file), add a test with three runs that share only switchboard.tsx, bump the plugin.",
    "at": 1796123658466,
@@ -717,7 +705,8 @@
   "3c87a2a0": 1796112013554,
   "7ff57676": 1796112124816,
   "a7046e9c": 1796113182277,
-  "48bf38e0": 1796113848971
+  "48bf38e0": 1796113848971,
+  "e0f78d03": 1796126093145
  },
  "order": {
   "ids": [
@@ -734,7 +723,47 @@
  },
  "seq": 251,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "ef962e61",
+   "text": "remove the worktree `qr-test-page-still-having-3fb0`. Main already has its other change, and Ship will keep failing to merge it until it is gone.",
+   "at": 1796100970881,
+   "from": "e99ca5be-ffa0-434b-a5f7-7932405795b8",
+   "name": "To-do 245: Release Switchboard once worktree...",
+   "why": "later",
+   "short": "Remove worktree qr-test-page-still-having-3fb0"
+  },
+  {
+   "id": "c38a1204",
+   "text": "Are updates made in please lets do a bigger overhaul in overall design, color, and how it looks. Keep doing it till you create a version that is modern, sleek, and different like apple. Make sure to",
+   "at": 1796124570207,
+   "from": "9362d705-2cf4-424f-b706-8140be086336",
+   "name": "UI Overhaul A B Testing",
+   "why": "missed",
+   "short": "Are updates made in please lets do a bigger overhaul in..."
+  },
+  {
+   "id": "f5494e63",
+   "text": "Please make sure styling choice is very modern and different from everyone else.",
+   "at": 1796124570207,
+   "from": "9362d705-2cf4-424f-b706-8140be086336",
+   "name": "UI Overhaul A B Testing",
+   "why": "missed",
+   "short": "Please make sure styling choice is very modern and..."
+  }
+ ],
  "ticked": [
+  {
+   "id": "e0f78d03",
+   "text": "Check whether unreasonably large A/B rounds improve results or only cost more: rerun 2 past Switchboard design questions with a known Kenneth pick through crowd-ab at n=1000, 5000 and 20000 (both orders plus --panel) and MiroFish at 20 vs 60 agents and 10 vs 40 rounds (free tier); compare verdict stability, interval width, usable round-0 stances, herding and cost per changed verdict, then write the finding to the vault and a memory note the testing recommender can read. Asked by Kenneth in chat 'UI Overhaul A B Testing' (2026-12-01).",
+   "from": "9362d705-2cf4-424f-b706-8140be086336",
+   "name": "UI Overhaul A B Testing",
+   "short": "Check whether unreasonably large A/B rounds improve...",
+   "run": 251,
+   "auto": true,
+   "at": 1796126093145,
+   "by": "93664543-b561-4c90-9b10-feaaa9599203"
+  },
   {
    "id": "48bf38e0",
    "text": "Rule proposal, ask Kenneth (from Learn AAR of chat 1922aa50): in claude-mods kit/rules.md line 20, the \"Steps only a person can do by hand\" bullet, after \"then ends with it under For you)\" add: \"; a to-do gated on a Ship worktree merge reads Ship's merge.text in /hub/state (Ship skips a worktree whose chat is still live, even one parked on a question), never polls main for the file\". Proof: To-do 247 (0.21.227, 2026-12-01) and To-do 249 (chat 1922aa50, 17 min polling main for web/lib/phone-nav.ts) both hit it; memory release-waits-on-ship-merge has both cases.",
@@ -832,46 +861,6 @@
    "short": "Kit rule proposal from chat 8970bc (aar):",
    "run": 241,
    "auto": true
-  },
-  {
-   "id": "35d7b666",
-   "text": "Release the off-topic prompt hint (from chat to-do-231-hub-check-for-off-topic-prompt, item e3684472) once worktree to-do-231-hub-check-for-off-topic-prompt-9c4b has merged into main: check .git/switchboard-merge-note and that extension/src/hub/off-topic.ts is in main, then bump, package and install per release-and-reload. Main holds newer uncommitted versions, so never release from the worktree.",
-   "at": 1796065782346,
-   "by": "471b0608-9b1d-44c4-b6e6-67af89345389",
-   "from": "11f92b3c-488e-4570-b62d-fb2c92b8b051",
-   "name": "To-do 231: Hub check for off-topic prompts in a running chat (fr",
-   "short": "Release the off-topic prompt hint (from chat...",
-   "run": 239,
-   "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "ef962e61",
-   "text": "remove the worktree `qr-test-page-still-having-3fb0`. Main already has its other change, and Ship will keep failing to merge it until it is gone.",
-   "at": 1796100970881,
-   "from": "e99ca5be-ffa0-434b-a5f7-7932405795b8",
-   "name": "To-do 245: Release Switchboard once worktree...",
-   "why": "later",
-   "short": "Remove worktree qr-test-page-still-having-3fb0"
-  },
-  {
-   "id": "c38a1204",
-   "text": "Are updates made in please lets do a bigger overhaul in overall design, color, and how it looks. Keep doing it till you create a version that is modern, sleek, and different like apple. Make sure to",
-   "at": 1796124570207,
-   "from": "9362d705-2cf4-424f-b706-8140be086336",
-   "name": "UI Overhaul A B Testing",
-   "why": "missed",
-   "short": "Are updates made in please lets do a bigger overhaul in..."
-  },
-  {
-   "id": "f5494e63",
-   "text": "Please make sure styling choice is very modern and different from everyone else.",
-   "at": 1796124570207,
-   "from": "9362d705-2cf4-424f-b706-8140be086336",
-   "name": "UI Overhaul A B Testing",
-   "why": "missed",
-   "short": "Please make sure styling choice is very modern and..."
   }
  ]
 }
