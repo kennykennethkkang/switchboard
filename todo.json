@@ -846,6 +846,24 @@
    "name": "To-do 245: Release Switchboard once worktree...",
    "why": "later",
    "short": "Remove worktree qr-test-page-still-having-3fb0"
+  },
+  {
+   "id": "c38a1204",
+   "text": "Are updates made in please lets do a bigger overhaul in overall design, color, and how it looks. Keep doing it till you create a version that is modern, sleek, and different like apple. Make sure to",
+   "at": 1796124570207,
+   "from": "9362d705-2cf4-424f-b706-8140be086336",
+   "name": "UI Overhaul A B Testing",
+   "why": "missed",
+   "short": "Are updates made in please lets do a bigger overhaul in..."
+  },
+  {
+   "id": "f5494e63",
+   "text": "Please make sure styling choice is very modern and different from everyone else.",
+   "at": 1796124570207,
+   "from": "9362d705-2cf4-424f-b706-8140be086336",
+   "name": "UI Overhaul A B Testing",
+   "why": "missed",
+   "short": "Please make sure styling choice is very modern and..."
   }
  ]
 }
