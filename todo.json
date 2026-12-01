@@ -684,13 +684,13 @@
   {
    "id": "4c31f78a",
    "text": "On or after 2026-11-30, compare a week of token use with the 2026-11-23 baseline in vault wiki/token-efficiency.md (cost split, starting context, caches expired during AskUserQuestion). From Token Efficiency Analysis. Suggested, for later.",
+   "at": 1796080296963,
+   "by": "9628188a-1db0-4eb1-abd2-336f13be8b30",
    "from": "b402e70d-9a29-43c7-b8bd-5095e167d7d6",
    "name": "Token Efficiency Analysis",
    "short": "On or after 2026-11-30, compare a week of token use with...",
    "run": 246,
-   "auto": true,
-   "at": 1796080296963,
-   "by": "9628188a-1db0-4eb1-abd2-336f13be8b30"
+   "auto": true
   },
   {
    "id": "0a481b2a",
@@ -789,6 +789,17 @@
    "from": "f9329206-4620-42ca-80d8-0edac161ab46",
    "short": "Rule proposal (Learn review of chat b5d86ace, To-do 197;",
    "run": 234
+  }
+ ],
+ "suggested": [
+  {
+   "id": "ad9c2624",
+   "text": "remove the worktree `qr-test-page-still-having-3fb0`. Ship will keep failing to merge it until it is gone. Type \"finish here\" and I will remove it now, or \"new chat\" and I will file it as a to-do.",
+   "at": 1796091167540,
+   "from": "e99ca5be-ffa0-434b-a5f7-7932405795b8",
+   "name": "To-do 245: Release Switchboard once worktree...",
+   "why": "later",
+   "short": "Remove the leftover qr-test-page-still-having-3fb0 worktree"
   }
  ]
 }
