@@ -15,10 +15,14 @@
   {
    "id": "6b50c0b0",
    "text": "Release Switchboard once worktree switchboard-is-showing-two-chats-5eb5 is merged into main (check git log for \"dead container\" in sessions.ts first). CHANGELOG line: \"Stopped container chats no longer linger on the board as ghost rows; a failed Docker check no longer hides a live one.\" From chat \"Switchboard is showing two chats for qr test\".",
-   "at": 1796108176705,
+   "at": 1796108191612,
    "from": "7c27a2d9-83bb-4028-b4b2-17a969e8652e",
    "name": "Switchboard is showing two chats",
-   "short": "Release Switchboard once worktree..."
+   "short": "Release Switchboard once worktree...",
+   "chat": "857247d7-c1de-46ca-a818-04f680febeda",
+   "host": "62903adf5e340f87",
+   "run": 247,
+   "auto": true
   }
  ],
  "removed": {
@@ -687,7 +691,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 246,
+ "seq": 247,
  "streak": 130,
  "ticked": [
   {
