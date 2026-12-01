@@ -22,17 +22,6 @@
    "run": 249,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "48bf38e0",
-   "text": "Rule proposal, ask Kenneth (from Learn AAR of chat 1922aa50): in claude-mods kit/rules.md line 20, the \"Steps only a person can do by hand\" bullet, after \"then ends with it under For you)\" add: \"; a to-do gated on a Ship worktree merge reads Ship's merge.text in /hub/state (Ship skips a worktree whose chat is still live, even one parked on a question), never polls main for the file\". Proof: To-do 247 (0.21.227, 2026-12-01) and To-do 249 (chat 1922aa50, 17 min polling main for web/lib/phone-nav.ts) both hit it; memory release-waits-on-ship-merge has both cases.",
-   "at": 1796113664027,
-   "from": "4a02f32d-8614-4c5d-b689-039463b2d139",
-   "short": "Rule proposal, ask Kenneth (from Learn AAR of chat...",
-   "chat": "61beb95b-0ac8-475f-b6ae-e40b935460dd",
-   "host": "62903adf5e340f87",
-   "run": 250,
-   "auto": true
   }
  ],
  "removed": {
@@ -691,7 +680,8 @@
   "4c5c900e": 1796110239741,
   "3c87a2a0": 1796112013554,
   "7ff57676": 1796112124816,
-  "a7046e9c": 1796113182277
+  "a7046e9c": 1796113182277,
+  "48bf38e0": 1796113848971
  },
  "order": {
   "ids": [
@@ -708,7 +698,28 @@
  },
  "seq": 250,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "ef962e61",
+   "text": "remove the worktree `qr-test-page-still-having-3fb0`. Main already has its other change, and Ship will keep failing to merge it until it is gone.",
+   "at": 1796100970881,
+   "from": "e99ca5be-ffa0-434b-a5f7-7932405795b8",
+   "name": "To-do 245: Release Switchboard once worktree...",
+   "why": "later",
+   "short": "Remove worktree qr-test-page-still-having-3fb0"
+  }
+ ],
  "ticked": [
+  {
+   "id": "48bf38e0",
+   "text": "Rule proposal, ask Kenneth (from Learn AAR of chat 1922aa50): in claude-mods kit/rules.md line 20, the \"Steps only a person can do by hand\" bullet, after \"then ends with it under For you)\" add: \"; a to-do gated on a Ship worktree merge reads Ship's merge.text in /hub/state (Ship skips a worktree whose chat is still live, even one parked on a question), never polls main for the file\". Proof: To-do 247 (0.21.227, 2026-12-01) and To-do 249 (chat 1922aa50, 17 min polling main for web/lib/phone-nav.ts) both hit it; memory release-waits-on-ship-merge has both cases.",
+   "from": "4a02f32d-8614-4c5d-b689-039463b2d139",
+   "short": "Rule proposal, ask Kenneth (from Learn AAR of chat...",
+   "run": 250,
+   "auto": true,
+   "at": 1796113848971,
+   "by": "61beb95b-0ac8-475f-b6ae-e40b935460dd"
+  },
   {
    "id": "3c87a2a0",
    "text": "Proposed fix (aar, chat i-want-to-update-switchboard-6f3d): in ~/Documents/GitHub/MiroFish/sb-pilot.py, after the prepare step, read the agent names the sim made and stop with \"no people in the seeds: add a people file\" when there are fewer than 5 agents. Proof: sim_b3827e2ebd6e (2026-11-30) got 3 product agents (Switchboard, Claude, Codex) when people.md was left out, and design-choice-testing records 1 agent from screen-only seeds on 2026-11-09. Approve before applying.",
@@ -807,29 +818,6 @@
    "short": "Release the off-topic prompt hint (from chat...",
    "run": 239,
    "auto": true
-  },
-  {
-   "id": "55779508",
-   "text": "Live test of container chats after Kenneth's first /login in one (check ~/.claude/switchboard/container/.claude.json has oauthAccount first): start a container chat in QR-Test, confirm its board row and terminal show running (0.21.198 containerChats), then send a message from the message box and see it typed in. See memory devcontainer-chats. From chat ea9c9568 (To-do 196).",
-   "at": 1796065630945,
-   "by": "9bc8c782-9ef7-4c18-9792-29a2370c8c72",
-   "from": "ea9c9568-44b4-41b5-b775-a8525f45a6e4",
-   "name": "To-do 196: Container chat board fix",
-   "short": "Live test of container chats after Kenneth's first...",
-   "run": 238,
-   "auto": true,
-   "stopped": true
-  }
- ],
- "suggested": [
-  {
-   "id": "ef962e61",
-   "text": "remove the worktree `qr-test-page-still-having-3fb0`. Main already has its other change, and Ship will keep failing to merge it until it is gone.",
-   "at": 1796100970881,
-   "from": "e99ca5be-ffa0-434b-a5f7-7932405795b8",
-   "name": "To-do 245: Release Switchboard once worktree...",
-   "why": "later",
-   "short": "Remove worktree qr-test-page-still-having-3fb0"
   }
  ]
 }
