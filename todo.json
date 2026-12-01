@@ -45,6 +45,15 @@
    "short": "On or after 2026-12-01 16:05 PST (OpenRouter free-model...",
    "run": 254,
    "auto": true
+  },
+  {
+   "id": "ef962e61-ok",
+   "text": "remove the worktree `qr-test-page-still-having-3fb0`. Main already has its other change, and Ship will keep failing to merge it until it is gone.",
+   "at": 1796158837084,
+   "from": "e99ca5be-ffa0-434b-a5f7-7932405795b8",
+   "name": "To-do 245: Release Switchboard once worktree...",
+   "why": "later",
+   "short": "Remove worktree qr-test-page-still-having-3fb0"
   }
  ],
  "removed": {
@@ -709,7 +718,8 @@
   "a722f021": 1796126198230,
   "c38a1204": 1796158806801,
   "f5494e63": 1796158806801,
-  "8b5afdf2": 1796158824707
+  "8b5afdf2": 1796158824707,
+  "ef962e61": 1796158837084
  },
  "order": {
   "ids": [
@@ -836,17 +846,5 @@
    "run": 242,
    "auto": true
   }
- ],
- "suggested": [
-  {
-   "id": "ef962e61",
-   "text": "remove the worktree `qr-test-page-still-having-3fb0`. Main already has its other change, and Ship will keep failing to merge it until it is gone.",
-   "at": 1796100970881,
-   "from": "e99ca5be-ffa0-434b-a5f7-7932405795b8",
-   "name": "To-do 245: Release Switchboard once worktree...",
-   "why": "later",
-   "short": "Remove worktree qr-test-page-still-having-3fb0"
-  }
- ],
- "cleared": 1
+ ]
 }
