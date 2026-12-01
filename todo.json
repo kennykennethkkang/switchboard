@@ -16,13 +16,21 @@
    "id": "3c87a2a0",
    "text": "Proposed fix (aar, chat i-want-to-update-switchboard-6f3d): in ~/Documents/GitHub/MiroFish/sb-pilot.py, after the prepare step, read the agent names the sim made and stop with \"no people in the seeds: add a people file\" when there are fewer than 5 agents. Proof: sim_b3827e2ebd6e (2026-11-30) got 3 product agents (Switchboard, Claude, Codex) when people.md was left out, and design-choice-testing records 1 agent from screen-only seeds on 2026-11-09. Approve before applying.",
    "at": 1796109301695,
+   "chat": "8dfabe6b-1479-47c6-9f54-01e30d8cd0fa",
+   "host": "62903adf5e340f87",
    "from": "c2c9d777-3ec2-449a-85fe-1fd74ee94fc1",
    "name": "I want to update switchboard",
    "short": "Proposed fix (aar, chat i-want-to-update-switchboard-6f3d):",
-   "chat": "8dfabe6b-1479-47c6-9f54-01e30d8cd0fa",
-   "host": "62903adf5e340f87",
    "run": 248,
    "auto": true
+  },
+  {
+   "id": "25cbd50f",
+   "text": "After the worktree i-want-to-update-switchboard-6f3d merges into main: release the UI round (bump, package, install). Check the merge first: main has web/lib/phone-nav.ts and the \"## Unreleased\" UI block in extension/CHANGELOG.md. Main was 0.21.227 on 2026-11-30.",
+   "at": 1796109972560,
+   "from": "c2c9d777-3ec2-449a-85fe-1fd74ee94fc1",
+   "name": "I want to update switchboard",
+   "short": "After the worktree i-want-to-update-switchboard-6f3d..."
   }
  ],
  "removed": {
