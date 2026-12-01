@@ -101,7 +101,7 @@ export function Lanes(v: ViewProps) {
   }
   // A bar too narrow for its label: the lane's last one says it beside itself, on the side with room; earlier ones stay quiet.
   const bar = (b: LaneBar, text: string, last: boolean) => {
-    const a = f(b.from), z = f(b.to), inside = (z - a) * px >= 72, tag = <>{b.count > 1 && <b>×{b.count}</b>}{text}</>
+    const a = f(b.from), z = f(b.to), inside = (z - a) * px >= 72, tag = <>{b.count > 1 && <b>· {b.count} runs · </b>}{text}</>
     return [
       <span key={b.ids[0]} className="ovl-bar" data-s={b.state} style={place(a, z)}>{inside && <span>{tag}</span>}</span>,
       !inside && last && <span key={`${b.ids[0]}:t`} className="ovl-tag" data-s={b.state} style={a > 0.5 ? { right: `calc(${pct(1 - a)} + 6px)` } : { left: `calc(${pct(z)} + 6px)` }}>{tag}</span>,

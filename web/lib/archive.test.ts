@@ -44,9 +44,9 @@ test('History search keeps chains whose name or note matches, and names the live
   assert.equal(liveVersion(chains.find(c => c.origin === 'Outfit copy')!, chats), undefined)
 })
 
-test('counts History as chains and chats', () => {
-  assert.equal(historyCount(archiveChains([row('a1', 'Fix', 1, 10), row('a2', 'Fix', 2, 20), row('b1', 'Other', 1, 15)])), '2 chains, 3 chats')
-  assert.equal(historyCount(archiveChains([row('a1', 'Fix', 1, 10)])), '1 chain, 1 chat')
+test('counts archived chats', () => {
+  assert.equal(historyCount(archiveChains([row('a1', 'Fix', 1, 10), row('a2', 'Fix', 2, 20), row('b1', 'Other', 1, 15)])), '3 chats')
+  assert.equal(historyCount(archiveChains([row('a1', 'Fix', 1, 10)])), '1 chat')
 })
 
 test('hides done chats quiet longer than the setting, never an idle one, one that works, waits on you or is picked', () => {

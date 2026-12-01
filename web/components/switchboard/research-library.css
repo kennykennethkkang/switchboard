@@ -192,3 +192,6 @@
 }
 @media (pointer: coarse) { .rl-rail-btn { min-height: 44px; } .rl-proj select { height: 44px; } }
 @media (prefers-reduced-motion: reduce) { .rl-ask-box textarea { transition: none; } }
+
+/* Ion v2 */
+.rl-li-row { border-radius: 10px; }

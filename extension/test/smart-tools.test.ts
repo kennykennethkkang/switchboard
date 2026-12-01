@@ -202,6 +202,19 @@ test('jevStart: scrapling needs a sure Jev score and stays off when Jev is down 
   assert.equal((await jevStart(base, 'Research a page', inv, {}, async () => undefined)).profile.extras?.['mcp:scrapling'], false)
 })
 
+test('jevStart: close-out tools (aar, humanizer) stay on over a Jev no and are not asked', async () => {
+  const inv: Installed[] = [{ kind: 'skill', name: 'aar', enabled: true }, { kind: 'plugin', name: 'humanizer@humanizer', enabled: true }]
+  let asked: string[] = []
+  const r = await jevStart(defaultProfile(inv), 'fix the parser', inv, {}, async (_task, items) => { asked = items.map(i => i.name); return { aar: 0.06, 'humanizer@humanizer': 0.1 } })
+  assert.deepEqual(asked, [])
+  assert.equal(r.profile.skills.aar, true)
+  assert.equal(r.profile.plugins['humanizer@humanizer'], true)
+  const prev = { why: {}, on: { aar: 'x', 'humanizer@humanizer': 'x' }, refused: [], library: [], pending: false, at: 0 }
+  const later = applyPicks(r.profile, inv, [{ name: 'other', kind: 'skill', rule: 'r' }], prev)
+  assert.equal(later.profile.skills.aar, true)
+  assert.equal(later.profile.plugins['humanizer@humanizer'], true)
+})
+
 test('jevStart: the gated playwright plugin is not a Jev candidate', async () => {
   const inv: Installed[] = [{ kind: 'plugin', name: 'playwright@claude-plugins-official', enabled: true }]
   let asked: string[] = []

@@ -192,7 +192,8 @@ describe('redact', () => {
     const text = `${' '.repeat(200_000)}x`
     const t = performance.now()
     assert.equal(redact(text), text)
-    assert.ok(performance.now() - t < 50, `took ${Math.round(performance.now() - t)} ms`)
+    // backtracking on 200k spaces would take seconds; 500 ms leaves room for a loaded machine
+    assert.ok(performance.now() - t < 500, `took ${Math.round(performance.now() - t)} ms`)
   })
 
   it('removes a private key cut off before its END line', () => {

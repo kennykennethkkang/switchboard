@@ -70,3 +70,18 @@
   .sp-side[data-open] .sp-list { display: grid; }
 }
 @media (prefers-reduced-motion: reduce) { .sp-detail, .sp-fold b { transition: none; } }
+
+/* Ion v2: list items as glass rows, the picked one carries the ion edge and a bar */
+.sp-group h3 { font: 500 11px/1.4 var(--hub-mono); letter-spacing: 0.06em; color: var(--hub-caps-color, var(--hub-mute)); }
+.sp-item { border-radius: 10px; background: color-mix(in oklab, var(--hub-card) 70%, transparent); border-color: var(--ion-edge, var(--hub-hair)); }
+.sp-item[aria-pressed='true'] { border-color: var(--ion, var(--hub-primary)); background: color-mix(in oklab, var(--ion, var(--hub-primary)) 10%, var(--hub-card)); box-shadow: inset 3px 0 0 var(--ion, var(--hub-primary)), var(--ion-lit, none); }
+.sp-badge { font-family: var(--hub-mono); font-variant-numeric: tabular-nums; box-shadow: inset 0 0 0 1px var(--ion-edge, var(--hub-hair)); background: none; }
+.sp-head h2 { font: 300 24px/1.2 var(--hub-sans); letter-spacing: -0.01em; }
+.sp-next { border-radius: 12px; background: var(--ion-glass, var(--hub-elev)); border-color: var(--ion-edge, var(--hub-hair)); box-shadow: var(--ion-lit, none); }
+.sp-next b { font-family: var(--hub-mono); letter-spacing: 0.06em; color: var(--ion, var(--hub-primary)); }
+.sp-trees { border-radius: 12px; border-color: var(--ion-edge, var(--hub-hair)); background: var(--ion-glass, none); }
+.sp-tree + .sp-tree { border-top-color: var(--ion-edge, var(--hub-hair)); }
+.sp-bar { height: 3px; }
+.sp-bar > i { background: var(--ion, var(--hub-primary)); }
+.sp-chat { border-color: var(--ion-edge, var(--hub-hair)); }
+

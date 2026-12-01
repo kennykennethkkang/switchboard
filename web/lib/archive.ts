@@ -73,4 +73,4 @@ export function liveVersion(chain: ArchiveChain, chats: { name?: string; cwd: st
 }
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
-export const historyCount = (chains: ArchiveChain[]) => `${plural(chains.length, 'chain')}, ${plural(chains.reduce((n, c) => n + c.versions.length, 0), 'chat')}`
+export const historyCount = (chains: ArchiveChain[]) => plural(chains.reduce((n, c) => n + c.versions.length, 0), 'chat')

@@ -48,7 +48,7 @@ function Detail({ hub, cards, pick, onPick, onChat, phone, send, dev, terminals,
   const shown = ch?.files.length
   const files = repo?.files.length ?? (tree ?? row).files
   const ci = repo?.ci
-  const ciText = !ci ? 'None' : ci.status !== 'completed' ? 'Running' : ci.conclusion === 'success' ? 'Passing' : (ci.conclusion ?? 'Done')
+  const ciText = !ci ? 'No CI runs' : ci.status !== 'completed' ? 'Running' : ci.conclusion === 'success' ? 'Passing' : (ci.conclusion ?? 'Done')
   const chats = cards.filter(c => { const at = shipOf([row], c.chat.cwd); return at && at.tree?.id === tree?.id })
   const into = row.branch ?? 'the checkout'
   const next = !repo ? 'Reading the repo...'
@@ -78,7 +78,7 @@ function Detail({ hub, cards, pick, onPick, onChat, phone, send, dev, terminals,
         { label: 'Uncommitted files', value: files, tone: files ? 'yellow' : undefined, hint: shown !== undefined && shown !== files ? `${shown} shown in Changes` : undefined },
         ...(tree ? [{ label: 'Commits not merged', value: tree.commits, tone: tree.commits ? 'blue' as const : undefined }, { label: 'Merges into', value: into }] : [
           { label: 'Commits ahead', value: repo ? repo.ahead : row.ahead, tone: (repo?.ahead ?? row.ahead) ? 'blue' as const : undefined },
-          { label: 'PR', value: repo?.pr ? `${repo.pr.number ? `#${repo.pr.number} ` : ''}${repo.pr.state.toLowerCase()}` : 'None' },
+          { label: 'PR', value: repo?.pr ? `${repo.pr.number ? `#${repo.pr.number} ` : ''}${repo.pr.state.toLowerCase()}` : 'No PR' },
           { label: 'CI', value: ciText, tone: ciText === 'Passing' ? 'green' as const : ciText === 'Running' ? 'yellow' as const : ci ? 'red' as const : undefined },
         ]),
       ]} />

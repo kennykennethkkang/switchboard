@@ -87,6 +87,13 @@ test('switcherItems: done chats read Ready for your OK, as on Now', () => {
   assert.deepEqual(items.map(i => i.kind === 'live' && i.chip), ['Ready for your OK', undefined])
 })
 
+test('history rows name their project and date', () => {
+  const archive = [{ sessionId: 'old', ai: 'claude' as const, name: 'Build', origin: 'Build', version: 1, cwd: '/work/Armasu', project: 'Armasu', archivedAt: new Date(2026, 10, 30).getTime() }]
+  const row = switcherItems([], archive)[0]
+  assert.equal(row.kind, 'history')
+  if (row.kind === 'history') assert.match(row.sub, /^Armasu · [A-Z][a-z]{2} 30$/)
+})
+
 test('defaultCommands: Simple view leaves out the pages it hides', () => {
   const ids = defaultCommands({ cards: [], repoChanges: false, vscode: false, simple: true }).filter(c => c.group === 'Go to').map(c => c.id)
   assert.deepEqual(ids, ['go:now', 'go:chats', 'go:plan', 'go:usage', 'go:settings'])

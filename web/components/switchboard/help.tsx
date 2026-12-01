@@ -12,7 +12,7 @@ export function Help({ onClose, findKey }: { onClose: () => void; findKey: strin
       <p className="help-lead">Give Claude a job, then come back when it needs you.</p>
       <ol>
         <li><b>Start a chat.</b> Press New chat and say what you want done.</li>
-        <li><b>It works on its own.</b> Home shows what is running.</li>
+        <li><b>It works on its own.</b> Now shows what is running.</li>
         <li><b>It asks when it needs you.</b> Questions and finished work wait under Needs you.</li>
         <li><b>You approve.</b> Look over the change, then Approve. Nothing is committed until you press Commit.</li>
       </ol>

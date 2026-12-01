@@ -119,7 +119,7 @@ span.rl-spin { border: 0; width: auto; height: auto; animation: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .rl-pop-panel { animation: none; }
-  .rl-spin { animation-duration: 2.4s !important; }
+  .rl-spin { animation: none !important; }
   .rl-switch-track, .rl-switch-track i, .rl-li-row .rl-move { transition: none; }
 }
 .rl-org-go { white-space: nowrap; }

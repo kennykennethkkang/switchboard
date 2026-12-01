@@ -17,13 +17,14 @@ export function rowsOf(list: TodoList, live: (chat?: string) => boolean, now: nu
 }
 type Rows = ReturnType<typeof rowsOf>
 
-/** A: Decide (approvals, then suggestions), Running, Queue (a stopped item stays startable here), Waiting. */
+/** A: Decide (approvals, then suggestions), Running, Queue, Stopped, Waiting. */
 export function splitA({ open, inbox }: Rows) {
   const w = (r: Row, why: Wait['why']) => r.status === 'waiting' && r.wait?.why === why
   return {
     decide: [...open.filter(r => w(r, 'ok')), ...inbox],
     running: open.filter(r => r.status === 'running'),
-    queue: open.filter(r => r.status === 'ready' || w(r, 'stopped')),
+    queue: open.filter(r => r.status === 'ready'),
+    stopped: open.filter(r => w(r, 'stopped')),
     waiting: open.filter(r => r.status === 'waiting' && !w(r, 'ok') && !w(r, 'stopped')),
   }
 }
@@ -31,7 +32,7 @@ export function splitA({ open, inbox }: Rows) {
 export type Section = keyof ReturnType<typeof splitA>
 /** Each section's size across projects, for the chips up top. */
 export const countA = (all: Rows[]) => {
-  const n: Record<Section, number> = { decide: 0, running: 0, queue: 0, waiting: 0 }
+  const n: Record<Section, number> = { decide: 0, running: 0, queue: 0, stopped: 0, waiting: 0 }
   for (const r of all) for (const [k, v] of Object.entries(splitA(r))) n[k as Section] += v.length
   return n
 }

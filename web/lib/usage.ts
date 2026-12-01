@@ -32,6 +32,14 @@ export function priorTotals(report: UsageReport, range: Range, ai: Ai = 'all', n
   if (start < report.from) return undefined
   return totals(report.rows.filter(r => r.day >= start && r.day < currentStart && (ai === 'all' || r.ai === ai)))
 }
+export function usageChange(now: number, was: number | undefined, when: string) {
+  if (was === undefined) return undefined
+  if (was < 1) return when === 'the 7 days before' ? 'new this week' : `new ${when}`
+  const ratio = now / was
+  if (ratio > 10) return `more than 10x ${when}`
+  const d = ratio - 1
+  return Math.abs(d) < 0.01 ? `same as ${when}` : `${d > 0 ? 'up' : 'down'} ${Math.round(Math.abs(d) * 100)}% on ${when}`
+}
 export function byDay(report: UsageReport, range: Range, ai: Ai = 'all', now = report.at) {
   const count = range === 'today' ? 1 : range === '7d' ? 7 : 30, end = localDay(now), start = daysBack(end, count - 1), rows = inRange(report, range, ai, now)
   return Array.from({ length: count }, (_, i) => {

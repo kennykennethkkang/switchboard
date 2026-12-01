@@ -1,6 +1,7 @@
 // Pure parts of the to-do panel.
 import type { TickedItem, TodoItem, TodoList } from './hub-types'
 import { holdOf, type Held } from './todo'
+import { todoTitle } from '../../extension/src/hub/todo-title'
 
 export type Shipped = { sha: string; subject: string }
 
@@ -81,13 +82,5 @@ export function statusOf(t: TodoItem | TickedItem, live: (chat?: string) => bool
   return live(open.chat) ? 'running' : waitOf(open, live, now, list) ? 'waiting' : 'ready'
 }
 
-/** The row's title: its short title, else the text cut to 60 characters the way todo.ts shortOf does. A trailing colon, semicolon or comma goes. */
-export function titleOf(t: Pick<TodoItem, 'text' | 'short'>): string {
-  const tidy = (s: string) => s.replace(/\s*[:;,]$/, '')
-  if (t.short) return tidy(t.short)
-  if (t.text.length <= 60) return t.text
-  const clause = t.text.split(/(?<=[.:;?!])\s/)[0]
-  if (clause.length >= 12 && clause.length <= 60) return tidy(clause)
-  const cut = t.text.slice(0, 57), at = cut.lastIndexOf(' ')
-  return `${cut.slice(0, at > 20 ? at : cut.length)}...`
-}
+/** The row's title; the rule lives with the extension, which names to-do chats by it too. */
+export const titleOf = (t: Pick<TodoItem, 'text' | 'short'>): string => todoTitle(t.text, t.short)

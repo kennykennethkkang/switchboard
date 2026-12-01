@@ -21,7 +21,7 @@ export function StatusBar({ meters, dev, onDev, awake, onAwake, calls, onCalls, 
   return (
     <footer className="sb" data-narrow={narrow || undefined} aria-label="Status">
       <a href="#usage" className="sb-meters" title="How much of your plan limits you have used: open Usage">
-        {meters.map(m => <span key={m.kind} className="hub-limit" data-level={m.level} data-codex={m.kind.startsWith('codex_') || undefined} title={m.reset || undefined}>
+        {meters.map(m => <span key={m.kind} className="hub-limit" data-level={m.level} data-codex={m.kind.startsWith('codex_') || undefined} role="img" title={`${m.percent === undefined ? m.level === 'out' ? 'Limit reached' : 'No usage data' : `${m.percent}% of the ${m.label.toLowerCase().includes('week') ? 'weekly' : '5 hour'} limit used`}${m.reset ? `, ${m.reset}` : ''}`} aria-label={`${m.percent === undefined ? m.level === 'out' ? 'Limit reached' : 'No usage data' : `${m.percent}% of the ${m.label.toLowerCase().includes('week') ? 'weekly' : '5 hour'} limit used`}${m.reset ? `, ${m.reset}` : ''}`}>
           <i aria-hidden><b style={{ transform: `scaleX(${Math.min(100, m.percent ?? 0) / 100})` }} /></i>
           {m.label} {m.level === 'out' ? 'out' : m.percent === undefined ? 'no data' : `${m.percent}%`}
           {m.reset && <span className="sr-only">, {m.reset}</span>}

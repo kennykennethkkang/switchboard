@@ -63,7 +63,7 @@ export function Nav({ page, go, counts, onFind, findKey, simple, onCoder }: { pa
           return <li key={p} data-page={p}>
             <a href={`#${p}`} className="nav-item" aria-current={on ? 'page' : undefined} onClick={e => { e.preventDefault(); go(p) }}>
               <Ic d={ICON[icon]} /><span>{label}</span>
-              {!!n && <span className="nav-n" data-hot={hot || undefined}>{n}<span className="sr-only"> {hot ? 'need you' : 'open'}</span></span>}
+              {!!n && <span className="nav-n" data-hot={hot || undefined}>{n}<span className="sr-only"> {hot ? 'need you' : p === 'ship' ? 'to ship' : 'open'}</span></span>}
             </a>
           </li>
         })}

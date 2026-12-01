@@ -167,7 +167,7 @@ export function ChatCards({ looping = [], cards, all = [], waits = [], held = []
 
 /** stripe: the window color down each card's left edge. grouped: the group heading names the project, so the card does not. */
 /** all: every chat's progress, the history behind each estimate. */
-function CardList({ simple, send, looping, cards, label, stripe, grouped, waits, held, links, onUnlink, todoChips, stuck, cache, selected, starred, menu, extra, top, onSelect, all, now, summaries, onSummary, onCopy }: { simple?: boolean; send?: (c: HubCommand) => void; looping: string[]; cards: Card[]; summaries?: Record<string, ChatSummary>; onSummary?: (id: string, refresh: boolean) => void; onCopy?: (text: string) => Promise<boolean>; label: string; stripe?: string; grouped?: boolean; waits: HandoffWait[]; held: string[]; links?: (id: string) => LinkChip[]; onUnlink?: (from: string, to: string) => void; todoChips?: (id: string) => TodoChip[]; stuck?: StuckItem[]; cache?: CacheKeep[]; selected?: string; starred: string[]; menu?: (chat: ChatRow) => ReactNode; extra?: (card: Card) => ReactNode; top?: (card: Card) => ReactNode; onSelect: (id: string, key: boolean) => void; all: ChatProgress[]; now: number }) {
+function CardList({ simple, looping, cards, label, stripe, grouped, waits, held, links, onUnlink, todoChips, stuck, cache, selected, starred, menu, extra, top, onSelect, all, now, summaries, onSummary, onCopy }: { simple?: boolean; send?: (c: HubCommand) => void; looping: string[]; cards: Card[]; summaries?: Record<string, ChatSummary>; onSummary?: (id: string, refresh: boolean) => void; onCopy?: (text: string) => Promise<boolean>; label: string; stripe?: string; grouped?: boolean; waits: HandoffWait[]; held: string[]; links?: (id: string) => LinkChip[]; onUnlink?: (from: string, to: string) => void; todoChips?: (id: string) => TodoChip[]; stuck?: StuckItem[]; cache?: CacheKeep[]; selected?: string; starred: string[]; menu?: (chat: ChatRow) => ReactNode; extra?: (card: Card) => ReactNode; top?: (card: Card) => ReactNode; onSelect: (id: string, key: boolean) => void; all: ChatProgress[]; now: number }) {
   return (
     <ul role="list" aria-label={label} style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 6 }}>
       {cards.map(({ chat, progress }) => {
@@ -258,8 +258,9 @@ export function ProjectFilter({ projects, picked, tint, busy, onChange }: { proj
         return (
           <button key={name} type="button" aria-pressed={on} style={chip(on)} onClick={() => onChange(on ? picked.filter(p => p !== name) : [...picked, name])}>
             {tint?.(name) && <i aria-hidden style={{ width: 7, height: 7, borderRadius: '50%', background: tint(name), flex: 'none' }} />}
-            {name}<span style={{ color: 'var(--hub-mute)' }}>{count}</span>
-            {!!busy?.(name) && <span style={{ color: 'var(--hub-blue)' }}>· {busy(name)} working</span>}
+            {name}{busy?.(name) === count && count > 0
+              ? <span style={{ color: 'var(--hub-blue)' }}> · {count} working</span>
+              : <span style={{ color: 'var(--hub-mute)' }}> · {count} {count === 1 ? 'chat' : 'chats'}{!!busy?.(name) && <span style={{ color: 'var(--hub-blue)' }}>, {busy(name)} working</span>}</span>}
           </button>
         )
       })}
@@ -322,7 +323,7 @@ export function History({ archive, chats, search, reveal, running = [], onSearch
   return (
     <section aria-label="History" style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid var(--hub-hair)', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 6, minWidth: 0 }}>
       <button type="button" className="hub-link hub-fold" aria-expanded={open} onClick={() => setOpen(!open)} style={{ ...caps, alignItems: 'center', width: '100%', padding: '8px 4px' }}>
-        <span style={ellipsis}>Archive <span style={{ color: 'var(--hub-mute)', marginLeft: 4 }}>{historyCount(all)}</span></span>
+        <span style={ellipsis}>Archive · {historyCount(all)}</span>
         <b aria-hidden>›</b>
       </button>
       <input type="search" className="hub-search" aria-label="Search History by name or handoff note" placeholder="Search names and notes" value={q}

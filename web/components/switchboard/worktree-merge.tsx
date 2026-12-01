@@ -9,7 +9,6 @@ import './worktree-merge.css'
 export const worktreeOf = (cwd: string) => /\/\.claude\/worktrees\/([^/]+)/.exec(cwd)?.[1]
 
 const askText = (base: string) => `Merge this worktree's changes into ${base}? They land as uncommitted changes, the repo's checks run first, and the worktree is removed. Nothing is committed or pushed.`
-const WAIT = 'Merge back once the chat ends'
 
 export const Branch = () => (
   <svg aria-hidden width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round">
@@ -56,14 +55,14 @@ export function WorktreeMerge({ chat, progress, send, base = 'your branch', auto
   const held = running || (sent && !answered && !late)
   const id = `wt-${chat.sessionId}`
   const close = () => { setAsk(false); requestAnimationFrame(() => btn.current?.focus()) }
-  const note = running ? WAIT : answered ? result : late ? 'No answer yet; the Git card on Ship shows the result.' : sent ? 'Merging. The repo checks run first, this can take a minute.' : `Its changes are not in ${base} yet.${count}`
+  const note = running ? auto ? `Merges into ${base} by itself about 2 minutes after the chat ends.` : 'Merge back once the chat ends.' : answered ? result : late ? 'No answer yet; the Git card on Ship shows the result.' : sent ? 'Merging. The repo checks run first, this can take a minute.' : `Its changes are not in ${base} yet.${count}`
   return (
     <div className="wt" role="group" aria-label={`Worktree ${slug}`}>
       <span className="wt-name"><Branch />Worktree <code>{slug}</code></span>
       <span id={`${id}-note`} className={`wt-note${running || sent ? '' : ' plain'}`} role="status">{note}</span>
       {/* aria-disabled keeps it focusable, so the reason is read with it. */}
       <button ref={btn} type="button" className={`hub-btn sm${held ? '' : ' primary'}`} aria-disabled={held || undefined}
-        aria-describedby={`${id}-note`} aria-expanded={ask} title={running ? WAIT : `Merge into ${base}, then remove the worktree`}
+        aria-describedby={`${id}-note`} aria-expanded={ask} title={running ? note : `Merge into ${base}, then remove the worktree`}
         onClick={() => { if (!held) setAsk(!ask) }}>Merge into {base}</button>
       {ask && <div role="alertdialog" aria-label="Merge back" aria-describedby={`${id}-ask`} className="wt-ask" onKeyDown={e => { if (e.key === 'Escape') close() }}>
         <p id={`${id}-ask`}>{askText(base)}</p>

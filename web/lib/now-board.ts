@@ -11,9 +11,16 @@ export type NextRow = { t: TodoItem; you: boolean; running: boolean }
 export function nextRows(list: TodoList | undefined, live: (chat?: string) => boolean): NextRow[] {
   if (!list) return []
   const you = finishUp(list).map(t => ({ t, you: true, running: false }))
-  const open = ordered(list.todo.filter(t => t.why !== 'you')).map(r => ({ t: r.t, you: false, running: live(r.t.chat) })).filter(r => !r.running)
+  const stopped = new Set(list.plan?.held.filter(h => h.why === 'stopped').map(h => h.id))
+  const open = ordered(list.todo.filter(t => t.why !== 'you' && !t.stopped && !stopped.has(t.id))).map(r => ({ t: r.t, you: false, running: live(r.t.chat) })).filter(r => !r.running)
   return [...you, ...open]
 }
+
+export const stoppedRows = (list?: TodoList) => {
+  const held = new Set(list?.plan?.held.filter(h => h.why === 'stopped').map(h => h.id))
+  return ordered(list?.todo.filter(t => (t.stopped || held.has(t.id)) && t.why !== 'you') ?? []).map(r => ({ t: r.t, you: false, running: false }))
+}
+export const showVerify = (progress?: ChatProgress) => progress?.state === 'done'
 
 type Held = NonNullable<TodoList['plan']>['held'][number]['why']
 const HELD: Record<Held, string> = { blocked: 'Blocked', you: 'Your step', stopped: 'Stopped', ok: 'Needs your OK', date: 'Scheduled' }

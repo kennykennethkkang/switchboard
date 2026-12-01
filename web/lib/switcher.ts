@@ -12,7 +12,7 @@ export type Command = { id: string; label: string; group: 'Go to' | 'Do'; hint?:
 
 export type SwitchItem =
   | { kind: 'live'; id: string; name: string; version: number; state: ChatState; almost?: boolean; chip?: string; /** Working, but something in it looks stuck (chatShown). */ stuck?: true }
-  | { kind: 'history'; id: string; chain: string; name: string; version: number }
+  | { kind: 'history'; id: string; chain: string; name: string; version: number; sub: string }
   | { kind: 'command'; id: string; label: string; group: Command['group']; hint?: string; keywords?: string }
 
 type Cards = { chat: ChatRow; progress?: ChatProgress }[]
@@ -37,7 +37,7 @@ export function switcherItems(cards: Cards, archive: ArchivedChat[], commands: C
   const live: SwitchItem[] = cards.map(({ chat, progress }) => (
     { kind: 'live', id: chat.sessionId, name: chatName(chat), version: splitVersion(chat.name).version, state: progress?.state ?? 'idle', ...(almostDone(progress) ? { almost: true } : {}), ...(progress?.state === 'done' ? { chip: 'Ready for your OK' } : {}), ...(chatShown(progress, stuck) === 'stuck' ? { stuck: true as const } : {}) }
   ))
-  const history: SwitchItem[] = archiveChains(archive).flatMap(c => c.versions.map(v => ({ kind: 'history' as const, id: v.sessionId, chain: `${c.latest.cwd}\n${c.origin}`, name: c.origin, version: v.version })))
+  const history: SwitchItem[] = archiveChains(archive).flatMap(c => c.versions.map(v => ({ kind: 'history' as const, id: v.sessionId, chain: `${c.latest.cwd}\n${c.origin}`, name: c.origin, version: v.version, sub: `${projectName(c.latest)} · ${new Date(v.archivedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` })))
   const cmd = (g: Command['group']): SwitchItem[] => commands.filter(c => c.group === g).map(c => ({ kind: 'command', ...c }))
   return [...cmd('Go to'), ...live, ...cmd('Do'), ...history]
 }

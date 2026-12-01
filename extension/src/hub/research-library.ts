@@ -295,7 +295,7 @@ function maxCitation(text: string): number {
 
 function citationBody(text: string, remap: Map<number, number>): string {
   return linesOutsideCode(text).reduceRight((result, { start, end, line }) => {
-    const updated = line.replace(/\[(\d+)\](?!\()/g, (all, n: string) => `[${remap.get(Number(n)) ?? Number(n)}]`)
+    const updated = line.replace(/\[(\d+)\](?!\()/g, (_, n: string) => `[${remap.get(Number(n)) ?? Number(n)}]`)
     return result.slice(0, start) + updated + result.slice(end)
   }, text)
 }

@@ -1311,3 +1311,15 @@ test('Code Mode: code and polls behind an open question leave it open until it i
   assert.equal(done.state, 'working')
   assert.equal(step(p, ev('PreToolUse', { tool_name: 'Read', tool_use_id: 'toolu_x' }), 2000)?.ask, undefined, 'a direct call still means it moved on')
 })
+
+test('Code Mode: a question still open when the turn ends stays open until it is answered', () => {
+  const q = { tool_name: 'AskUserQuestion', tool_use_id: 'repl_q', tool_input: ASK_INPUT }
+  const standup = 'Done: fixed it.\nFor you: nothing.\nLeft: nothing.\nRisks: none.'
+  const p = run([ev('SessionStart'), ev('PreToolUse', { tool_name: 'REPL', tool_use_id: 'toolu_r' }), ev('PreToolUse', q), ev('Stop', { last_assistant_message: standup })])!
+  assert.equal(p.state, 'needs-you')
+  assert.equal(p.ask?.id, 'repl_q')
+  const done = step(p, ev('PostToolUse', { ...q, tool_response: {} }), 2000)!
+  assert.equal(done.ask, undefined)
+  const direct = run([ev('SessionStart'), ev('PreToolUse', { ...q, tool_use_id: 'toolu_q' }), ev('Stop', { last_assistant_message: standup })])!
+  assert.equal(direct.ask, undefined, 'a direct ask cannot outlive its turn')
+})

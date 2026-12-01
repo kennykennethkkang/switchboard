@@ -20,7 +20,8 @@ export type GraphEdge = { source: string; target: string; kind: 'link' | 'in' | 
  * loops: groups of live notes whose supersedes edges run in a circle; unproven: a note still `status: unproven` after 14 days.
  * probed: unmarked pairs the Learn run's contradiction probe judged in conflict (readGraph only). */
 export type GraphHealth = { dangling: string[]; orphans: string[]; duplicates: string[]; contradictions: [string, string][]; superseded: string[]; invalid: string[]; stale: string[]; loops: string[][]; unproven: string[]; probed?: [string, string][] }
-export type MemoryGraph = { nodes: GraphNode[]; edges: GraphEdge[]; health: GraphHealth }
+/** log: the newest lines of the vault's wiki/log.md, newest first (readGraph only). */
+export type MemoryGraph = { nodes: GraphNode[]; edges: GraphEdge[]; health: GraphHealth; log?: string[] }
 /** mtime: when modified is not in the frontmatter, stale goes by it. archived: from memory/archive/, a superseded note kept as history. */
 export type MemoryFile = { dir: string; file: string; text: string; mtime?: number; archived?: boolean }
 /** A vault note: wiki/ topic page or raw/ source, file relative to that folder. */
@@ -40,6 +41,7 @@ export const PREDS: Pred[] = ['supersedes', 'depends-on', 'part-of', 'contradict
 // What a note knows about another; in, todo and from only say where it sits.
 const KNOWS = new Set<GraphEdge['kind']>(['link', ...PREDS])
 const RECALL_MAX = 1500
+const LOG_MAX = 8
 const STALE_MS = 90 * 86_400_000
 const UNPROVEN_MS = 14 * 86_400_000
 const norm = (p: string) => p.replace(/\\/g, '/').replace(/\/+$/, '')
@@ -144,12 +146,13 @@ export function buildGraph(state: HubState, memories: MemoryFile[], rules: RuleF
     if (!f.archived) claim(m, id, f.dir)
     return { f, m, id }
   })
-  const fields = (m: ReturnType<typeof parseMemory>) => ({
+  // No modified line: the file date, so the map's timeline still sees the note.
+  const fields = (m: ReturnType<typeof parseMemory>, mtime?: number) => ({
     description: m.description && short(m.description, DESC_MAX), text: cut(m.body),
-    ...(m.aliases.length && { aliases: m.aliases.map(redact) }), ...(m.modified && { modified: short(m.modified, 40) }), ...(m.origin && { origin: short(m.origin, 80) }), ...(m.unproven && { unproven: true }),
+    ...(m.aliases.length && { aliases: m.aliases.map(redact) }), ...(m.modified ? { modified: short(m.modified, 40) } : mtime !== undefined && Number.isFinite(mtime) && { modified: new Date(mtime).toISOString() }), ...(m.origin && { origin: short(m.origin, 80) }), ...(m.unproven && { unproven: true }),
   })
   for (const { f, m, id } of parsed) {
-    add({ id, kind: 'memory', label: redact(m.name), type: m.type, ...fields(m) })
+    add({ id, kind: 'memory', label: redact(m.name), type: m.type, ...fields(m, f.mtime) })
     bodies.set(nodes.get(id)!, redact(m.body))
     dated(nodes.get(id)!, m.modified, f.mtime)
     const home = bySlug.get(f.dir.toLowerCase())
@@ -165,7 +168,7 @@ export function buildGraph(state: HubState, memories: MemoryFile[], rules: RuleF
     if (!inVault.has(low)) inVault.set(low, id)
     if (!byName.has(low)) byName.set(low, id)
     claim(m, id, 'vault')
-    add({ id, kind: f.kind, label: redact(m.name), ...fields(m) })
+    add({ id, kind: f.kind, label: redact(m.name), ...fields(m, f.mtime) })
     bodies.set(nodes.get(id)!, redact(m.body))
     dated(nodes.get(id)!, m.modified, f.mtime)
     return { f: undefined, m, id }
@@ -329,7 +332,7 @@ export const seedsOf = (graph: MemoryGraph, query: string) => rank(graph, query)
 export const probeFile = (home = os.homedir()) => path.join(home, '.claude', 'switchboard', 'probe', 'verdicts.json')
 export const PROBE_MODEL = 'typesafe/jev-1.13'
 // Bump when the question changes: old verdicts stop counting.
-export const PROBE_V = 1
+export const PROBE_V = 2
 export const PROBE_AT = 0.7
 export type ProbeVerdict = { a: string; b: string; p: number }
 const hashes = new WeakMap<GraphNode, string>()
@@ -439,6 +442,8 @@ export async function readGraph(state: HubState, home = os.homedir()): Promise<M
     }
   }
   const graph = buildGraph(state, memories, rules, vault)
+  const log = (await readText(path.join(home, 'Documents', 'vault', 'wiki', 'log.md')))?.text
+  if (log) graph.log = log.split(/\r?\n/).filter(l => /^(- )?\d{4}-\d{2}-\d{2}/.test(l)).slice(-LOG_MAX).reverse().map(l => short(l.replace(/^- /, ''), 200))
   let verdicts: Record<string, ProbeVerdict> = {}
   try { verdicts = (JSON.parse((await readText(probeFile(home)))?.text ?? '{}') as { pairs?: Record<string, ProbeVerdict> }).pairs ?? {} } catch { /* none yet, or broken */ }
   graph.health.probed = probedPairs(graph, verdicts)

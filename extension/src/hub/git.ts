@@ -664,8 +664,17 @@ async function mergeThreeWay(main: string, wt: string, base: string, patch: stri
     fs.writeFileSync(p, v.buf)
     fs.chmodSync(p, v.mode & 0o7777)
   }
+  const same = (p: string, v?: { buf: Buffer; mode: number }) => { const x = read(p); return v ? typeof x === 'object' && x.buf.equals(v.buf) && (x.mode & 0o7777) === (v.mode & 0o7777) : x === undefined }
+  // Checks take minutes: a file main edited since the merge wrote it keeps that edit.
   const undo = async (): Promise<Ran> => {
-    try { for (const s of plan) put(s.f, s.was); return { ok: true, out: '', err: '' } } catch (err) { return { ok: false, out: '', err: (err as Error).message } }
+    const left: string[] = []
+    try {
+      for (const s of plan) {
+        const p = path.join(main, s.f)
+        if (same(p, s.next)) put(s.f, s.was); else if (!same(p, s.was)) left.push(s.f)
+      }
+    } catch (err) { return { ok: false, out: '', err: (err as Error).message } }
+    return left.length ? { ok: false, out: '', err: `main changed ${left.join(', ')} after the merge, so those were left as they are` } : { ok: true, out: '', err: '' }
   }
   try { for (const s of plan) put(s.f, s.next) } catch (err) { const back = await undo(); return { clash: [], err: `could not write the merge (${(err as Error).message})${back.ok ? '' : `, and putting main back failed (${back.err}); check main`}` } }
   return { undo }

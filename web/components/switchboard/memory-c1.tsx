@@ -12,6 +12,7 @@ import { GROUPS, bareProjects, dolly, framePose, groupOf, neighbors, type GraphE
 import { vscodeBridge } from '@/lib/vscode-bridge'
 import { MemoryNotebook } from './memory-notebook'
 import { Loading, NoteReader, Search, Shell, TONE, flagsOf, homes, isNote, matches, shortLabel, toneOf, useGraph, type ViewProps } from './memory-kit'
+import { BrainDeck, BrainStats, Ticker } from './memory-brain'
 import './memory-notebook.css'
 import './memory-maps.css'
 import './memory-c1.css'
@@ -148,6 +149,9 @@ function Space({ isDemo, onClose, top }: ViewProps & { top: ReactNode }) {
   const [picked, setPicked] = useState<string>()
   const [hover, setHover] = useState<string>()
   const [boxH, setBoxH] = useState(0)
+  const [deck, setDeck] = useState(true)
+  // Phones start with the deck shut so the map gets the screen.
+  useEffect(() => { if (matchMedia('(max-width: 760px)').matches) setDeck(false) }, [])
   const fg = useRef<ForceGraph3DInstance>(undefined)
   const api = useRef<Api>(undefined)
   const objs = useRef(new Map<string, Obj>()), dots = useRef(new Map<string, Sprite>()), tags = useRef(new Map<string, Sprite>())
@@ -254,7 +258,8 @@ function Space({ isDemo, onClose, top }: ViewProps & { top: ReactNode }) {
     g.d3Force('cluster', pull as never)
     g.d3Force('center', null)
     ;(g.d3Force('link') as unknown as { distance(f: (l: L) => number): { strength(f: (l: L) => number): unknown } })
-      .distance(l => (same(l) ? 30 : 160)).strength(l => (same(l) ? (l.kind === 'in' ? 0.5 : 0.3) : 0.015))
+      // A Shared note's in edges reach every project; pulling on them dragged it off its own halo into the middle.
+      .distance(l => (same(l) ? 30 : 160)).strength(l => (same(l) ? (l.kind === 'in' ? 0.5 : 0.3) : l.kind === 'in' ? 0 : 0.015))
     ;(g.d3Force('charge') as unknown as { strength(n: number): { distanceMax(n: number): unknown } }).strength(-40).distanceMax(140)
     g.warmupTicks(cached ? 0 : 140).cooldownTicks(0)
 
@@ -367,7 +372,8 @@ function Space({ isDemo, onClose, top }: ViewProps & { top: ReactNode }) {
         const r = new Sprite(new SpriteMaterial({ map: ringTex, color: hue, blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.14 }))
         // The ring texture peaks at 0.23 of its width, so 4.8x puts it at 1.1x, just round the notes.
         r.position.copy(h.position); r.scale.setScalar(far * 4.8); r.renderOrder = -2; noHit(r)
-        const tag = nameTag(k, true, hue)
+        // Shared holds whatever no single project claims; its count says why the halo is there.
+        const tag = nameTag(k === 'Shared' ? `Shared (${list.length})` : k, true, hue)
         tag.position.set(a.x, a.y + far * 1.15, a.z); noHit(tag)
         scene.add(h, r, tag); extras.push(h, r, tag)
         places.push({ id: `h:${k}`, s: tag, at: { x: tag.position.x, y: tag.position.y, z: tag.position.z } })
@@ -448,11 +454,12 @@ function Space({ isDemo, onClose, top }: ViewProps & { top: ReactNode }) {
         const c = g.graph2ScreenCoords(pl.at.x, pl.at.y, pl.at.z), px = pl.s.userData.px as number, tw = px * pl.s.userData.aspect
         let on = false
         for (const [cx, cy] of SLOTS) {
-          const x0 = Math.min(Math.max(c.x - cx * tw, 4), W - tw - 4), bottom = c.y + cy * px
+          // Kept inside the top edge too, so a name over a top halo slides down onto it instead of dropping.
+          const x0 = Math.min(Math.max(c.x - cx * tw, 4), W - tw - 4), bottom = Math.max(c.y + cy * px, px + 14)
           const b = [x0 - 4, bottom - px - 10, x0 + tw + 4, bottom]
-          if (b[1]! < 0 || clash(b)) continue
-          const ncx = (c.x - x0) / tw
-          if (pl.s.center.x !== ncx || pl.s.center.y !== cy) { pl.s.center.set(ncx, cy); changed = true }
+          if (clash(b)) continue
+          const ncx = (c.x - x0) / tw, ncy = (bottom - c.y) / px
+          if (pl.s.center.x !== ncx || pl.s.center.y !== ncy) { pl.s.center.set(ncx, ncy); changed = true }
           kept.push(b); placeBoxes.push({ k: pl.id.slice(2), b }); on = true
           break
         }
@@ -662,13 +669,23 @@ function Space({ isDemo, onClose, top }: ViewProps & { top: ReactNode }) {
   })
 
   const node = picked ? d?.byId.get(picked) : undefined
-  const groups = useMemo(() => (d ? GROUPS.filter(gr => d.notes.some(n => groupOf(n) === gr.id)) : []), [d])
+  const groups = useMemo(() => (d ? GROUPS.map(gr => ({ ...gr, n: d.notes.filter(n => groupOf(n) === gr.id).length })).filter(gr => gr.n) : []), [d])
+  // On a phone a pick from the deck shuts it, so the note opens over a full map.
+  const open = (id: string) => { if (matchMedia('(max-width: 760px)').matches) setDeck(false); fly(id) }
+  const brain = d && graph && d.notes.length > 0
+  // Hint for Needs a look, from the flag kinds the notes on the map carry.
+  const needHint = useMemo(() => {
+    if (!d?.flagged.size) return 'No notes need a look.'
+    const kinds = new Map<string, number>()
+    for (const id of d.flagged) for (const f of d.flags.get(id) ?? []) kinds.set(f.text, (kinds.get(f.text) ?? 0) + 1)
+    const list = [...kinds].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k.toLowerCase()} (${n})`).join(', ')
+    return `${d.flagged.size} ${d.flagged.size === 1 ? 'note' : 'notes'} with a problem: ${list}. Click to show only them.`
+  }, [d])
 
   return (
     <Shell className="mm c1" onClose={onClose} findRef={findRef} onEsc={() => { if (picked) { setPicked(undefined); return true } return false }}>
       <header className="mm-bar">
         <h2>Memory</h2>
-        {d && <span className="mm-count">{d.notes.length} notes</span>}
         {top}
         <i className="mm-break" aria-hidden />
         <div className="mm-find">
@@ -677,11 +694,12 @@ function Space({ isDemo, onClose, top }: ViewProps & { top: ReactNode }) {
             {hits.map(n => <li key={n.id}><button type="button" onClick={() => fly(n.id)}><i className="mk-dot" style={{ background: toneOf(n) }} aria-hidden /><span>{shortLabel(n)}</span><small>{d!.home(n)}</small></button></li>)}
           </ul>}
         </div>
-        <button type="button" className="mm-issues" aria-pressed={issues} onClick={() => { setIssues(x => !x); setPicked(undefined) }}>Needs a look<b>{d?.flagged.size ?? 0}</b></button>
+        <button type="button" className="mm-issues" aria-pressed={issues} title={issues ? 'Click to show every note again.' : needHint} onClick={() => { setIssues(x => !x); setPicked(undefined) }}>Needs a look<b>{d?.flagged.size ?? 0}</b></button>
         <button type="button" className="mm-x" aria-label="Close memory" onClick={onClose}>
           <svg aria-hidden width="14" height="14" viewBox="0 0 14 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M3 3l8 8M11 3l-8 8" /></svg>
         </button>
       </header>
+      {brain && <BrainStats g={graph} home={d.home} flagged={d.flagged.size} />}
       <div className="mm-stage c1-space">
         <div ref={box} className="c1-canvas" hidden={!d} role="img"
           aria-label={d ? `3D map of ${d.notes.length} notes in ${d.anchor.size} places. Search or the Notebook tab opens a note; plus and minus zoom, 0 fits.` : 'Loading the memory map'} />
@@ -695,13 +713,14 @@ function Space({ isDemo, onClose, top }: ViewProps & { top: ReactNode }) {
             <summary>Legend</summary>
             <p className="c1-key-h">Notes</p>
             <ul>
-              {groups.map(gr => <li key={gr.id}><i className="mk-dot" style={{ background: TONE[gr.id] }} aria-hidden />{gr.label}</li>)}
+              {groups.map(gr => <li key={gr.id}><i className="mk-dot" style={{ background: TONE[gr.id] }} aria-hidden />{gr.label}<b className="c1-n">{gr.n}</b></li>)}
               <li><i className="mk-dot c1-faded" aria-hidden />Superseded</li>
               <li><i className="c1-bang" aria-hidden>!</i>Needs a look</li>
             </ul>
             <p className="c1-key-h">Projects and links</p>
             <ul className="c1-keys">
               <li><i className="c1-glow" aria-hidden />A project and its notes</li>
+              {d.anchor.has('Shared') && <li><i className="c1-glow c1-shared" aria-hidden />Shared: notes no single project owns</li>}
               <li><svg className="mm-ln" width="16" height="8" aria-hidden><path d="M1 7Q8 0 15 7" fill="none" stroke="#7b80a8" strokeWidth="2.5" /></svg>Between projects, thicker is more</li>
               <li><svg className="mm-ln" width="16" height="4" aria-hidden><line x1="0" y1="2" x2="16" y2="2" stroke="#b394ff" strokeWidth="2" /></svg>Links to</li>
               <li><svg className="mm-ln" width="16" height="4" aria-hidden><line x1="0" y1="2" x2="16" y2="2" stroke="#57c1ff" strokeWidth="2" /></svg>Depends on, part of</li>
@@ -721,6 +740,10 @@ function Space({ isDemo, onClose, top }: ViewProps & { top: ReactNode }) {
           )}
         </>}
       </div>
+      {brain && <>
+        <BrainDeck g={graph} onOpen={open} id="br-deck" hidden={!deck} />
+        <Ticker g={graph} onOpen={open} deckId="br-deck" open={deck} onToggle={() => setDeck(x => !x)} />
+      </>}
     </Shell>
   )
 }

@@ -1,6 +1,6 @@
 /** Who opened each VS Code terminal: Switchboard (a chat's, tagged at creation) or the user. No vscode import, so tests inject terminals. */
 import * as path from 'path'
-import type { ChatRow, TerminalRow, WindowColor } from './types'
+import type { ChatProgress, ChatRow, TerminalRow, WindowColor } from './types'
 
 export const ANSI: Record<WindowColor, string> = {
   violet: 'terminal.ansiMagenta', amber: 'terminal.ansiYellow', teal: 'terminal.ansiCyan',
@@ -20,9 +20,13 @@ export const CHAT_PREFIX = /^(Claude Code|Claude|Codex|Hermes): /
 export const restoredOurs = (icon: unknown, name: string, iconId = 'radio-tower') => (icon as { id?: unknown } | undefined)?.id === iconId || CHAT_PREFIX.test(name)
 
 /** A live Claude chat in a terminal a reload revived (its memo names the chat) with no screen copy: it gets a fresh command there.
- * Never mid-turn, once per window load. */
-export const revivedNoScreen = (c: ChatRow, memo: string | undefined, screen: boolean, working: ReadonlySet<string>, done: ReadonlySet<string>): boolean =>
-  c.live && c.pid > 0 && (c.ai ?? 'claude') === 'claude' && memo === c.sessionId && !screen && c.status !== 'busy' && !working.has(c.sessionId) && !done.has(c.sessionId)
+ * The restart kills the process, so only a chat idle at its prompt with quiet progress (quietProgress); once per window load. */
+export const revivedNoScreen = (c: ChatRow, memo: string | undefined, screen: boolean, quiet: ReadonlySet<string>, done: ReadonlySet<string>): boolean =>
+  c.live && c.pid > 0 && (c.ai ?? 'claude') === 'claude' && memo === c.sessionId && !screen && c.status === 'idle' && quiet.has(c.sessionId) && !done.has(c.sessionId)
+
+/** Nothing a restart would cut off: no turn or question open, no subagents or background shells. */
+export const quietProgress = (p: ChatProgress): boolean =>
+  (p.state === 'done' || p.state === 'idle') && !p.ask && !p.asks?.length && !p.running?.length && !p.waiting && !p.jobs?.length && !p.subJobs?.length
 
 /** --model and --effort from a running claude's ps args, first match each, to carry into its --resume. */
 export const launchFlags = (args: string): [string, string][] =>

@@ -488,11 +488,13 @@ describe('todo end', () => {
     assert.deepEqual(afterEnd(after, p, 6), after)
   })
 
-  it('skips a chat that reached Done, and unmarks its To-do item', () => {
+  it('skips a chat that reached Done, and unmarks its To-do item as stopped', () => {
     const d = startTodo(addTodo(emptyDoc(), 'Goal', 1, 't1'), 't1', 's1', 2)
     assert.deepEqual(afterEnd(d, chat({ state: 'done', tasks }), 3), d)
     const none = afterEnd(d, chat({ state: 'idle', tasks }), 3)
-    assert.deepEqual(none.todo, [{ id: 't1', text: 'Goal', at: 3 }])
+    assert.deepEqual(none.todo, [{ id: 't1', text: 'Goal', at: 3, stopped: true }])
+    // To-do 240 ended in a window reload with its question open; autopilot must not hand its item to a new chat.
+    assert.equal(autoStartPlan({ on: true, folder: '/p', todo: none.todo, busy: false, limited: false, tried: new Set(), now: 3 + 10 * 60_000 }), undefined)
   })
 
   it('the hub reports a real end, never a handoff or a mirror', () => {
@@ -1333,6 +1335,7 @@ describe('per-project autopilot and run numbers', () => {
     assert.deepEqual(runLabel(d.todo, '/Users/k/agent-flow'), { n: 1, auto: true, text: 'do a', from: 'Fix login', project: 'agent-flow', total: 2 })
     assert.deepEqual(runLabel([item('a', { run: 4 })], '/x/p'), { n: 4, auto: false, text: 'do a', from: 'you', project: 'p', total: 1 })
     assert.equal(runLabel([item('a')], '/x/p'), undefined)
+    assert.equal(runLabel([item('a', { run: 2, short: 'Short a' })], '/x/p')?.short, 'Short a')
   })
 
   it('todoEnv gives a resumed or handed-off chat the env its run had', () => {

@@ -109,7 +109,7 @@ function Sweep({ hub, send }: { hub: HubState; send: (c: HubCommand) => void }) 
             <button type="button" className="hub-btn" disabled={!ok || busy} onClick={add}>Add</button>
           </span>
         ) }} />
-      <Line row={{ section: 'Installed', label: 'Sweep', hint: [busy ? (s?.progress ? `Sweeping ${s.progress.done} of ${s.progress.total}.` : 'Sweeping now.') : s?.note, now.length ? `${count('Clean')} clean, ${count('Review')} to review, ${count('Reviewed')} reviewed, ${count('Approved')} approved. NVIDIA SkillSpector, no LLM.` : 'Nothing swept yet. Sweep all checks every plugin and skill with NVIDIA SkillSpector, no LLM.'].filter(Boolean).join(' '),
+      <Line row={{ section: 'Installed', label: 'Sweep', hint: [busy ? (s?.progress ? `Sweeping ${s.progress.done} of ${s.progress.total}.` : 'Sweeping now.') : s?.note, now.length ? `Security sweep: ${count('Clean')} clean, ${count('Reviewed')} you reviewed, ${count('Approved')} you approved, ${count('Review') ? `${count('Review')} waiting` : 'none waiting'} (NVIDIA SkillSpector, no LLM).` : 'Nothing swept yet. Sweep all checks every plugin and skill with NVIDIA SkillSpector, no LLM.'].filter(Boolean).join(' '),
         control: <button type="button" className="hub-btn" disabled={busy} onClick={() => send({ type: 'hub-sweep' })}>{busy ? 'Sweeping' : 'Sweep all'}</button> }} />
       {flagged.length > 0 && <>
         <h4 style={sub}>Needs review</h4>

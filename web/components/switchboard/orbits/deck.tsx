@@ -60,7 +60,7 @@ export function Deck(v: ViewProps) {
     </>, r.tools.length, r.running, v.pick ? nodeProps(v, r.role, r.state) : undefined)
   }
 
-  const leadSum = chat.state === 'needs-you' ? p?.question ?? 'Waiting on you' : chat.state === 'done' ? (p?.commit ? 'Finished. Commit message ready.' : 'Finished.') : cur ?? leadLine(chat, almost, active)
+  const leadSum = chat.state === 'needs-you' ? p?.question ?? 'Waiting on you' : chat.state === 'done' ? (p?.commit ? 'Finished. Commit message ready.' : 'Finished.') : cur ?? leadLine(chat, active)
   const leadChip = { working: 'Working', stuck: 'Stuck', needs: 'Needs you', done: 'Ready for your OK', almost: 'Ready for your OK', idle: chat.wait ? 'Waiting' : 'Idle' }[ls]
   return (
     <div ref={root} className="ov-stage ov-deck" aria-label="The chat as role cards">

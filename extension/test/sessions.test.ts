@@ -47,6 +47,10 @@ describe('chatRows', () => {
     assert.deepEqual([mac.pid, mac.container, mac.live], [119, undefined, false])
     assert.deepEqual(seen, [[119, true], [119, false]])
   })
+  it('drops a container chat whose claude is gone, since its stopped container never removes the file', () => {
+    assert.deepEqual(chatRows([{ ...base, pid: 119, sessionId: 'c1', container: true }], () => false, NOW), [])
+  })
+
   it('drops rows without a pid or session id', () => {
     assert.equal(chatRows([{ cwd: '/x' }, { pid: 'x', sessionId: 's' }], () => true, NOW).length, 0)
   })

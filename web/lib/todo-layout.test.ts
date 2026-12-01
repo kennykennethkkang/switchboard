@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import type { TodoItem, TodoList } from './hub-types'
+import { titleOf } from './todo-view'
 import { rowsOf, splitA, countA, stepTo, closedOf, toggled, waitText, snoozeTo, snoozed, liveSnoozes, splitKnown, DAY } from './todo-layout'
 
 const now = 100 * DAY, no = () => false
@@ -35,16 +36,17 @@ describe('layouts', () => {
     suggested: [item('s1')],
   }
   const rows = rowsOf(list, c => c === 'live', now, no)
-  it('A: approvals and suggestions are decided first, a stopped item stays startable in the queue', () => {
+  it('A: approvals and suggestions come first; stopped items have their own section', () => {
     const a = splitA(rows)
     assert.deepEqual(ids(a.decide), ['ok', 's1'])
-    assert.deepEqual(ids(a.queue), ['r', 's'])
+    assert.deepEqual(ids(a.queue), ['r'])
+    assert.deepEqual(ids(a.stopped), ['s'])
     assert.deepEqual(ids(a.running), ['run'])
     assert.deepEqual(ids(a.waiting), ['d', 'y'])
   })
   it('counts each section across projects, for the chips', () => {
-    assert.deepEqual(countA([rows, rows]), { decide: 4, running: 2, queue: 4, waiting: 4 })
-    assert.deepEqual(countA([]), { decide: 0, running: 0, queue: 0, waiting: 0 })
+    assert.deepEqual(countA([rows, rows]), { decide: 4, running: 2, queue: 2, stopped: 2, waiting: 4 })
+    assert.deepEqual(countA([]), { decide: 0, running: 0, queue: 0, stopped: 0, waiting: 0 })
   })
 })
 
@@ -87,6 +89,9 @@ describe('waitText', () => {
     assert.equal(waitText({ why: 'blocked' }, day).label, 'Blocked')
     assert.equal(waitText({ why: 'after', on: item('p', { short: 'Fix login' }) }, day).label, 'Waiting')
     assert.match(waitText({ why: 'after', on: item('p', { short: 'Fix login' }) }, day).detail ?? '', /after "Fix login" is done/)
+  })
+  it('removes a date prefix from a scheduled row title', () => {
+    assert.equal(titleOf(item('a', { text: 'On or after 2026-11-30, compare options' })), 'compare options')
   })
 })
 

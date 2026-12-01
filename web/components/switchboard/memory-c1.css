@@ -21,6 +21,8 @@
 .c1-space .mm-zoom button + button { border-top-color: rgba(255, 255, 255, 0.1); }
 .c1-space .mm-legend summary { color: #e4e7f4; }
 .c1-space .mm-legend p { color: #7d84a0; }
+.c1-n { margin-left: auto; padding-left: 6px; font: 400 11px/1 var(--hub-mono); font-variant-numeric: tabular-nums; }
+.c1-glow.c1-shared { background: radial-gradient(circle, rgba(142, 150, 189, 0.45), transparent 70%); box-shadow: inset 0 0 0 1px rgba(142, 150, 189, 0.5); }
 .c1-faded { background: none; box-shadow: inset 0 0 0 1.5px #8b90a8; }
 .c1-bang { display: inline-grid; place-items: center; flex-shrink: 0; width: 12px; height: 12px; border-radius: 50%; background: #ff5a64; font: 800 9px/1 var(--hub-sans); font-style: normal; color: #fff; }
 

@@ -15,7 +15,6 @@ const rgba = (h: string, a: number) => { const [r, g, b] = rgb(h); return `rgba(
 const cl = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v))
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k
 const eo = (k: number) => 1 - (1 - cl(k)) ** 3
-const ei = (k: number) => cl(k) ** 3
 const eio = (k: number) => { k = cl(k); return k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2 }
 const RIM = '#ffc866', SHD = '#080d2a', WHT = '#ffffff'
 

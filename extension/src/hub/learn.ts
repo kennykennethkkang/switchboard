@@ -276,23 +276,27 @@ const memoryDirs = () => { const root = path.join(os.homedir(), '.claude', 'proj
 export const proposalCount = (text: string) => text.split('\n').filter(l => /^## (Merge|Rewrite) /.test(l)).length
 
 /** What a made-up claim would carry: the words of `code`, and words holding a digit, a slash or an inner dot (numbers, dates, paths, file names).
- * Code is checked word by word and {a,b} lists piece by piece, so a reworded span still matches. */
+ * Code is checked word by word and {a,b} lists piece by piece, so a reworded span still matches.
+ * prefix: a glob or {a,b} cut the term short (fit-of-the-day-* stands for fit-of-the-day-v5), so it may match the start of a longer word. */
 const claimTerms = (line: string) => [
   ...[...line.matchAll(/`([^`\n]+)`/g)].flatMap(x => x[1].split(/\s+/)),
   ...line.replace(/`[^`\n]*`/g, ' ').split(/\s+/).filter(w => /\d|\/|\w\.\w/.test(w)),
-].flatMap(t => t.split(/[{},]/)).map(t => t.replace(/^[^\w~/.-]+|[^\w/]+$/g, '').toLowerCase()).filter(t => /\d/.test(t) || /\w{3}/.test(t))
+].flatMap(w => [...w.matchAll(/([^{},]*)([{},]|$)/g)].map(([, p, sep]) => {
+  const t = p.replace(/^[^\w~/.-]+/, ''), core = t.replace(/[^\w/]+$/, '')
+  return { t: core.toLowerCase(), prefix: sep === '{' || /[*-]/.test(t.slice(core.length)) }
+})).filter(({ t }) => /\d/.test(t) || /\w{3}/.test(t))
 /** Body lines of a proposed note with a term found nowhere in the sources (old notes and their transcripts).
  * shortcut: prose lines with no such term always pass; a word-level check would need a model. */
 export function addedClaims(note: string, sources: string): string[] {
   const src = sources.toLowerCase(), had = new Set(sources.split('\n').map(l => l.trim()))
   const body = note.replace(FRONT, '')
-  return body.split('\n').map(l => l.trim()).filter(l => l && !/^(```|~~~|#)/.test(l) && !had.has(l) && claimTerms(l).some(t => !found(src, t)))
+  return body.split('\n').map(l => l.trim()).filter(l => l && !/^(```|~~~|#)/.test(l) && !had.has(l) && claimTerms(l).some(({ t, prefix }) => !found(src, t, prefix)))
 }
 const FRONT = /^---\r?\n(?:([\s\S]*?)\r?\n)?---(?:\r?\n|$)/
 /** t in src as a whole term: 3 is not in 30, foo-bar is not in foo-bar-baz, but 2026-11-25 is in 2026-11-25T07:00. */
-const found = (src: string, t: string) => {
+const found = (src: string, t: string, prefix = false) => {
   const stop = (c: string) => /\d/.test(c) ? /\d/ : /\w/.test(c) ? /[\w-]/ : undefined
-  const l = stop(t[0]), r = stop(t[t.length - 1])
+  const l = stop(t[0]), r = prefix ? undefined : stop(t[t.length - 1])
   for (let i = src.indexOf(t); i >= 0; i = src.indexOf(t, i + 1))
     if (!l?.test(src[i - 1] ?? ' ') && !r?.test(src[i + t.length] ?? ' ')) return true
   return false

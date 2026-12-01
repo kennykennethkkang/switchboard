@@ -13,7 +13,7 @@ import { writeJsonAtomic } from '../fs-utils'
 import { JEV } from './picker'
 import type { ChatProfile, Installed, SmartRecord } from './types'
 import type { HubService } from './hub-service'
-import { ALWAYS, FLAGGED, GATED, PROFILES, toolInventory, cleanProfile, defaultProfile, readProfiles, saveProfile } from './tools'
+import { ALWAYS, CLOSE_OUT, FLAGGED, GATED, PROFILES, toolInventory, cleanProfile, defaultProfile, readProfiles, saveProfile } from './tools'
 import { LIBRARY } from './local'
 
 export type Pick = { name: string; kind: 'plugin' | 'skill' | 'asset' | 'builtin' | 'mcp'; rule: string; held?: boolean }
@@ -167,7 +167,7 @@ const viaJev: JevAsk = async (task, items) => {
 
 /**
  * A new chat's profile from its first message: Jev says per plugin, enabled skill, MCP server and built-in tool whether the task needs it.
- * A confident no turns one off; a built-in tool is off unless Jev is confident it is needed. The regex picks, ALWAYS plugins and precedence "always" stay on; "never" is off. Jev down or slow: the regex-only
+ * A confident no turns one off; a built-in tool is off unless Jev is confident it is needed. The regex picks, ALWAYS plugins, CLOSE_OUT tools and precedence "always" stay on; "never" is off. Jev down or slow: the regex-only
  * start (withGoal). No message: all on. why: Jev's line per candidate, else the regex rule.
  */
 export async function jevStart(start: ChatProfile, text: string, inv: Installed[], prec: Record<string, 'always' | 'never'>, ask: JevAsk = viaJev): Promise<{ profile: ChatProfile; why: Record<string, string> }> {
@@ -182,7 +182,7 @@ export async function jevStart(start: ChatProfile, text: string, inv: Installed[
     return { profile: q, why }
   }
   if (!text.trim()) return out(base)
-  const cand = usable(inv).filter(i => i.kind !== 'asset' && !i.held && !fixed.has(i.name) && !prec[i.name] && !(i.kind === 'plugin' && (ALWAYS.includes(short(i.name)) || Object.hasOwn(GATED, short(i.name)))))
+  const cand = usable(inv).filter(i => i.kind !== 'asset' && !i.held && !fixed.has(i.name) && !prec[i.name] && !CLOSE_OUT.includes(short(i.name)) && !(i.kind === 'plugin' && (ALWAYS.includes(short(i.name)) || Object.hasOwn(GATED, short(i.name)))))
   let got: Record<string, number> | undefined
   try { got = cand.length ? await ask(text, cand.map(i => ({ name: i.name, about: (i.description ?? '').replace(/\s+/g, ' ').slice(0, 200) }))) : undefined } catch { got = undefined }
   if (!got) return out(base)
@@ -221,7 +221,7 @@ export function applyPicks(p: ChatProfile, inv: Installed[], picks: Pick[], prev
   }
   if (!keep) {
     for (const name of Object.keys(prev?.on ?? {})) {
-      if (name in on) continue
+      if (name in on || CLOSE_OUT.includes(short(name))) continue
       const m = [profile.plugins, profile.skills, profile.assets!, profile.extras!].find(x => x[name] === true)
       if (m) { m[name] = false; changed = true }
     }

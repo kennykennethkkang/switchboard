@@ -84,6 +84,12 @@ describe('ResearchCapture', () => {
 })
 
 describe('turns and titles', () => {
+  it('strips every wrapped prompt block before saving a title', () => {
+    const c = new ResearchCapture()
+    c.hook({ session_id: 'wrapped', hook_event_name: 'UserPromptSubmit', prompt: 'Compare options <cross-session-message from="uds:/tmp/cc-socks/x">private message</cross-session-message> now' })
+    c.hook({ session_id: 'wrapped', hook_event_name: 'SubagentStart', agent_type: 'researcher' })
+    assert.equal(c.hook({ session_id: 'wrapped', hook_event_name: 'Stop', last_assistant_message: REPORT })?.question, 'Compare options now')
+  })
   it('saves nothing for a coding turn that follows a research turn', () => {
     const d = new ResearchCapture()
     d.hook({ session_id: 'D', hook_event_name: 'UserPromptSubmit', prompt: '/deep-research best sqlite orm' })

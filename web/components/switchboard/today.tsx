@@ -43,7 +43,7 @@ export function TodayCard({ today, tasks, next, trend }: { today: Today; tasks?:
           <dd style={{ margin: 0, color: 'var(--hub-body)' }}>{next.up}</dd>
         </>}
         <dt style={lab}>Done ({today.done.length})</dt>
-        <dd style={{ margin: 0, color: today.done.length ? 'var(--hub-body)' : 'var(--hub-ash)' }}>{today.done.join(' · ') || 'Nothing approved yet'}</dd>
+          <dd style={{ margin: 0, color: today.done.length ? 'var(--hub-body)' : 'var(--hub-ash)' }}>{today.done.length > 5 ? `${today.done.slice(0, 5).join(' · ')} and ${today.done.length - 5} more` : today.done.join(' · ') || 'Nothing approved yet'}</dd>
         {trend && <>
           <dt style={lab} title="Yesterday, with the change from the day before and the same weekday last week">Yesterday</dt>
           <dd className="hub-num" style={{ margin: 0, display: 'flex', flexWrap: 'wrap', gap: 6, color: 'var(--hub-body)', fontSize: 13 }}>

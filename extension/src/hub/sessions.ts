@@ -33,8 +33,10 @@ export function chatRows(files: Record<string, unknown>[], alive: (pid: number, 
     if (typeof pid !== 'number' || !sessionId) return []
     // sdk-cli without a bridge is a headless `claude -p` (bench runs); with one but nothing said yet, Remote Control's idle standby.
     if (f.entrypoint === 'sdk-cli' && (!str(f.bridgeSessionId) || !started({ sessionId, cwd: str(f.cwd) ?? '' }))) return []
-    const updatedAt = typeof f.updatedAt === 'number' ? f.updatedAt : undefined, box = f.container === true
-    return [{ pid: box ? 0 : pid, ...(box ? { container: true as const } : {}), sessionId, name: str(f.name), cwd: str(f.cwd) ?? '', status: str(f.status), statusAt: typeof f.statusUpdatedAt === 'number' ? f.statusUpdatedAt : undefined, waitingFor: str(f.waitingFor), version: str(f.version), kind: str(f.kind), updatedAt, bridgeId: str(f.bridgeSessionId), live: alive(pid, f) }]
+    const updatedAt = typeof f.updatedAt === 'number' ? f.updatedAt : undefined, box = f.container === true, live = alive(pid, f)
+    // A stopped container never deletes its session file, so a dead container row would stay forever.
+    if (box && !live) return []
+    return [{ pid: box ? 0 : pid, ...(box ? { container: true as const } : {}), sessionId, name: str(f.name), cwd: str(f.cwd) ?? '', status: str(f.status), statusAt: typeof f.statusUpdatedAt === 'number' ? f.statusUpdatedAt : undefined, waitingFor: str(f.waitingFor), version: str(f.version), kind: str(f.kind), updatedAt, bridgeId: str(f.bridgeSessionId), live }]
   })
   // A killed chat that was resumed leaves its old file: dead rows drop when the session runs elsewhere, else the newest stays.
   // Several live rows are real (the Claude panel and a terminal), so they all stay.
@@ -114,9 +116,14 @@ async function readFiles(dir: string): Promise<Record<string, unknown>[]> {
 }
 
 // Every refresh reads chats, so Docker is asked at most every 10 s, and never with no container chat files.
-let boxes: { at: number; live: Promise<Set<string>> } | undefined
+let boxes: { at: number; live: Promise<Set<string>> } | undefined, lastBoxes = new Set<string>(), asking = false
+// One failed Docker call keeps the last answer, since a dead container row leaves the board; a second (Colima stopped) clears it.
 const liveBoxes = () => {
-  if (!boxes || Date.now() - boxes.at > 10_000) boxes = { at: Date.now(), live: containerChats().catch(() => new Set<string>()) }
+  // A docker call can take 20 s, so a new one waits for the last to settle.
+  if (!boxes || (!asking && Date.now() - boxes.at > 10_000)) {
+    asking = true
+    boxes = { at: Date.now(), live: containerChats().then(s => (lastBoxes = s), () => { const s = lastBoxes; lastBoxes = new Set(); return s }).finally(() => { asking = false }) }
+  }
   return boxes.live
 }
 

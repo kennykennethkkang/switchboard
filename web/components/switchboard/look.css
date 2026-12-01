@@ -1,0 +1,192 @@
+/* Switchboard look: Ion Glass v2. Tokens here sit over the Raycast base in globals.css; page files build on them. */
+
+/* dark: navy-black glass, ion cyan for action and focus, violet second; state hues kept clear of cyan.
+   Values are literal per theme: a var() inside a token resolves where it is declared, not where it is used. */
+:root, .hub-dark {
+  --hub-canvas: #05070d;
+  --hub-surface: #0a0f1c;
+  --hub-elev: #0e1526;
+  --hub-card: #121a2e;
+  --hub-hair: #1d2740;
+  --hub-hair-strong: rgba(140, 200, 255, 0.24);
+  --hub-ink: #eef4ff;
+  --hub-body: #c5cfe2;
+  --hub-mute: #98a5bf;
+  --hub-ash: #8593ae;
+  --hub-blue: #6b8cff;
+  --hub-red: #ff6b78;
+  --hub-green: #5bdc9c;
+  --hub-teal: #36d3b0;
+  --hub-yellow: #ffc94a;
+  --hub-violet: #b48cff;
+  --hub-blue-soft: rgba(107, 140, 255, 0.16);
+  --hub-red-soft: rgba(255, 107, 120, 0.15);
+  --hub-green-soft: rgba(91, 220, 156, 0.14);
+  --hub-teal-soft: rgba(54, 211, 176, 0.14);
+  --hub-yellow-soft: rgba(255, 201, 74, 0.14);
+  --hub-primary: #3de8ff;
+  --hub-on-primary: #021318;
+  --hub-field: #5d6d8c;
+  --hub-shadow-pop: 0 22px 50px -14px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(160, 220, 255, 0.16);
+  --hub-r-panel: 10px;
+  --hub-pad-panel: 16px;
+  --hub-caps-font: 500 11px/1.2 var(--hub-mono);
+  --hub-caps-color: #94d3e4;
+  --hub-caps-case: uppercase;
+  --hub-caps-track: 0.05em;
+  --hub-label-font: 500 11px/1.4 var(--hub-mono);
+  --hub-label-track: 0.04em;
+  --ion: #3de8ff;
+  --ion-hover: #85f1ff;
+  --ion-text: #3de8ff;
+  --ion-violet: #b48cff;
+  --ion-glow: rgba(61, 232, 255, 0.35);
+  --ion-tint: rgba(61, 232, 255, 0.1);
+  --ion-ring: rgba(61, 232, 255, 0.45);
+  --ion-edge: rgba(140, 200, 255, 0.13);
+  --ion-edge-hi: rgba(160, 220, 255, 0.22);
+  --ion-tick: rgba(150, 215, 255, 0.5);
+  --ion-lit: inset 0 1px 0 rgba(180, 230, 255, 0.08);
+  --ion-drop: 0 16px 36px -22px rgba(0, 0, 0, 0.8);
+  --ion-glass: linear-gradient(180deg, rgba(20, 31, 56, 0.66), rgba(10, 15, 30, 0.56));
+  --ion-glass-2: rgba(18, 27, 48, 0.74);
+  --ion-glass-3: rgba(12, 18, 33, 0.97);
+  --ion-smoke: rgba(5, 8, 16, 0.66);
+  --ion-bar: rgba(4, 7, 14, 0.84);
+  --ion-grid: rgba(120, 170, 255, 0.035);
+  --ion-wash-a: rgba(61, 232, 255, 0.08);
+  --ion-wash-b: rgba(180, 140, 255, 0.07);
+  --ion-thumb: #2a3854;
+  --ion-sel: rgba(61, 232, 255, 0.3);
+  --ion-on-red: #1c0408;
+}
+
+/* daylight glass: cool near-white canvas, frosted white panels, accent darkened to pass AA as text (5.6:1 on white) */
+body.vscode-light, body.vscode-high-contrast-light {
+  --hub-canvas: #edf1f7; --hub-surface: #ffffff; --hub-elev: #f3f6fb; --hub-card: #ffffff;
+  --hub-hair: #d4dbe7; --hub-hair-strong: rgba(16, 36, 72, 0.2);
+  --hub-ink: #0b1322; --hub-body: #2c374a; --hub-mute: #4b576c; --hub-ash: #566176;
+  --hub-blue: #2f55d4; --hub-blue-soft: rgba(47, 85, 212, 0.1); --hub-violet: #6a4cd0;
+  --hub-primary: #07728a; --hub-on-primary: #ffffff; --hub-field: #8b95a7;
+  --hub-shadow-pop: 0 18px 44px -14px rgba(20, 40, 80, 0.24), 0 0 0 1px rgba(16, 36, 72, 0.12);
+  --hub-caps-color: #275e6e; --hub-yellow: #7a4e00; --hub-w-amber: #8a5200; --hub-red: #a8202a;
+  --ion: #07728a; --ion-hover: #05607a; --ion-text: #07728a; --ion-violet: #6a4cd0;
+  --ion-glow: rgba(7, 114, 138, 0.22); --ion-tint: rgba(7, 114, 138, 0.09); --ion-ring: rgba(7, 114, 138, 0.42);
+  --ion-edge: rgba(16, 36, 72, 0.11); --ion-edge-hi: rgba(16, 36, 72, 0.18); --ion-tick: rgba(7, 114, 138, 0.5);
+  --ion-lit: inset 0 1px 0 rgba(255, 255, 255, 0.9); --ion-drop: 0 14px 30px -20px rgba(20, 40, 80, 0.3);
+  --ion-glass: linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(249, 251, 255, 0.72));
+  --ion-glass-2: rgba(255, 255, 255, 0.92); --ion-glass-3: rgba(255, 255, 255, 0.98);
+  --ion-smoke: rgba(248, 250, 253, 0.8); --ion-bar: rgba(250, 251, 254, 0.9);
+  --ion-grid: rgba(30, 60, 120, 0.05); --ion-wash-a: rgba(0, 170, 200, 0.08); --ion-wash-b: rgba(120, 90, 220, 0.06);
+  --ion-thumb: #c2cbd9; --ion-sel: rgba(7, 114, 138, 0.2); --ion-on-red: #ffffff;
+}
+@media (prefers-color-scheme: light) {
+  body:not([class*='vscode-']) {
+    --hub-canvas: #edf1f7; --hub-surface: #ffffff; --hub-elev: #f3f6fb; --hub-card: #ffffff;
+    --hub-hair: #d4dbe7; --hub-hair-strong: rgba(16, 36, 72, 0.2);
+    --hub-ink: #0b1322; --hub-body: #2c374a; --hub-mute: #4b576c; --hub-ash: #566176;
+    --hub-blue: #2f55d4; --hub-blue-soft: rgba(47, 85, 212, 0.1); --hub-violet: #6a4cd0;
+    --hub-primary: #07728a; --hub-on-primary: #ffffff; --hub-field: #8b95a7;
+    --hub-shadow-pop: 0 18px 44px -14px rgba(20, 40, 80, 0.24), 0 0 0 1px rgba(16, 36, 72, 0.12);
+    --hub-caps-color: #275e6e; --hub-yellow: #7a4e00; --hub-w-amber: #8a5200; --hub-red: #a8202a;
+    --ion: #07728a; --ion-hover: #05607a; --ion-text: #07728a; --ion-violet: #6a4cd0;
+    --ion-glow: rgba(7, 114, 138, 0.22); --ion-tint: rgba(7, 114, 138, 0.09); --ion-ring: rgba(7, 114, 138, 0.42);
+    --ion-edge: rgba(16, 36, 72, 0.11); --ion-edge-hi: rgba(16, 36, 72, 0.18); --ion-tick: rgba(7, 114, 138, 0.5);
+    --ion-lit: inset 0 1px 0 rgba(255, 255, 255, 0.9); --ion-drop: 0 14px 30px -20px rgba(20, 40, 80, 0.3);
+    --ion-glass: linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(249, 251, 255, 0.72));
+    --ion-glass-2: rgba(255, 255, 255, 0.92); --ion-glass-3: rgba(255, 255, 255, 0.98);
+    --ion-smoke: rgba(248, 250, 253, 0.8); --ion-bar: rgba(250, 251, 254, 0.9);
+    --ion-grid: rgba(30, 60, 120, 0.05); --ion-wash-a: rgba(0, 170, 200, 0.08); --ion-wash-b: rgba(120, 90, 220, 0.06);
+    --ion-thumb: #c2cbd9; --ion-sel: rgba(7, 114, 138, 0.2); --ion-on-red: #ffffff;
+  }
+}
+
+::selection { background: var(--ion-sel); }
+/* :where keeps these under any part that hides its own scrollbar */
+:where(.hub) * { scrollbar-width: thin; scrollbar-color: var(--ion-thumb) transparent; }
+
+/* canvas: faint grid under two soft washes, fixed so it never repaints on scroll */
+body {
+  background-color: var(--hub-canvas);
+  background-image:
+    radial-gradient(1100px 600px at 82% -14%, var(--ion-wash-a), transparent 62%),
+    radial-gradient(900px 620px at -8% 110%, var(--ion-wash-b), transparent 60%),
+    linear-gradient(var(--ion-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--ion-grid) 1px, transparent 1px);
+  background-size: auto, auto, 48px 48px, 48px 48px;
+  background-attachment: fixed;
+}
+/* the shell paints surface inline; let the canvas through */
+:is(.hub, .hub-shell, .hub-col, .hub-chats > .hub-rail) { background: transparent !important; }
+
+/* depth 1, major panels: glass, crisp edge, lit top, registration marks in two corners */
+:is(.pk-sec:not([data-flat]), .nb-lane, .cp-panel, .hub-jarvis), [style*='hub-r-panel'] {
+  background:
+    linear-gradient(var(--ion-tick), var(--ion-tick)) left 5px top 5px / 10px 1px no-repeat,
+    linear-gradient(var(--ion-tick), var(--ion-tick)) left 5px top 5px / 1px 10px no-repeat,
+    linear-gradient(var(--ion-tick), var(--ion-tick)) right 5px bottom 5px / 10px 1px no-repeat,
+    linear-gradient(var(--ion-tick), var(--ion-tick)) right 5px bottom 5px / 1px 10px no-repeat,
+    var(--ion-glass);
+  border: 1px solid var(--ion-edge); border-radius: 10px;
+  box-shadow: var(--ion-lit), var(--ion-drop);
+}
+/* inline panels (look.ts panel) need !important to beat their style attribute */
+[style*='hub-r-panel'] {
+  background:
+    linear-gradient(var(--ion-tick), var(--ion-tick)) left 5px top 5px / 10px 1px no-repeat,
+    linear-gradient(var(--ion-tick), var(--ion-tick)) left 5px top 5px / 1px 10px no-repeat,
+    linear-gradient(var(--ion-tick), var(--ion-tick)) right 5px bottom 5px / 10px 1px no-repeat,
+    linear-gradient(var(--ion-tick), var(--ion-tick)) right 5px bottom 5px / 1px 10px no-repeat,
+    var(--ion-glass) !important;
+  border-color: var(--ion-edge) !important;
+}
+/* blur only on panels that never scroll themselves */
+:is(.pk-sec:not([data-flat]), .cp-panel, .hub-jarvis), [style*='hub-r-panel'] { -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%); }
+/* needs-you is a signal, so it may glow */
+.nb-lane[data-lane='call'] { border-color: color-mix(in srgb, var(--hub-red) 42%, transparent); box-shadow: var(--ion-lit), 0 0 22px -14px var(--hub-red); }
+/* depth 2, cards inside panels */
+:is(.nb-ticket, .cp-card, .cp-msg) { background: var(--ion-glass-2); border-color: var(--ion-edge); border-radius: 8px; box-shadow: var(--ion-lit); }
+
+/* numbered section tags */
+:is(.hub-page, .cp, .nb-line) { counter-reset: ion-sec; }
+:is(.pk-sec-head > h2, .nb-head, [style*='hub-r-panel'] > [style*='hub-caps-font'])::before {
+  counter-increment: ion-sec; content: counter(ion-sec, decimal-leading-zero);
+  display: inline-grid; place-items: center; min-width: 24px; height: 18px; padding: 0 4px; margin-right: 8px; box-sizing: border-box;
+  font: 500 11px/1 var(--hub-mono); letter-spacing: 0; color: var(--ion-text); vertical-align: 1px;
+  border: 1px solid var(--ion-ring); border-radius: 3px; background: var(--ion-tint);
+}
+/* inline caps heads are space-between flex rows: park the tag in the padding so it is not a flex item */
+[style*='hub-r-panel'] > [style*='hub-caps-font'] { position: relative; padding-left: 32px !important; align-items: center; }
+[style*='hub-r-panel'] > [style*='hub-caps-font']::before { position: absolute; left: 0; top: 50%; margin: -9px 0 0; }
+.nb-title { font: 500 12px/1.2 var(--hub-mono); text-transform: uppercase; letter-spacing: 0.05em; color: var(--hub-ink); }
+.nb-count { font: 300 20px/1 var(--hub-sans); letter-spacing: -0.01em; color: var(--hub-ink); font-variant-numeric: tabular-nums; }
+
+/* page head: light display title over a hairline */
+.hub-page-title { font: 300 28px/1.1 var(--hub-sans); letter-spacing: -0.015em; }
+.hub-col > .hub-top { border-bottom: 1px solid var(--ion-edge); }
+
+/* buttons: glass with a lit edge; primary is solid ion, no glow */
+.hub-btn { border-radius: 8px; background: var(--ion-glass-2); border-color: var(--ion-edge-hi); box-shadow: var(--ion-lit); }
+.hub-btn.primary { background: var(--ion); border-color: var(--ion); color: var(--hub-on-primary); font-weight: 600; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+@media (hover: hover) and (pointer: fine) {
+  .hub-btn:hover:not(:disabled) { border-color: var(--ion-ring); }
+  .hub-btn.primary:hover:not(:disabled) { background: var(--ion-hover); border-color: var(--ion-hover); }
+}
+.hub-switch[aria-checked='true'] > span { background: var(--ion); }
+
+/* one focus ring everywhere */
+.hub :focus-visible { outline-color: var(--ion) !important; }
+
+/* popovers and menus: the third glass depth, nearly opaque so text over a busy page stays sharp */
+:is(.hub-pop, .hub-menu, .hub-palette) { background: var(--ion-glass-3); border-color: var(--ion-edge-hi); border-radius: 10px; box-shadow: var(--ion-lit), var(--hub-shadow-pop); }
+.hub-palette li[aria-selected='true'] { background: var(--ion-tint); box-shadow: inset 2px 0 0 var(--ion); }
+.hub-scrim { background: color-mix(in srgb, var(--hub-canvas) 64%, transparent); }
+
+/* one reveal on page change, under 300 ms; nothing on chrome loops */
+@keyframes ion-in { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .hub-page > * { animation: ion-in 240ms var(--hub-ease-out) backwards; }
+  .hub-page > :nth-child(2) { animation-delay: 30ms; }
+  .hub-page > :nth-child(3) { animation-delay: 60ms; }
+  .hub-page > :nth-child(n + 4) { animation-delay: 90ms; }
+}

@@ -165,7 +165,7 @@ function draw(ctx: CanvasRenderingContext2D, W: number, H: number, t: number, no
   }
   text('Lead', L.cx, L.cy, { size: 13, weight: 600, alpha: dim })
   const active = team.filter(m => m.state === 'active').map(m => m.role)
-  text(leadLine(c, almost, active), L.cx, L.cy + lr + 14, { size: 11, mono: true, weight: 400, color: C.mute, alpha: dim, max: L.leadW, bg: true })
+  text(leadLine(c, active), L.cx, L.cy + lr + 14, { size: 11, mono: true, weight: 400, color: C.mute, alpha: dim, max: L.leadW, bg: true })
 
   // Tool calls: the newest per role, a small label that rises a few pixels above it and fades.
   if (showTools) for (const [role, pop] of S.pops) {

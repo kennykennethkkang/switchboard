@@ -59,7 +59,8 @@ export function saveReport(dir: string, simId: string, report: Record<string, un
   const markdown = typeof report.markdown_content === 'string' ? report.markdown_content : ''
   if (!markdown.trim()) return false
   const outline = (report.outline && typeof report.outline === 'object' ? report.outline : {}) as Record<string, unknown>
-  const title = String(outline.title ?? markdown.match(/^#\s+(.+)$/m)?.[1] ?? simId)
+  const outlineTitle = String(outline.title ?? '').split("','")[0].trim()
+  const title = outlineTitle || firstHeading(markdown) || `MiroFish report, ${new Date(String(report.completed_at ?? new Date().toISOString())).toISOString().slice(0, 10)}`
   const info: Omit<MirofishReport, 'file' | 'markdown'> = {
     simId, title, at: String(report.completed_at ?? new Date().toISOString()),
     ...(typeof report.report_id === 'string' ? { reportId: report.report_id } : {}),

@@ -23,7 +23,7 @@ test('crowd: near tie is too close to call', () => {
 test('crowd: few votes is too early, many no preference is no clear winner', () => {
   assert.equal(crowdStory(crowd({ votes: [{ label: 'List', n: 8 }, { label: 'Map', n: 2 }] })).head, 'Too early to say')
   const s = crowdStory(crowd({ votes: [{ label: 'List', n: 60 }, { label: 'Map', n: 40 }], noPreference: 300 }))
-  assert.match(s.line, /No clear winner, many had no preference/)
+  assert.equal(s.line.split('. ')[0], 'Many had no preference')
 })
 
 test('crowd: stopped and finished wording', () => {

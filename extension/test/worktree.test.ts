@@ -359,6 +359,33 @@ describe('merge all worktrees', () => {
     fs.rmSync(path.join(main, '.gitignore'), { force: true })
   })
 
+  it('keeps an edit main made while the checks ran when a three-way merge is undone', async () => {
+    const lines = (n: number, v: string) => Array.from({ length: 8 }, (_, i) => i === n ? v : `l${i}`).join('\n') + '\n'
+    fs.writeFileSync(path.join(main, 'v.txt'), lines(-1, '')); sh(main, 'add', 'v.txt'); sh(main, 'commit', '-qm', 'v')
+    const race = add('race')
+    fs.writeFileSync(path.join(race, 'v.txt'), lines(6, 'wt'))
+    fs.writeFileSync(path.join(main, 'v.txt'), lines(3, 'main'))
+    const bumped = lines(3, 'main').replace('l7', 'bump')
+    const r = await mergeWorktrees(main, () => false, async d => {
+      if (d === main && fs.readFileSync(path.join(main, 'v.txt'), 'utf8').includes('wt')) {
+        fs.writeFileSync(path.join(main, 'v.txt'), bumped)
+        fs.writeFileSync(path.join(race, 'more.txt'), 'm\n')
+      }
+      return { ok: true, text: 'ok' }
+    }, race)
+    assert.match(r.text, /race: it changed while merging, .*main changed v\.txt after the merge/)
+    assert.equal(fs.readFileSync(path.join(main, 'v.txt'), 'utf8'), bumped)
+    fs.writeFileSync(path.join(main, 'v.txt'), lines(3, 'main'))
+    const race2 = add('race2')
+    fs.writeFileSync(path.join(race2, 'v.txt'), lines(6, 'wt'))
+    const r2 = await mergeWorktrees(main, () => false, async d => {
+      if (d === main && fs.readFileSync(path.join(main, 'v.txt'), 'utf8').includes('wt')) { fs.chmodSync(path.join(main, 'v.txt'), 0o755); fs.writeFileSync(path.join(race2, 'more.txt'), 'm\n') }
+      return { ok: true, text: 'ok' }
+    }, race2)
+    assert.match(r2.text, /main changed v\.txt after the merge/)
+    assert.equal(fs.statSync(path.join(main, 'v.txt')).mode & 0o777, 0o755)
+  })
+
   it('holds a lock another run touched recently, and counts a held Codex chat as live', async () => {
     fs.writeFileSync(path.join(main, '.git', 'switchboard-merge.lock'), 'other')
     assert.match((await mergeWorktrees(main, () => false, pass)).text, /already running/)

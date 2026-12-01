@@ -1,5 +1,5 @@
 /** Reload gate: a window reloads for an update only after IDLE_MS with no typing, no hold (Commit, Push), no open ask
- * and no chat of its own mid-turn. */
+ * and no chat of its own mid-turn or on an open question. */
 import type * as vscode from 'vscode'
 import { openCount } from './questions'
 
@@ -18,10 +18,10 @@ export function hold(): () => void {
 }
 
 // hub-service registers its own check; importing it here made a cycle (tools -> local -> self-update -> idle -> hub-service -> tools).
-let midTurn = () => false
-export const onMidTurn = (fn: () => boolean) => { midTurn = fn }
+let midTurn = (_now: number) => false
+export const onMidTurn = (fn: (now: number) => boolean) => { midTurn = fn }
 
-export const idle = (now = Date.now()) => holds === 0 && now - last >= IDLE_MS && openCount(now) === 0 && !midTurn()
+export const idle = (now = Date.now()) => holds === 0 && now - last >= IDLE_MS && openCount(now) === 0 && !midTurn(now)
 
 /** VS Code events that mean someone is at this window. Terminal keystrokes are not observable (onDidWriteTerminalData is proposed API). */
 export function watchActivity(vs: typeof vscode): vscode.Disposable[] {

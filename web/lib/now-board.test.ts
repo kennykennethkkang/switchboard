@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { chatMeta, cookTitle, layoutOf, needChip, nextCardIndex, nextRows, nextTag } from './now-board'
+import { chatMeta, cookTitle, layoutOf, needChip, nextCardIndex, nextRows, nextTag, showVerify } from './now-board'
 import { finishUp, openCount } from './todo'
 import type { ChatRow, TodoList } from './hub-types'
 
@@ -26,6 +26,16 @@ test('nextRows: hand steps first, prerequisite above its item, count matches the
   assert.equal(rows.length, openCount(list) + finishUp(list).length - 1)
   assert.deepEqual(nextRows(list, () => false).map(r => r.t.id), ['s', 'h', 'b', 'a'])
   assert.deepEqual(nextRows(undefined, () => false), [])
+})
+
+test('nextRows: stopped work is separate from Up next', () => {
+  const list: TodoList = { todo: [{ id: 'a', text: 'Ready', at: 1 }, { id: 's', text: 'Stopped', at: 2, stopped: true }] }
+  assert.deepEqual(nextRows(list, () => false).map(r => r.t.id), ['a'])
+})
+
+test('showVerify: only done chats show a verification verdict', () => {
+  assert.equal(showVerify({ state: 'working' } as never), false)
+  assert.equal(showVerify({ state: 'done' } as never), true)
 })
 
 test('chatMeta: usage cost wins over the live row, time falls back to progress start', () => {

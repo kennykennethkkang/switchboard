@@ -42,8 +42,9 @@ export function LoopSeg<M extends LoopChoice>({ value, onPick, label: name, only
   const mouse = (m?: LoopChoice) => (e: PointerEvent) => { if (e.pointerType === 'mouse') setTip(m) }
   return (
     <span className="hub-tip-at" style={{ width: 'fit-content' }} onPointerLeave={mouse(undefined)} onKeyDown={e => { if (e.key === 'Escape' && tip) { e.stopPropagation(); setTip(undefined) } }}>
+      <span style={{ ...label, display: 'block' }}>{name}</span>
       <div role="group" aria-label={name} className="cv-seg">
-        {list.map(([m, text]) => <button key={m} type="button" aria-pressed={value === m} aria-describedby={tip === m ? id : undefined} onClick={() => onPick(m as M)}
+        {list.map(([m, text]) => <button key={m} type="button" title={`${text}: ${LOOP_INFO[m].use}`} aria-pressed={value === m} aria-describedby={tip === m ? id : undefined} onClick={() => onPick(m as M)}
           onPointerEnter={mouse(m)} onFocus={e => { if (e.currentTarget.matches(':focus-visible')) setTip(m) }} onBlur={() => setTip(undefined)}>{text}</button>)}
       </div>
       {shown && <div id={id} role="tooltip" className="hub-tip" style={{ width: 'min(360px, calc(100vw - 32px))' }}>

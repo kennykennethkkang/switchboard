@@ -17,7 +17,7 @@ const PRESET = {
   name: 'memory-contradiction', version: PROBE_V, model: PROBE_MODEL,
   description: 'Do two memory notes say things that cannot both be true. Used by Switchboard\'s Learn run',
   state_fields: ['a', 'b'], display_fields: ['_id'],
-  questions: { conflict: { type: 'noul', instructions: 'Do `a` and `b` make claims about the same thing that cannot both hold, such as different values, opposite instructions, or one saying a step works where the other says it fails? Notes on different subjects, or one adding detail the other lacks, do not conflict.' } },
+  questions: { conflict: { type: 'noul', instructions: 'Do `a` and `b` make claims about the same thing that cannot both hold, such as different values, opposite instructions, or one saying a step works where the other says it fails? Notes on different subjects, notes that agree or restate each other, or one adding detail the other lacks, do not conflict.' } },
   thresholds: { conflict: { low: 1 - PROBE_AT, high: PROBE_AT } },
   rules: [],
 }

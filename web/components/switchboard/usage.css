@@ -86,3 +86,23 @@ body.vscode-light .us, body.vscode-high-contrast-light .us { --c-input: #2a78d6;
   /* the share bar under each name still tells the share */
   .us-by :is(th, td):is(:nth-child(4), :nth-child(5)), .us-chats :is(th, td):nth-child(2) { display: none; }
 }
+
+/* Ion v2: the cost is the biggest thing on each card, limits are metered bars with ticks */
+.us-ai { background: var(--ion-glass, var(--hub-surface)); border-color: var(--ion-edge, var(--hub-hair)); border-radius: 14px; box-shadow: var(--ion-lit, none); padding: 18px; }
+.us-ai > header strong { font: 300 44px/1 var(--hub-sans); letter-spacing: -0.03em; }
+.us-ai h2 { font: 500 12px/1.3 var(--hub-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--hub-caps-color, var(--hub-mute)); }
+.us-ai h2::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 2px; background: var(--hub-mute); }
+.us-ai h2:is(:first-child)::before { background: var(--c-claude); }
+.us-say { font-size: 20px; font-weight: 300; letter-spacing: -0.005em; }
+.us-limits > li > i { height: 8px; border-radius: 2px; background: color-mix(in oklab, var(--hub-ink) 10%, transparent);
+  background-image: repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), color-mix(in oklab, var(--hub-canvas) 80%, transparent) calc(25% - 1px) 25%); }
+.us-limits > li > i > b { border-radius: 2px; background: var(--ion, var(--hub-primary)); }
+.us-limits > li[data-level='high'] > span > b::after { content: ' high'; font-weight: 400; color: var(--hub-yellow); }
+.us-limits > li[data-level='out'] > span > b::after { content: ' out'; font-weight: 400; color: var(--hub-red); }
+.us-limits > li > span > b { font: 300 20px/1 var(--hub-sans); font-variant-numeric: tabular-nums; }
+.us-bars { background-image: repeating-linear-gradient(to top, color-mix(in oklab, var(--hub-ink) 7%, transparent) 0 1px, transparent 1px 25%); border-radius: 8px; }
+.us-bar > div { border-radius: 3px 3px 0 0; }
+.us-table thead th { font: 500 11px/1.3 var(--hub-mono); letter-spacing: 0.04em; text-transform: uppercase; }
+.us-table tbody tr { border-top-color: var(--ion-edge, var(--hub-hair)); }
+.us-table td:last-child { font-weight: 500; }
+

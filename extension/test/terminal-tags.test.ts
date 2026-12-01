@@ -1,8 +1,8 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import * as path from 'node:path'
-import { TerminalTags, ANSI, restoredOurs, revivedNoScreen, launchFlags } from '../src/hub/terminal-tags'
-import type { ChatRow } from '../src/hub/types'
+import { TerminalTags, ANSI, restoredOurs, revivedNoScreen, quietProgress, launchFlags } from '../src/hub/terminal-tags'
+import type { ChatProgress, ChatRow } from '../src/hub/types'
 
 type Fake = { name: string; exitStatus?: unknown; disposed: boolean; pid: number; processId: Promise<number>; dispose(): void }
 const term = (name: string, pid = 0): Fake => ({ name, pid, disposed: false, processId: Promise.resolve(pid), dispose() { this.disposed = true } })
@@ -192,19 +192,37 @@ describe('terminal tags', () => {
     assert.equal(ANSI.violet, 'terminal.ansiMagenta')
     assert.equal(Object.keys(ANSI).length, 7)
   })
-  it('a live Claude chat in a revived terminal with no screen copy is restarted once, never mid-turn', () => {
-    const c = chat('s1', 'x', { pid: 42, status: 'waiting' })
-    const none = new Set<string>()
-    assert.equal(revivedNoScreen(c, 's1', false, none, none), true)
-    assert.equal(revivedNoScreen(c, 's1', true, none, none), false, 'its screen copy runs')
-    assert.equal(revivedNoScreen(c, undefined, false, none, none), false, 'not revived by a reload')
-    assert.equal(revivedNoScreen(c, 's2', false, none, none), false, 'the memo names another chat')
-    assert.equal(revivedNoScreen(c, 's1', false, new Set(['s1']), none), false, 'mid-turn')
-    assert.equal(revivedNoScreen({ ...c, status: 'busy' }, 's1', false, none, none), false, 'busy')
-    assert.equal(revivedNoScreen(c, 's1', false, none, new Set(['s1'])), false, 'already restarted')
-    assert.equal(revivedNoScreen({ ...c, ai: 'codex' }, 's1', false, none, none), false, 'Claude only')
-    assert.equal(revivedNoScreen({ ...c, pid: 0 }, 's1', false, none, none), false, 'container chat')
-    assert.equal(revivedNoScreen({ ...c, live: false }, 's1', false, none, none), false, 'ended')
+  it('a live Claude chat in a revived terminal with no screen copy is restarted once, only when idle with nothing open', () => {
+    const c = chat('s1', 'x', { pid: 42, status: 'idle' })
+    const quiet = new Set(['s1']), none = new Set<string>()
+    assert.equal(revivedNoScreen(c, 's1', false, quiet, none), true)
+    assert.equal(revivedNoScreen(c, 's1', true, quiet, none), false, 'its screen copy runs')
+    assert.equal(revivedNoScreen(c, undefined, false, quiet, none), false, 'not revived by a reload')
+    assert.equal(revivedNoScreen(c, 's2', false, quiet, none), false, 'the memo names another chat')
+    assert.equal(revivedNoScreen(c, 's1', false, none, none), false, 'progress not quiet or unknown')
+    assert.equal(revivedNoScreen({ ...c, status: 'busy' }, 's1', false, quiet, none), false, 'busy')
+    assert.equal(revivedNoScreen({ ...c, status: 'waiting' }, 's1', false, quiet, none), false, 'on a question or permission prompt')
+    assert.equal(revivedNoScreen({ ...c, status: undefined }, 's1', false, quiet, none), false, 'status unknown')
+    assert.equal(revivedNoScreen(c, 's1', false, quiet, new Set(['s1'])), false, 'already restarted')
+    assert.equal(revivedNoScreen({ ...c, ai: 'codex' }, 's1', false, quiet, none), false, 'Claude only')
+    assert.equal(revivedNoScreen({ ...c, pid: 0 }, 's1', false, quiet, none), false, 'container chat')
+    assert.equal(revivedNoScreen({ ...c, live: false }, 's1', false, quiet, none), false, 'ended')
+  })
+
+  it('a chat is quiet only when a restart would cut nothing off', () => {
+    const p: ChatProgress = { sessionId: 's1', cwd: '/w', state: 'done', roles: [], tasks: [], startedAt: 0, at: 0 }
+    const ask = { tool: 'AskUserQuestion', question: 'Approve this chat as finished?' } as unknown as NonNullable<ChatProgress['ask']>
+    const job = { id: 'b1' } as unknown as NonNullable<ChatProgress['jobs']>[number]
+    assert.equal(quietProgress(p), true)
+    assert.equal(quietProgress({ ...p, state: 'idle' }), true)
+    assert.equal(quietProgress({ ...p, state: 'working' }), false, 'mid-turn')
+    assert.equal(quietProgress({ ...p, state: 'needs-you' }), false, 'needs Kenneth')
+    assert.equal(quietProgress({ ...p, ask }), false, 'an open question')
+    assert.equal(quietProgress({ ...p, asks: [ask] }), false, 'open questions')
+    assert.equal(quietProgress({ ...p, running: ['a1'] }), false, 'subagents running')
+    assert.equal(quietProgress({ ...p, waiting: true }), false, 'turn ended while subagents run')
+    assert.equal(quietProgress({ ...p, jobs: [job] }), false, 'background shells')
+    assert.equal(quietProgress({ ...p, subJobs: [job] }), false, 'subagent shells')
   })
 
   it('carries --model and --effort from the running command into the resume', () => {

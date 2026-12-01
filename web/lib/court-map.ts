@@ -134,13 +134,13 @@ export function buildCourt(h: HubState, stage?: { w: number; h: number }, mem?: 
   const files = uploadList(h), idle = gardenList(h, busy), tools = armoryList(h), todo = todoList(h), keys = keyList(h), study = studyList(h)
   const rated = keys.filter(k => k.ok !== undefined), tally = mem && memoryTally(mem), problems = (l: Item[]) => l.filter(i => i.ok === false).length
   const extra: Record<Place, Partial<CourtNode>> = {
-    garden: { task: idle.length ? idle.map(i => i.name).join(', ') : undefined, list: idle },
+    garden: { task: `${idle.length} idle role${idle.length === 1 ? '' : 's'}`, list: idle },
     armory: { task: `${tools.length} tools`, list: tools, warn: problems(tools) },
     library: tally ? { task: `${tally.counts.memory} memories · ${tally.counts.wiki} wiki`, warn: tally.issues.contradictions + tally.issues.stale + tally.issues.dangling } : {},
-    notice: { task: todo.length ? `${todo.length} open in all projects` : undefined, list: todo },
-    tower: { list: towerList(h), task: h.rc.atStartup ? 'Remote Control on' : undefined },
-    study: { list: study, task: h.learnReady?.length ? `${h.learnReady.length} waiting` : undefined, warn: h.learnReady?.length },
-    treasury: { list: keys, task: rated.length ? `${rated.length - problems(rated)}/${rated.length} ok` : undefined, warn: problems(keys) },
+    notice: { task: `${todo.length} to-do open`, list: todo },
+    tower: { list: towerList(h), task: h.rc.atStartup ? 'Remote Control on' : 'Remote Control off' },
+    study: { list: study, task: h.learnReady?.length ? `${h.learnReady.length} Learn review${h.learnReady.length === 1 ? '' : 's'} waiting` : undefined, warn: h.learnReady?.length },
+    treasury: { list: keys, task: rated.length ? `${rated.filter(k => k.ok).length} of ${rated.length} keys working` : undefined, warn: problems(keys) },
     maps: { list: mapList(h), task: h.projects.length ? `${h.projects.length} projects` : undefined },
     uploads: { list: files, task: uploadSummary(h) },
   }

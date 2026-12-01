@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import type { HubState } from '@/lib/hub-types'
 import type { Meter } from '@/lib/limits'
-import { byDay, cacheHitRate, groupBy, inRange, loadUsage, priorTotals, tokens, topChats, totals, usd, type Range, type UsageReport } from '@/lib/usage'
+import { byDay, cacheHitRate, groupBy, inRange, loadUsage, priorTotals, tokens, topChats, totals, usageChange, usd, type Range, type UsageReport } from '@/lib/usage'
 import { demoUsage } from '@/lib/usage-demo'
 import { trendText } from '@/lib/budget-ui'
 import { formatDuration } from '@/lib/duration'
@@ -43,19 +43,12 @@ function useReport(isDemo: boolean) {
   return got
 }
 
-/** "up 12% on yesterday"; nothing when there is nothing to compare. */
-function change(now: number, was: number | undefined, when: string) {
-  if (was === undefined || was <= 0) return undefined
-  const d = now / was - 1
-  return Math.abs(d) < 0.01 ? `same as ${when}` : `${d > 0 ? 'up' : 'down'} ${Math.round(Math.abs(d) * 100)}% on ${when}`
-}
-
 function Limits({ meters, resets, only }: { meters: Meter[]; resets?: number; only: 'claude' | 'codex' }) {
   const shown = meters.filter(m => m.kind.startsWith('codex_') === (only === 'codex'))
   return <>
     <ul role="list" className="us-limits">
-      {shown.map(m => <li key={m.kind} className="hub-limit" data-level={m.level}>
-        <span><b>{m.label === 'Codex week' ? 'Week' : m.label.replace(/^Codex /, '')}</b><span className="us-num">{m.level === 'out' ? 'out' : m.percent === undefined ? 'no data' : `${m.percent}%`}</span></span>
+      {shown.map(m => <li key={m.kind} className="hub-limit" data-level={m.level} aria-label={m.percent === undefined ? `${m.label}: ${m.level === 'out' ? 'limit reached' : 'no data'}${m.reset ? `, ${m.reset}` : ''}` : `${m.percent}% of ${m.label.toLowerCase().includes('week') ? 'the weekly' : 'the 5 hour'} limit used${m.reset ? `, ${m.reset}` : ''}`}>
+        <span><b>{m.label === 'Codex week' ? 'Week' : m.label.replace(/^Codex /, '')}</b><span className="us-num">{m.level === 'out' ? 'out' : m.percent === undefined ? 'no data' : `${m.percent}% used`}</span></span>
         <i aria-hidden><b style={{ transform: `scaleX(${Math.min(100, m.percent ?? 0) / 100})` }} /></i>
         <small>{m.reset ?? ' '}</small>
       </li>)}
@@ -135,7 +128,7 @@ function Breakdown({ report, range }: { report: UsageReport; range: Range }) {
 function Chats({ report, range, live, onOpen }: { report: UsageReport; range: Range; live: (id: string) => boolean; onOpen: (id: string) => void }) {
   const [more, setMore] = useState(false)
   const rows = topChats(report, range)
-  const shown = rows.slice(0, more ? 50 : 6)
+  const shown = rows.slice(0, more ? rows.length : 6)
   return (
     <Sec id="us-chats" title="Costliest chats" count={rows.length}>
       {rows.length ? <div className="us-scroll"><table className="us-table us-chats">
@@ -145,7 +138,7 @@ function Chats({ report, range, live, onOpen }: { report: UsageReport; range: Ra
           <td>{c.agents || ''}</td><td>{tokens(c.tokens)}</td><td>{ago(c.lastAt)}</td><td>{usd(c.costUsd)}</td>
         </tr>)}</tbody>
       </table></div> : <p className="us-fine">No chats used tokens {PLAIN[range]}.</p>}
-      {rows.length > 6 && <button type="button" className="hub-btn" style={{ justifySelf: 'start' }} onClick={() => setMore(!more)}>{more ? 'Show fewer' : `Show ${Math.min(rows.length, 50) - 6} more`}</button>}
+      {rows.length > 6 && <button type="button" className="hub-btn" style={{ justifySelf: 'start' }} onClick={() => setMore(!more)}>{more ? 'Show fewer' : `Show ${rows.length - 6} more`}</button>}
     </Sec>
   )
 }
@@ -190,18 +183,18 @@ export function UsagePage({ hub, isDemo, meters, send, onOpen, live }: { hub: Hu
       {problem && <p className="us-fine" role="status">Not updated since {ago(report.at)}: {problem}</p>}
       <p className="us-say">
         {c.costUsd + x.costUsd > 0 && <>Claude's work is worth {usd(c.costUsd)} {PLAIN[range]}, Codex's {usd(x.costUsd)}. </>}
-        {cw !== undefined && xw !== undefined && <>Claude has {Math.max(0, 100 - cw)}% of its week left, Codex has {Math.max(0, 100 - xw)}%.{cw - xw > 25 && ' What Codex does not use is lost when its week resets.'}</>}
+        {cw !== undefined && xw !== undefined && <>Claude has used {cw}% of its week, Codex {xw}%.{cw - xw > 25 && ' What Codex does not use is lost when its week resets.'}</>}
       </p>
       <div className="us-two">
         {([['claude', 'Claude', c], ['codex', 'Codex', x]] as const).map(([k, name, u]) => {
-          const than = change(u.costUsd, priorTotals(report, range, k)?.costUsd, BEFORE[range])
+          const than = usageChange(u.costUsd, priorTotals(report, range, k)?.costUsd, BEFORE[range])
           return (
             <section key={k} className="us-ai" aria-labelledby={`us-${k}`}>
               <header><h2 id={`us-${k}`}>{name}</h2><span className="us-cost"><strong>{usd(u.costUsd)}</strong>{than && <small>{than}</small>}</span></header>
               <Limits meters={meters} only={k} resets={hub.codexResets} />
               {k === 'codex' && <CodexTotal hub={hub} report={report} range={range} />}
               <dl className="us-nums">
-                {KINDS.map(([kind, word, why]) => <div key={kind} title={why}><dt><i data-c={kind} aria-hidden />{word}{kind === 'output' && u.thinking > 0 && <small>{tokens(u.thinking)} thinking</small>}</dt><dd>{tokens(u[kind])}</dd><dd>{usd(u.split[kind])}</dd></div>)}
+                {KINDS.map(([kind, word, why]) => <div key={kind} title={why}><dt><i data-c={kind} aria-hidden />{word}</dt><dd>{kind === 'output' && u.thinking > 0 ? `${tokens(u.output + u.thinking)} (incl. ${tokens(u.thinking)} thinking)` : tokens(u[kind])}</dd><dd>{usd(u.split[kind])}</dd></div>)}
                 {u.searches > 0 && <div><dt>Web searches</dt><dd>{u.searches.toLocaleString('en-US')}</dd><dd>{usd(u.split.search)}</dd></div>}
                 <div className="us-sum"><dt>Replies</dt><dd>{u.calls.toLocaleString('en-US')}</dd><dd>{u.calls > 0 && `${usd(u.costUsd / u.calls)} each`}</dd></div>
                 <div title="Share of input reread from cache, and what it saved against fresh input"><dt>Saved by cache</dt><dd>{pct(cacheHitRate(u))}</dd><dd>{usd(u.savedUsd)}</dd></div>

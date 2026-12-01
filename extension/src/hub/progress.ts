@@ -436,6 +436,15 @@ export function dropAsk(p: ChatProgress, askId: string): ChatProgress {
   return asks.some(a => a.id === askId) ? withAsks(p, asks.filter(a => a.id !== askId)) : p
 }
 
+/** p without the held Code Mode questions in ids; with none left it settles as its turn's Stop would have. */
+export function dropHeld(p: ChatProgress, ids: Set<string>, now: number): ChatProgress {
+  const asks = pendingAsks(p), left = asks.filter(a => !ids.has(a.id))
+  if (left.length === asks.length) return p
+  if (left.length) return withAsks(p, left)
+  const q = { ...p, ...NO_ASK }
+  return q.running || q.jobs ? { ...q, state: 'working', waiting: true } : settled({ ...q, waiting: undefined }, now)
+}
+
 /** Running subagents always stay; finished ones only the MAX_DONE that ended last. */
 const MAX_DONE = 12
 /** Tool calls kept per chat, for the Lanes timeline; each is tool, a 48-char target, role and time (about 90 bytes). */
@@ -617,6 +626,9 @@ export function step(prev: ChatProgress | undefined, payload: Payload, now: numb
       const subJobs = p.subJobs?.filter(j => !ended.has(j.id) && fresh(j.startedAt))
       const roles = trim(p.roles.map(r => bg.has(r.id) ? r : finish(r)))
       const q: ChatProgress = { ...p, roles, commit: own ?? self ?? p.commit, commits: Object.keys(named).length ? named : p.commits, report, running: bg.size ? [...bg] : undefined, jobs: jobs?.length ? jobs : undefined, subJobs: subJobs?.length ? subJobs : undefined, finishing, ...NO_ASK }
+      // A Code Mode question (repl_ id) stays on screen after its script and turn end; its PostToolUse or the next prompt ends it.
+      const held = pendingAsks(p).filter(a => a.kind === 'question' && !a.sub && a.id.startsWith('repl_'))
+      if (held.length) return withAsks({ ...q, waiting: undefined }, held)
       // Anything still running keeps the chat working, wrapping up, whatever the message said.
       if (q.running || q.jobs) return { ...q, state: 'working', waiting: true }
       // A turn that ends asking in plain text waits on Kenneth like a prompt does.
@@ -680,6 +692,7 @@ export const missed = (p: ChatProgress) => p.covered?.length !== p.asked?.length
 
 // Pasted blocks, other chats' messages and harness text arrive wrapped; only these tags, closed or not.
 const WRAPPED = /<(pasted_content|cross-session-message|system-reminder|task-notification|command-[\w-]+)\b[^>]*>[\s\S]*?(?:<\/\1>|$)/gi
+export const stripWrapped = (text: string) => text.replace(WRAPPED, ' ').replace(/\s+/g, ' ').trim()
 // Harness prompts and nudges to the chat itself, on lowercased words, anchored so a real task that mentions them stays.
 const NUDGE = /^your claude ai usage limit has reset\b|^(is there )?anything else( (to do|left|that needs doing|that needs to be done|to work on))?( here| now)?$|^(please )?(do|finish) (what is|what s|whatever is) left$|^is (everything|it all|that all|it) (done|finished)\b|^(it )?(seems|looks) like (the )?\w+ (is|got) stuck( please fix( it)?)?$/
 // The standing ask for a full commit message, never a task.

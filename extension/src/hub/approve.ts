@@ -124,10 +124,10 @@ export const staysOpenOnApprove = (p: ChatProgress | undefined) =>
 // A research chat sits this long idle for a follow-up, then closes as approved; a new prompt restarts the clock.
 export const RESEARCH_IDLE_MS = 10 * 60 * 1000
 
-/** Live research chats idle past RESEARCH_IDLE_MS with no prompt waiting and nothing still running, background jobs included. Pure. */
+/** Live research chats idle past RESEARCH_IDLE_MS, not waiting on Kenneth, with nothing still running, background jobs included. Pure. */
 export function idleResearch(chats: ChatRow[], progress: ChatProgress[], now = Date.now()): string[] {
   return chats.filter(c => c.live && isResearch(c.cwd) && c.status === 'idle' && c.updatedAt !== undefined && now - c.updatedAt >= RESEARCH_IDLE_MS)
-    .filter(c => { const p = progress.find(x => x.sessionId === c.sessionId); return !staysOpenOnApprove(p) && !approvalBlock(p, now) && !p?.ask && !p?.asks?.length && !p?.jobs?.length && !p?.subJobs?.length })
+    .filter(c => { const p = progress.find(x => x.sessionId === c.sessionId); return !staysOpenOnApprove(p) && !approvalBlock(p, now) && p?.state !== 'needs-you' && !p?.ask && !p?.asks?.length && !p?.jobs?.length && !p?.subJobs?.length })
     .map(c => c.sessionId)
 }
 
@@ -189,6 +189,10 @@ export function closingAnswer(file: string): { id: string; at: number; payload: 
   }
   return hit
 }
+
+/** The ids among ids the transcript holds a tool_result for: prompts answered whose PostToolUse was lost. */
+export const answeredIds = (file: string, ids: string[]): Set<string> =>
+  new Set(readTail(file).flatMap(e => blocks(e).flatMap(b => b.type === 'tool_result' && b.tool_use_id && ids.includes(b.tool_use_id) ? [b.tool_use_id] : [])))
 
 /** PreToolUse deny reason for the closing question asked before the aar and standup; undefined lets it through. */
 export function closingGate(payload: { hook_event_name?: string; tool_name?: string; tool_input?: unknown; transcript_path?: string; cwd?: string }): string | undefined {

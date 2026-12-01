@@ -5,14 +5,14 @@
  * change fires onChange, which extension.ts throttles into `hub-state`.
  */
 import { onMidTurn } from './idle'
-import { approvalBlock, closingAnswer, closingPick, stampedChats } from './approve'
+import { answeredIds, approvalBlock, closingAnswer, closingPick, stampedChats } from './approve'
 import { isTempDir } from './temp'
 import * as crypto from 'crypto'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import { TypedEventEmitter } from '../typed-event-emitter'
-import { addAsk, dropAsk, finishedJobs, LIMITS, settle, step, TOOLS_MAX } from './progress'
+import { addAsk, dropAsk, dropHeld, finishedJobs, LIMITS, settle, step, TOOLS_MAX } from './progress'
 import { chainVersion } from './projects'
 import { endedOnLimit, limitReset, pauseDue, resumeOrder } from './limit-pause'
 import { phonePause } from './phone'
@@ -64,6 +64,8 @@ const POLL_GONE_MS = 10_000
 const GONE_MS = 10 * 60 * 1000
 // A handoff or close waits on running subagents this long at most; a lost SubagentStop must not keep a full chat forever.
 export const WAIT_CAP_MS = 30 * 60 * 1000
+// An open question or permission prompt holds an update reload this long; Approve holds none, chats sit on it for hours.
+export const ASK_HOLD_MS = 30 * 60 * 1000
 // Past this share of the compaction point a held handoff goes anyway, or the auto compaction wins.
 const COMPACT_SOON = 0.97
 const MAX_JEV = 50
@@ -186,6 +188,8 @@ export class HubService {
   private waiting: { h: Handoff; since: number }[] = []
   // Chats Kenneth handed off by hand: no waiting on subagents.
   private readonly forced = new Set<string>()
+  // Open question id to when the reload gate first saw it (midTurn).
+  private askSince = new Map<string, number>()
   // When each chat last ran jev.py, from its own Bash hook.
   private readonly jevAsked = new Map<string, number>()
   private mirofish?: MirofishPoller
@@ -571,13 +575,19 @@ export class HubService {
     return !why
   }
 
-  /** A closing answer whose PostToolUse never came, read from the transcript once the turn is over. Not sent through hook(): a late call would mark the ended chat working. */
+  /** A closing answer whose PostToolUse never came, read from the transcript once the turn is over, and held questions it answered dropped (every window).
+   * Not sent through hook(): a late call would mark the ended chat working. */
   private missedClosing(c: ChatRow, p: ChatProgress, now: number): void {
     const id = c.sessionId
-    if (!this.owned.has(id) || !turnOver(p, c, now)) return
+    // A Code Mode question held past its turn's Stop (progress.ts) leaves needs-you; its lost answer is what this looks for.
+    const held = p.state === 'needs-you' && (p.asks ?? []).every(a => a.kind === 'question' && a.id.startsWith('repl_'))
+    if (!turnOver(held ? { ...p, state: 'idle' } : p, c, now)) return
     const file = transcriptOf(c), size = fs.statSync(file, { throwIfNoEntry: false })?.size
     if (!size || this.closingRead.get(id) === size) return
     this.closingRead.set(id, size)
+    const done = held ? answeredIds(file, (p.asks ?? []).map(a => a.id)) : undefined
+    if (done?.size) this.set({ progress: this.state.progress.map(x => x.sessionId === id ? dropHeld(x, done, now) : x) }, now)
+    if (!this.owned.has(id)) return
     const a = closingAnswer(file)
     if (!a || !(a.at >= this.since) || this.closings.has(a.id)) return
     this.closings.add(a.id)
@@ -791,9 +801,25 @@ export class HubService {
 
   owns(sessionId: string): boolean { return this.owned.has(sessionId) }
 
-  /** A live chat this window owns is mid-turn. A reload that takes over a minute (VS Code's terminal reconnect grace) kills it. */
-  midTurn(): boolean {
-    return this.state.chats.some(c => c.live && this.owned.has(c.sessionId) && this.state.progress.find(p => p.sessionId === c.sessionId)?.state === 'working')
+  /** A live chat this window owns is mid-turn, or on a prompt (question or permission) other than Approve for under ASK_HOLD_MS.
+   * A reload that takes over a minute (VS Code's terminal reconnect grace) kills it; a resume loses the open prompt. */
+  midTurn(now = Date.now()): boolean {
+    const closing = new Set(stampedChats(this.state.progress))
+    const since = new Map<string, number>()
+    let busy = false
+    for (const c of this.state.chats) {
+      if (!c.live || !this.owned.has(c.sessionId)) continue
+      const p = this.state.progress.find(p => p.sessionId === c.sessionId)
+      if (p?.state === 'working') busy = true
+      else if (p?.state === 'needs-you' && p.ask && !closing.has(p.sessionId)) {
+        // p.at moves on every hook (Code Mode Polls while asking), so the cap runs from the first check that saw this ask.
+        const at = this.askSince.get(p.ask.id) ?? now
+        since.set(p.ask.id, at)
+        if (now - at < ASK_HOLD_MS) busy = true
+      }
+    }
+    this.askSince = since
+    return busy
   }
 
   /** Subagent jobs a transcript says ended leave the chat's progress, so every window drops them on the same fact whatever events it saw. */
@@ -1041,4 +1067,4 @@ export class HubService {
 
 /** The window's one hub, read by the hook server, the discovery file and the panel. */
 export const hub = new HubService()
-onMidTurn(() => hub.midTurn())
+onMidTurn(now => hub.midTurn(now))

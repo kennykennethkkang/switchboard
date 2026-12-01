@@ -68,7 +68,7 @@ export function codexPanel(d: {
     }
     for (const [id, wt] of endedMerges(mergeOnEnd, liveIn(chats, codexTied))) {
       // Another window may have tried it while this one waited on the lock.
-      if (id === wt && triedLately(wt)) continue
+      if (id === wt && (triedLately(wt) || !auto || !autoMergeOn(mainOf(wt)))) continue
       // Auto merge (keyed by folder) always lands uncommitted; Approve and the button take Merge back.
       void gitOp(id === wt ? mainOf(wt) : wt, id === wt ? { op: 'merge-all', only: wt, confirmed: true } : { op: 'merge-back', confirmed: true }, undefined, false, w => liveIn(hub.get().chats, codexTied)(w))
         .then(m => {

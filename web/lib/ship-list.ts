@@ -33,14 +33,15 @@ export function shipPick(ship: ShipRepo[], rows: { ready: ShipRepo[]; clean: Shi
 
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`
 /** "3 files · 2 to push" */
-export const repoLine = (r: ShipRepo) => [r.files ? plural(r.files, 'file') : '', r.ahead ? `${r.ahead} to push` : ''].filter(Boolean).join(' · ') || (r.trees.length ? 'Worktrees only' : 'Nothing to ship')
+export const repoLine = (r: ShipRepo) => [r.files ? plural(r.files, 'file') : '', r.ahead ? `${r.ahead} to push` : ''].filter(Boolean).join(' · ') || (r.trees.length ? `No changes on main, ${plural(r.trees.length, 'worktree')}` : 'Nothing to ship')
 
-export type TreeState = { text: string; tone?: 'blue' | 'green'; can: 'merge' | 'queue' | 'no' }
+export type TreeState = { text: string; tone?: 'blue' | 'green' | 'yellow'; can: 'merge' | 'queue' | 'no' }
 export function treeState(t: ShipTree, merging?: boolean): TreeState {
   if (t.queued) return { text: t.live ? 'Merges when chat ends' : 'Merging next', tone: 'blue', can: 'no' }
   if (t.live) return { text: 'Chat running', tone: 'blue', can: 'queue' }
   if (merging) return { text: 'Waiting on a merge', can: 'no' }
   if (!t.files && !t.commits) return { text: 'Nothing to merge', can: 'no' }
+  if (t.files > 500) return { text: `${t.files.toLocaleString('en-US')} files: check before merging`, tone: 'yellow', can: 'merge' }
   return { text: 'Ready to merge', tone: 'green', can: 'merge' }
 }
 export const treeLine = (t: ShipTree) => [t.files ? plural(t.files, 'file') : '', t.commits ? plural(t.commits, 'commit') : ''].filter(Boolean).join(' · ') || 'No changes'

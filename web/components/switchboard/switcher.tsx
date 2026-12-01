@@ -78,7 +78,7 @@ export function Switcher({ items, tint, onPick, onClose, jarvis, filter }: {
                   </span>
                   {item.kind === 'live'
                     ? (s => <span className="hub-chip" style={{ color: s.color, background: s.soft }}><i aria-hidden />{item.chip ?? s.label}</span>)(item.stuck ? STUCK : item.almost ? ALMOST : STATE[item.state])
-                    : <span style={{ font: '400 12px/1 var(--hub-mono)', color: 'var(--hub-ash)' }}>History</span>}
+                    : <span style={{ font: '400 12px/1 var(--hub-mono)', color: 'var(--hub-ash)' }}>{item.sub}</span>}
                 </>}
               </li>,
             ]

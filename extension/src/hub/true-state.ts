@@ -40,7 +40,9 @@ export function missedHook(p: ChatProgress | undefined, c: ChatRow, now: number,
   }
   if (c.status !== 'idle' && c.status !== 'shell') return undefined
   if (p) {
-    if (p.waiting || inHub || !(p.state === 'working' || asks.length)) return undefined
+    // A Code Mode question outlives its turn's Stop (progress.ts), so it is no sign of a lost hook.
+    const lost = asks.filter(a => !(a.kind === 'question' && a.id.startsWith('repl_')))
+    if (p.waiting || inHub || !(p.state === 'working' || lost.length)) return undefined
     if (stood < SETTLE_MS || quiet < (after ? SETTLE_MS : QUIET_MS)) return undefined
   }
   const turn = last()

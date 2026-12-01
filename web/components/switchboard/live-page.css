@@ -65,3 +65,9 @@
 @media (prefers-reduced-motion: reduce) { .lv-run[data-live="true"] .lv-dot, .lv-prog > span { animation: none; transition: none; } }
 @media (pointer: coarse) { .lv-rep summary, .lv-fold > summary { min-height: 44px; box-sizing: border-box; display: grid; align-content: center; } .lv-more { min-height: 44px; } }
 .lv-res .hub-btn { justify-self: start; margin-top: 6px; }
+
+/* Ion v2: run lines as glass rows */
+.lv-run, .lv-rep { border-radius: 12px; border-color: var(--ion-edge, var(--hub-hair)); background: var(--ion-glass, var(--hub-surface)); box-shadow: var(--ion-lit, none); }
+.lv-k { letter-spacing: 0.06em; }
+.lv-r-title { letter-spacing: -0.005em; }
+

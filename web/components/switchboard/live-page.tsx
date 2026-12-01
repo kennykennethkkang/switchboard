@@ -174,7 +174,7 @@ export function LivePage({ mirofish, localModels, crowd, reports = [], sourceChe
     { label: 'Running now', value: running, tone: running ? 'blue' : undefined, hint: running ? undefined : 'all quiet', onClick: () => setTab('run') },
     { label: 'MiroFish reports', value: reports.length, onClick: () => setTab('rep') },
     { label: 'Source checks', value: sourceChecks?.length ?? 0 },
-    { label: 'Smart picks kept', value: kept !== undefined ? `${kept}%` : 'none yet', tone: kept !== undefined && kept >= 80 ? 'green' : undefined, hint: nAll ? `of ${nAll} judged, not overridden` : undefined, onClick: () => setTab('smart') },
+    { label: 'Auto picks kept', value: kept !== undefined ? `${kept}%` : 'none yet', tone: kept !== undefined && kept >= 80 ? 'green' : undefined, hint: nAll ? `you kept ${kept}% of ${nAll.toLocaleString('en-US')}` : undefined, onClick: () => setTab('smart') },
   ]} />
 
   return (

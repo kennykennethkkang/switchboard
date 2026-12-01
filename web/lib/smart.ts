@@ -3,7 +3,7 @@ export type { SmartPickRow, SmartState }
 export type SmartRate = SmartState['rates'][number]
 export type SmartVerdict = SmartPickRow['verdict']
 
-export const SMART_KINDS: Array<[string, string]> = [['ponytail', 'Ponytail'], ['model', 'Model'], ['effort', 'Effort'], ['role', 'Role'], ['question', 'Questions']]
+export const SMART_KINDS: Array<[string, string]> = [['ponytail', 'Ponytail'], ['model', 'Model'], ['effort', 'Effort'], ['role', 'Role'], ['question', 'Questions'], ['loop', 'Loop']]
 
 /** Laplace rate, same as the extension scorer, so the web ranks picks the way the pick rule does. */
 export const laplace = (r: Pick<SmartRate, 'n' | 'useful'>) => (r.useful + 1) / (r.n + 2)
@@ -22,7 +22,7 @@ export function bestByKind(rates: SmartRate[]): Array<{ kind: string; label: str
 }
 
 export const kindLabel = (kind: string) => SMART_KINDS.find(k => k[0] === kind)?.[1] ?? kind
-export const verdictLabel = (v: SmartVerdict) => v === 'useful' ? 'Useful' : v === 'not' ? 'Not useful' : 'Pending'
+export const verdictLabel = (v: SmartVerdict) => v === 'useful' ? 'Useful' : v === 'not' ? 'Not useful' : 'Not judged yet'
 /** Newest first, at most n. */
 export const recentPicks = (picks: SmartPickRow[], n = 12) => [...picks].sort((a, b) => b.at - a.at).slice(0, n)
 

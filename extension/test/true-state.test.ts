@@ -288,6 +288,26 @@ describe('an Approve whose PostToolUse hook was lost', () => {
       assert.deepEqual(got, [])
     }
   })
+  it('drops a held question the transcript shows answered, and keeps the rest', () => {
+    const pick = (id: string) => ({ questions: [{ question: `Which one ${id}?`, header: 'Pick', options: [{ label: 'A', description: 'a' }, { label: 'B', description: 'b' }], multiSelect: false }] })
+    const line = { isVirtual: true, timestamp: at(NOW - 90_000), sessionId: 's' }
+    transcript(typed('go', NOW - 300_000),
+      { ...line, type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', id: 'repl_a', name: 'AskUserQuestion', input: pick('a') }] } },
+      { ...line, type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'repl_a', content: '' }] }, toolUseResult: { answers: { 'Which one a?': 'A' } } },
+      said)
+    const hub = new HubService(), hook = (e: string, ms: number, more = {}) => hub.hook({ session_id: 's', cwd: CWD, hook_event_name: e, ...more }, NOW + ms)
+    hook('UserPromptSubmit', -300_000, { prompt: 'go' })
+    for (const id of ['a', 'b']) hook('PreToolUse', -100_000, { tool_name: 'AskUserQuestion', tool_use_id: `repl_${id}`, tool_input: pick(id) })
+    hook('Stop', -25_000, { last_assistant_message: 'Standup.' })
+    hub.set({ chats: [row()] }, NOW)
+    hub.trueUp(NOW)
+    assert.deepEqual(hub.get().progress[0].asks?.map(a => a.id), ['repl_b'])
+    assert.equal(hub.get().progress[0].state, 'needs-you')
+    // Its answer lands too: the chat settles as its Stop would have left it.
+    fs.appendFileSync(path.join(process.env.HOME!, '.claude', 'projects', '-u-Armasu', 's.jsonl'), JSON.stringify({ ...line, type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'repl_b', content: '' }] } }) + '\n')
+    hub.trueUp(NOW + 15_000)
+    assert.deepEqual([hub.get().progress[0].state, hub.get().progress[0].asks], ['idle', undefined])
+  })
   it('still refuses one with an open task, and says so in the log', () => {
     transcript(typed('go', NOW - 300_000), ...answered('Approve'), said)
     const { hub, got, hook } = window({ stop: false })

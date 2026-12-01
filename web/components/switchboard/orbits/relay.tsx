@@ -21,7 +21,7 @@ export function Relay(v: ViewProps) {
   const cur = p?.tasks.find(t => t.status === 'in_progress')?.subject
   const stations: Station[] = [
     { k: 'you', s: chat.state === 'needs-you' ? 'needs' : 'idle', name: 'You', small: chat.state === 'needs-you' ? 'answer below' : 'asked', now: chat.state === 'needs-you' ? undefined : p?.asked?.at(-1) },
-    { k: 'lead', s: ls, name: 'Lead', small: [chat.live?.model, leadLine(chat, almost, active)].filter(Boolean).join(' · '), now: chat.state === 'needs-you' ? p?.question : cur },
+    { k: 'lead', s: ls, name: 'Lead', small: [chat.live?.model, leadLine(chat, active)].filter(Boolean).join(' · '), now: chat.state === 'needs-you' ? p?.question : cur },
     ...team.map(r => ({ k: r.role, s: r.state, name: NAME(r.role), small: [LABEL[r.state], chat.models?.[r.role]].filter(Boolean).join(' · '), now: r.state === 'unused' ? undefined : r.task, role: r })),
     { k: 'commit', s: finished ? (almost ? 'almost' : 'done') : 'unused', name: 'Commit', small: finished ? (p?.commit ? 'message ready' : 'no message') : 'not yet' },
   ]

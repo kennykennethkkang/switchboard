@@ -7,7 +7,7 @@ import { chatRun, stageView } from '@/lib/stages-ui'
 import { chatShown } from '@/lib/chat-state'
 import { laneRow } from '@/lib/now'
 import { busyLine } from '@/lib/eta'
-import { chatMeta, cookTitle, layoutOf, needChip, nextCardIndex, nextRows, nextTag, type NextRow, type NowLayout } from '@/lib/now-board'
+import { chatMeta, cookTitle, layoutOf, needChip, nextCardIndex, nextRows, nextTag, showVerify, stoppedRows, type NextRow, type NowLayout } from '@/lib/now-board'
 import { doneGroups, gateTitle, track, verify, type DoneKind, type StepState } from '@/lib/stations'
 import { inProjects } from '@/lib/archive'
 import { ago } from '@/lib/look'
@@ -90,6 +90,7 @@ function Track({ hub, sessionId, progress, send }: { hub: HubState; sessionId: s
 
 /** Verified once a review finished after the last edit and the gate passed after it; the evidence opens on tap. */
 function Verified({ progress, now }: { progress?: ChatProgress; now: number }) {
+  if (!showVerify(progress)) return null
   const v = verify(progress)
   if (!v) return null
   const when = (at: number) => { const w = ago(at, now); return w === 'now' ? 'just now' : `${w} ago` }
@@ -108,7 +109,7 @@ function Verified({ progress, now }: { progress?: ChatProgress; now: number }) {
 
 /** fold: on a phone the lane shows as one count row until opened. */
 const FIRST = 3 // keep in step with the n+4 in now-board.css
-function Lane({ id, title, count, tone, empty, fold, cap, children }: { id: string; title: string; count: number; tone: string; empty: string; fold?: boolean; cap?: boolean; children?: ReactNode }) {
+function Lane({ id, title, count, tone, empty, fold, cap, renderWhenEmpty, children }: { id: string; title: string; count: number; tone: string; empty: string; fold?: boolean; cap?: boolean; renderWhenEmpty?: boolean; children?: ReactNode }) {
   const [open, setOpen] = useState(false)
   const [all, setAll] = useState(false)
   const capped = cap && count > FIRST && !all
@@ -120,7 +121,7 @@ function Lane({ id, title, count, tone, empty, fold, cap, children }: { id: stri
       <h2 id={`nb-${id}`} className="nb-head">
         {fold ? <button type="button" className="nb-fold" aria-expanded={open} aria-controls={open ? body : undefined} onClick={() => setOpen(o => !o)}>{head}<b aria-hidden>›</b></button> : head}
       </h2>
-      {!shut && <div id={body} className="nb-body">{count === 0 || !children ? <p className="now-empty">{empty}</p> : children}
+      {!shut && <div id={body} className="nb-body">{!children || (!count && !renderWhenEmpty) ? <p className="now-empty">{empty}</p> : children}
         {capped && <button type="button" className="hub-btn sm nb-more" onClick={() => setAll(true)}>Show {count - FIRST} more</button>}</div>}
     </section>
   )
@@ -199,10 +200,11 @@ function DoneList({ p, groups }: { p: Props; groups: Record<DoneKind, ArchivedCh
 function useNext(p: Props) {
   const live = (chat?: string) => !!chat && p.hub.chats.some(c => c.sessionId === chat && c.live)
   const rows = nextRows(p.todo?.list, live)
+  const stopped = stoppedRows(p.todo?.list)
   const num = new Map(p.todo?.list?.plan?.runs.flatMap(r => r.ids.map(id => [id, r.n] as const)))
   const held = new Map(p.todo?.list?.plan?.held.map(h => [h.id, h.why] as const))
   const start = (id: string) => p.todo ? () => p.send({ type: 'hub-todo-run', path: p.todo!.folder, ids: [id] }) : undefined
-  return { rows, list: rows.length > 0 && <ul className="nb-list">{rows.map((r, i) => <NextTicket key={r.t.id} row={r} n={num.get(r.t.id)} held={held.get(r.t.id)} hold={i === rows.findIndex(x => !x.you) ? p.todo?.list?.plan?.hold : undefined} start={start(r.t.id)} onPlan={p.onPlan} />)}</ul> }
+  return { rows, stopped, list: <>{rows.length > 0 && <ul className="nb-list">{rows.map((r, i) => <NextTicket key={r.t.id} row={r} n={num.get(r.t.id)} held={held.get(r.t.id)} hold={i === rows.findIndex(x => !x.you) ? p.todo?.list?.plan?.hold : undefined} start={start(r.t.id)} onPlan={p.onPlan} />)}</ul>}{stopped.length > 0 && <details className="nb-stopped"><summary>Stopped ({stopped.length})</summary><ul className="nb-list">{stopped.map(r => <NextTicket key={r.t.id} row={r} held="stopped" start={start(r.t.id)} onPlan={p.onPlan} />)}</ul></details>}</> }
 }
 
 // A kitchen pass: Your call first, then what is cooking, what is queued and what went out today.
@@ -217,11 +219,11 @@ export function NowLine(p: Props) {
       {p.filter}
       <div className="nb-line">
         {narrow && <NeedChip n={p.needsCount ?? 0} />}
-        <Lane id="call" title="Your call" tone="red" count={p.needsCount ?? 0} cap={narrow} empty="Nothing waits on you.">{p.needs}</Lane>
-        <Lane id="cook" title="Cooking" tone="blue" count={p.working.length} empty="No chat is working.">
+        <Lane id="call" title="Needs you" tone="red" count={p.needsCount ?? 0} cap={narrow} empty="Nothing waits on you.">{p.needs}</Lane>
+        <Lane id="cook" title="Working" tone="blue" count={p.working.length} empty="No chat is working.">
           {p.working.length > 0 && <ul className="nb-list">{p.working.map(c => <CookTicket key={c.chat.sessionId} card={c} hub={p.hub} send={p.send} tint={p.tint?.(c.chat.cwd)} list={p.todo?.list} onOpen={p.onOpen} now={now} />)}</ul>}
         </Lane>
-        <Lane id="next" title="Up next" tone="mute" count={next.rows.length} fold={narrow} empty="Nothing queued. Add a to-do on Plan.">{next.list}</Lane>
+        <Lane id="next" title="Up next" tone="mute" count={next.rows.length} fold={narrow} renderWhenEmpty={next.stopped.length > 0} empty="Nothing queued. Add a to-do on Plan.">{next.list}</Lane>
         <Lane id="done" title="Done today" tone="green" count={done.count} fold={narrow} empty="Nothing finished yet today.">
           {done.count > 0 && <DoneList p={p} groups={done.groups} />}
         </Lane>

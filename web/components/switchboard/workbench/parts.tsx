@@ -124,7 +124,7 @@ export function ActionCard({ src, a, open = true, selected, onSelect, showFrom =
 export function ApplyAll({ report, list }: { report: string; list: Act[] }) {
   const { starting } = useWorkbench()
   const todo = list.filter(a => a.state === 'new' && !a.ask && a.area !== 'project' && !starting[idOf(report, a.key)]), n = todo.length
-  return <button type="button" className="wb-btn" disabled={!n} onClick={() => apply(report, todo.map(a => a.key))}>Apply all undoable ({n})</button>
+  return n ? <button type="button" className="wb-btn" onClick={() => apply(report, todo.map(a => a.key))}>Apply all undoable ({n})</button> : null
 }
 
 /** The full record of one change: what, where, when, check, and Undo. */

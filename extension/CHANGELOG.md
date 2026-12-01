@@ -1,5 +1,73 @@
 # Changelog
 
+## 0.21.227
+
+- Stopped container chats no longer linger on the board as ghost rows; a failed Docker check no longer hides a live one
+
+## 0.21.226
+
+- The Research window no longer closes a chat that waits on you, a question asked in plain text included
+
+## 0.21.225
+
+- A window reload no longer kills a chat that is waiting on a question, running subagents or holding background jobs. After a reload, Switchboard restarts a chat to bring back its Terminal view only when the chat sits idle at its prompt with nothing open. Before, a chat on its Approve or another open question was killed and resumed, its question gone, and needed a typed "Continue"
+- Autopilot no longer restarts an item whose chat ended without Done (reload, kill); it shows as stopped until Start
+
+## 0.21.224
+
+- A Code Mode question that was answered but whose answer the hub missed no longer stays on Switchboard until the next prompt: once the turn is over, the hub reads the answer from the chat's transcript and drops it
+
+## 0.21.223
+
+- The container sign-in now writes the container config under the same lock as a chat start, so finishing a sign-in while a container chat starts no longer drops the folder trust mark
+
+## 0.21.222
+
+- An end-of-chat question asked from Code Mode (Left, Approve) now stays on Switchboard after the turn ends, until it is answered. Before, the chat showed as done and an update reload could close the question
+- A typed prompt that shares almost no words with its chat's topic gets a hint to file it as its own chat with todo_add
+- A container chat no longer stops on Claude's "trust this folder" screen before its first message: starting one marks the folder trusted in the container sign-in folder too, by the same rules as a chat on the Mac
+
+## 0.21.221
+
+- Learn's contradiction probe no longer flags two notes that say the same thing (a memory note and its wiki page, say). Old verdicts are judged again once
+
+## 0.21.220
+
+- A chat waiting on a permission prompt now holds an update reload too, the same way an open question does (up to 30 minutes)
+
+## 0.21.219
+
+- An update reload no longer kills a chat waiting on a question: a live chat in the window with an open question holds the reload for up to 30 minutes. The Approve question holds nothing, since chats can sit on it for hours
+
+## 0.21.218
+
+- A worktree merge undone because the worktree changed during its checks no longer wipes edits main made meanwhile (the 0.21.215 bump was lost this way); an auto merge queued at chat end is skipped once auto merge is off
+
+## 0.21.217
+
+- New look, Ion Glass: glass panels with a crisp edge and small corner marks, one cyan accent, numbered sections, big light numbers on stat tiles and lane heads, and a fainter grid. A light version for daylight follows the system or VS Code theme. The status bar no longer moves, pages fade in once only when motion is allowed, and a red or yellow state also shows a word or a mark
+- Memory map has second brain panels: a stats strip (notes, links, places, how many name their chat, how many need a look, unproven), notes per day over 30 days, the newest rules learned from corrections with the chat that wrote them, the newest vault pages and vault log lines, and a Latest strip. Hide panels tucks them away. A note with no modified line takes its file date
+- Clearer words across pages. Now's lanes read Needs you and Working, and stopped items fold under Up next as Stopped (N). Ship says "No changes on main" with the worktree count, and a change over 500 files asks for a check before merging but can still merge. Usage says "new this week" or "more than 10x", and status bar meters say how much of the weekly or 5 hour limit is used
+- A to-do chat is named with the same title as its Plan row, short title first, without the "(from chat ...)" note or the "On or after" date
+- Research chat titles drop the wrapper text around a prompt, fallback chat titles drop filler words, and MiroFish reports get a real title
+- Unused code removed
+- Worktree auto merges no longer fail and undo on a busy machine because of a strict redaction speed test
+
+## 0.21.216
+
+- Same code as 0.21.215. The worktree merge-undo fix meant for this build was undone by a flaky test before packaging; it ships in a later version
+
+## 0.21.215
+
+- Smart select no longer turns off aar or humanizer when a chat starts. Every chat calls them at close-out; with aar off, the Skill call failed and chats retried it two or three times. 0.21.213 carried this fix from a worktree and 0.21.214 left it out, so the aar and humanizer fix ships here
+
+## 0.21.214
+
+- Learn no longer marks a memory note unproven when its claim cuts a term with a glob or a {a,b} list (`fit-of-the-day-*`): the cut term now matches the start of the longer source word
+## Unreleased
+
+- A typed prompt that shares almost no words with its chat's name and first prompt (8+ words, close-out and resume prompts skipped) gets a hint to file it with todo_add as its own chat; calibrated on 368 replayed follow-ups, where it fired on 68, mostly real new tasks
+
 ## 0.21.212
 
 - Ship shows a running worktree merge as it happens: the current step, how many worktrees are done, a timer and a bar; the worktree being merged reads Merging now, and the repo row reads Merging 1 of 2. The list refreshes every tick while a merge runs, not once a minute

@@ -67,7 +67,7 @@ function vouched(key: string, roots: string[]): boolean {
  * Claude Code's own lock on the file (proper-lockfile: a <file>.lock folder, stale after 10s untouched), held for fn.
  * Waits up to about a second, then throws: the launch goes on and Claude asks itself.
  */
-function locked(file: string, fn: () => void): void {
+export function locked(file: string, fn: () => void): void {
   const lock = `${file}.lock`
   for (let i = 0; ; i++) {
     try { fs.mkdirSync(lock); break } catch (err) {

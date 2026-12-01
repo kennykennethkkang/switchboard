@@ -90,6 +90,18 @@ describe('container sign-in', () => {
     assert.equal(sendContainerCode('Ab12_cd-34#ef'), 'No container sign-in is waiting for a code. Press Sign in first.')
   })
 
+  it('waits on the config lock a chat start holds, and leaves the file alone when it stays held', async () => {
+    const d = tmp(), f = fakeRun(), states: ContainerLogin[] = []
+    fs.writeFileSync(path.join(d, '.claude.json'), JSON.stringify({ oauthAccount: { emailAddress: 'k@example.com' }, projects: { '/r': { hasTrustDialogAccepted: true } } }))
+    fs.mkdirSync(path.join(d, '.claude.json.lock'))
+    startContainerLogin(s => states.push(s), () => {}, { run: f.run, data: d, bin: 'docker' })
+    f.kids[0].emit('close', 0)
+    assert.deepEqual(states.at(-1), { signedIn: true, email: 'k@example.com' })
+    const cfg = JSON.parse(fs.readFileSync(path.join(d, '.claude.json'), 'utf8'))
+    assert.equal(cfg.hasCompletedOnboarding, undefined)
+    assert.equal(cfg.projects['/r'].hasTrustDialogAccepted, true)
+  })
+
   it('says why when the login fails, and a second Sign in replaces the first', async () => {
     const d = tmp(), f = fakeRun(), states: ContainerLogin[] = []
     fs.writeFileSync(path.join(d, '.claude.json'), JSON.stringify({ oauthAccount: { emailAddress: 'old@example.com' } }))

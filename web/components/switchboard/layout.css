@@ -65,7 +65,8 @@
   position: sticky; bottom: 0; z-index: 5; box-sizing: border-box;
   display: flex; align-items: center; gap: 16px; min-width: 0;
   height: calc(34px + env(safe-area-inset-bottom)); padding: 0 16px env(safe-area-inset-bottom);
-  background: var(--hub-surface); border-top: 1px solid var(--hub-hair); font-size: 12px; color: var(--hub-mute);
+  background: var(--ion-bar, var(--hub-surface)); border-top: 1px solid var(--ion-edge-hi, var(--hub-hair)); font: 500 11px/1 var(--hub-mono); letter-spacing: 0.02em; color: var(--hub-body);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
 }
 /* when the bar runs out of room the meters swipe sideways; .sb-end gives way first and never below the toggles */
 .sb-meters { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 14px; flex: 0 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
@@ -78,8 +79,8 @@
 @supports (animation-timeline: scroll()) {
   .sb-meters { mask-image: linear-gradient(to right, transparent calc(var(--sb-fade-l) / 2), #000 var(--sb-fade-l), #000 calc(100% - var(--sb-fade-r)), transparent); animation: sb-fade linear both; animation-timeline: scroll(self inline); }
 }
-.sb .hub-limit > i { display: inline-block; width: 36px; height: 3px; border-radius: 2px; background: var(--hub-hair); overflow: hidden; }
-.sb .hub-limit > i > b { display: block; height: 100%; background: var(--hub-blue); transform-origin: left; }
+.sb .hub-limit > i { display: inline-block; width: 40px; height: 4px; border-radius: 1px; background: var(--ion-edge-hi, var(--hub-hair)); overflow: hidden; }
+.sb .hub-limit > i > b { display: block; height: 100%; background: var(--ion, var(--hub-blue)); transform-origin: left; }
 .sb .hub-limit[data-level='high'] > i > b { background: var(--hub-yellow); }
 .sb .hub-limit[data-level='out'] > i > b { background: var(--hub-red); }
 /* shrink weight this big keeps the meters whole to the pixel until the chip is at its floor, so the fade stays off */
@@ -96,7 +97,7 @@
 @media (max-width: 940px) { .sb .hub-limit > i { display: none; } }
 .sb-btn {
   display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; border: 1px solid transparent; border-radius: 6px;
-  background: none; color: var(--hub-body); font: 500 12px/1 var(--hub-sans); white-space: nowrap; cursor: pointer;
+  background: none; color: var(--hub-body); font: 500 11px/1 var(--hub-mono); letter-spacing: 0.02em; white-space: nowrap; cursor: pointer;
   transition: transform 160ms var(--hub-ease-out), background-color 160ms ease;
 }
 .sb-btn:active { transform: scale(0.97); }
@@ -105,8 +106,8 @@
 .sb-dev { font-family: var(--hub-mono); }
 .sb-dev > i { width: 6px; height: 6px; border-radius: 50%; background: var(--hub-ash); }
 .sb-dev[data-on] > i { background: var(--hub-green); }
-.sb-toggle[aria-pressed='true'] { color: var(--hub-green); border-color: var(--hub-green); }
-.sb-toggle[aria-pressed='true']::before { content: ''; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: var(--hub-green); }
+.sb-toggle[aria-pressed='true'] { color: var(--ion-text, var(--hub-green)); border-color: var(--ion-ring, var(--hub-green)); background: var(--ion-tint, none); }
+.sb-toggle[aria-pressed='true']::before { content: ''; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: var(--ion, var(--hub-green)); }
 
 /* Narrow: one line, meters plus the toggles as chips. */
 .sb[data-narrow] { gap: 10px; padding-inline: 12px; }

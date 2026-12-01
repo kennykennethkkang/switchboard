@@ -25,3 +25,6 @@
 .hub-stuck-who b { color: var(--hub-ink); font-weight: 600; }
 .hub-stuck-q { color: var(--hub-ink); font-weight: 500; text-wrap: pretty; }
 .hub-stuck .hub-stuck-opt { white-space: normal; text-align: left; line-height: 1.35; max-width: 100%; overflow-wrap: anywhere; }
+
+/* Ion v2: ship chip takes a green edge */
+.hub-ship-chip { border-color: color-mix(in oklab, var(--hub-green) 40%, var(--hub-hair)); font-variant-numeric: tabular-nums; }

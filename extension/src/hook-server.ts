@@ -14,6 +14,7 @@ import { hub } from './hub/hub-service'
 import { handleHubRequest, handleUpload, handleVoice, tokenHeader, type HubReply } from './hub/routes'
 import { EDIT_TOOLS, editGuard, noteEdit } from './hub/brain'
 import { closingGate } from './hub/approve'
+import { firstPrompt, offTopic, offTopicHint } from './hub/off-topic'
 
 const log = createLogger('HookServer')
 
@@ -231,12 +232,22 @@ export class HookServer implements vscode.Disposable {
     })
   }
 
-  /** A PreToolUse deny for an edit that would land on another open chat's fresh edit, or a closing question asked too early, else ''. */
+  /** A PreToolUse deny for an edit that would land on another open chat's fresh edit, or a closing question asked too early; an off-topic prompt's hint; else ''. */
   private guard(payload: HookPayload): string {
+    if (payload.hook_event_name === 'UserPromptSubmit') return this.promptHint(payload)
     if (payload.hook_event_name !== 'PreToolUse') return ''
     let why = payload.role_run ? undefined : closingGate(payload)
     if (!why) for (const f of editedFiles(payload)) if ((why = editGuard(hub.get(), this.edits, this.tried, editor(payload), payload.cwd!, f, Date.now(), !!payload.role_run))) break
     return why ? JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: why } }) : ''
+  }
+
+  // Claude lead chats only: Codex (turn_id) reads hook output its own way.
+  private promptHint(payload: HookPayload): string {
+    if (payload.agent_id || payload.role_run || payload.headless || payload.turn_id !== undefined || typeof payload.prompt !== 'string') return ''
+    const name = hub.get().chats.find(c => c.sessionId === payload.session_id)?.name ?? ''
+    const first = firstPrompt(payload.session_id, payload.transcript_path)
+    if (!first || offTopic(payload.prompt, name, first, payload.cwd) === undefined) return ''
+    return JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: offTopicHint(name, first) } })
   }
 
   getPort(): number {

@@ -392,6 +392,10 @@ describe('idleResearch', () => {
     const asking = { sessionId: 'asking', cwd: RESEARCH_ROOT, state: 'needs-you', roles: [], tasks: [], startedAt: 0, at: 0, ask: { kind: 'question' } }
     assert.deepEqual(idleResearch(chats, [asking as never], now), ['done'])
   })
+  it('keeps one waiting on an answer in text', () => {
+    const p = { sessionId: 'text', cwd: RESEARCH_ROOT, state: 'needs-you', question: 'Fix it?', roles: [], tasks: [], startedAt: 0, at: 0 }
+    assert.deepEqual(idleResearch([row('text')], [p as never], now), [])
+  })
   it('keeps one whose subagent still runs a background job', () => {
     const p = { sessionId: 'job', cwd: RESEARCH_ROOT, state: 'idle', roles: [], tasks: [], startedAt: 0, at: 0, subJobs: [{ id: 'b1' }] }
     assert.deepEqual(idleResearch([row('job')], [p as never], now), [])

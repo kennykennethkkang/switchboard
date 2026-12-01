@@ -433,7 +433,12 @@ describe('MiroFish shared files', () => {
   it('saves a report even when another window left its temp file behind', () => {
     const dir = tmp()
     fs.mkdirSync(path.join(dir, 'sim-t.md.tmp'))
-    assert.equal(saveReport(dir, 'sim-t', { markdown_content: '# Hi\nbody' }), true)
+    assert.equal(saveReport(dir, 'sim-t', { markdown_content: '# Hi\nbody', outline: { title: "Future Prediction Report: A vs B)','summary':" } }), true)
+    assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'sim-t.json'), 'utf8')).title, 'Future Prediction Report: A vs B)')
+    assert.equal(saveReport(dir, 'sim-empty', { markdown_content: '# First heading\nbody', outline: { title: '' }, completed_at: '2026-11-29T10:00:00Z' }), true)
+    assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'sim-empty.json'), 'utf8')).title, 'First heading')
+    assert.equal(saveReport(dir, 'sim-no-heading', { markdown_content: 'body only', outline: { title: '' }, completed_at: '2026-11-28T10:00:00Z' }), true)
+    assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'sim-no-heading.json'), 'utf8')).title, 'MiroFish report, 2026-11-28')
     assert.match(fs.readFileSync(path.join(dir, 'sim-t.md'), 'utf8'), /body/)
     assert.deepEqual(fs.readdirSync(dir).filter(f => f.endsWith('.tmp') && f !== 'sim-t.md.tmp'), [])
   })

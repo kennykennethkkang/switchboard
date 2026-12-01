@@ -194,11 +194,11 @@ export function setPilot(d: TodoDoc, set: { on?: boolean; paused?: boolean }, no
   return { ...d, pilot: { ...p, at: now } }
 }
 
-/** SWITCHBOARD_TODO for a chat started on items: run number, autopilot or Start, the item the run is for, who left it, project, item count. */
-export type RunLabel = { n: number; auto: boolean; text: string; from: string; project: string; total: number }
+/** SWITCHBOARD_TODO for a chat started on items: run number, autopilot or Start, the item the run is for (and its short title), who left it, project, item count. */
+export type RunLabel = { n: number; auto: boolean; text: string; short?: string; from: string; project: string; total: number }
 export function runLabel(items: TodoItem[], folder: string): RunLabel | undefined {
   const r = items.find(t => t.run), t = items.find(x => !items.some(y => y.id === x.before)) ?? items[0]
-  return r?.run ? { n: r.run, auto: !!r.auto, text: t.text, from: t.name ?? 'you', project: path.basename(folder), total: items.length } : undefined
+  return r?.run ? { n: r.run, auto: !!r.auto, text: t.text, ...(t.short ? { short: t.short } : {}), from: t.name ?? 'you', project: path.basename(folder), total: items.length } : undefined
 }
 /** The run label of the items any of chats holds (a resume, or a handoff by old or new id), in run order. */
 export function heldLabel(todo: TodoItem[] | undefined, folder: string, chats: string[]): RunLabel | undefined {
@@ -549,12 +549,13 @@ export function dismissSuggestion(d: TodoDoc, id: string, now = Date.now()): Tod
 
 /**
  * A chat ended (SessionEnd) without reaching Done: its standup Left lines become suggestions;
- * its items go back to not started. A handoff never comes here.
+ * its items go back to not started, marked stopped like clearGone: a reload or a kill ends a chat that may come back
+ * (To-do 240 mid-question), and autopilot's tried set does not outlive a reload. A handoff never comes here.
  */
 export function afterEnd(d: TodoDoc, p: ChatProgress, now = Date.now(), add = leftTexts(p), titles?: Record<string, string>): TodoDoc {
   if (p.state === 'done') return d
   let out = d
-  for (const t of d.todo.filter(x => x.chat === p.sessionId)) out = startTodo(out, t.id, undefined, now)
+  for (const t of d.todo.filter(x => x.chat === p.sessionId)) out = stopItem(out, t.id, now)
   return addLeft(out, p, add, now, titles)
 }
 

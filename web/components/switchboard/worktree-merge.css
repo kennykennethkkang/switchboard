@@ -11,3 +11,6 @@
 .wt-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 /* Narrow: name and button on one row so Approve stays near the top; the note is still read via aria-describedby. */
 @media (max-width: 480px) { .wt { padding: 8px 10px; } .wt .wt-note.plain { display: none; } }
+
+/* Ion v2 */
+.wt { border-radius: 12px; border-color: var(--ion-edge, var(--hub-hair)); }

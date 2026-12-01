@@ -43,9 +43,11 @@ test('a path is a Ship target, a chat id is not', () => {
 test('what a repo and a worktree say', () => {
   assert.equal(repoLine(repo('/g/a', { files: 1, ahead: 2 })), '1 file · 2 to push')
   assert.equal(repoLine(repo('/g/a')), 'Nothing to ship')
+  assert.equal(repoLine(repo('/g/a', { trees: [tree('/g/a', 't', { files: 2 })] })), 'No changes on main, 1 worktree')
   assert.equal(treeLine(tree('/g/a', 't', { files: 2, commits: 1 })), '2 files · 1 commit')
   assert.deepEqual([
     treeState(tree('/g/a', 't')), treeState(tree('/g/a', 't', { live: true })), treeState(tree('/g/a', 't', { live: true, queued: true })),
     treeState(tree('/g/a', 't', { files: 0 })), treeState(tree('/g/a', 't'), true),
   ].map(s => [s.text, s.can]), [['Ready to merge', 'merge'], ['Chat running', 'queue'], ['Merges when chat ends', 'no'], ['Nothing to merge', 'no'], ['Waiting on a merge', 'no']])
+  assert.deepEqual(treeState(tree('/g/a', 'large', { files: 29901 })), { text: '29,901 files: check before merging', tone: 'yellow', can: 'merge' })
 })

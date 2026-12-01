@@ -102,7 +102,7 @@ export const when = (at: number) => {
   if (m < 24 * 60) return `${Math.round(m / 60)} h ago`
   return new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 }
-export const addedLine = (a: NonNullable<ResearchItem['added']>) => `Added to ${a.n === 1 ? 'once' : `${a.n} times`}, ${when(a.at)}`
+export const addedLine = (a: NonNullable<ResearchItem['added']>) => `${a.n} follow-up${a.n === 1 ? '' : 's'}, ${when(a.at)}`
 
 /** The reports the project filter lets through. */
 export const filtered = (s: St) => s.items.filter(r => s.filter === 'all' || (s.filter === 'general' ? !r.project : r.project === s.filter))

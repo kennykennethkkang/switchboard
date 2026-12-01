@@ -725,3 +725,30 @@ describe('graph data from the live audit', () => {
     assert.deepEqual(g.nodes.filter(n => n.kind === 'project').map(n => n.id), ['project:/w/Armasu'])
   })
 })
+
+describe('memory map feeds', () => {
+  it('dates a note by its file when the frontmatter has no modified', () => {
+    const at = Date.UTC(2026, 10, 20, 8, 0)
+    const g = buildGraph(state(), [{ dir: 'd', file: 'a.md', text: '---\nname: a\n---\nx', mtime: at }, { dir: 'd', file: 'b.md', text: '---\nname: b\nmodified: 2026-11-01T10:00:00Z\n---\nx', mtime: at }], [], [{ kind: 'wiki', file: 'w.md', text: '# w', mtime: at }])
+    const mod = (id: string) => g.nodes.find(n => n.id === id)?.modified
+    assert.equal(mod('memory:d/a'), '2026-11-20T08:00:00.000Z')
+    assert.equal(mod('memory:d/b'), '2026-11-01T10:00:00Z')
+    assert.equal(mod('wiki:w'), '2026-11-20T08:00:00.000Z')
+  })
+
+  it('sends the newest vault log lines, newest first and redacted', async () => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'graph-'))
+    const wiki = path.join(home, 'Documents', 'vault', 'wiki')
+    fs.mkdirSync(wiki, { recursive: true })
+    const lines = Array.from({ length: 12 }, (_, i) => `- 2026-11-${String(i + 10).padStart(2, '0')} updated [[p${i}]]`)
+    fs.writeFileSync(path.join(wiki, 'log.md'), ['# Log', '', ...lines, 'not a line', '2026-11-29: bare [[q]]', '- 2026-11-29 key sk-abcdefghijklmnopqrstuvwxyz'].join('\n'))
+    const g = await readGraph(state(), home)
+    assert.equal(g.log?.length, 8)
+    assert.match(g.log![0], /^2026-11-29 key /)
+    assert.ok(!g.log![0].includes('sk-abcdefghijklmnopqrstuvwxyz'))
+    assert.equal(g.log![1], '2026-11-29: bare [[q]]')
+    assert.equal(g.log![2], '2026-11-21 updated [[p11]]')
+    assert.equal((await readGraph(state(), fs.mkdtempSync(path.join(os.tmpdir(), 'graph-')))).log, undefined)
+    fs.rmSync(home, { recursive: true, force: true })
+  })
+})

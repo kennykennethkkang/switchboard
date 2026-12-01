@@ -73,3 +73,31 @@ test('idle: a live chat this window owns that is mid-turn keeps it busy; a reloa
   assert.equal(idle(t), true, 'its process is gone: nothing to kill')
   hub.set({ chats: [] })
 })
+
+test('idle: an owned chat on a question or permission prompt holds the reload up to ASK_HOLD_MS; the Approve question holds none', async () => {
+  const { hub, ASK_HOLD_MS } = await import('../src/hub/hub-service')
+  const t = Date.now() + 40 * IDLE_MS
+  const id = 'c0ffee00-0000-4000-8000-000000000003'
+  hub.set({ chats: [{ pid: 1, sessionId: id, cwd: '/Users/x/proj', link: '', live: true, why: [] }] })
+  const ask = (question: string, labels: string[]) => {
+    hub.hook({ session_id: id, cwd: '/Users/x/proj', hook_event_name: 'UserPromptSubmit', prompt: 'go' }, t)
+    hub.hook({ session_id: id, cwd: '/Users/x/proj', hook_event_name: 'PreToolUse', tool_name: 'AskUserQuestion', tool_use_id: 'toolu_' + question.length,
+      tool_input: { questions: [{ question, header: 'Q', multiSelect: false, options: labels.map(label => ({ label, description: label })) }] } }, t)
+  }
+  ask('Left: finish here or new chat?', ['New chat', 'Finish here'])
+  assert.equal(hub.get().progress.find(p => p.sessionId === id)?.state, 'needs-you')
+  assert.equal(idle(t + 1000), false, 'open question')
+  hub.hook({ session_id: id, cwd: '/Users/x/proj', hook_event_name: 'PreToolUse', tool_name: 'Poll', tool_use_id: 'toolu_poll', tool_input: {} }, t + ASK_HOLD_MS)
+  assert.equal(hub.get().progress.find(p => p.sessionId === id)?.state, 'needs-you')
+  assert.equal(idle(t + 1000 + ASK_HOLD_MS - 1), false, 'a Poll while asking does not restart the cap')
+  assert.equal(idle(t + 1000 + ASK_HOLD_MS), true, 'capped')
+  hub.hook({ session_id: id, cwd: '/Users/x/proj', hook_event_name: 'UserPromptSubmit', prompt: 'go' }, t)
+  hub.hook({ session_id: id, cwd: '/Users/x/proj', hook_event_name: 'PermissionRequest', tool_name: 'Bash', tool_input: { command: 'ls' } }, t + 2 * ASK_HOLD_MS)
+  assert.equal(hub.get().progress.find(p => p.sessionId === id)?.ask?.kind, 'permission')
+  assert.equal(idle(t + 2 * ASK_HOLD_MS + 1000), false, 'a permission prompt holds too')
+  ask('Approve this chat as finished?', ['Approve', 'Send back'])
+  assert.equal(hub.get().progress.find(p => p.sessionId === id)?.state, 'needs-you')
+  assert.equal(idle(t + 1000), true, 'Approve does not hold')
+  hub.hook({ session_id: id, cwd: '/Users/x/proj', hook_event_name: 'SessionEnd' }, t)
+  hub.set({ chats: [] })
+})

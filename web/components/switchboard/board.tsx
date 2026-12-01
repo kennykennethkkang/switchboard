@@ -17,7 +17,7 @@ import { askChoice } from '@/lib/ask'
 import { optionSmart, smartMarkText } from '@/lib/smart'
 import { END_S, THAW_S, arrivals, heldChats, nextPause, pauseLine, ropeAwake, ropesBusy, ropesOf, endedRopes, thawAt, type PauseFx, type Rope, type Thaw } from '@/lib/board-fx'
 import { BASKET, CARP, pixCanvas } from '@/lib/sprites/carp'
-import { LEGACY_SKIN_KEY, MODE_KEY, SKINS, SKIN_KEY, lookOf, readPick, skinById, type Chrome, type CourtColors as C, type Mode } from '@/lib/skins'
+import { LEGACY_SKIN_KEY, MODE_KEY, SKIN_KEY, lookOf, readPick, skinById, type Chrome, type CourtColors as C, type Mode } from '@/lib/skins'
 import { ell, glowAt, lantern, puff, sparkle } from './board-art'
 import { REALM, kitOf, type ArtKit, type FigureBox, type FigurePose, type Realm } from './art'
 import { figurePad, makeCache, type Sized } from './art/pad'
@@ -1023,10 +1023,10 @@ function draw(s: St, g: G, W: number, H: number, dpr: number, t: number, now: nu
     g.fillStyle = c.ink; g.beginPath(); g.arc(dot[0], dot[1], 5, 0, 7); g.fill()
     g.fillStyle = stateColor(worst, c); g.beginPath(); g.arc(dot[0], dot[1], 3.5, 0, 7); g.fill()
   }
-  // Garden task: idle roles, comma list; armory task: "<n> tools".
+  // Garden task: idle roles; armory task: "<n> tools".
   for (const n of court.nodes) {
     if (n.kind === 'realm') plaque(n, n.sub, false, realmOf(n.ai, s.kit).hi, realmOf(n.ai, s.kit).glow)
-    else if (n.kind === 'garden') plaque(n, n.task ? `${n.task.split(',').length} resting` : undefined)
+    else if (n.kind === 'garden') plaque(n, n.task)
     else if (n.kind === 'armory' || isPlace(n.kind)) plaque(n, n.task, false, n.warn ? c.red_lt : undefined)
     // Problem count on a place: memory health, missing keys, proposals waiting.
     if (n.warn && isPlace(n.kind) && seen(n)) {
@@ -1199,7 +1199,6 @@ function Panel({ node, court, hub, shared, colors: c, cast: set, sent, onPick, o
   const chat = node.kind === 'courtyard' || node.kind === 'desk' ? chatOf(court, node.id) : undefined, reply = replyBox(hub.chats, chat)
   const bare = !ask && p?.question && p.state === 'needs-you' && (node.kind === 'courtyard' || lead)
   // Chats, like the header.
-  const count = (st: CourtState) => court.nodes.filter(d => d.kind === 'courtyard' && d.state === st).length
   const roster = node.kind === 'council' ? desks.filter(d => d.state === 'needs') : kids
   const eye = node.kind === 'desk' ? `${node.role ?? 'lead'}${node.model ? ` · ${node.model}` : ''}` : node.here ? 'This window' : node.kind === 'courtyard' ? (REALM[node.ai ?? ''] ? `${aiName(node.ai)} realm` : `${node.ai ?? 'chat'} courtyard`) : node.kind === 'realm' ? `${aiName(node.ai)} realm` : KINDS[node.kind]
   const eyeColor = node.kind === 'desk' ? roleColor(node.role, c) : node.kind === 'council' ? c.gold : node.kind === 'window' ? WIN[node.color ?? ''] ?? MUTE : node.kind === 'realm' ? realmOf(node.ai).hi : c[AI_KEY[node.ai ?? ''] ?? 'jade_lt']
@@ -1564,7 +1563,7 @@ export function BoardView({ hub, isDemo, send: sendHub, onClose, onNew, onTodo, 
         if ((e.target as HTMLElement).closest?.('input, select')) return; if (e.key === '+' || e.key === '=') st.current.zoom(1); else if (e.key === '-') st.current.zoom(-1); else if (e.key === '0') st.current.refit() }}>
       <header className="board-head">
         <h2>Agents</h2>
-        <span className="board-sub" title={plainWord('court')}>{skin.copy.title}</span>
+        <span className="board-sub" title={plainWord('court')}>Theme: {skin.copy.title}</span>
         <span className="board-plain">{plainWord('court')}</span>
         <span className="board-meta"><b>{shared.working}</b> working <b>{shared.done}</b> done today <b>{yards.length}</b> chats{shared.needs > 0 && !needs && <> <b>{shared.needs}</b> need you</>}</span>
         {needs && shared.needs > 0 && <button type="button" className="hub-btn board-need" aria-label={`${shared.needs} needs you`} onClick={() => open(needs, true)}><i aria-hidden />{shared.needs}<span className="board-need-word"> needs you</span></button>}

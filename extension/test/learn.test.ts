@@ -388,6 +388,10 @@ describe('headless runs', () => {
     assert.deepEqual(addedClaims(note, old), ['- Limit: 45 rows, see src/hub/other.ts'])
     assert.deepEqual(addedClaims('Specs: docs/{a,b}-x.md', 'docs/a-x.md and b-x.md'), [])
     assert.deepEqual(addedClaims('Only 3 left, see `foo-bar`.', 'there were 30 in foo-bar-baz'), ['Only 3 left, see `foo-bar`.'])
+    // 2026-11-30 armasu-fotd-slice-state: a glob or {a,b} cut leaves a prefix of the source word
+    const fotd = 'a per-day localStorage key (`fit-of-the-day-v5-<sub>-<date>`) caches it. Plans docs/plans/2026-10-23-social-redesign-2-feed.md'
+    assert.deepEqual(addedClaims('- Stale `fit-of-the-day-*` keys pile up; see docs/plans/2026-10-23-social-redesign{-2-feed,...}.md', fotd), [])
+    assert.deepEqual(addedClaims('See `fit-of-the-day` and 3.', fotd), ['See `fit-of-the-day` and 3.'])
     assert.deepEqual(addedClaims('Checked 2026-11-25 in web/ and extension/src/x.ts.', 'modified: 2026-11-25T07:00 web/lib, see extension/src/x.ts'), [])
   })
   it('markUnproven: adds the status, replaces another one, leaves a note without frontmatter', () => {

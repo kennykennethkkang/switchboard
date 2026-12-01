@@ -12,7 +12,6 @@ type RecordTuple = [id: string, at: number, model: string, input: number, output
 type ParserState = { project?: string; cwd?: string; model?: string; role?: string; sessionId?: string; label?: string; lastTotal?: string; counter?: number; agentType?: string; metaRead?: boolean }
 type FileCache = { offset: number; mtimeMs: number; records: RecordTuple[]; pending?: string; state: ParserState }
 type Cache = { version: 2; files: Record<string, FileCache>; writtenAt: number }
-const DAY = 86_400_000
 const IDLE_MS = 10 * 60_000
 const dayKey = (n: number) => { const d = new Date(n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 const obj = (v: unknown): v is Record<string, any> => typeof v === 'object' && v !== null

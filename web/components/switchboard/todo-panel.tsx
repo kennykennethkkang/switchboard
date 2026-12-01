@@ -6,7 +6,7 @@ import type { ArchivedChat, ChatRow, TodoList, WindowInfo } from '@/lib/hub-type
 import type { HubCommand } from '@/lib/vscode-bridge'
 import { autopilot, moved, ordered, runTargets } from '@/lib/todo'
 import { closedOf, countA, splitA, splitKnown, rowsOf, stepTo, toggled, type Row, type Section } from '@/lib/todo-layout'
-import { shownProjects } from '@/lib/todo-view'
+import { shownProjects, titleOf } from '@/lib/todo-view'
 import { baseName } from '@/lib/path'
 import { panel, caps } from './look'
 import { ItemRow, Shipped } from './todo-rows'
@@ -24,7 +24,7 @@ type Props = {
 }
 const SYNC = { synced: 'Synced across your devices', local: 'Only on this Mac', failing: 'Sync failing' } as const
 const CLOSED_KEY = 'switchboard.todo.closed'
-const SECTIONS: Array<[Section, string]> = [['decide', 'Decide'], ['running', 'Running'], ['queue', 'Queue'], ['waiting', 'Waiting']]
+const SECTIONS: Array<[Section, string]> = [['decide', 'Decide'], ['running', 'Running'], ['queue', 'Queue'], ['stopped', 'Stopped'], ['waiting', 'Waiting']]
 type Data = ReturnType<typeof rowsOf>
 type Fold = { open: (k: Section) => boolean; set: (k: Section, open: boolean) => void; id: (k: Section) => string }
 type Ctx = { ops: Ops; todos: Record<string, TodoList>; data: (f: string) => Data; autoStart: boolean; many: boolean; fold: Fold }
@@ -146,10 +146,10 @@ const olderOf = (l: TodoList | undefined, shown: number) => Math.max(0, (l?.tick
 function InboxView({ folders, ctx }: { folders: string[]; ctx: Ctx }) {
   const { ops, data, many, fold } = ctx
   const per = folders.map(f => ({ f, d: data(f), a: splitA(data(f)) }))
-  const pick = (k: 'decide' | 'running' | 'waiting') => per.flatMap(({ f, a }) => a[k].map(r => ({ f, r })))
-  const decide = pick('decide'), running = pick('running'), waiting = pick('waiting')
+  const pick = (k: 'decide' | 'running' | 'stopped' | 'waiting') => per.flatMap(({ f, a }) => a[k].map(r => ({ f, r })))
+  const decide = pick('decide'), running = pick('running'), stopped = pick('stopped'), waiting = pick('waiting')
   return <>
-    {decide.length > 0 && <Block k="decide" title="Decide" n={decide.length} hint="Select a row: 1 Accept, 2 Decline, H Snooze" fold={fold}>
+    {decide.length > 0 && <Block k="decide" title="Decide" n={decide.length} hint="Keys, after you pick a row: 1 Accept, 2 Decline, H Snooze" fold={fold}>
       <ul role="list" aria-label="Decide" className="tdx-list">{decide.map(({ f, r }) => <ItemRow key={r.t.id} folder={f} row={r} ops={ops} project={many} keys />)}</ul>
     </Block>}
     {running.length > 0 && <Block k="running" title="Running" n={running.length} fold={fold}>
@@ -157,6 +157,9 @@ function InboxView({ folders, ctx }: { folders: string[]; ctx: Ctx }) {
     </Block>}
     {per.some(p => p.a.queue.length > 0) && <Block k="queue" title="Queue" n={sum(per.map(p => p.a.queue.length))} fold={fold}>
       {per.filter(p => p.a.queue.length > 0).map(({ f, d, a }) => <QueueGroup key={f} folder={f} rows={a.queue} all={d.open} ctx={ctx} />)}
+    </Block>}
+    {stopped.length > 0 && <Block k="stopped" title="Stopped" n={stopped.length} fold={fold}>
+      <ul role="list" aria-label="Stopped" className="tdx-list">{stopped.map(({ f, r }) => <ItemRow key={r.t.id} folder={f} row={r} ops={ops} project={many} />)}</ul>
     </Block>}
     {waiting.length > 0 && <Block k="waiting" title="Waiting" n={waiting.length} fold={fold}>
       <ul role="list" aria-label="Waiting" className="tdx-list">{waiting.map(({ f, r }) => <ItemRow key={r.t.id} folder={f} row={r} ops={ops} project={many} />)}</ul>
@@ -203,7 +206,7 @@ function QueueGroup({ folder, rows, all, ctx }: { folder: string; rows: Row[]; a
   }
   const next = nextId(folder, ctx), targets = runTargets(ops.chats, folder), pos = (id: string) => cur.indexOf(id)
   // trailing dots and spaces would double up before ". Arrow keys"
-  const title = (r: Row) => (r.t.short ?? r.t.text).trim().replace(/[\s.]+$/, '')
+  const title = (r: Row) => titleOf(r.t).trim().replace(/[\s.]+$/, '')
   const grip = (r: Row) => <button type="button" className="tdx-grip" data-grip={r.t.id} aria-label={`Move ${title(r)}. Arrow keys move it up or down.`} title="Drag to reorder"
     onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); setDrag({ id: r.t.id }) }}
     onPointerMove={e => { if (drag?.id === r.t.id) { const over = overAt(e.clientX, e.clientY); if (over !== undefined && over !== drag.over) setDrag({ id: r.t.id, over }) } }}

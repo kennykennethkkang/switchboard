@@ -128,3 +128,16 @@
 .nb-hold { display: inline-flex; align-items: center; gap: 6px; font: 400 12.5px/1.45 var(--hub-sans); color: var(--hub-body); }
 .nb-hold::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--hub-yellow); }
 .nb-hold[data-kind='memory']::before { background: var(--hub-red); }
+
+/* Ion v2: tickets read by state, the live step pulses once softly */
+.nb-open > strong { letter-spacing: -0.005em; }
+.nb-steps > li > i { height: 3px; }
+.nb-steps > li[data-st='doing'] > i { background: var(--ion, var(--hub-primary)); box-shadow: 0 0 8px color-mix(in oklab, var(--ion, var(--hub-primary)) 55%, transparent); }
+.nb-steps > li[data-st='fail'] > span::before { content: '! '; font-weight: 700; }
+.nb-steps > li[data-st='back'] > span::before { content: '< '; font-weight: 700; }
+.nb-rounds > b { border-radius: 4px; box-shadow: inset 0 0 0 1px color-mix(in oklab, currentColor 35%, transparent); background: none; }
+.nb-gate > code { padding: 3px 6px; border-radius: 6px; background: color-mix(in oklab, var(--hub-ink) 5%, transparent); }
+@media (prefers-reduced-motion: no-preference) {
+  .nb-steps > li[data-st='doing'] > i { animation: nb-live 2.4s ease-in-out 3; }
+  @keyframes nb-live { 50% { opacity: 0.55; } }
+}

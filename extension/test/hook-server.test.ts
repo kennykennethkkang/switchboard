@@ -190,3 +190,30 @@ test('POST /hub/discuss runs the discussion with the token, checks its shape, an
   assert.match(JSON.parse(r.body).text, /Agreed on: all/)
   assert.deepEqual(seen, ['codex@/p'])
 })
+
+test('an off-topic typed prompt gets an additionalContext hint; related prompts, subagents and mirrors get none', async () => {
+  const { HookServer } = await import('../src/hook-server')
+  const { hub } = await import('../src/hub/hub-service')
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hint-'))
+  const transcript = path.join(dir, 't.jsonl')
+  fs.writeFileSync(transcript, JSON.stringify({ type: 'user', message: { content: 'Fix the login redirect loop on Safari after the OAuth callback returns' } }) + '\n')
+  const server = new HookServer()
+  const port = await server.start()
+  const post = (body: Record<string, unknown>, mirror = false) => fetch(`http://127.0.0.1:${port}/`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-switchboard-token': hub.token, ...(mirror ? { 'x-switchboard-mirror': '1' } : {}) },
+    body: JSON.stringify({ session_id: 'hint-chat', cwd: '/w/p', hook_event_name: 'UserPromptSubmit', transcript_path: transcript, ...body }),
+  }).then(r => r.text())
+  const away = 'Please build a billing export page with monthly invoice totals and a CSV download button'
+  try {
+    const out = JSON.parse(await post({ prompt: away }))
+    assert.equal(out.hookSpecificOutput.hookEventName, 'UserPromptSubmit')
+    assert.match(out.hookSpecificOutput.additionalContext, /todo_add/)
+    assert.equal(await post({ prompt: 'The login redirect still loops on Safari when the OAuth callback has a stale cookie value' }), '')
+    assert.equal(await post({ prompt: away, agent_id: 'a1' }), '')
+    assert.equal(await post({ prompt: away, turn_id: 't1' }), '')
+    assert.equal(await post({ prompt: away }, true), '')
+  } finally {
+    server.dispose()
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})

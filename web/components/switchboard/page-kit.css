@@ -1,38 +1,52 @@
-/* Shared page kit: stat strip, segmented switch, section. Tokens from globals.css. */
+/* Shared page kit: stat tiles, segmented switch, section. Tokens from globals.css and look.css. */
 .pk-page { display: grid; gap: 20px; min-width: 0; }
 
-.pk-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); margin: 0; border: 1px solid var(--hub-hair); border-radius: 10px; background: var(--hub-surface); overflow: hidden; }
-.pk-stats > div { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; min-width: 0; border-right: 1px solid var(--hub-hair); margin-right: -1px; }
+/* stat tiles: separate glass tiles; the number is the biggest thing on the tile */
+.pk-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 0; }
+.pk-stats > div {
+  position: relative; display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 12px; min-width: 0;
+  border: 1px solid var(--ion-edge, var(--hub-hair)); border-radius: 10px; background: var(--ion-glass, var(--hub-surface)); box-shadow: var(--ion-lit, none);
+}
+/* index notch on the top edge; a toned tile takes its tone, so state has a shape and a word as well as a hue */
+.pk-stats > div::before { content: ''; position: absolute; left: 15px; top: -1px; width: 20px; height: 2px; border-radius: 0 0 2px 2px; background: var(--ion-tick, var(--hub-hair-strong)); }
+.pk-stats > div:has(> dd[data-tone='blue'])::before { background: var(--hub-blue); }
+.pk-stats > div:has(> dd[data-tone='green'])::before { background: var(--hub-green); }
+.pk-stats > div:has(> dd[data-tone='red'])::before { width: 32px; background: var(--hub-red); }
+.pk-stats > div:has(> dd[data-tone='yellow'])::before { width: 32px; background: var(--hub-yellow); }
 .pk-stats dt > button { all: unset; cursor: pointer; }
-.pk-stats dt > button::after { content: ''; position: absolute; inset: 0; }
-.pk-stats dt > button:focus-visible::after { outline: 2px solid var(--hub-blue); outline-offset: -2px; }
-.pk-stats dt { order: 2; font-size: 12px; color: var(--hub-mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pk-stats dd { order: 1; margin: 0; font: 600 20px/1.1 var(--hub-sans); color: var(--hub-ink); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pk-stats dt > button::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.pk-stats dt > button:focus-visible::after { outline: 2px solid var(--ion, var(--hub-blue)); outline-offset: -2px; }
+.pk-stats dt { order: 2; font: 500 11px/1.3 var(--hub-mono); letter-spacing: 0.05em; text-transform: uppercase; color: var(--hub-mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pk-stats dd { order: 1; margin: 0; font: 300 34px/1 var(--hub-sans); letter-spacing: -0.02em; color: var(--hub-ink); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pk-stats dd[data-tone='blue'] { color: var(--hub-blue); }
 .pk-stats dd[data-tone='green'] { color: var(--hub-green); }
 .pk-stats dd[data-tone='red'] { color: var(--hub-red); }
 .pk-stats dd[data-tone='yellow'] { color: var(--hub-yellow); }
-.pk-stats dd.pk-hint { order: 3; font: 400 12px/1.4 var(--hub-sans); color: var(--hub-ash); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (hover: hover) and (pointer: fine) { .pk-stats > div[data-click]:hover { background: var(--hub-elev); } }
+.pk-stats dd.pk-hint { order: 3; font: 400 12px/1.4 var(--hub-sans); letter-spacing: 0; color: var(--hub-ash); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (hover: hover) and (pointer: fine) { .pk-stats > div[data-click]:hover { border-color: var(--ion-ring, var(--hub-hair-strong)); } }
 
-.pk-seg { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--hub-hair); border-radius: 8px; background: var(--hub-surface); max-width: 100%; overflow-x: auto; overflow-y: hidden; }
-.pk-seg > button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border: 0; border-radius: 6px; background: none; color: var(--hub-mute); font: 500 13px/1.3 var(--hub-sans); cursor: pointer; white-space: nowrap; }
-.pk-seg > button[aria-pressed='true'] { background: var(--hub-card); color: var(--hub-ink); box-shadow: inset 0 0 0 1px var(--hub-hair); }
-.pk-seg > button:focus-visible { outline: 2px solid var(--hub-blue); outline-offset: 1px; }
+.pk-seg { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--ion-edge, var(--hub-hair)); border-radius: 9px; background: var(--ion-glass-2, var(--hub-surface)); max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+.pk-seg > button { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 0; border-radius: 6px; background: none; color: var(--hub-mute); font: 500 13px/1.3 var(--hub-sans); cursor: pointer; white-space: nowrap; }
+.pk-seg > button[aria-pressed='true'] { background: var(--ion-tint, var(--hub-card)); color: var(--hub-ink); box-shadow: inset 0 0 0 1px var(--ion-ring, var(--hub-hair)); }
+/* the picked tab also gets a bar under its label: a shape, not only a tint */
+.pk-seg > button[aria-pressed='true']::after { content: ''; position: absolute; left: 30%; right: 30%; bottom: 2px; height: 2px; border-radius: 2px; background: var(--ion, var(--hub-blue)); }
+.pk-seg > button:focus-visible { outline: 2px solid var(--ion, var(--hub-blue)); outline-offset: 1px; }
 @media (hover: hover) and (pointer: fine) { .pk-seg > button:hover { color: var(--hub-ink); } }
 
-.pk-n { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 99px; background: var(--hub-elev); font: 500 11px/1.4 var(--hub-mono); color: var(--hub-mute); font-variant-numeric: tabular-nums; vertical-align: 1px; }
+.pk-n { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 99px; background: var(--hub-elev); box-shadow: inset 0 0 0 1px var(--ion-edge, transparent); font: 500 11px/1.4 var(--hub-mono); color: var(--hub-mute); font-variant-numeric: tabular-nums; vertical-align: 1px; }
 
+/* look.css paints the panel glass and corner marks */
 .pk-sec { display: grid; gap: 12px; min-width: 0; padding: 16px; border: 1px solid var(--hub-hair); border-radius: 10px; background: var(--hub-surface); }
 .pk-sec[data-flat] { padding: 0; border: 0; background: none; }
 .pk-sec-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; }
-.pk-sec-head > h2 { margin: 0; flex: 1 1 auto; min-width: 0; font: 600 15px/1.3 var(--hub-sans); color: var(--hub-ink); }
+.pk-sec-head > h2 { margin: 0; flex: 1 1 auto; min-width: 0; font: 500 12px/1.3 var(--hub-mono); letter-spacing: 0.05em; text-transform: uppercase; color: var(--hub-caps-color, var(--hub-ink)); }
 .pk-sec-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .pk-note { flex-basis: 100%; margin: 0; font-size: 13px; line-height: 1.5; color: var(--hub-ash); }
 
 @media (max-width: 760px) {
-  .pk-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .pk-stats > div { border-bottom: 1px solid var(--hub-hair); margin-bottom: -1px; }
+  .pk-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .pk-stats > div { padding: 12px 14px 10px; }
+  .pk-stats dd { font-size: 28px; }
   /* An odd last stat takes the whole row instead of leaving an empty cell. */
   .pk-stats > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .pk-sec { padding: 12px; }

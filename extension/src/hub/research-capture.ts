@@ -4,8 +4,7 @@
  * lead's reply at Stop (last_assistant_message, else the transcript's last assistant text).
  */
 import * as fs from 'fs'
-import * as path from 'path'
-import { askedText, RUN_PROMPT } from './progress'
+import { askedText, RUN_PROMPT, stripWrapped } from './progress'
 import { isResearch, researchProject, RESEARCH_ROOT } from './research'
 import { addToResearch, saveResearch, type ResearchItem } from './research-library'
 import { researchTarget, stripResearchInstructions } from './research-question'
@@ -62,13 +61,15 @@ export class ResearchCapture {
       return undefined
     }
     if (event === 'UserPromptSubmit') {
-      const prompt = String(p.prompt ?? '').replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, '').trim()
+      const rawPrompt = String(p.prompt ?? '')
+      const prompt = stripWrapped(rawPrompt)
+      if (!prompt && rawPrompt.trim()) return undefined
       // A background researcher's return and a usage limit resume arrive as prompts too: the same run goes on.
       if (prompt && !askedText(prompt) && !prompt.startsWith(RUN_PROMPT)) return undefined
       // A new turn starts clean: only its own research makes it real.
       const turn: Run = { real: false, addsTo: this.addsTo.get(id) }
       if (prompt) {
-        turn.addsTo = researchTarget(prompt) ?? turn.addsTo
+        turn.addsTo = researchTarget(rawPrompt) ?? turn.addsTo
         if (turn.addsTo) this.addsTo.set(id, turn.addsTo)
         turn.prompt = stripResearchInstructions(prompt)
         const slash = prompt.match(/^\/(?:[\w-]+:)?deep-research\b\s*([\s\S]*)$/)

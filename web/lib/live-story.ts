@@ -27,7 +27,7 @@ export function crowdStory(c: CrowdLive): CrowdStory {
   const margin = pair ? 0.98 / Math.sqrt(pair) : 1
   let confidence: CrowdStory['confidence'], head: string, verdict: string
   if (decided < 30) { confidence = 'early'; head = 'Too early to say'; verdict = `Too early to say, only ${decided} picks so far` }
-  else if (c.noPreference > decided) { confidence = 'close'; head = 'No clear winner'; verdict = 'No clear winner, many had no preference' }
+  else if (c.noPreference > decided) { confidence = 'close'; head = 'No clear winner'; verdict = 'Many had no preference' }
   else if (diff > margin) { confidence = 'clear'; head = `${top.label} ahead`; verdict = `${top.label} is clearly ahead, ${leadPct}% to ${trailPct}% of ${decided} who picked` }
   else if (diff > margin / 2) { confidence = 'lean'; head = `${top.label} slightly ahead`; verdict = `${top.label} is slightly ahead, ${leadPct}% to ${trailPct}% of ${decided} who picked, not settled yet` }
   else { confidence = 'close'; head = 'Too close to call'; verdict = `Too close to call, ${leadPct}% to ${trailPct}% of ${decided} who picked` }

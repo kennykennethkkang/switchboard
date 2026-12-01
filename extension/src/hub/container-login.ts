@@ -2,6 +2,7 @@ import { spawn, type ChildProcess } from 'child_process'
 import * as fs from 'fs'
 import * as path from 'path'
 import { DATA, DEFAULT_CONFIG, dockerBin } from './devcontainer'
+import { locked } from './trust'
 import type { ContainerLogin } from './types'
 
 // Container chats keep their login in DATA. Only a Linux claude writes it there (the Mac one uses the Keychain), so the
@@ -33,13 +34,17 @@ export function containerAccount(data = DATA): ContainerLogin {
 }
 
 // Temp file and rename: a running container claude never reads it half written, and a symlink is replaced, not followed.
+// Under Claude's lock, like trust.ts: a container chat start writes its trust mark to the same file.
 // shortcut: a container claude writing .claude.json at the same moment can drop these keys; it only brings the theme picker back.
 function skipFirstRun(data: string): void {
-  const j = readConfig(data)
-  if (!j || j.hasCompletedOnboarding) return
-  const tmp = path.join(data, `.claude.json.${process.pid}.tmp`)
-  fs.writeFileSync(tmp, JSON.stringify({ theme: 'dark', ...j, hasCompletedOnboarding: true }, null, 2), { mode: 0o600 })
-  fs.renameSync(tmp, path.join(data, '.claude.json'))
+  const file = path.join(data, '.claude.json')
+  locked(file, () => {
+    const j = readConfig(data)
+    if (!j || j.hasCompletedOnboarding) return
+    const tmp = path.join(data, `.claude.json.${process.pid}.tmp`)
+    fs.writeFileSync(tmp, JSON.stringify({ theme: 'dark', ...j, hasCompletedOnboarding: true }, null, 2), { mode: 0o600 })
+    fs.renameSync(tmp, file)
+  })
 }
 
 const why = (out: string, code: number | null) => {

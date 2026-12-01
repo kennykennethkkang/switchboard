@@ -111,7 +111,7 @@ export const TONE: Record<string, string> = {
 export const leadState = (c: OrbitChat, almost: boolean) => c.state === 'working' ? (c.stuck ? 'stuck' : 'working') : c.state === 'needs-you' ? 'needs' : c.state === 'done' ? (almost ? 'almost' : 'done') : 'idle'
 
 /** The line under the lead, same words as the Orbit's. */
-export function leadLine(c: OrbitChat, almost: boolean, active: string[]): string {
+export function leadLine(c: OrbitChat, active: string[]): string {
   if (c.stuck) return 'stuck, see Needs you'
   if (c.state === 'working') return active.length ? `${active.length > 1 ? `${active.length} roles` : active[0]} working` : busyLine(c.progress) ?? 'planning'
   if (c.state === 'needs-you') return 'waiting on you'

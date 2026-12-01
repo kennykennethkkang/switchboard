@@ -12,8 +12,8 @@ const short = (n: string) => n.split('@')[0].replace(/^mcp:/, '')
 const KIND: Partial<Record<Installed['kind'], string>> = { plugin: 'plugin', skill: 'skill', builtin: 'built in', mcp: 'MCP server' }
 const HINT = 'Smart select turns off what a new chat does not need; built-in tools start off and go on when a chat needs one. Always on is never turned off; Never stays off unless you turn it on in a chat.'
 
-/** Jev's 'needed (0.91)' reads as 'needed, 91% sure'; the number is P(needed), so 'not needed (0.12)' is 88% sure. */
-const plain = (w: string) => w.replace(/\b(not needed|needed) \((0(?:\.\d+)?|1(?:\.0+)?)\)/, (_, v, n) => `${v}, ${Math.round((v === 'needed' ? +n : 1 - +n) * 100)}% sure`)
+/** Jev's 'needed (0.91)' is a 91% chance it is needed. */
+const plain = (w: string) => w.replace(/\b(not needed|needed) \((0(?:\.\d+)?|1(?:\.0+)?)\)/, (_, v, n) => `${Math.round((v === 'needed' ? +n : 1 - +n) * 100)}% likely ${v}`)
 
 /** The newest smart pick line per tool, with the chat it came from. */
 function reasons(hub: HubState) {

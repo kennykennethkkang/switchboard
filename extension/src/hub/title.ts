@@ -6,6 +6,7 @@
 import { withDeadline } from './deadline'
 
 const MAX_WORDS = 5
+const FILLER = new Set(['the', 'to', 'and', 'of', 'on', 'a', 'an', 'for', 'in', 'with', 'at', 'by', 'or'])
 export const TITLE_MS = 5000
 
 const words = (s: string) => s.replace(/[^\p{L}\p{N}\s'-]/gu, ' ').split(/\s+/).filter(Boolean)
@@ -13,6 +14,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 export function fallbackTitle(goal: string): string {
   const w = words(goal).slice(0, MAX_WORDS)
+  while (w.length && FILLER.has(w[w.length - 1].toLowerCase())) w.pop()
   return w.length ? cap(w.join(' ')) : 'New chat'
 }
 

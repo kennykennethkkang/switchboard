@@ -5,6 +5,8 @@ import { cleanTitle, fallbackTitle, titleFor } from '../src/hub/title'
 test('fallback: first five words, capitalised, no punctuation', () => {
   assert.equal(fallbackTitle('fix the login redirect loop on armasu please'), 'Fix the login redirect loop')
   assert.equal(fallbackTitle('   '), 'New chat')
+  assert.equal(fallbackTitle('Lets do updates to the 25d1 worktree'), 'Lets do updates')
+  assert.equal(fallbackTitle('Check SEO on google and report'), 'Check SEO on google')
 })
 
 test('cleanTitle: quotes, trailing dot and long answers trimmed', () => {

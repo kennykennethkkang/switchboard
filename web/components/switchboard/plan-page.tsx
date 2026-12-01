@@ -49,15 +49,15 @@ export function PlanPage({ hub, folder, todo, today, jev }: { hub: HubState; fol
     })
   }
 
-  const chips = per.filter(p => p.a.decide.length + p.a.running.length + p.a.queue.length + p.a.waiting.length + p.done > 0)
+  const chips = per.filter(p => p.a.decide.length + p.a.running.length + p.a.queue.length + p.a.stopped.length + p.a.waiting.length + p.done > 0)
   // A picked chip that vanished falls back to All.
   const sel = chips.some(p => baseName(p.f) === proj) ? proj : null
   const shown = per.filter(p => !sel || baseName(p.f) === sel), cnt = (k: 'decide' | 'running' | 'queue' | 'waiting') => shown.reduce((x, p) => x + p.a[k].length, 0)
   const tn = { decide: cnt('decide'), queue: cnt('queue') + cnt('waiting'), running: cnt('running'), done: shown.reduce((x, p) => x + p.done, 0) }
   const stats = <PageStats label="Plan numbers" items={[
     { label: 'To decide', value: n.decide, tone: n.decide ? 'yellow' : undefined, onClick: () => go('decide') },
-    { label: 'Queued', value: n.queue, onClick: () => go('queue') },
-    { label: 'Running', value: n.running, tone: n.running ? 'blue' : undefined, onClick: () => go('running') },
+    { label: 'Queued or waiting', value: n.queue, onClick: () => b || sum('queue') ? go('queue') : reveal('waiting') },
+    { label: 'Running from to-do', value: n.running, tone: n.running ? 'blue' : undefined, onClick: () => go('running') },
     { label: 'Done this week', value: n.done, tone: n.done ? 'green' : undefined, onClick: () => go('done') },
   ]} />
   const next = nx && <button type="button" className="pl-next" onClick={goNext}>

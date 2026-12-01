@@ -120,4 +120,7 @@ describe('titleOf', () => {
     assert.equal(titleOf({ text: 'x'.repeat(80), short: 'Fix the picker;' }), 'Fix the picker')
     assert.equal(titleOf({ text: 'Fix it: now' }), 'Fix it: now')
   })
+  it('skips a leading parenthetical chat source', () => {
+    assert.equal(titleOf({ text: '(from chat "automated-buy-bot-notifications", 5d1e2f30, Kenneth chose New chat). Add price alerts' }), 'Add price alerts')
+  })
 })

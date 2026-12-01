@@ -27,11 +27,12 @@ import { awsBinary, browserEnv, chromeCall, chromeChoice, deleteAwsProfile, logi
 import { SHELL, ask, shellQuote, chainBase, codexArgs, scriptBody, scriptLine, chainVersion, freshPrompt, inWorkspace, labelNote, newChatCommand, nextChainName, projectName, repoTop, stillRunning, ultracodeFlags } from './projects'
 import { insideCwd, libraryInventory, projectInventory, safeFile } from './local'
 import { addWorktree } from './git'
-import { CONTAINER_SETTINGS, containerPrefix, defaultConfigFile, hasOwnConfig } from './devcontainer'
+import { CONTAINER_SETTINGS, DATA, containerPrefix, defaultConfigFile, hasOwnConfig } from './devcontainer'
 import { saveGroup } from './split'
 import { matchCodexStarts, recordArchive, recordChain, type CodexStart } from './chains'
 import { RC_NAME, rcRunning, rcRunningNow, rcServerCommand } from './sessions'
 import { titleFor } from './title'
+import { todoTitle } from './todo-title'
 import { heldLabel, moveTodoChat, projectOf, todoEnv, type RunLabel } from './todo'
 import { trustFolder, trustedWindowRoots } from './trust'
 import { openChatTerminal, tags } from './terminals'
@@ -57,7 +58,7 @@ const chatEnv = (cwd: string): Record<string, string | null> => {
 }
 const HANDOFFS = path.join(os.homedir(), '.claude', 'handoffs')
 /** Auto trust, only inside this window's workspace while trusted, or another live trusted window's (trust.ts). */
-const trustHere = (dir: string) => trustFolder(dir, { ask: ask.claude, trusted: vscode.workspace.isTrusted, roots: (vscode.workspace.workspaceFolders ?? []).map(f => f.uri.fsPath), others: trustedWindowRoots() })
+const trustHere = (dir: string, file?: string) => trustFolder(dir, { ask: ask.claude, trusted: vscode.workspace.isTrusted, roots: (vscode.workspace.workspaceFolders ?? []).map(f => f.uri.fsPath), others: trustedWindowRoots() }, file)
 // A Codex chat has no pid to stop: the terminal Switchboard started it in, by session id. A terminal waits in
 // codexStarts under the name its row will show (the message's first 60 characters, or a handoff's To: name) until
 // bindCodexTerminals ties it to exactly one new rollout. Lost on reload: such a chat is then never closed by Switchboard.
@@ -226,7 +227,7 @@ export async function newChat(folder: string, text: string | undefined, remote: 
   // Every Claude chat gets its own tool set, never the user's settings.json. Codex keeps its own.
   const named = await inputs.title
   // Prefix, not suffix: a handoff's version number has to stay at the end (projects.ts CHAIN).
-  const title = todo ? `To-do ${todo.n}: ${named}` : named
+  const title = todo ? `To-do ${todo.n}: ${todoTitle(todo.text, todo.short)}` : named
   // A profile the panel sent is Kenneth's pick; the default one takes what the first message names.
   const start = prepared?.start ?? startProfile(inv, tools)
   const jev = prepared?.jev
@@ -285,6 +286,9 @@ export async function newChat(folder: string, text: string | undefined, remote: 
     return (err as Error).message
   }
   trustHere(where)
+  // Container claude reads its own .claude.json in DATA; untrusted, it stops on the trust dialog. Plain file only: a container could plant a symlink.
+  const boxConfig = path.join(DATA, '.claude.json')
+  if (run?.container && fs.lstatSync(boxConfig, { throwIfNoEntry: false })?.isFile()) trustHere(where, boxConfig)
   if (group && sessionId) saveGroup(sessionId, group)
   const t = openChatTerminal({ name: `${AIS[ai].name}: ${title}`, cwd, env: { ...chatEnv(where), ...todoEnv(todo) } }, AIS[ai].name, sessionId)
   t.show(true)

@@ -13,7 +13,8 @@ export type GraphEdge = { source: string; target: string; kind: 'link' | 'in' | 
  * invalid: a memory note with no description or no valid type; stale: a project note not modified in 90 days;
  * unproven: a note still `status: unproven` after 14 days; probed: unmarked pairs the Learn run's contradiction probe judged in conflict. */
 export type GraphHealth = { dangling: string[]; orphans: string[]; duplicates: string[]; contradictions: [string, string][]; superseded: string[]; invalid: string[]; stale: string[]; loops: string[][]; unproven: string[]; probed?: [string, string][] }
-export type MemoryGraph = { nodes: GraphNode[]; edges: GraphEdge[]; health: GraphHealth }
+/** log: the newest lines of the vault's wiki/log.md, newest first. */
+export type MemoryGraph = { nodes: GraphNode[]; edges: GraphEdge[]; health: GraphHealth; log?: string[] }
 
 export type Group = 'user' | 'feedback' | 'project-memory' | 'reference' | 'wiki' | 'raw' | 'project' | 'chat' | 'todo' | 'rule'
 /** Dark-theme colors per group; the view itself paints with hub tokens (TONE in memory-kit.tsx). */
@@ -214,12 +215,15 @@ function padDemo(g: MemoryGraph): MemoryGraph {
     const id = `m:x${i}`, label = `${p.toLowerCase().slice(0, 6)}-${t}-${i}`
     const wiki = i % 9 === 0, pi = i % projects.length
     const modified = at(i < 10 && pi < 2 ? (i * 1.7 + 0.5) / 24 : i < 5 ? fresh[pi]! : fresh[pi]! + (((i * 13) % 23) / 23) * 20)
+    // Most feedback notes name the chat that wrote them, so the brain panels show sources.
+    const origin = !wiki && i % 4 === 0 && i % 3 !== 2 ? (pi % 2 ? 'b' : 'a') : undefined
     nodes.push(wiki
       ? { id: `wiki:${label}.md`, kind: 'wiki', label, modified, description: `How ${t} works in ${p}`, text: `Notes on ${t} for ${p}.` }
-      : { id, kind: 'memory', type: types[i % types.length], label, modified, description: `${t} rule for ${p}`, text: `Keep ${t} simple in ${p}. See [[${p.toLowerCase().slice(0, 6)}-${topics[(i * 7 + 7) % topics.length]}-${(i + 5) % 120}]].` })
+      : { id, kind: 'memory', type: types[i % types.length], label, modified, ...(origin && { origin }), description: `${t} rule for ${p}`, text: `Keep ${t} simple in ${p}. See [[${p.toLowerCase().slice(0, 6)}-${topics[(i * 7 + 7) % topics.length]}-${(i + 5) % 120}]].` })
     const nid = wiki ? `wiki:${label}.md` : id
     ids.push(nid)
     edges.push({ source: nid, target: `project:/w/${p}`, kind: 'in' })
+    if (origin) edges.push({ source: nid, target: `chat:${origin}`, kind: 'from' })
   }
   ids.forEach((id, i) => {
     edges.push({ source: id, target: ids[(i + 5) % ids.length]!, kind: 'link' })

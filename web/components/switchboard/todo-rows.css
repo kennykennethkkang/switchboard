@@ -87,3 +87,9 @@
 .tdx-cue[data-k='running'] { color: var(--hub-blue); background: var(--hub-blue-soft); box-shadow: none; }
 .tdx-cue-go { padding: 4px 0; min-height: 24px; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .tdx-cue-go:focus-visible { outline: 2px solid var(--hub-blue); outline-offset: 2px; border-radius: 3px; }
+
+/* Ion v2: rows are hairline glass, the title leads, meta stays mono small */
+.tdx-row { border-radius: 10px; border-color: var(--ion-edge, var(--hub-hair)); }
+.tdx-title { letter-spacing: -0.005em; }
+.tdx-meta, .tdx-tag { font-variant-numeric: tabular-nums; }
+.tdx-start { border-radius: 10px; }
