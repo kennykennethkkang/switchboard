@@ -50,6 +50,14 @@
    "from": "9362d705-2cf4-424f-b706-8140be086336",
    "name": "UI Overhaul A B Testing",
    "short": "After the worktree ui-overhaul-a-b-testing-5ddb merges..."
+  },
+  {
+   "id": "c42a8305",
+   "text": "On or after 2026-12-01 16:05 PST (OpenRouter free-model reset at 00:00 UTC): run the 3 missing MiroFish arms of the A/B round-size bench, one per day if the 1000 free calls run out: zsh .switchboard/stages/2026-12-01-ab-scale-93664543-b561-4c90-9b10-feaaa9599203/03_mirofish/run2.sh (map 60x10, todo 20x40, map 20x40). Tally with 04_findings/tally.mjs and add the rows to 04_findings/output/findings.md, wiki ab-round-size and memory ab-round-size. From chat 'A/B round size bench'.",
+   "at": 1796126093005,
+   "from": "93664543-b561-4c90-9b10-feaaa9599203",
+   "name": "To-do 251: Check whether unreasonably large A/B rounds improve..",
+   "short": "On or after 2026-12-01 16:05 PST (OpenRouter free-model..."
   }
  ],
  "removed": {
