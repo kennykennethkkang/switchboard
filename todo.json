@@ -33,19 +33,6 @@
    "run": 253,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "ef962e61-ok",
-   "text": "remove the worktree `qr-test-page-still-having-3fb0`. Main already has its other change, and Ship will keep failing to merge it until it is gone.",
-   "at": 1796182053955,
-   "from": "e99ca5be-ffa0-434b-a5f7-7932405795b8",
-   "name": "To-do 245: Release Switchboard once worktree...",
-   "why": "later",
-   "short": "Remove worktree qr-test-page-still-having-3fb0",
-   "chat": "60dff9f4-5aca-411e-9b18-f2eec6053f05",
-   "host": "62903adf5e340f87",
-   "run": 255,
-   "auto": true
   }
  ],
  "removed": {
@@ -712,7 +699,8 @@
   "f5494e63": 1796158806801,
   "8b5afdf2": 1796158824707,
   "ef962e61": 1796158837084,
-  "c42a8305": 1796182042243
+  "c42a8305": 1796182042243,
+  "ef962e61-ok": 1796182141208
  },
  "order": {
   "ids": [
@@ -730,6 +718,18 @@
  "seq": 255,
  "streak": 130,
  "ticked": [
+  {
+   "id": "ef962e61-ok",
+   "text": "remove the worktree `qr-test-page-still-having-3fb0`. Main already has its other change, and Ship will keep failing to merge it until it is gone.",
+   "from": "e99ca5be-ffa0-434b-a5f7-7932405795b8",
+   "name": "To-do 245: Release Switchboard once worktree...",
+   "why": "later",
+   "short": "Remove worktree qr-test-page-still-having-3fb0",
+   "run": 255,
+   "auto": true,
+   "at": 1796182141208,
+   "by": "60dff9f4-5aca-411e-9b18-f2eec6053f05"
+  },
   {
    "id": "c42a8305",
    "text": "On or after 2026-12-01 16:05 PST (OpenRouter free-model reset at 00:00 UTC): run the 3 missing MiroFish arms of the A/B round-size bench, one per day if the 1000 free calls run out: zsh .switchboard/stages/2026-12-01-ab-scale-93664543-b561-4c90-9b10-feaaa9599203/03_mirofish/run2.sh (map 60x10, todo 20x40, map 20x40). Tally with 04_findings/tally.mjs and add the rows to 04_findings/output/findings.md, wiki ab-round-size and memory ab-round-size. From chat 'A/B round size bench'.",
@@ -826,17 +826,6 @@
    "name": "To-do 240: Kit rule proposal from chat 8970bc (aar)",
    "short": "Autopilot started To-do 241 (d0b04158, 19:46 UTC...",
    "run": 244,
-   "auto": true
-  },
-  {
-   "id": "9575dbac",
-   "text": "Kit rule fix from To-do 240 (aar): the live rules.md line 'SendMessage `to` is the ListAgents row name as printed, never the bracketed ref' is wrong when two rows share a name (ListAgents showed two 'Some kind of error came' rows on 2026-11-30; the SendMessage tool doc says to append ' [ref]' then). In claude-mods kit/rules.md replace it with: \"SendMessage `to` is the ListAgents row name as printed, with ` [ref]` appended only when two rows share that name; a bare ref answers 'No agent named'.\" Approve or drop.",
-   "at": 1796069613252,
-   "by": "7698e347-cea3-4371-bd88-ffa26a7d0ca5",
-   "from": "a09e870e-e6ce-4141-8566-25b0abbf6547",
-   "name": "To-do 240: Kit rule proposal from chat 8970bc (aar)",
-   "short": "Kit rule fix from To-do 240 (aar):",
-   "run": 243,
    "auto": true
   }
  ]
