@@ -37,11 +37,15 @@
   {
    "id": "ef962e61-ok",
    "text": "remove the worktree `qr-test-page-still-having-3fb0`. Main already has its other change, and Ship will keep failing to merge it until it is gone.",
-   "at": 1796158837084,
+   "at": 1796182053955,
    "from": "e99ca5be-ffa0-434b-a5f7-7932405795b8",
    "name": "To-do 245: Release Switchboard once worktree...",
    "why": "later",
-   "short": "Remove worktree qr-test-page-still-having-3fb0"
+   "short": "Remove worktree qr-test-page-still-having-3fb0",
+   "chat": "60dff9f4-5aca-411e-9b18-f2eec6053f05",
+   "host": "62903adf5e340f87",
+   "run": 255,
+   "auto": true
   }
  ],
  "removed": {
@@ -723,19 +727,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 254,
+ "seq": 255,
  "streak": 130,
  "ticked": [
   {
    "id": "c42a8305",
    "text": "On or after 2026-12-01 16:05 PST (OpenRouter free-model reset at 00:00 UTC): run the 3 missing MiroFish arms of the A/B round-size bench, one per day if the 1000 free calls run out: zsh .switchboard/stages/2026-12-01-ab-scale-93664543-b561-4c90-9b10-feaaa9599203/03_mirofish/run2.sh (map 60x10, todo 20x40, map 20x40). Tally with 04_findings/tally.mjs and add the rows to 04_findings/output/findings.md, wiki ab-round-size and memory ab-round-size. From chat 'A/B round size bench'.",
+   "at": 1796182042243,
+   "by": "95c70808-1d5e-46a6-b329-d8e44cfc26d6",
    "from": "93664543-b561-4c90-9b10-feaaa9599203",
    "name": "To-do 251: Check whether unreasonably large A/B rounds improve..",
    "short": "On or after 2026-12-01 16:05 PST (OpenRouter free-model...",
    "run": 254,
-   "auto": true,
-   "at": 1796182042243,
-   "by": "95c70808-1d5e-46a6-b329-d8e44cfc26d6"
+   "auto": true
   },
   {
    "id": "a722f021",
