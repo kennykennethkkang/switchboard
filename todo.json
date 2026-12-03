@@ -46,17 +46,6 @@
    "stopped": true
   },
   {
-   "id": "044f6d1c",
-   "text": "improve-system scan.mjs (claude-mods/kit/skills/improve-system/scripts/scan.mjs): skip project dirs that start with -private-var-folders- or -private-tmp- (headless crowd-ab persona and self-improve judge runs). The 2026-12-03 Learn run (chat f7f8a65d) saw 8,427 sessions of which about 8,000 were those, and the corrections, repeated and projects lists were all crowd-ab text; every run since 2026-11-22 has had to rescan with --project Documents-GitHub. Add a test in its test file for the filter.",
-   "at": 1796328373808,
-   "from": "f7f8a65d-daa8-44e5-99a7-857bd9734120",
-   "short": "improve-system scan.mjs...",
-   "chat": "3c20de48-24ad-4841-a7cf-86c36a41a919",
-   "host": "62903adf5e340f87",
-   "run": 262,
-   "auto": true
-  },
-  {
    "id": "94ab9988",
    "text": "Learn proposal for kit/rules.md, not applied (not better: 83% -> 81%). Diff: /Users/kennykennethkkang/.claude/self-improve/runs/2026-12-03T18-41-38-935Z/candidate.diff",
    "at": 1796323497148,
@@ -757,7 +746,8 @@
   "9cbf3a79": 1796320422423,
   "3f75c22d": 1796325112797,
   "ba58f124": 1796325383648,
-  "38fde7b7": 1796326751439
+  "38fde7b7": 1796326751439,
+  "044f6d1c": 1796328424016
  },
  "order": {
   "ids": [
@@ -774,7 +764,28 @@
  },
  "seq": 262,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "0ea2b6d3",
+   "text": "release the change (bump, package, install) after this worktree merges on Ship. I have not seen it in the installed app yet, because that needs the release first.",
+   "at": 1796320250033,
+   "from": "7668e30b-4abc-4fe1-aca9-aad22c19a360",
+   "name": "Lets adjust and add email",
+   "why": "later",
+   "short": "Release the change after worktree merges on Ship"
+  }
+ ],
  "ticked": [
+  {
+   "id": "044f6d1c",
+   "text": "improve-system scan.mjs (claude-mods/kit/skills/improve-system/scripts/scan.mjs): skip project dirs that start with -private-var-folders- or -private-tmp- (headless crowd-ab persona and self-improve judge runs). The 2026-12-03 Learn run (chat f7f8a65d) saw 8,427 sessions of which about 8,000 were those, and the corrections, repeated and projects lists were all crowd-ab text; every run since 2026-11-22 has had to rescan with --project Documents-GitHub. Add a test in its test file for the filter.",
+   "from": "f7f8a65d-daa8-44e5-99a7-857bd9734120",
+   "short": "improve-system scan.mjs...",
+   "run": 262,
+   "auto": true,
+   "at": 1796328424016,
+   "by": "3c20de48-24ad-4841-a7cf-86c36a41a919"
+  },
   {
    "id": "38fde7b7",
    "text": "Switchboard bug (from aar of clearcard chat 61aa5e72): a chat in a clearcard worktree started 2026-12-03 08:10Z had SWITCHBOARD_CHROME_DIR=Profile 4 although ~/.claude/switchboard/aws-prefs.json browsers maps /Users/kennykennethkkang/Documents/GitHub/clearcard to Default, so \"$BROWSER\" opened Chase and Citi in the Work profile. Find why (terminal env set before the pick changed, see hub-panel.ts:655 scoped env and actions.ts:767) and make a running chat's $BROWSER follow the current pick, e.g. have the open-chrome script read the pick at run time instead of an env baked in at terminal start. Test with profileFor/browserFor in aws.ts.",
@@ -872,27 +883,6 @@
    "short": "Check whether unreasonably large A/B rounds improve...",
    "run": 251,
    "auto": true
-  },
-  {
-   "id": "48bf38e0",
-   "text": "Rule proposal, ask Kenneth (from Learn AAR of chat 1922aa50): in claude-mods kit/rules.md line 20, the \"Steps only a person can do by hand\" bullet, after \"then ends with it under For you)\" add: \"; a to-do gated on a Ship worktree merge reads Ship's merge.text in /hub/state (Ship skips a worktree whose chat is still live, even one parked on a question), never polls main for the file\". Proof: To-do 247 (0.21.227, 2026-12-01) and To-do 249 (chat 1922aa50, 17 min polling main for web/lib/phone-nav.ts) both hit it; memory release-waits-on-ship-merge has both cases.",
-   "at": 1796113848971,
-   "by": "61beb95b-0ac8-475f-b6ae-e40b935460dd",
-   "from": "4a02f32d-8614-4c5d-b689-039463b2d139",
-   "short": "Rule proposal, ask Kenneth (from Learn AAR of chat...",
-   "run": 250,
-   "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "0ea2b6d3",
-   "text": "release the change (bump, package, install) after this worktree merges on Ship. I have not seen it in the installed app yet, because that needs the release first.",
-   "at": 1796320250033,
-   "from": "7668e30b-4abc-4fe1-aca9-aad22c19a360",
-   "name": "Lets adjust and add email",
-   "why": "later",
-   "short": "Release the change after worktree merges on Ship"
   }
  ]
 }
