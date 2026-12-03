@@ -82,6 +82,14 @@
    "from": "fa1d9db0-c635-4f73-be79-1d7fb28a84f1",
    "name": "To-do 261: Switchboard bug (from aar of clearcard chat 61aa5e72)",
    "short": "After the worktree to-do-261-switchboard-bug-from-aar-of-..."
+  },
+  {
+   "id": "21844d72",
+   "text": "Approve before applying: once the $BROWSER Chrome pick fix (worktree to-do-261-switchboard-bug-from-aar-of-cl-e759) is released and installed, drop the \"check echo $SWITCHBOARD_CHROME_DIR against aws-prefs.json browsers, mismatch = stale env\" step from the kit rule in claude-mods kit/rules.md: the opener now reads the pick when it runs, so the baked env var no longer decides the profile. From chat fa1d9db0.",
+   "at": 1796325918256,
+   "from": "fa1d9db0-c635-4f73-be79-1d7fb28a84f1",
+   "name": "To-do 261: Switchboard bug (from aar of clearcard chat 61aa5e72)",
+   "short": "Approve before applying:"
   }
  ],
  "removed": {
