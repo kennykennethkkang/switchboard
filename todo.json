@@ -48,9 +48,13 @@
   {
    "id": "38fde7b7",
    "text": "Switchboard bug (from aar of clearcard chat 61aa5e72): a chat in a clearcard worktree started 2026-12-03 08:10Z had SWITCHBOARD_CHROME_DIR=Profile 4 although ~/.claude/switchboard/aws-prefs.json browsers maps /Users/kennykennethkkang/Documents/GitHub/clearcard to Default, so \"$BROWSER\" opened Chase and Citi in the Work profile. Find why (terminal env set before the pick changed, see hub-panel.ts:655 scoped env and actions.ts:767) and make a running chat's $BROWSER follow the current pick, e.g. have the open-chrome script read the pick at run time instead of an env baked in at terminal start. Test with profileFor/browserFor in aws.ts.",
-   "at": 1796321009740,
+   "at": 1796325384260,
    "from": "67ae7883-cfb3-485a-86bb-97a58d5d1c84",
-   "short": "Switchboard bug (from aar of clearcard chat 61aa5e72):"
+   "short": "Switchboard bug (from aar of clearcard chat 61aa5e72):",
+   "chat": "fa1d9db0-c635-4f73-be79-1d7fb28a84f1",
+   "host": "62903adf5e340f87",
+   "run": 261,
+   "auto": true
   },
   {
    "id": "044f6d1c",
@@ -758,29 +762,18 @@
   ],
   "at": 1795682858753
  },
- "seq": 260,
+ "seq": 261,
  "streak": 130,
- "suggested": [
-  {
-   "id": "0ea2b6d3",
-   "text": "release the change (bump, package, install) after this worktree merges on Ship. I have not seen it in the installed app yet, because that needs the release first.",
-   "at": 1796320250033,
-   "from": "7668e30b-4abc-4fe1-aca9-aad22c19a360",
-   "name": "Lets adjust and add email",
-   "why": "later",
-   "short": "Release the change after worktree merges on Ship"
-  }
- ],
  "ticked": [
   {
    "id": "ba58f124",
    "text": "Approve before applying (from aar of clearcard chat 61aa5e72): kit rule fix in claude-mods/kit/rules.md line 32. After the sentence ending \"never osascript `front window` or `open -a \"Google Chrome\"`.\" add: \"Before a sign-in or bank page, check `echo $SWITCHBOARD_CHROME_DIR` against the folder's pick in ~/.claude/switchboard/aws-prefs.json `browsers`; a mismatch means a stale env, so open with `open -g -na \"Google Chrome\" --args --profile-directory=<pick> <url>`. claude-in-chrome Browser N names change between chats: confirm the account on myaccount.google.com before driving a signed-in site.\" Proof: two chats on 2026-12-03 lost sign-in rounds to the Work profile (Firebase move chat b8395cbd, live row fixes chat 61aa5e72, which had SWITCHBOARD_CHROME_DIR=Profile 4 while aws-prefs maps clearcard to Default).",
+   "at": 1796325383648,
+   "by": "7b4e494c-1424-4f44-ac63-406d4eed8b0a",
    "from": "67ae7883-cfb3-485a-86bb-97a58d5d1c84",
    "short": "Approve before applying (from aar of clearcard chat...",
    "run": 260,
-   "auto": true,
-   "at": 1796325383648,
-   "by": "7b4e494c-1424-4f44-ac63-406d4eed8b0a"
+   "auto": true
   },
   {
    "id": "3f75c22d",
@@ -880,6 +873,17 @@
    "short": "Proposed fix (aar, chat i-want-to-update-switchboard-6f3d):",
    "run": 248,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "0ea2b6d3",
+   "text": "release the change (bump, package, install) after this worktree merges on Ship. I have not seen it in the installed app yet, because that needs the release first.",
+   "at": 1796320250033,
+   "from": "7668e30b-4abc-4fe1-aca9-aad22c19a360",
+   "name": "Lets adjust and add email",
+   "why": "later",
+   "short": "Release the change after worktree merges on Ship"
   }
  ]
 }
