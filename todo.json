@@ -49,13 +49,20 @@
    "id": "3f75c22d",
    "text": "After the worktree also-lets-do-8849 merges into main (read Ship's merge.text in /hub/state, never poll main): release Switchboard (bump, package, install) so Live > Smart tuning, the step diagrams and the smart-settings.json reads go live; check the installed smart-select and usage-meter plugin versions match the bumped claude-mods ones.",
    "at": 1796320702875,
+   "chat": "49cccc19-82c1-46fc-9d91-5001b74dc097",
+   "host": "62903adf5e340f87",
    "from": "bae96b4a-6ed5-45c0-93eb-688ebd6395ec",
    "name": "Also lets do",
    "short": "After the worktree also-lets-do-8849 merges into main...",
-   "chat": "49cccc19-82c1-46fc-9d91-5001b74dc097",
-   "host": "62903adf5e340f87",
    "run": 259,
    "auto": true
+  },
+  {
+   "id": "ba58f124",
+   "text": "Approve before applying (from aar of clearcard chat 61aa5e72): kit rule fix in claude-mods/kit/rules.md line 32. After the sentence ending \"never osascript `front window` or `open -a \"Google Chrome\"`.\" add: \"Before a sign-in or bank page, check `echo $SWITCHBOARD_CHROME_DIR` against the folder's pick in ~/.claude/switchboard/aws-prefs.json `browsers`; a mismatch means a stale env, so open with `open -g -na \"Google Chrome\" --args --profile-directory=<pick> <url>`. claude-in-chrome Browser N names change between chats: confirm the account on myaccount.google.com before driving a signed-in site.\" Proof: two chats on 2026-12-03 lost sign-in rounds to the Work profile (Firebase move chat b8395cbd, live row fixes chat 61aa5e72, which had SWITCHBOARD_CHROME_DIR=Profile 4 while aws-prefs maps clearcard to Default).",
+   "at": 1796321007116,
+   "from": "67ae7883-cfb3-485a-86bb-97a58d5d1c84",
+   "short": "Approve before applying (from aar of clearcard chat..."
   }
  ],
  "removed": {
