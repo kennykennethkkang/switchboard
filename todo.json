@@ -38,13 +38,21 @@
    "id": "cbf33136",
    "text": "After the worktree lets-also-add-function-where-9ad1 merges into main (read Ship's merge.text in /hub/state, not main), release Switchboard: bump the patch, add under the CHANGELOG's Unreleased \"Sign-ins, Web apps: Sign in for agents gives a saved login its own browser profile that chats open signed in with agent-browser; Switchboard checks it every few hours and sends a notice, a phone push and a Sign-ins banner when it needs signing in again. Add eBay, AWS console, Firecrawl, GitHub and Google with one click\", package, install, then live-test one login: Add GitHub, Sign in for agents, sign in in the Chrome for Testing window, close it, and confirm the row reads Agents signed in.",
    "at": 1796292401113,
+   "chat": "ffc4ceee-1062-4785-bddb-85561073dbce",
+   "host": "62903adf5e340f87",
    "from": "e8c256a0-93a7-4a9c-a3d4-67c7cfeae46b",
    "name": "Lets also add function where",
    "short": "After the worktree lets-also-add-function-where-9ad1...",
-   "chat": "ffc4ceee-1062-4785-bddb-85561073dbce",
-   "host": "62903adf5e340f87",
    "run": 257,
    "auto": true
+  },
+  {
+   "id": "9cbf3a79",
+   "text": "Fix crowd-ab --panel size: with a lab profile, `a.n ??= profile.crowd.personas` (crowd-ab.mjs main, before `const n = a.n ?? (usePanel ? 30 : 1000)`) makes a --panel run use the profile's 1000 personas and $5 cap instead of 30 and $1. Repro: node ~/.claude/skills/crowd-ab/scripts/crowd-ab.mjs --goal x --option a --option b --panel --project Switchboard --dry-run prints 'haiku panel of 1000'. Source is claude-mods/kit/skills/crowd-ab (Switchboard's extension/kit copy too). Found by the also-lets-do-8849 chat's round 1 A/B.",
+   "at": 1796301915727,
+   "from": "bae96b4a-6ed5-45c0-93eb-688ebd6395ec",
+   "name": "Also lets do",
+   "short": "Fix crowd-ab --panel size:"
   }
  ],
  "removed": {
