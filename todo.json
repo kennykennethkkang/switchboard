@@ -48,10 +48,14 @@
   {
    "id": "3f75c22d",
    "text": "After the worktree also-lets-do-8849 merges into main (read Ship's merge.text in /hub/state, never poll main): release Switchboard (bump, package, install) so Live > Smart tuning, the step diagrams and the smart-settings.json reads go live; check the installed smart-select and usage-meter plugin versions match the bumped claude-mods ones.",
-   "at": 1796304915868,
+   "at": 1796320702875,
    "from": "bae96b4a-6ed5-45c0-93eb-688ebd6395ec",
    "name": "Also lets do",
-   "short": "After the worktree also-lets-do-8849 merges into main..."
+   "short": "After the worktree also-lets-do-8849 merges into main...",
+   "chat": "49cccc19-82c1-46fc-9d91-5001b74dc097",
+   "host": "62903adf5e340f87",
+   "run": 259,
+   "auto": true
   }
  ],
  "removed": {
@@ -738,30 +742,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 258,
+ "seq": 259,
  "streak": 130,
- "suggested": [
-  {
-   "id": "0ea2b6d3",
-   "text": "release the change (bump, package, install) after this worktree merges on Ship. I have not seen it in the installed app yet, because that needs the release first.",
-   "at": 1796320250033,
-   "from": "7668e30b-4abc-4fe1-aca9-aad22c19a360",
-   "name": "Lets adjust and add email",
-   "why": "later",
-   "short": "Release the change after worktree merges on Ship"
-  }
- ],
  "ticked": [
   {
    "id": "9cbf3a79",
    "text": "Fix crowd-ab --panel size: with a lab profile, `a.n ??= profile.crowd.personas` (crowd-ab.mjs main, before `const n = a.n ?? (usePanel ? 30 : 1000)`) makes a --panel run use the profile's 1000 personas and $5 cap instead of 30 and $1. Repro: node ~/.claude/skills/crowd-ab/scripts/crowd-ab.mjs --goal x --option a --option b --panel --project Switchboard --dry-run prints 'haiku panel of 1000'. Source is claude-mods/kit/skills/crowd-ab (Switchboard's extension/kit copy too). Found by the also-lets-do-8849 chat's round 1 A/B.",
+   "at": 1796320422423,
+   "by": "f932fa5d-1b2f-4d1b-ab73-2b64e9cd031e",
    "from": "bae96b4a-6ed5-45c0-93eb-688ebd6395ec",
    "name": "Also lets do",
    "short": "Fix crowd-ab --panel size:",
    "run": 258,
-   "auto": true,
-   "at": 1796320422423,
-   "by": "f932fa5d-1b2f-4d1b-ab73-2b64e9cd031e"
+   "auto": true
   },
   {
    "id": "89b00d2b",
@@ -861,6 +854,17 @@
    "short": "On or after 2026-11-30, compare a week of token use with...",
    "run": 246,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "0ea2b6d3",
+   "text": "release the change (bump, package, install) after this worktree merges on Ship. I have not seen it in the installed app yet, because that needs the release first.",
+   "at": 1796320250033,
+   "from": "7668e30b-4abc-4fe1-aca9-aad22c19a360",
+   "name": "Lets adjust and add email",
+   "why": "later",
+   "short": "Release the change after worktree merges on Ship"
   }
  ]
 }
