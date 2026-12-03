@@ -48,10 +48,14 @@
   {
    "id": "9cbf3a79",
    "text": "Fix crowd-ab --panel size: with a lab profile, `a.n ??= profile.crowd.personas` (crowd-ab.mjs main, before `const n = a.n ?? (usePanel ? 30 : 1000)`) makes a --panel run use the profile's 1000 personas and $5 cap instead of 30 and $1. Repro: node ~/.claude/skills/crowd-ab/scripts/crowd-ab.mjs --goal x --option a --option b --panel --project Switchboard --dry-run prints 'haiku panel of 1000'. Source is claude-mods/kit/skills/crowd-ab (Switchboard's extension/kit copy too). Found by the also-lets-do-8849 chat's round 1 A/B.",
-   "at": 1796301915727,
+   "at": 1796320342868,
    "from": "bae96b4a-6ed5-45c0-93eb-688ebd6395ec",
    "name": "Also lets do",
-   "short": "Fix crowd-ab --panel size:"
+   "short": "Fix crowd-ab --panel size:",
+   "chat": "f932fa5d-1b2f-4d1b-ab73-2b64e9cd031e",
+   "host": "62903adf5e340f87",
+   "run": 258,
+   "auto": true
   },
   {
    "id": "3f75c22d",
@@ -745,7 +749,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 257,
+ "seq": 258,
  "streak": 130,
  "ticked": [
   {
@@ -869,6 +873,5 @@
    "why": "later",
    "short": "Release the change after worktree merges on Ship"
   }
- ],
- "cleared": 1
+ ]
 }
