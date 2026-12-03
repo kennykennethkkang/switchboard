@@ -49,10 +49,10 @@
    "id": "38fde7b7",
    "text": "Switchboard bug (from aar of clearcard chat 61aa5e72): a chat in a clearcard worktree started 2026-12-03 08:10Z had SWITCHBOARD_CHROME_DIR=Profile 4 although ~/.claude/switchboard/aws-prefs.json browsers maps /Users/kennykennethkkang/Documents/GitHub/clearcard to Default, so \"$BROWSER\" opened Chase and Citi in the Work profile. Find why (terminal env set before the pick changed, see hub-panel.ts:655 scoped env and actions.ts:767) and make a running chat's $BROWSER follow the current pick, e.g. have the open-chrome script read the pick at run time instead of an env baked in at terminal start. Test with profileFor/browserFor in aws.ts.",
    "at": 1796325384260,
-   "from": "67ae7883-cfb3-485a-86bb-97a58d5d1c84",
-   "short": "Switchboard bug (from aar of clearcard chat 61aa5e72):",
    "chat": "fa1d9db0-c635-4f73-be79-1d7fb28a84f1",
    "host": "62903adf5e340f87",
+   "from": "67ae7883-cfb3-485a-86bb-97a58d5d1c84",
+   "short": "Switchboard bug (from aar of clearcard chat 61aa5e72):",
    "run": 261,
    "auto": true
   },
@@ -74,6 +74,14 @@
    "text": "Memory consolidation: 10 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-03-501728ca.md. Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
    "at": 1796324892260,
    "short": "Memory consolidation:"
+  },
+  {
+   "id": "62dec424",
+   "text": "After the worktree to-do-261-switchboard-bug-from-aar-of-cl-e759 merges into main (read Ship's merge.text in /hub/state): release it (bump, package, install). It holds the $BROWSER Chrome pick fix (opener script reads aws-prefs.json at run time) and its Unreleased CHANGELOG line. From chat fa1d9db0.",
+   "at": 1796325918098,
+   "from": "fa1d9db0-c635-4f73-be79-1d7fb28a84f1",
+   "name": "To-do 261: Switchboard bug (from aar of clearcard chat 61aa5e72)",
+   "short": "After the worktree to-do-261-switchboard-bug-from-aar-of-..."
   }
  ],
  "removed": {
