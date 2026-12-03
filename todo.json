@@ -857,5 +857,16 @@
    "run": 245,
    "auto": true
   }
+ ],
+ "suggested": [
+  {
+   "id": "f4e7dc89",
+   "text": "release (bump, package, install) after this worktree merges on Ship. I have not seen the change in the installed app yet, because it needs that release first.",
+   "at": 1796306543860,
+   "from": "7668e30b-4abc-4fe1-aca9-aad22c19a360",
+   "name": "Lets adjust and add email",
+   "why": "later",
+   "short": "Release after worktree merges on Ship"
+  }
  ]
 }
