@@ -46,18 +46,6 @@
    "stopped": true
   },
   {
-   "id": "9cbf3a79",
-   "text": "Fix crowd-ab --panel size: with a lab profile, `a.n ??= profile.crowd.personas` (crowd-ab.mjs main, before `const n = a.n ?? (usePanel ? 30 : 1000)`) makes a --panel run use the profile's 1000 personas and $5 cap instead of 30 and $1. Repro: node ~/.claude/skills/crowd-ab/scripts/crowd-ab.mjs --goal x --option a --option b --panel --project Switchboard --dry-run prints 'haiku panel of 1000'. Source is claude-mods/kit/skills/crowd-ab (Switchboard's extension/kit copy too). Found by the also-lets-do-8849 chat's round 1 A/B.",
-   "at": 1796320342868,
-   "from": "bae96b4a-6ed5-45c0-93eb-688ebd6395ec",
-   "name": "Also lets do",
-   "short": "Fix crowd-ab --panel size:",
-   "chat": "f932fa5d-1b2f-4d1b-ab73-2b64e9cd031e",
-   "host": "62903adf5e340f87",
-   "run": 258,
-   "auto": true
-  },
-  {
    "id": "3f75c22d",
    "text": "After the worktree also-lets-do-8849 merges into main (read Ship's merge.text in /hub/state, never poll main): release Switchboard (bump, package, install) so Live > Smart tuning, the step diagrams and the smart-settings.json reads go live; check the installed smart-select and usage-meter plugin versions match the bumped claude-mods ones.",
    "at": 1796304915868,
@@ -734,7 +722,8 @@
   "ef962e61-ok": 1796182141208,
   "89b00d2b": 1796290062661,
   "f4e7dc89": 1796320250033,
-  "a263de98": 1796320338873
+  "a263de98": 1796320338873,
+  "9cbf3a79": 1796320422423
  },
  "order": {
   "ids": [
@@ -751,7 +740,29 @@
  },
  "seq": 258,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "0ea2b6d3",
+   "text": "release the change (bump, package, install) after this worktree merges on Ship. I have not seen it in the installed app yet, because that needs the release first.",
+   "at": 1796320250033,
+   "from": "7668e30b-4abc-4fe1-aca9-aad22c19a360",
+   "name": "Lets adjust and add email",
+   "why": "later",
+   "short": "Release the change after worktree merges on Ship"
+  }
+ ],
  "ticked": [
+  {
+   "id": "9cbf3a79",
+   "text": "Fix crowd-ab --panel size: with a lab profile, `a.n ??= profile.crowd.personas` (crowd-ab.mjs main, before `const n = a.n ?? (usePanel ? 30 : 1000)`) makes a --panel run use the profile's 1000 personas and $5 cap instead of 30 and $1. Repro: node ~/.claude/skills/crowd-ab/scripts/crowd-ab.mjs --goal x --option a --option b --panel --project Switchboard --dry-run prints 'haiku panel of 1000'. Source is claude-mods/kit/skills/crowd-ab (Switchboard's extension/kit copy too). Found by the also-lets-do-8849 chat's round 1 A/B.",
+   "from": "bae96b4a-6ed5-45c0-93eb-688ebd6395ec",
+   "name": "Also lets do",
+   "short": "Fix crowd-ab --panel size:",
+   "run": 258,
+   "auto": true,
+   "at": 1796320422423,
+   "by": "f932fa5d-1b2f-4d1b-ab73-2b64e9cd031e"
+  },
   {
    "id": "89b00d2b",
    "text": "After the worktree mirofish-live-bug-09fc merges into main (read Ship's merge.text in /hub/state, never poll main): release the MiroFish stale-card fix (bump, package, install). Filed by chat \"Mirofish live bug\".",
@@ -850,28 +861,6 @@
    "short": "On or after 2026-11-30, compare a week of token use with...",
    "run": 246,
    "auto": true
-  },
-  {
-   "id": "0a481b2a",
-   "text": "Release Switchboard once worktree qr-test-page-still-having-3fb0 is merged into main (main 0.21.225, worktree 0.21.212, so it was not released from the worktree). CHANGELOG line: \"A Code Mode question left unanswered at the end of a turn keeps the chat at needs you, and the Research window no longer closes a chat that waits on you.\" Check the installed dist/extension.js.map for \"the script gives up on it\" first: a peer release may already carry it.",
-   "at": 1796074979515,
-   "by": "e99ca5be-ffa0-434b-a5f7-7932405795b8",
-   "from": "08acadd5-920a-4dd9-a829-5b137aeb4473",
-   "name": "QR test page still having",
-   "short": "Release Switchboard once worktree...",
-   "run": 245,
-   "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "0ea2b6d3",
-   "text": "release the change (bump, package, install) after this worktree merges on Ship. I have not seen it in the installed app yet, because that needs the release first.",
-   "at": 1796320250033,
-   "from": "7668e30b-4abc-4fe1-aca9-aad22c19a360",
-   "name": "Lets adjust and add email",
-   "why": "later",
-   "short": "Release the change after worktree merges on Ship"
   }
  ]
 }
