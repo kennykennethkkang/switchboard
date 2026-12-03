@@ -33,6 +33,14 @@
    "run": 253,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "89b00d2b",
+   "text": "After the worktree mirofish-live-bug-09fc merges into main (read Ship's merge.text in /hub/state, never poll main): release the MiroFish stale-card fix (bump, package, install). Filed by chat \"Mirofish live bug\".",
+   "at": 1796289690755,
+   "from": "ece84be4-d25f-4baf-b60f-b7198934b2e0",
+   "name": "Mirofish live bug",
+   "short": "After the worktree mirofish-live-bug-09fc merges into..."
   }
  ],
  "removed": {
@@ -721,14 +729,14 @@
   {
    "id": "ef962e61-ok",
    "text": "remove the worktree `qr-test-page-still-having-3fb0`. Main already has its other change, and Ship will keep failing to merge it until it is gone.",
+   "at": 1796182141208,
+   "by": "60dff9f4-5aca-411e-9b18-f2eec6053f05",
    "from": "e99ca5be-ffa0-434b-a5f7-7932405795b8",
    "name": "To-do 245: Release Switchboard once worktree...",
    "why": "later",
    "short": "Remove worktree qr-test-page-still-having-3fb0",
    "run": 255,
-   "auto": true,
-   "at": 1796182141208,
-   "by": "60dff9f4-5aca-411e-9b18-f2eec6053f05"
+   "auto": true
   },
   {
    "id": "c42a8305",
