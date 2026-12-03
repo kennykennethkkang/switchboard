@@ -728,7 +728,8 @@
   "ef962e61": 1796158837084,
   "c42a8305": 1796182042243,
   "ef962e61-ok": 1796182141208,
-  "89b00d2b": 1796290062661
+  "89b00d2b": 1796290062661,
+  "f4e7dc89": 1796320250033
  },
  "order": {
   "ids": [
@@ -859,13 +860,13 @@
  ],
  "suggested": [
   {
-   "id": "f4e7dc89",
-   "text": "release (bump, package, install) after this worktree merges on Ship. I have not seen the change in the installed app yet, because it needs that release first.",
-   "at": 1796306543860,
+   "id": "0ea2b6d3",
+   "text": "release the change (bump, package, install) after this worktree merges on Ship. I have not seen it in the installed app yet, because that needs the release first.",
+   "at": 1796320250033,
    "from": "7668e30b-4abc-4fe1-aca9-aad22c19a360",
    "name": "Lets adjust and add email",
    "why": "later",
-   "short": "Release after worktree merges on Ship"
+   "short": "Release the change after worktree merges on Ship"
   }
  ]
 }
