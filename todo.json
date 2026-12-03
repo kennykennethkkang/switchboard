@@ -83,6 +83,12 @@
    "text": "Learn proposal for kit/rules.md, not applied (not better: 83% -> 81%). Diff: /Users/kennykennethkkang/.claude/self-improve/runs/2026-12-03T18-41-38-935Z/candidate.diff",
    "at": 1796323497148,
    "short": "Learn proposal for kit/rules.md, not applied (not better:"
+  },
+  {
+   "id": "f04daf0e",
+   "text": "Memory consolidation: 10 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-03-501728ca.md. Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
+   "at": 1796324892260,
+   "short": "Memory consolidation:"
   }
  ],
  "removed": {
