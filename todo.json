@@ -70,6 +70,13 @@
    "at": 1796321009740,
    "from": "67ae7883-cfb3-485a-86bb-97a58d5d1c84",
    "short": "Switchboard bug (from aar of clearcard chat 61aa5e72):"
+  },
+  {
+   "id": "044f6d1c",
+   "text": "improve-system scan.mjs (claude-mods/kit/skills/improve-system/scripts/scan.mjs): skip project dirs that start with -private-var-folders- or -private-tmp- (headless crowd-ab persona and self-improve judge runs). The 2026-12-03 Learn run (chat f7f8a65d) saw 8,427 sessions of which about 8,000 were those, and the corrections, repeated and projects lists were all crowd-ab text; every run since 2026-11-22 has had to rescan with --project Documents-GitHub. Add a test in its test file for the filter.",
+   "at": 1796323316046,
+   "from": "f7f8a65d-daa8-44e5-99a7-857bd9734120",
+   "short": "improve-system scan.mjs..."
   }
  ],
  "removed": {
