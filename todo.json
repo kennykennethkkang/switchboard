@@ -77,6 +77,12 @@
    "at": 1796323316046,
    "from": "f7f8a65d-daa8-44e5-99a7-857bd9734120",
    "short": "improve-system scan.mjs..."
+  },
+  {
+   "id": "94ab9988",
+   "text": "Learn proposal for kit/rules.md, not applied (not better: 83% -> 81%). Diff: /Users/kennykennethkkang/.claude/self-improve/runs/2026-12-03T18-41-38-935Z/candidate.diff",
+   "at": 1796323497148,
+   "short": "Learn proposal for kit/rules.md, not applied (not better:"
   }
  ],
  "removed": {
