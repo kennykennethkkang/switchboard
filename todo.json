@@ -53,6 +53,14 @@
    "from": "bae96b4a-6ed5-45c0-93eb-688ebd6395ec",
    "name": "Also lets do",
    "short": "Fix crowd-ab --panel size:"
+  },
+  {
+   "id": "3f75c22d",
+   "text": "After the worktree also-lets-do-8849 merges into main (read Ship's merge.text in /hub/state, never poll main): release Switchboard (bump, package, install) so Live > Smart tuning, the step diagrams and the smart-settings.json reads go live; check the installed smart-select and usage-meter plugin versions match the bumped claude-mods ones.",
+   "at": 1796304915868,
+   "from": "bae96b4a-6ed5-45c0-93eb-688ebd6395ec",
+   "name": "Also lets do",
+   "short": "After the worktree also-lets-do-8849 merges into main..."
   }
  ],
  "removed": {
