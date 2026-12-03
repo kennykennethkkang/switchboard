@@ -33,6 +33,14 @@
    "run": 253,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "cbf33136",
+   "text": "After the worktree lets-also-add-function-where-9ad1 merges into main (read Ship's merge.text in /hub/state, not main), release Switchboard: bump the patch, add under the CHANGELOG's Unreleased \"Sign-ins, Web apps: Sign in for agents gives a saved login its own browser profile that chats open signed in with agent-browser; Switchboard checks it every few hours and sends a notice, a phone push and a Sign-ins banner when it needs signing in again. Add eBay, AWS console, Firecrawl, GitHub and Google with one click\", package, install, then live-test one login: Add GitHub, Sign in for agents, sign in in the Chrome for Testing window, close it, and confirm the row reads Agents signed in.",
+   "at": 1796291938397,
+   "from": "e8c256a0-93a7-4a9c-a3d4-67c7cfeae46b",
+   "name": "Lets also add function where",
+   "short": "After the worktree lets-also-add-function-where-9ad1..."
   }
  ],
  "removed": {
@@ -722,13 +730,13 @@
   {
    "id": "89b00d2b",
    "text": "After the worktree mirofish-live-bug-09fc merges into main (read Ship's merge.text in /hub/state, never poll main): release the MiroFish stale-card fix (bump, package, install). Filed by chat \"Mirofish live bug\".",
+   "at": 1796290062661,
+   "by": "5f5a4caa-4a82-4fc1-a556-ca967a12e76c",
    "from": "ece84be4-d25f-4baf-b60f-b7198934b2e0",
    "name": "Mirofish live bug",
    "short": "After the worktree mirofish-live-bug-09fc merges into...",
    "run": 256,
-   "auto": true,
-   "at": 1796290062661,
-   "by": "5f5a4caa-4a82-4fc1-a556-ca967a12e76c"
+   "auto": true
   },
   {
    "id": "ef962e61-ok",
