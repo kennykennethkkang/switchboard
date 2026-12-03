@@ -37,10 +37,14 @@
   {
    "id": "89b00d2b",
    "text": "After the worktree mirofish-live-bug-09fc merges into main (read Ship's merge.text in /hub/state, never poll main): release the MiroFish stale-card fix (bump, package, install). Filed by chat \"Mirofish live bug\".",
-   "at": 1796289690755,
+   "at": 1796289700341,
    "from": "ece84be4-d25f-4baf-b60f-b7198934b2e0",
    "name": "Mirofish live bug",
-   "short": "After the worktree mirofish-live-bug-09fc merges into..."
+   "short": "After the worktree mirofish-live-bug-09fc merges into...",
+   "chat": "5f5a4caa-4a82-4fc1-a556-ca967a12e76c",
+   "host": "62903adf5e340f87",
+   "run": 256,
+   "auto": true
   }
  ],
  "removed": {
@@ -723,7 +727,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 255,
+ "seq": 256,
  "streak": 130,
  "ticked": [
   {
