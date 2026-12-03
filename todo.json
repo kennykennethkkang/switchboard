@@ -63,6 +63,13 @@
    "at": 1796321007116,
    "from": "67ae7883-cfb3-485a-86bb-97a58d5d1c84",
    "short": "Approve before applying (from aar of clearcard chat..."
+  },
+  {
+   "id": "38fde7b7",
+   "text": "Switchboard bug (from aar of clearcard chat 61aa5e72): a chat in a clearcard worktree started 2026-12-03 08:10Z had SWITCHBOARD_CHROME_DIR=Profile 4 although ~/.claude/switchboard/aws-prefs.json browsers maps /Users/kennykennethkkang/Documents/GitHub/clearcard to Default, so \"$BROWSER\" opened Chase and Citi in the Work profile. Find why (terminal env set before the pick changed, see hub-panel.ts:655 scoped env and actions.ts:767) and make a running chat's $BROWSER follow the current pick, e.g. have the open-chrome script read the pick at run time instead of an env baked in at terminal start. Test with profileFor/browserFor in aws.ts.",
+   "at": 1796321009740,
+   "from": "67ae7883-cfb3-485a-86bb-97a58d5d1c84",
+   "short": "Switchboard bug (from aar of clearcard chat 61aa5e72):"
   }
  ],
  "removed": {
