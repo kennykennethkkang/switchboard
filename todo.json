@@ -46,16 +46,6 @@
    "stopped": true
   },
   {
-   "id": "94ab9988",
-   "text": "Learn proposal for kit/rules.md, not applied (not better: 83% -> 81%). Diff: /Users/kennykennethkkang/.claude/self-improve/runs/2026-12-03T18-41-38-935Z/candidate.diff",
-   "at": 1796339506960,
-   "short": "Learn proposal for kit/rules.md, not applied (not better:",
-   "chat": "ebfd4553-73a4-4f2b-8b0f-14677707af47",
-   "host": "62903adf5e340f87",
-   "run": 263,
-   "auto": true
-  },
-  {
    "id": "f04daf0e",
    "text": "Memory consolidation: 10 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-03-501728ca.md. Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
    "at": 1796324892260,
@@ -751,7 +741,8 @@
   "3f75c22d": 1796325112797,
   "ba58f124": 1796325383648,
   "38fde7b7": 1796326751439,
-  "044f6d1c": 1796328424016
+  "044f6d1c": 1796328424016,
+  "94ab9988": 1796339591085
  },
  "order": {
   "ids": [
@@ -768,7 +759,27 @@
  },
  "seq": 263,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "0ea2b6d3",
+   "text": "release the change (bump, package, install) after this worktree merges on Ship. I have not seen it in the installed app yet, because that needs the release first.",
+   "at": 1796320250033,
+   "from": "7668e30b-4abc-4fe1-aca9-aad22c19a360",
+   "name": "Lets adjust and add email",
+   "why": "later",
+   "short": "Release the change after worktree merges on Ship"
+  }
+ ],
  "ticked": [
+  {
+   "id": "94ab9988",
+   "text": "Learn proposal for kit/rules.md, not applied (not better: 83% -> 81%). Diff: /Users/kennykennethkkang/.claude/self-improve/runs/2026-12-03T18-41-38-935Z/candidate.diff",
+   "short": "Learn proposal for kit/rules.md, not applied (not better:",
+   "run": 263,
+   "auto": true,
+   "at": 1796339591085,
+   "by": "ebfd4553-73a4-4f2b-8b0f-14677707af47"
+  },
   {
    "id": "044f6d1c",
    "text": "improve-system scan.mjs (claude-mods/kit/skills/improve-system/scripts/scan.mjs): skip project dirs that start with -private-var-folders- or -private-tmp- (headless crowd-ab persona and self-improve judge runs). The 2026-12-03 Learn run (chat f7f8a65d) saw 8,427 sessions of which about 8,000 were those, and the corrections, repeated and projects lists were all crowd-ab text; every run since 2026-11-22 has had to rescan with --project Documents-GitHub. Add a test in its test file for the filter.",
@@ -865,28 +876,6 @@
    "short": "usage-meter smart switch false escalation:",
    "run": 252,
    "auto": true
-  },
-  {
-   "id": "e0f78d03",
-   "text": "Check whether unreasonably large A/B rounds improve results or only cost more: rerun 2 past Switchboard design questions with a known Kenneth pick through crowd-ab at n=1000, 5000 and 20000 (both orders plus --panel) and MiroFish at 20 vs 60 agents and 10 vs 40 rounds (free tier); compare verdict stability, interval width, usable round-0 stances, herding and cost per changed verdict, then write the finding to the vault and a memory note the testing recommender can read. Asked by Kenneth in chat 'UI Overhaul A B Testing' (2026-12-01).",
-   "at": 1796126093145,
-   "by": "93664543-b561-4c90-9b10-feaaa9599203",
-   "from": "9362d705-2cf4-424f-b706-8140be086336",
-   "name": "UI Overhaul A B Testing",
-   "short": "Check whether unreasonably large A/B rounds improve...",
-   "run": 251,
-   "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "0ea2b6d3",
-   "text": "release the change (bump, package, install) after this worktree merges on Ship. I have not seen it in the installed app yet, because that needs the release first.",
-   "at": 1796320250033,
-   "from": "7668e30b-4abc-4fe1-aca9-aad22c19a360",
-   "name": "Lets adjust and add email",
-   "why": "later",
-   "short": "Release the change after worktree merges on Ship"
   }
  ]
 }
