@@ -46,18 +46,6 @@
    "stopped": true
   },
   {
-   "id": "3f75c22d",
-   "text": "After the worktree also-lets-do-8849 merges into main (read Ship's merge.text in /hub/state, never poll main): release Switchboard (bump, package, install) so Live > Smart tuning, the step diagrams and the smart-settings.json reads go live; check the installed smart-select and usage-meter plugin versions match the bumped claude-mods ones.",
-   "at": 1796320702875,
-   "chat": "49cccc19-82c1-46fc-9d91-5001b74dc097",
-   "host": "62903adf5e340f87",
-   "from": "bae96b4a-6ed5-45c0-93eb-688ebd6395ec",
-   "name": "Also lets do",
-   "short": "After the worktree also-lets-do-8849 merges into main...",
-   "run": 259,
-   "auto": true
-  },
-  {
    "id": "ba58f124",
    "text": "Approve before applying (from aar of clearcard chat 61aa5e72): kit rule fix in claude-mods/kit/rules.md line 32. After the sentence ending \"never osascript `front window` or `open -a \"Google Chrome\"`.\" add: \"Before a sign-in or bank page, check `echo $SWITCHBOARD_CHROME_DIR` against the folder's pick in ~/.claude/switchboard/aws-prefs.json `browsers`; a mismatch means a stale env, so open with `open -g -na \"Google Chrome\" --args --profile-directory=<pick> <url>`. claude-in-chrome Browser N names change between chats: confirm the account on myaccount.google.com before driving a signed-in site.\" Proof: two chats on 2026-12-03 lost sign-in rounds to the Work profile (Firebase move chat b8395cbd, live row fixes chat 61aa5e72, which had SWITCHBOARD_CHROME_DIR=Profile 4 while aws-prefs maps clearcard to Default).",
    "at": 1796321007116,
@@ -760,7 +748,8 @@
   "89b00d2b": 1796290062661,
   "f4e7dc89": 1796320250033,
   "a263de98": 1796320338873,
-  "9cbf3a79": 1796320422423
+  "9cbf3a79": 1796320422423,
+  "3f75c22d": 1796325112797
  },
  "order": {
   "ids": [
@@ -777,7 +766,29 @@
  },
  "seq": 259,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "0ea2b6d3",
+   "text": "release the change (bump, package, install) after this worktree merges on Ship. I have not seen it in the installed app yet, because that needs the release first.",
+   "at": 1796320250033,
+   "from": "7668e30b-4abc-4fe1-aca9-aad22c19a360",
+   "name": "Lets adjust and add email",
+   "why": "later",
+   "short": "Release the change after worktree merges on Ship"
+  }
+ ],
  "ticked": [
+  {
+   "id": "3f75c22d",
+   "text": "After the worktree also-lets-do-8849 merges into main (read Ship's merge.text in /hub/state, never poll main): release Switchboard (bump, package, install) so Live > Smart tuning, the step diagrams and the smart-settings.json reads go live; check the installed smart-select and usage-meter plugin versions match the bumped claude-mods ones.",
+   "from": "bae96b4a-6ed5-45c0-93eb-688ebd6395ec",
+   "name": "Also lets do",
+   "short": "After the worktree also-lets-do-8849 merges into main...",
+   "run": 259,
+   "auto": true,
+   "at": 1796325112797,
+   "by": "49cccc19-82c1-46fc-9d91-5001b74dc097"
+  },
   {
    "id": "9cbf3a79",
    "text": "Fix crowd-ab --panel size: with a lab profile, `a.n ??= profile.crowd.personas` (crowd-ab.mjs main, before `const n = a.n ?? (usePanel ? 30 : 1000)`) makes a --panel run use the profile's 1000 personas and $5 cap instead of 30 and $1. Repro: node ~/.claude/skills/crowd-ab/scripts/crowd-ab.mjs --goal x --option a --option b --panel --project Switchboard --dry-run prints 'haiku panel of 1000'. Source is claude-mods/kit/skills/crowd-ab (Switchboard's extension/kit copy too). Found by the also-lets-do-8849 chat's round 1 A/B.",
@@ -876,28 +887,6 @@
    "short": "Release Switchboard once worktree...",
    "run": 247,
    "auto": true
-  },
-  {
-   "id": "4c31f78a",
-   "text": "On or after 2026-11-30, compare a week of token use with the 2026-11-23 baseline in vault wiki/token-efficiency.md (cost split, starting context, caches expired during AskUserQuestion). From Token Efficiency Analysis. Suggested, for later.",
-   "at": 1796080296963,
-   "by": "9628188a-1db0-4eb1-abd2-336f13be8b30",
-   "from": "b402e70d-9a29-43c7-b8bd-5095e167d7d6",
-   "name": "Token Efficiency Analysis",
-   "short": "On or after 2026-11-30, compare a week of token use with...",
-   "run": 246,
-   "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "0ea2b6d3",
-   "text": "release the change (bump, package, install) after this worktree merges on Ship. I have not seen it in the installed app yet, because that needs the release first.",
-   "at": 1796320250033,
-   "from": "7668e30b-4abc-4fe1-aca9-aad22c19a360",
-   "name": "Lets adjust and add email",
-   "why": "later",
-   "short": "Release the change after worktree merges on Ship"
   }
  ]
 }
