@@ -48,8 +48,12 @@
   {
    "id": "94ab9988",
    "text": "Learn proposal for kit/rules.md, not applied (not better: 83% -> 81%). Diff: /Users/kennykennethkkang/.claude/self-improve/runs/2026-12-03T18-41-38-935Z/candidate.diff",
-   "at": 1796323497148,
-   "short": "Learn proposal for kit/rules.md, not applied (not better:"
+   "at": 1796339506960,
+   "short": "Learn proposal for kit/rules.md, not applied (not better:",
+   "chat": "ebfd4553-73a4-4f2b-8b0f-14677707af47",
+   "host": "62903adf5e340f87",
+   "run": 263,
+   "auto": true
   },
   {
    "id": "f04daf0e",
@@ -762,29 +766,18 @@
   ],
   "at": 1795682858753
  },
- "seq": 262,
+ "seq": 263,
  "streak": 130,
- "suggested": [
-  {
-   "id": "0ea2b6d3",
-   "text": "release the change (bump, package, install) after this worktree merges on Ship. I have not seen it in the installed app yet, because that needs the release first.",
-   "at": 1796320250033,
-   "from": "7668e30b-4abc-4fe1-aca9-aad22c19a360",
-   "name": "Lets adjust and add email",
-   "why": "later",
-   "short": "Release the change after worktree merges on Ship"
-  }
- ],
  "ticked": [
   {
    "id": "044f6d1c",
    "text": "improve-system scan.mjs (claude-mods/kit/skills/improve-system/scripts/scan.mjs): skip project dirs that start with -private-var-folders- or -private-tmp- (headless crowd-ab persona and self-improve judge runs). The 2026-12-03 Learn run (chat f7f8a65d) saw 8,427 sessions of which about 8,000 were those, and the corrections, repeated and projects lists were all crowd-ab text; every run since 2026-11-22 has had to rescan with --project Documents-GitHub. Add a test in its test file for the filter.",
+   "at": 1796328424016,
+   "by": "3c20de48-24ad-4841-a7cf-86c36a41a919",
    "from": "f7f8a65d-daa8-44e5-99a7-857bd9734120",
    "short": "improve-system scan.mjs...",
    "run": 262,
-   "auto": true,
-   "at": 1796328424016,
-   "by": "3c20de48-24ad-4841-a7cf-86c36a41a919"
+   "auto": true
   },
   {
    "id": "38fde7b7",
@@ -883,6 +876,17 @@
    "short": "Check whether unreasonably large A/B rounds improve...",
    "run": 251,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "0ea2b6d3",
+   "text": "release the change (bump, package, install) after this worktree merges on Ship. I have not seen it in the installed app yet, because that needs the release first.",
+   "at": 1796320250033,
+   "from": "7668e30b-4abc-4fe1-aca9-aad22c19a360",
+   "name": "Lets adjust and add email",
+   "why": "later",
+   "short": "Release the change after worktree merges on Ship"
   }
  ]
 }
