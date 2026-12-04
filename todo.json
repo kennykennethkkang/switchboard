@@ -37,10 +37,14 @@
   {
    "id": "a3a6f5e4",
    "text": "Release the Approve flicker fix once Ship's merge text (/hub/state merge.text) says worktree still-having-a-couple-88d6 Merged (chat 43140cb8): bump the patch in main, add the CHANGELOG bullet 'A finished chat no longer drops its Approve button a few minutes later: a cache keep-alive ping no longer flips it back to working', then vsce package, install and move the vsix into claude-mods/kit. Fix is in extension/src/hub/true-state.ts missedHook (busy must stand BUSY_MS).",
-   "at": 1796376191682,
+   "at": 1796376504021,
    "from": "43140cb8-b270-48e9-a118-ef12d0201f68",
    "name": "Still having a couple",
-   "short": "Release the Approve flicker fix once Ship's merge text..."
+   "short": "Release the Approve flicker fix once Ship's merge text...",
+   "chat": "d4a588b3-7274-4c5d-9f8e-a23510e01bea",
+   "host": "62903adf5e340f87",
+   "run": 267,
+   "auto": true
   }
  ],
  "removed": {
@@ -737,7 +741,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 266,
+ "seq": 267,
  "streak": 130,
  "ticked": [
   {
