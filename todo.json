@@ -37,8 +37,12 @@
   {
    "id": "f04daf0e",
    "text": "Memory consolidation: 10 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-03-501728ca.md. Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
-   "at": 1796324892260,
-   "short": "Memory consolidation:"
+   "at": 1796349334065,
+   "short": "Memory consolidation:",
+   "chat": "eeb5bdd3-d4f0-4de1-94fb-0e5bd2087fcc",
+   "host": "62903adf5e340f87",
+   "run": 264,
+   "auto": true
   },
   {
    "id": "62dec424",
@@ -747,31 +751,20 @@
   ],
   "at": 1795682858753
  },
- "seq": 263,
+ "seq": 264,
  "streak": 130,
- "suggested": [
-  {
-   "id": "0ea2b6d3",
-   "text": "release the change (bump, package, install) after this worktree merges on Ship. I have not seen it in the installed app yet, because that needs the release first.",
-   "at": 1796320250033,
-   "from": "7668e30b-4abc-4fe1-aca9-aad22c19a360",
-   "name": "Lets adjust and add email",
-   "why": "later",
-   "short": "Release the change after worktree merges on Ship"
-  }
- ],
  "ticked": [
   {
    "id": "cbf33136",
    "text": "After the worktree lets-also-add-function-where-9ad1 merges into main (read Ship's merge.text in /hub/state, not main), release Switchboard: bump the patch, add under the CHANGELOG's Unreleased \"Sign-ins, Web apps: Sign in for agents gives a saved login its own browser profile that chats open signed in with agent-browser; Switchboard checks it every few hours and sends a notice, a phone push and a Sign-ins banner when it needs signing in again. Add eBay, AWS console, Firecrawl, GitHub and Google with one click\", package, install, then live-test one login: Add GitHub, Sign in for agents, sign in in the Chrome for Testing window, close it, and confirm the row reads Agents signed in.",
+   "at": 1796343999019,
+   "by": "ffc4ceee-1062-4785-bddb-85561073dbce",
    "from": "e8c256a0-93a7-4a9c-a3d4-67c7cfeae46b",
    "name": "Lets also add function where",
    "short": "After the worktree lets-also-add-function-where-9ad1...",
    "run": 257,
    "auto": true,
-   "stopped": true,
-   "at": 1796343999019,
-   "by": "ffc4ceee-1062-4785-bddb-85561073dbce"
+   "stopped": true
   },
   {
    "id": "94ab9988",
@@ -867,6 +860,17 @@
    "short": "On or after 2026-12-01 16:05 PST (OpenRouter free-model...",
    "run": 254,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "0ea2b6d3",
+   "text": "release the change (bump, package, install) after this worktree merges on Ship. I have not seen it in the installed app yet, because that needs the release first.",
+   "at": 1796320250033,
+   "from": "7668e30b-4abc-4fe1-aca9-aad22c19a360",
+   "name": "Lets adjust and add email",
+   "why": "later",
+   "short": "Release the change after worktree merges on Ship"
   }
  ]
 }
