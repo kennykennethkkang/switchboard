@@ -37,10 +37,14 @@
   {
    "id": "7e75f70d",
    "text": "Worktree merges: when main's own checks fail (\"Checks already fail in the main checkout\"), no merge runs and no fix-up chat starts. Decide and build a safe fix-up for that case (from chat also-fix-up-worktree-merges; see fixUpMerges in extension/src/hub/actions.ts)",
-   "at": 1796381287718,
+   "at": 1796384569623,
    "from": "bb8fb6c6-ac71-45c5-83a7-2999fab5162c",
    "name": "Also fix up worktree merges",
-   "short": "Worktree merges:"
+   "short": "Worktree merges:",
+   "chat": "4627706a-488d-4063-8c9c-9f51dc6ba966",
+   "host": "62903adf5e340f87",
+   "run": 270,
+   "auto": true
   },
   {
    "id": "c434dfd8",
@@ -757,19 +761,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 269,
+ "seq": 270,
  "streak": 130,
  "ticked": [
   {
    "id": "020af356",
    "text": "Main's full pnpm run test fails, so Ship merges no Switchboard worktree (merge note 2026-12-04: 'Checks already fail in the main checkout'). Find the failing test (pnpm run test, then pnpm --dir extension test; load timing flakes are common) and fix it. From the To-do 267 chat (d4a588b3).",
+   "at": 1796384568879,
+   "by": "929024e9-79b8-4b22-9804-b107f0911af5",
    "from": "d4a588b3-7274-4c5d-9f8e-a23510e01bea",
    "name": "To-do 267: Release the Approve flicker fix once Ship's merge tex",
    "short": "Main's full pnpm run test fails, so Ship merges no...",
    "run": 269,
-   "auto": true,
-   "at": 1796384568879,
-   "by": "929024e9-79b8-4b22-9804-b107f0911af5"
+   "auto": true
   },
   {
    "id": "5a753615",
