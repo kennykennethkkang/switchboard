@@ -33,6 +33,14 @@
    "run": 253,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "5a753615",
+   "text": "Release Switchboard with the worktree merge fix-up chats once worktree also-fix-up-worktree-merges-4b5b has merged into main (read Ship merge.text in /hub/state, never poll main); its CHANGELOG lines sit under Unreleased",
+   "at": 1796377669543,
+   "from": "bb8fb6c6-ac71-45c5-83a7-2999fab5162c",
+   "name": "Also fix up worktree merges",
+   "short": "Release Switchboard with the worktree merge fix-up chats..."
   }
  ],
  "removed": {
@@ -736,13 +744,13 @@
   {
    "id": "a3a6f5e4",
    "text": "Release the Approve flicker fix once Ship's merge text (/hub/state merge.text) says worktree still-having-a-couple-88d6 Merged (chat 43140cb8): bump the patch in main, add the CHANGELOG bullet 'A finished chat no longer drops its Approve button a few minutes later: a cache keep-alive ping no longer flips it back to working', then vsce package, install and move the vsix into claude-mods/kit. Fix is in extension/src/hub/true-state.ts missedHook (busy must stand BUSY_MS).",
+   "at": 1796377570723,
+   "by": "d4a588b3-7274-4c5d-9f8e-a23510e01bea",
    "from": "43140cb8-b270-48e9-a118-ef12d0201f68",
    "name": "Still having a couple",
    "short": "Release the Approve flicker fix once Ship's merge text...",
    "run": 267,
-   "auto": true,
-   "at": 1796377570723,
-   "by": "d4a588b3-7274-4c5d-9f8e-a23510e01bea"
+   "auto": true
   },
   {
    "id": "21844d72",
