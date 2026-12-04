@@ -37,10 +37,14 @@
   {
    "id": "8e3dbcef",
    "text": "Trim Switchboard's fixed prompt, about 40% of all input tokens (7-day replay 2026-12-04: median first call 23.8k tokens, 105k calls a week). Measure each block's share (global CLAUDE.md, MEMORY.md index, skill list, agent type list, tool definitions, Switchboard brief), A/B a trimmed version on real-size chats with a revert switch, and ship only if quality holds. Method and numbers: vault wiki token-savers, memory token-saver-evaluation. From chat 'Instagram reels: token savers and DESIGN.md'.",
-   "at": 1796406408880,
+   "at": 1796428755375,
    "from": "f8c2bbc2-942b-4621-9349-bd61ac7564d3",
    "name": "Https www instagram com reel",
-   "short": "Trim Switchboard's fixed prompt, about 40% of all input..."
+   "short": "Trim Switchboard's fixed prompt, about 40% of all input...",
+   "chat": "ad93d604-d4dd-4ad8-bdab-9d95d915dd7c",
+   "host": "62903adf5e340f87",
+   "run": 273,
+   "auto": true
   }
  ],
  "removed": {
@@ -746,29 +750,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 272,
+ "seq": 273,
  "streak": 130,
- "suggested": [
-  {
-   "id": "0c6b6b16",
-   "text": "Trim the fixed prompt that every request resends, about 40% of input tokens.",
-   "at": 1796428275736,
-   "from": "f8c2bbc2-942b-4621-9349-bd61ac7564d3",
-   "why": "later",
-   "short": "Trim the fixed prompt resent with every request"
-  }
- ],
  "ticked": [
   {
    "id": "5b553c12",
    "text": "After the worktree https-www-instagram-com-reel-fb0f merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). It adds 51 DESIGN.md brand entries to extension/kit/design-md; check ~/.claude/switchboard/design-md holds 138 folders after install. From chat 'Instagram reels: token savers and DESIGN.md'.",
+   "at": 1796428536400,
+   "by": "03796355-39b3-48d1-824e-299c545db940",
    "from": "f8c2bbc2-942b-4621-9349-bd61ac7564d3",
    "name": "Https www instagram com reel",
    "short": "After the worktree https-www-instagram-com-reel-fb0f...",
    "run": 272,
-   "auto": true,
-   "at": 1796428536400,
-   "by": "03796355-39b3-48d1-824e-299c545db940"
+   "auto": true
   },
   {
    "id": "959d325d",
@@ -864,6 +858,16 @@
    "short": "Memory consolidation:",
    "run": 264,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "0c6b6b16",
+   "text": "Trim the fixed prompt that every request resends, about 40% of input tokens.",
+   "at": 1796428275736,
+   "from": "f8c2bbc2-942b-4621-9349-bd61ac7564d3",
+   "why": "later",
+   "short": "Trim the fixed prompt resent with every request"
   }
  ]
 }
