@@ -33,18 +33,6 @@
    "run": 253,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "959d325d",
-   "text": "Delete the dead Folio stylesheet web/components/switchboard/folio.css once the Ion look from chat 'New switchboard coloring is really' is in main (switchboard.tsx then imports ion.css, not folio.css), and add an Unreleased note: \"New house look, Ion: navy glass with ion cyan in place of Folio's warm paper and persimmon. Layout fixes: Ship badges no longer run off the list, Usage values stop wrapping into three lines, the Research rail foot is no longer cut, the Now Ask Jarvis bar is one field, Now step labels read in full, Chats rail heads and cards line up, the Plan Add row is one height, and no text is under 12px.\"",
-   "at": 1796386071431,
-   "from": "6b1c764f-c612-4c13-b65a-b97513e256ce",
-   "name": "New switchboard coloring is really",
-   "short": "Delete the dead Folio stylesheet...",
-   "chat": "daff9ff9-3563-4d2d-98c8-0afb125ea082",
-   "host": "62903adf5e340f87",
-   "run": 271,
-   "auto": true
   }
  ],
  "removed": {
@@ -733,7 +721,8 @@
   "020af356": 1796384568879,
   "c434dfd8": 1796384572687,
   "1d3d6484": 1796384652850,
-  "7e75f70d": 1796386068367
+  "7e75f70d": 1796386068367,
+  "959d325d": 1796387276897
  },
  "order": {
   "ids": [
@@ -751,6 +740,17 @@
  "seq": 271,
  "streak": 130,
  "ticked": [
+  {
+   "id": "959d325d",
+   "text": "Delete the dead Folio stylesheet web/components/switchboard/folio.css once the Ion look from chat 'New switchboard coloring is really' is in main (switchboard.tsx then imports ion.css, not folio.css), and add an Unreleased note: \"New house look, Ion: navy glass with ion cyan in place of Folio's warm paper and persimmon. Layout fixes: Ship badges no longer run off the list, Usage values stop wrapping into three lines, the Research rail foot is no longer cut, the Now Ask Jarvis bar is one field, Now step labels read in full, Chats rail heads and cards line up, the Plan Add row is one height, and no text is under 12px.\"",
+   "from": "6b1c764f-c612-4c13-b65a-b97513e256ce",
+   "name": "New switchboard coloring is really",
+   "short": "Delete the dead Folio stylesheet...",
+   "run": 271,
+   "auto": true,
+   "at": 1796387276897,
+   "by": "daff9ff9-3563-4d2d-98c8-0afb125ea082"
+  },
   {
    "id": "7e75f70d",
    "text": "Worktree merges: when main's own checks fail (\"Checks already fail in the main checkout\"), no merge runs and no fix-up chat starts. Decide and build a safe fix-up for that case (from chat also-fix-up-worktree-merges; see fixUpMerges in extension/src/hub/actions.ts)",
@@ -846,15 +846,6 @@
    "run": 257,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "94ab9988",
-   "text": "Learn proposal for kit/rules.md, not applied (not better: 83% -> 81%). Diff: /Users/kennykennethkkang/.claude/self-improve/runs/2026-12-03T18-41-38-935Z/candidate.diff",
-   "at": 1796339591085,
-   "by": "ebfd4553-73a4-4f2b-8b0f-14677707af47",
-   "short": "Learn proposal for kit/rules.md, not applied (not better:",
-   "run": 263,
-   "auto": true
   }
  ]
 }
