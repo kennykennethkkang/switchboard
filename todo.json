@@ -61,6 +61,14 @@
    "from": "bb8fb6c6-ac71-45c5-83a7-2999fab5162c",
    "name": "Also fix up worktree merges",
    "short": "Worktree merges:"
+  },
+  {
+   "id": "c434dfd8",
+   "text": "Loosen the timing limit in extension/test/discovery.test.ts 'a frozen mirror window holds the hook up for a short timeout only': it took 806 ms alone at load 65 and can make main's checks fail, which blocks worktree merges (from chat also-fix-up-worktree-merges)",
+   "at": 1796381287908,
+   "from": "bb8fb6c6-ac71-45c5-83a7-2999fab5162c",
+   "name": "Also fix up worktree merges",
+   "short": "Loosen the timing limit in..."
   }
  ],
  "removed": {
