@@ -37,10 +37,14 @@
   {
    "id": "020af356",
    "text": "Main's full pnpm run test fails, so Ship merges no Switchboard worktree (merge note 2026-12-04: 'Checks already fail in the main checkout'). Find the failing test (pnpm run test, then pnpm --dir extension test; load timing flakes are common) and fix it. From the To-do 267 chat (d4a588b3).",
-   "at": 1796381284299,
+   "at": 1796383129236,
    "from": "d4a588b3-7274-4c5d-9f8e-a23510e01bea",
    "name": "To-do 267: Release the Approve flicker fix once Ship's merge tex",
-   "short": "Main's full pnpm run test fails, so Ship merges no..."
+   "short": "Main's full pnpm run test fails, so Ship merges no...",
+   "chat": "929024e9-79b8-4b22-9804-b107f0911af5",
+   "host": "62903adf5e340f87",
+   "run": 269,
+   "auto": true
   },
   {
    "id": "7e75f70d",
@@ -764,19 +768,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 268,
+ "seq": 269,
  "streak": 130,
  "ticked": [
   {
    "id": "5a753615",
    "text": "Release Switchboard with the worktree merge fix-up chats once worktree also-fix-up-worktree-merges-4b5b has merged into main (read Ship merge.text in /hub/state, never poll main); its CHANGELOG lines sit under Unreleased",
+   "at": 1796383127224,
+   "by": "6b7dcdb4-e4e8-4cee-984c-24d06aec6e96",
    "from": "bb8fb6c6-ac71-45c5-83a7-2999fab5162c",
    "name": "Also fix up worktree merges",
    "short": "Release Switchboard with the worktree merge fix-up chats...",
    "run": 268,
-   "auto": true,
-   "at": 1796383127224,
-   "by": "6b7dcdb4-e4e8-4cee-984c-24d06aec6e96"
+   "auto": true
   },
   {
    "id": "a3a6f5e4",
