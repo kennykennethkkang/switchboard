@@ -38,21 +38,13 @@
    "id": "7e75f70d",
    "text": "Worktree merges: when main's own checks fail (\"Checks already fail in the main checkout\"), no merge runs and no fix-up chat starts. Decide and build a safe fix-up for that case (from chat also-fix-up-worktree-merges; see fixUpMerges in extension/src/hub/actions.ts)",
    "at": 1796384569623,
+   "chat": "4627706a-488d-4063-8c9c-9f51dc6ba966",
+   "host": "62903adf5e340f87",
    "from": "bb8fb6c6-ac71-45c5-83a7-2999fab5162c",
    "name": "Also fix up worktree merges",
    "short": "Worktree merges:",
-   "chat": "4627706a-488d-4063-8c9c-9f51dc6ba966",
-   "host": "62903adf5e340f87",
    "run": 270,
    "auto": true
-  },
-  {
-   "id": "c434dfd8",
-   "text": "Loosen the timing limit in extension/test/discovery.test.ts 'a frozen mirror window holds the hook up for a short timeout only': it took 806 ms alone at load 65 and can make main's checks fail, which blocks worktree merges (from chat also-fix-up-worktree-merges)",
-   "at": 1796381287908,
-   "from": "bb8fb6c6-ac71-45c5-83a7-2999fab5162c",
-   "name": "Also fix up worktree merges",
-   "short": "Loosen the timing limit in..."
   },
   {
    "id": "959d325d",
@@ -746,7 +738,8 @@
   "a3a6f5e4": 1796377570723,
   "3fb107d8": 1796382782678,
   "5a753615": 1796383127224,
-  "020af356": 1796384568879
+  "020af356": 1796384568879,
+  "c434dfd8": 1796384572687
  },
  "order": {
   "ids": [
@@ -764,6 +757,15 @@
  "seq": 270,
  "streak": 130,
  "ticked": [
+  {
+   "id": "c434dfd8",
+   "text": "Loosen the timing limit in extension/test/discovery.test.ts 'a frozen mirror window holds the hook up for a short timeout only': it took 806 ms alone at load 65 and can make main's checks fail, which blocks worktree merges (from chat also-fix-up-worktree-merges)",
+   "from": "bb8fb6c6-ac71-45c5-83a7-2999fab5162c",
+   "name": "Also fix up worktree merges",
+   "short": "Loosen the timing limit in...",
+   "at": 1796384572687,
+   "by": "929024e9-79b8-4b22-9804-b107f0911af5"
+  },
   {
    "id": "020af356",
    "text": "Main's full pnpm run test fails, so Ship merges no Switchboard worktree (merge note 2026-12-04: 'Checks already fail in the main checkout'). Find the failing test (pnpm run test, then pnpm --dir extension test; load timing flakes are common) and fix it. From the To-do 267 chat (d4a588b3).",
@@ -857,16 +859,6 @@
    "from": "f7f8a65d-daa8-44e5-99a7-857bd9734120",
    "short": "improve-system scan.mjs...",
    "run": 262,
-   "auto": true
-  },
-  {
-   "id": "38fde7b7",
-   "text": "Switchboard bug (from aar of clearcard chat 61aa5e72): a chat in a clearcard worktree started 2026-12-03 08:10Z had SWITCHBOARD_CHROME_DIR=Profile 4 although ~/.claude/switchboard/aws-prefs.json browsers maps /Users/kennykennethkkang/Documents/GitHub/clearcard to Default, so \"$BROWSER\" opened Chase and Citi in the Work profile. Find why (terminal env set before the pick changed, see hub-panel.ts:655 scoped env and actions.ts:767) and make a running chat's $BROWSER follow the current pick, e.g. have the open-chrome script read the pick at run time instead of an env baked in at terminal start. Test with profileFor/browserFor in aws.ts.",
-   "at": 1796326751439,
-   "by": "fa1d9db0-c635-4f73-be79-1d7fb28a84f1",
-   "from": "67ae7883-cfb3-485a-86bb-97a58d5d1c84",
-   "short": "Switchboard bug (from aar of clearcard chat 61aa5e72):",
-   "run": 261,
    "auto": true
   }
  ]
