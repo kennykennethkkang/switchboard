@@ -41,6 +41,14 @@
    "from": "f8c2bbc2-942b-4621-9349-bd61ac7564d3",
    "name": "Https www instagram com reel",
    "short": "After the worktree https-www-instagram-com-reel-fb0f..."
+  },
+  {
+   "id": "8e3dbcef",
+   "text": "Trim Switchboard's fixed prompt, about 40% of all input tokens (7-day replay 2026-12-04: median first call 23.8k tokens, 105k calls a week). Measure each block's share (global CLAUDE.md, MEMORY.md index, skill list, agent type list, tool definitions, Switchboard brief), A/B a trimmed version on real-size chats with a revert switch, and ship only if quality holds. Method and numbers: vault wiki token-savers, memory token-saver-evaluation. From chat 'Instagram reels: token savers and DESIGN.md'.",
+   "at": 1796406408880,
+   "from": "f8c2bbc2-942b-4621-9349-bd61ac7564d3",
+   "name": "Https www instagram com reel",
+   "short": "Trim Switchboard's fixed prompt, about 40% of all input..."
   }
  ],
  "removed": {
