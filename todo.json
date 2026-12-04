@@ -35,18 +35,6 @@
    "stopped": true
   },
   {
-   "id": "020af356",
-   "text": "Main's full pnpm run test fails, so Ship merges no Switchboard worktree (merge note 2026-12-04: 'Checks already fail in the main checkout'). Find the failing test (pnpm run test, then pnpm --dir extension test; load timing flakes are common) and fix it. From the To-do 267 chat (d4a588b3).",
-   "at": 1796383129236,
-   "from": "d4a588b3-7274-4c5d-9f8e-a23510e01bea",
-   "name": "To-do 267: Release the Approve flicker fix once Ship's merge tex",
-   "short": "Main's full pnpm run test fails, so Ship merges no...",
-   "chat": "929024e9-79b8-4b22-9804-b107f0911af5",
-   "host": "62903adf5e340f87",
-   "run": 269,
-   "auto": true
-  },
-  {
    "id": "7e75f70d",
    "text": "Worktree merges: when main's own checks fail (\"Checks already fail in the main checkout\"), no merge runs and no fix-up chat starts. Decide and build a safe fix-up for that case (from chat also-fix-up-worktree-merges; see fixUpMerges in extension/src/hub/actions.ts)",
    "at": 1796381287718,
@@ -753,7 +741,8 @@
   "21844d72": 1796374861530,
   "a3a6f5e4": 1796377570723,
   "3fb107d8": 1796382782678,
-  "5a753615": 1796383127224
+  "5a753615": 1796383127224,
+  "020af356": 1796384568879
  },
  "order": {
   "ids": [
@@ -771,6 +760,17 @@
  "seq": 269,
  "streak": 130,
  "ticked": [
+  {
+   "id": "020af356",
+   "text": "Main's full pnpm run test fails, so Ship merges no Switchboard worktree (merge note 2026-12-04: 'Checks already fail in the main checkout'). Find the failing test (pnpm run test, then pnpm --dir extension test; load timing flakes are common) and fix it. From the To-do 267 chat (d4a588b3).",
+   "from": "d4a588b3-7274-4c5d-9f8e-a23510e01bea",
+   "name": "To-do 267: Release the Approve flicker fix once Ship's merge tex",
+   "short": "Main's full pnpm run test fails, so Ship merges no...",
+   "run": 269,
+   "auto": true,
+   "at": 1796384568879,
+   "by": "929024e9-79b8-4b22-9804-b107f0911af5"
+  },
   {
    "id": "5a753615",
    "text": "Release Switchboard with the worktree merge fix-up chats once worktree also-fix-up-worktree-merges-4b5b has merged into main (read Ship merge.text in /hub/state, never poll main); its CHANGELOG lines sit under Unreleased",
@@ -863,16 +863,6 @@
    "from": "67ae7883-cfb3-485a-86bb-97a58d5d1c84",
    "short": "Switchboard bug (from aar of clearcard chat 61aa5e72):",
    "run": 261,
-   "auto": true
-  },
-  {
-   "id": "ba58f124",
-   "text": "Approve before applying (from aar of clearcard chat 61aa5e72): kit rule fix in claude-mods/kit/rules.md line 32. After the sentence ending \"never osascript `front window` or `open -a \"Google Chrome\"`.\" add: \"Before a sign-in or bank page, check `echo $SWITCHBOARD_CHROME_DIR` against the folder's pick in ~/.claude/switchboard/aws-prefs.json `browsers`; a mismatch means a stale env, so open with `open -g -na \"Google Chrome\" --args --profile-directory=<pick> <url>`. claude-in-chrome Browser N names change between chats: confirm the account on myaccount.google.com before driving a signed-in site.\" Proof: two chats on 2026-12-03 lost sign-in rounds to the Work profile (Firebase move chat b8395cbd, live row fixes chat 61aa5e72, which had SWITCHBOARD_CHROME_DIR=Profile 4 while aws-prefs maps clearcard to Default).",
-   "at": 1796325383648,
-   "by": "7b4e494c-1424-4f44-ac63-406d4eed8b0a",
-   "from": "67ae7883-cfb3-485a-86bb-97a58d5d1c84",
-   "short": "Approve before applying (from aar of clearcard chat...",
-   "run": 260,
    "auto": true
   }
  ]
