@@ -38,11 +38,11 @@
    "id": "5b553c12",
    "text": "After the worktree https-www-instagram-com-reel-fb0f merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). It adds 51 DESIGN.md brand entries to extension/kit/design-md; check ~/.claude/switchboard/design-md holds 138 folders after install. From chat 'Instagram reels: token savers and DESIGN.md'.",
    "at": 1796407026347,
+   "chat": "03796355-39b3-48d1-824e-299c545db940",
+   "host": "62903adf5e340f87",
    "from": "f8c2bbc2-942b-4621-9349-bd61ac7564d3",
    "name": "Https www instagram com reel",
    "short": "After the worktree https-www-instagram-com-reel-fb0f...",
-   "chat": "03796355-39b3-48d1-824e-299c545db940",
-   "host": "62903adf5e340f87",
    "run": 272,
    "auto": true
   },
@@ -866,6 +866,16 @@
    "run": 257,
    "auto": true,
    "stopped": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "0c6b6b16",
+   "text": "Trim the fixed prompt that every request resends, about 40% of input tokens.",
+   "at": 1796428275736,
+   "from": "f8c2bbc2-942b-4621-9349-bd61ac7564d3",
+   "why": "later",
+   "short": "Trim the fixed prompt resent with every request"
   }
  ]
 }
