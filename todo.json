@@ -35,18 +35,6 @@
    "stopped": true
   },
   {
-   "id": "7e75f70d",
-   "text": "Worktree merges: when main's own checks fail (\"Checks already fail in the main checkout\"), no merge runs and no fix-up chat starts. Decide and build a safe fix-up for that case (from chat also-fix-up-worktree-merges; see fixUpMerges in extension/src/hub/actions.ts)",
-   "at": 1796384569623,
-   "chat": "4627706a-488d-4063-8c9c-9f51dc6ba966",
-   "host": "62903adf5e340f87",
-   "from": "bb8fb6c6-ac71-45c5-83a7-2999fab5162c",
-   "name": "Also fix up worktree merges",
-   "short": "Worktree merges:",
-   "run": 270,
-   "auto": true
-  },
-  {
    "id": "959d325d",
    "text": "Delete the dead Folio stylesheet web/components/switchboard/folio.css once the Ion look from chat 'New switchboard coloring is really' is in main (switchboard.tsx then imports ion.css, not folio.css), and add an Unreleased note: \"New house look, Ion: navy glass with ion cyan in place of Folio's warm paper and persimmon. Layout fixes: Ship badges no longer run off the list, Usage values stop wrapping into three lines, the Research rail foot is no longer cut, the Now Ask Jarvis bar is one field, Now step labels read in full, Chats rail heads and cards line up, the Plan Add row is one height, and no text is under 12px.\"",
    "at": 1796382857725,
@@ -740,7 +728,8 @@
   "5a753615": 1796383127224,
   "020af356": 1796384568879,
   "c434dfd8": 1796384572687,
-  "1d3d6484": 1796384652850
+  "1d3d6484": 1796384652850,
+  "7e75f70d": 1796386068367
  },
  "order": {
   "ids": [
@@ -758,6 +747,17 @@
  "seq": 270,
  "streak": 130,
  "ticked": [
+  {
+   "id": "7e75f70d",
+   "text": "Worktree merges: when main's own checks fail (\"Checks already fail in the main checkout\"), no merge runs and no fix-up chat starts. Decide and build a safe fix-up for that case (from chat also-fix-up-worktree-merges; see fixUpMerges in extension/src/hub/actions.ts)",
+   "from": "bb8fb6c6-ac71-45c5-83a7-2999fab5162c",
+   "name": "Also fix up worktree merges",
+   "short": "Worktree merges:",
+   "run": 270,
+   "auto": true,
+   "at": 1796386068367,
+   "by": "4627706a-488d-4063-8c9c-9f51dc6ba966"
+  },
   {
    "id": "c434dfd8",
    "text": "Loosen the timing limit in extension/test/discovery.test.ts 'a frozen mirror window holds the hook up for a short timeout only': it took 806 ms alone at load 65 and can make main's checks fail, which blocks worktree merges (from chat also-fix-up-worktree-merges)",
@@ -851,17 +851,6 @@
    "short": "Learn proposal for kit/rules.md, not applied (not better:",
    "run": 263,
    "auto": true
-  },
-  {
-   "id": "044f6d1c",
-   "text": "improve-system scan.mjs (claude-mods/kit/skills/improve-system/scripts/scan.mjs): skip project dirs that start with -private-var-folders- or -private-tmp- (headless crowd-ab persona and self-improve judge runs). The 2026-12-03 Learn run (chat f7f8a65d) saw 8,427 sessions of which about 8,000 were those, and the corrections, repeated and projects lists were all crowd-ab text; every run since 2026-11-22 has had to rescan with --project Documents-GitHub. Add a test in its test file for the filter.",
-   "at": 1796328424016,
-   "by": "3c20de48-24ad-4841-a7cf-86c36a41a919",
-   "from": "f7f8a65d-daa8-44e5-99a7-857bd9734120",
-   "short": "improve-system scan.mjs...",
-   "run": 262,
-   "auto": true
   }
- ],
- "cleared": 1
+ ]
 }
