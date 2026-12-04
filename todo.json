@@ -37,10 +37,14 @@
   {
    "id": "959d325d",
    "text": "Delete the dead Folio stylesheet web/components/switchboard/folio.css once the Ion look from chat 'New switchboard coloring is really' is in main (switchboard.tsx then imports ion.css, not folio.css), and add an Unreleased note: \"New house look, Ion: navy glass with ion cyan in place of Folio's warm paper and persimmon. Layout fixes: Ship badges no longer run off the list, Usage values stop wrapping into three lines, the Research rail foot is no longer cut, the Now Ask Jarvis bar is one field, Now step labels read in full, Chats rail heads and cards line up, the Plan Add row is one height, and no text is under 12px.\"",
-   "at": 1796382857725,
+   "at": 1796386071431,
    "from": "6b1c764f-c612-4c13-b65a-b97513e256ce",
    "name": "New switchboard coloring is really",
-   "short": "Delete the dead Folio stylesheet..."
+   "short": "Delete the dead Folio stylesheet...",
+   "chat": "daff9ff9-3563-4d2d-98c8-0afb125ea082",
+   "host": "62903adf5e340f87",
+   "run": 271,
+   "auto": true
   }
  ],
  "removed": {
@@ -744,19 +748,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 270,
+ "seq": 271,
  "streak": 130,
  "ticked": [
   {
    "id": "7e75f70d",
    "text": "Worktree merges: when main's own checks fail (\"Checks already fail in the main checkout\"), no merge runs and no fix-up chat starts. Decide and build a safe fix-up for that case (from chat also-fix-up-worktree-merges; see fixUpMerges in extension/src/hub/actions.ts)",
+   "at": 1796386068367,
+   "by": "4627706a-488d-4063-8c9c-9f51dc6ba966",
    "from": "bb8fb6c6-ac71-45c5-83a7-2999fab5162c",
    "name": "Also fix up worktree merges",
    "short": "Worktree merges:",
    "run": 270,
-   "auto": true,
-   "at": 1796386068367,
-   "by": "4627706a-488d-4063-8c9c-9f51dc6ba966"
+   "auto": true
   },
   {
    "id": "c434dfd8",
