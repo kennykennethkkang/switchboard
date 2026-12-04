@@ -35,17 +35,6 @@
    "stopped": true
   },
   {
-   "id": "cbf33136",
-   "text": "After the worktree lets-also-add-function-where-9ad1 merges into main (read Ship's merge.text in /hub/state, not main), release Switchboard: bump the patch, add under the CHANGELOG's Unreleased \"Sign-ins, Web apps: Sign in for agents gives a saved login its own browser profile that chats open signed in with agent-browser; Switchboard checks it every few hours and sends a notice, a phone push and a Sign-ins banner when it needs signing in again. Add eBay, AWS console, Firecrawl, GitHub and Google with one click\", package, install, then live-test one login: Add GitHub, Sign in for agents, sign in in the Chrome for Testing window, close it, and confirm the row reads Agents signed in.",
-   "at": 1796307925476,
-   "from": "e8c256a0-93a7-4a9c-a3d4-67c7cfeae46b",
-   "name": "Lets also add function where",
-   "short": "After the worktree lets-also-add-function-where-9ad1...",
-   "run": 257,
-   "auto": true,
-   "stopped": true
-  },
-  {
    "id": "f04daf0e",
    "text": "Memory consolidation: 10 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-03-501728ca.md. Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
    "at": 1796324892260,
@@ -742,7 +731,8 @@
   "ba58f124": 1796325383648,
   "38fde7b7": 1796326751439,
   "044f6d1c": 1796328424016,
-  "94ab9988": 1796339591085
+  "94ab9988": 1796339591085,
+  "cbf33136": 1796343999019
  },
  "order": {
   "ids": [
@@ -772,13 +762,25 @@
  ],
  "ticked": [
   {
+   "id": "cbf33136",
+   "text": "After the worktree lets-also-add-function-where-9ad1 merges into main (read Ship's merge.text in /hub/state, not main), release Switchboard: bump the patch, add under the CHANGELOG's Unreleased \"Sign-ins, Web apps: Sign in for agents gives a saved login its own browser profile that chats open signed in with agent-browser; Switchboard checks it every few hours and sends a notice, a phone push and a Sign-ins banner when it needs signing in again. Add eBay, AWS console, Firecrawl, GitHub and Google with one click\", package, install, then live-test one login: Add GitHub, Sign in for agents, sign in in the Chrome for Testing window, close it, and confirm the row reads Agents signed in.",
+   "from": "e8c256a0-93a7-4a9c-a3d4-67c7cfeae46b",
+   "name": "Lets also add function where",
+   "short": "After the worktree lets-also-add-function-where-9ad1...",
+   "run": 257,
+   "auto": true,
+   "stopped": true,
+   "at": 1796343999019,
+   "by": "ffc4ceee-1062-4785-bddb-85561073dbce"
+  },
+  {
    "id": "94ab9988",
    "text": "Learn proposal for kit/rules.md, not applied (not better: 83% -> 81%). Diff: /Users/kennykennethkkang/.claude/self-improve/runs/2026-12-03T18-41-38-935Z/candidate.diff",
+   "at": 1796339591085,
+   "by": "ebfd4553-73a4-4f2b-8b0f-14677707af47",
    "short": "Learn proposal for kit/rules.md, not applied (not better:",
    "run": 263,
-   "auto": true,
-   "at": 1796339591085,
-   "by": "ebfd4553-73a4-4f2b-8b0f-14677707af47"
+   "auto": true
   },
   {
    "id": "044f6d1c",
@@ -864,17 +866,6 @@
    "name": "To-do 251: Check whether unreasonably large A/B rounds improve..",
    "short": "On or after 2026-12-01 16:05 PST (OpenRouter free-model...",
    "run": 254,
-   "auto": true
-  },
-  {
-   "id": "a722f021",
-   "text": "usage-meter smart switch false escalation: in chat UI Overhaul A B Testing (2026-12-01) three designer subagents each built a different look file and each added one import line to web/components/switchboard/switchboard.tsx; learnRun in claude-mods kit/mods/usage-meter/hooks/model.ts counted the shared switchboard.tsx as overlap, so it logged '3 redesign rounds' and raised the designer role to opus for those files. Make overlaps() ignore a file that each run only appended to (or require the same primary file), add a test with three runs that share only switchboard.tsx, bump the plugin.",
-   "at": 1796126198230,
-   "by": "2d272a7d-9141-48d6-a11f-dfc7c40b0d6e",
-   "from": "9362d705-2cf4-424f-b706-8140be086336",
-   "name": "UI Overhaul A B Testing",
-   "short": "usage-meter smart switch false escalation:",
-   "run": 252,
    "auto": true
   }
  ]
