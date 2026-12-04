@@ -35,18 +35,6 @@
    "stopped": true
   },
   {
-   "id": "5b553c12",
-   "text": "After the worktree https-www-instagram-com-reel-fb0f merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). It adds 51 DESIGN.md brand entries to extension/kit/design-md; check ~/.claude/switchboard/design-md holds 138 folders after install. From chat 'Instagram reels: token savers and DESIGN.md'.",
-   "at": 1796407026347,
-   "chat": "03796355-39b3-48d1-824e-299c545db940",
-   "host": "62903adf5e340f87",
-   "from": "f8c2bbc2-942b-4621-9349-bd61ac7564d3",
-   "name": "Https www instagram com reel",
-   "short": "After the worktree https-www-instagram-com-reel-fb0f...",
-   "run": 272,
-   "auto": true
-  },
-  {
    "id": "8e3dbcef",
    "text": "Trim Switchboard's fixed prompt, about 40% of all input tokens (7-day replay 2026-12-04: median first call 23.8k tokens, 105k calls a week). Measure each block's share (global CLAUDE.md, MEMORY.md index, skill list, agent type list, tool definitions, Switchboard brief), A/B a trimmed version on real-size chats with a revert switch, and ship only if quality holds. Method and numbers: vault wiki token-savers, memory token-saver-evaluation. From chat 'Instagram reels: token savers and DESIGN.md'.",
    "at": 1796406408880,
@@ -742,7 +730,8 @@
   "c434dfd8": 1796384572687,
   "1d3d6484": 1796384652850,
   "7e75f70d": 1796386068367,
-  "959d325d": 1796387276897
+  "959d325d": 1796387276897,
+  "5b553c12": 1796428536400
  },
  "order": {
   "ids": [
@@ -759,7 +748,28 @@
  },
  "seq": 272,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "0c6b6b16",
+   "text": "Trim the fixed prompt that every request resends, about 40% of input tokens.",
+   "at": 1796428275736,
+   "from": "f8c2bbc2-942b-4621-9349-bd61ac7564d3",
+   "why": "later",
+   "short": "Trim the fixed prompt resent with every request"
+  }
+ ],
  "ticked": [
+  {
+   "id": "5b553c12",
+   "text": "After the worktree https-www-instagram-com-reel-fb0f merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). It adds 51 DESIGN.md brand entries to extension/kit/design-md; check ~/.claude/switchboard/design-md holds 138 folders after install. From chat 'Instagram reels: token savers and DESIGN.md'.",
+   "from": "f8c2bbc2-942b-4621-9349-bd61ac7564d3",
+   "name": "Https www instagram com reel",
+   "short": "After the worktree https-www-instagram-com-reel-fb0f...",
+   "run": 272,
+   "auto": true,
+   "at": 1796428536400,
+   "by": "03796355-39b3-48d1-824e-299c545db940"
+  },
   {
    "id": "959d325d",
    "text": "Delete the dead Folio stylesheet web/components/switchboard/folio.css once the Ion look from chat 'New switchboard coloring is really' is in main (switchboard.tsx then imports ion.css, not folio.css), and add an Unreleased note: \"New house look, Ion: navy glass with ion cyan in place of Folio's warm paper and persimmon. Layout fixes: Ship badges no longer run off the list, Usage values stop wrapping into three lines, the Research rail foot is no longer cut, the Now Ask Jarvis bar is one field, Now step labels read in full, Chats rail heads and cards line up, the Plan Add row is one height, and no text is under 12px.\"",
@@ -854,28 +864,6 @@
    "short": "Memory consolidation:",
    "run": 264,
    "auto": true
-  },
-  {
-   "id": "cbf33136",
-   "text": "After the worktree lets-also-add-function-where-9ad1 merges into main (read Ship's merge.text in /hub/state, not main), release Switchboard: bump the patch, add under the CHANGELOG's Unreleased \"Sign-ins, Web apps: Sign in for agents gives a saved login its own browser profile that chats open signed in with agent-browser; Switchboard checks it every few hours and sends a notice, a phone push and a Sign-ins banner when it needs signing in again. Add eBay, AWS console, Firecrawl, GitHub and Google with one click\", package, install, then live-test one login: Add GitHub, Sign in for agents, sign in in the Chrome for Testing window, close it, and confirm the row reads Agents signed in.",
-   "at": 1796343999019,
-   "by": "ffc4ceee-1062-4785-bddb-85561073dbce",
-   "from": "e8c256a0-93a7-4a9c-a3d4-67c7cfeae46b",
-   "name": "Lets also add function where",
-   "short": "After the worktree lets-also-add-function-where-9ad1...",
-   "run": 257,
-   "auto": true,
-   "stopped": true
-  }
- ],
- "suggested": [
-  {
-   "id": "0c6b6b16",
-   "text": "Trim the fixed prompt that every request resends, about 40% of input tokens.",
-   "at": 1796428275736,
-   "from": "f8c2bbc2-942b-4621-9349-bd61ac7564d3",
-   "why": "later",
-   "short": "Trim the fixed prompt resent with every request"
   }
  ]
 }
