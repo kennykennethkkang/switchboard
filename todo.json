@@ -35,18 +35,6 @@
    "stopped": true
   },
   {
-   "id": "5a753615",
-   "text": "Release Switchboard with the worktree merge fix-up chats once worktree also-fix-up-worktree-merges-4b5b has merged into main (read Ship merge.text in /hub/state, never poll main); its CHANGELOG lines sit under Unreleased",
-   "at": 1796377674384,
-   "chat": "6b7dcdb4-e4e8-4cee-984c-24d06aec6e96",
-   "host": "62903adf5e340f87",
-   "from": "bb8fb6c6-ac71-45c5-83a7-2999fab5162c",
-   "name": "Also fix up worktree merges",
-   "short": "Release Switchboard with the worktree merge fix-up chats...",
-   "run": 268,
-   "auto": true
-  },
-  {
    "id": "020af356",
    "text": "Main's full pnpm run test fails, so Ship merges no Switchboard worktree (merge note 2026-12-04: 'Checks already fail in the main checkout'). Find the failing test (pnpm run test, then pnpm --dir extension test; load timing flakes are common) and fix it. From the To-do 267 chat (d4a588b3).",
    "at": 1796381284299,
@@ -760,7 +748,8 @@
   "0ea2b6d3": 1796374572775,
   "21844d72": 1796374861530,
   "a3a6f5e4": 1796377570723,
-  "3fb107d8": 1796382782678
+  "3fb107d8": 1796382782678,
+  "5a753615": 1796383127224
  },
  "order": {
   "ids": [
@@ -778,6 +767,17 @@
  "seq": 268,
  "streak": 130,
  "ticked": [
+  {
+   "id": "5a753615",
+   "text": "Release Switchboard with the worktree merge fix-up chats once worktree also-fix-up-worktree-merges-4b5b has merged into main (read Ship merge.text in /hub/state, never poll main); its CHANGELOG lines sit under Unreleased",
+   "from": "bb8fb6c6-ac71-45c5-83a7-2999fab5162c",
+   "name": "Also fix up worktree merges",
+   "short": "Release Switchboard with the worktree merge fix-up chats...",
+   "run": 268,
+   "auto": true,
+   "at": 1796383127224,
+   "by": "6b7dcdb4-e4e8-4cee-984c-24d06aec6e96"
+  },
   {
    "id": "a3a6f5e4",
    "text": "Release the Approve flicker fix once Ship's merge text (/hub/state merge.text) says worktree still-having-a-couple-88d6 Merged (chat 43140cb8): bump the patch in main, add the CHANGELOG bullet 'A finished chat no longer drops its Approve button a few minutes later: a cache keep-alive ping no longer flips it back to working', then vsce package, install and move the vsix into claude-mods/kit. Fix is in extension/src/hub/true-state.ts missedHook (busy must stand BUSY_MS).",
@@ -869,17 +869,6 @@
    "from": "67ae7883-cfb3-485a-86bb-97a58d5d1c84",
    "short": "Approve before applying (from aar of clearcard chat...",
    "run": 260,
-   "auto": true
-  },
-  {
-   "id": "3f75c22d",
-   "text": "After the worktree also-lets-do-8849 merges into main (read Ship's merge.text in /hub/state, never poll main): release Switchboard (bump, package, install) so Live > Smart tuning, the step diagrams and the smart-settings.json reads go live; check the installed smart-select and usage-meter plugin versions match the bumped claude-mods ones.",
-   "at": 1796325112797,
-   "by": "49cccc19-82c1-46fc-9d91-5001b74dc097",
-   "from": "bae96b4a-6ed5-45c0-93eb-688ebd6395ec",
-   "name": "Also lets do",
-   "short": "After the worktree also-lets-do-8849 merges into main...",
-   "run": 259,
    "auto": true
   }
  ]
