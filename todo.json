@@ -53,6 +53,14 @@
    "from": "d4a588b3-7274-4c5d-9f8e-a23510e01bea",
    "name": "To-do 267: Release the Approve flicker fix once Ship's merge tex",
    "short": "Main's full pnpm run test fails, so Ship merges no..."
+  },
+  {
+   "id": "7e75f70d",
+   "text": "Worktree merges: when main's own checks fail (\"Checks already fail in the main checkout\"), no merge runs and no fix-up chat starts. Decide and build a safe fix-up for that case (from chat also-fix-up-worktree-merges; see fixUpMerges in extension/src/hub/actions.ts)",
+   "at": 1796381287718,
+   "from": "bb8fb6c6-ac71-45c5-83a7-2999fab5162c",
+   "name": "Also fix up worktree merges",
+   "short": "Worktree merges:"
   }
  ],
  "removed": {
