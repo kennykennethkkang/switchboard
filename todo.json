@@ -37,10 +37,14 @@
   {
    "id": "5a753615",
    "text": "Release Switchboard with the worktree merge fix-up chats once worktree also-fix-up-worktree-merges-4b5b has merged into main (read Ship merge.text in /hub/state, never poll main); its CHANGELOG lines sit under Unreleased",
-   "at": 1796377669543,
+   "at": 1796377674384,
    "from": "bb8fb6c6-ac71-45c5-83a7-2999fab5162c",
    "name": "Also fix up worktree merges",
-   "short": "Release Switchboard with the worktree merge fix-up chats..."
+   "short": "Release Switchboard with the worktree merge fix-up chats...",
+   "chat": "6b7dcdb4-e4e8-4cee-984c-24d06aec6e96",
+   "host": "62903adf5e340f87",
+   "run": 268,
+   "auto": true
   }
  ],
  "removed": {
@@ -738,7 +742,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 267,
+ "seq": 268,
  "streak": 130,
  "ticked": [
   {
