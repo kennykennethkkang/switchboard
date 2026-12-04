@@ -35,18 +35,6 @@
    "stopped": true
   },
   {
-   "id": "62dec424",
-   "text": "After the worktree to-do-261-switchboard-bug-from-aar-of-cl-e759 merges into main (read Ship's merge.text in /hub/state): release it (bump, package, install). It holds the $BROWSER Chrome pick fix (opener script reads aws-prefs.json at run time) and its Unreleased CHANGELOG line. From chat fa1d9db0.",
-   "at": 1796365801448,
-   "from": "fa1d9db0-c635-4f73-be79-1d7fb28a84f1",
-   "name": "To-do 261: Switchboard bug (from aar of clearcard chat 61aa5e72)",
-   "short": "After the worktree to-do-261-switchboard-bug-from-aar-of-...",
-   "chat": "df632dfc-0d31-47f3-a4fc-5d6839c5a35f",
-   "host": "62903adf5e340f87",
-   "run": 265,
-   "auto": true
-  },
-  {
    "id": "21844d72",
    "text": "Approve before applying: once the $BROWSER Chrome pick fix (worktree to-do-261-switchboard-bug-from-aar-of-cl-e759) is released and installed, drop the \"check echo $SWITCHBOARD_CHROME_DIR against aws-prefs.json browsers, mismatch = stale env\" step from the kit rule in claude-mods kit/rules.md: the opener now reads the pick when it runs, so the baked env var no longer decides the profile. From chat fa1d9db0.",
    "at": 1796325918256,
@@ -731,7 +719,8 @@
   "044f6d1c": 1796328424016,
   "94ab9988": 1796339591085,
   "cbf33136": 1796343999019,
-  "f04daf0e": 1796349497330
+  "f04daf0e": 1796349497330,
+  "62dec424": 1796374339588
  },
  "order": {
   "ids": [
@@ -748,7 +737,29 @@
  },
  "seq": 265,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "0ea2b6d3",
+   "text": "release the change (bump, package, install) after this worktree merges on Ship. I have not seen it in the installed app yet, because that needs the release first.",
+   "at": 1796320250033,
+   "from": "7668e30b-4abc-4fe1-aca9-aad22c19a360",
+   "name": "Lets adjust and add email",
+   "why": "later",
+   "short": "Release the change after worktree merges on Ship"
+  }
+ ],
  "ticked": [
+  {
+   "id": "62dec424",
+   "text": "After the worktree to-do-261-switchboard-bug-from-aar-of-cl-e759 merges into main (read Ship's merge.text in /hub/state): release it (bump, package, install). It holds the $BROWSER Chrome pick fix (opener script reads aws-prefs.json at run time) and its Unreleased CHANGELOG line. From chat fa1d9db0.",
+   "from": "fa1d9db0-c635-4f73-be79-1d7fb28a84f1",
+   "name": "To-do 261: Switchboard bug (from aar of clearcard chat 61aa5e72)",
+   "short": "After the worktree to-do-261-switchboard-bug-from-aar-of-...",
+   "run": 265,
+   "auto": true,
+   "at": 1796374339588,
+   "by": "df632dfc-0d31-47f3-a4fc-5d6839c5a35f"
+  },
   {
    "id": "f04daf0e",
    "text": "Memory consolidation: 10 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-03-501728ca.md. Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
@@ -841,29 +852,6 @@
    "short": "After the worktree mirofish-live-bug-09fc merges into...",
    "run": 256,
    "auto": true
-  },
-  {
-   "id": "ef962e61-ok",
-   "text": "remove the worktree `qr-test-page-still-having-3fb0`. Main already has its other change, and Ship will keep failing to merge it until it is gone.",
-   "at": 1796182141208,
-   "by": "60dff9f4-5aca-411e-9b18-f2eec6053f05",
-   "from": "e99ca5be-ffa0-434b-a5f7-7932405795b8",
-   "name": "To-do 245: Release Switchboard once worktree...",
-   "why": "later",
-   "short": "Remove worktree qr-test-page-still-having-3fb0",
-   "run": 255,
-   "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "0ea2b6d3",
-   "text": "release the change (bump, package, install) after this worktree merges on Ship. I have not seen it in the installed app yet, because that needs the release first.",
-   "at": 1796320250033,
-   "from": "7668e30b-4abc-4fe1-aca9-aad22c19a360",
-   "name": "Lets adjust and add email",
-   "why": "later",
-   "short": "Release the change after worktree merges on Ship"
   }
  ]
 }
