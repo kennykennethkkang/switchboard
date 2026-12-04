@@ -33,18 +33,6 @@
    "run": 253,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "a3a6f5e4",
-   "text": "Release the Approve flicker fix once Ship's merge text (/hub/state merge.text) says worktree still-having-a-couple-88d6 Merged (chat 43140cb8): bump the patch in main, add the CHANGELOG bullet 'A finished chat no longer drops its Approve button a few minutes later: a cache keep-alive ping no longer flips it back to working', then vsce package, install and move the vsix into claude-mods/kit. Fix is in extension/src/hub/true-state.ts missedHook (busy must stand BUSY_MS).",
-   "at": 1796376504021,
-   "from": "43140cb8-b270-48e9-a118-ef12d0201f68",
-   "name": "Still having a couple",
-   "short": "Release the Approve flicker fix once Ship's merge text...",
-   "chat": "d4a588b3-7274-4c5d-9f8e-a23510e01bea",
-   "host": "62903adf5e340f87",
-   "run": 267,
-   "auto": true
   }
  ],
  "removed": {
@@ -726,7 +714,8 @@
   "f04daf0e": 1796349497330,
   "62dec424": 1796374339588,
   "0ea2b6d3": 1796374572775,
-  "21844d72": 1796374861530
+  "21844d72": 1796374861530,
+  "a3a6f5e4": 1796377570723
  },
  "order": {
   "ids": [
@@ -744,6 +733,17 @@
  "seq": 267,
  "streak": 130,
  "ticked": [
+  {
+   "id": "a3a6f5e4",
+   "text": "Release the Approve flicker fix once Ship's merge text (/hub/state merge.text) says worktree still-having-a-couple-88d6 Merged (chat 43140cb8): bump the patch in main, add the CHANGELOG bullet 'A finished chat no longer drops its Approve button a few minutes later: a cache keep-alive ping no longer flips it back to working', then vsce package, install and move the vsix into claude-mods/kit. Fix is in extension/src/hub/true-state.ts missedHook (busy must stand BUSY_MS).",
+   "from": "43140cb8-b270-48e9-a118-ef12d0201f68",
+   "name": "Still having a couple",
+   "short": "Release the Approve flicker fix once Ship's merge text...",
+   "run": 267,
+   "auto": true,
+   "at": 1796377570723,
+   "by": "d4a588b3-7274-4c5d-9f8e-a23510e01bea"
+  },
   {
    "id": "21844d72",
    "text": "Approve before applying: once the $BROWSER Chrome pick fix (worktree to-do-261-switchboard-bug-from-aar-of-cl-e759) is released and installed, drop the \"check echo $SWITCHBOARD_CHROME_DIR against aws-prefs.json browsers, mismatch = stale env\" step from the kit rule in claude-mods kit/rules.md: the opener now reads the pick when it runs, so the baked env var no longer decides the profile. From chat fa1d9db0.",
@@ -835,17 +835,6 @@
    "name": "Also lets do",
    "short": "After the worktree also-lets-do-8849 merges into main...",
    "run": 259,
-   "auto": true
-  },
-  {
-   "id": "9cbf3a79",
-   "text": "Fix crowd-ab --panel size: with a lab profile, `a.n ??= profile.crowd.personas` (crowd-ab.mjs main, before `const n = a.n ?? (usePanel ? 30 : 1000)`) makes a --panel run use the profile's 1000 personas and $5 cap instead of 30 and $1. Repro: node ~/.claude/skills/crowd-ab/scripts/crowd-ab.mjs --goal x --option a --option b --panel --project Switchboard --dry-run prints 'haiku panel of 1000'. Source is claude-mods/kit/skills/crowd-ab (Switchboard's extension/kit copy too). Found by the also-lets-do-8849 chat's round 1 A/B.",
-   "at": 1796320422423,
-   "by": "f932fa5d-1b2f-4d1b-ab73-2b64e9cd031e",
-   "from": "bae96b4a-6ed5-45c0-93eb-688ebd6395ec",
-   "name": "Also lets do",
-   "short": "Fix crowd-ab --panel size:",
-   "run": 258,
    "auto": true
   }
  ]
