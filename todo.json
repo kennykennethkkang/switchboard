@@ -38,11 +38,11 @@
    "id": "21844d72",
    "text": "Approve before applying: once the $BROWSER Chrome pick fix (worktree to-do-261-switchboard-bug-from-aar-of-cl-e759) is released and installed, drop the \"check echo $SWITCHBOARD_CHROME_DIR against aws-prefs.json browsers, mismatch = stale env\" step from the kit rule in claude-mods kit/rules.md: the opener now reads the pick when it runs, so the baked env var no longer decides the profile. From chat fa1d9db0.",
    "at": 1796374347691,
+   "chat": "91f99537-ef6a-4f41-b404-b4effe07b804",
+   "host": "62903adf5e340f87",
    "from": "fa1d9db0-c635-4f73-be79-1d7fb28a84f1",
    "name": "To-do 261: Switchboard bug (from aar of clearcard chat 61aa5e72)",
    "short": "Approve before applying:",
-   "chat": "91f99537-ef6a-4f41-b404-b4effe07b804",
-   "host": "62903adf5e340f87",
    "run": 266,
    "auto": true
   }
@@ -724,7 +724,8 @@
   "94ab9988": 1796339591085,
   "cbf33136": 1796343999019,
   "f04daf0e": 1796349497330,
-  "62dec424": 1796374339588
+  "62dec424": 1796374339588,
+  "0ea2b6d3": 1796374572775
  },
  "order": {
   "ids": [
@@ -845,17 +846,6 @@
    "short": "After the worktree mirofish-live-bug-09fc merges into...",
    "run": 256,
    "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "0ea2b6d3",
-   "text": "release the change (bump, package, install) after this worktree merges on Ship. I have not seen it in the installed app yet, because that needs the release first.",
-   "at": 1796320250033,
-   "from": "7668e30b-4abc-4fe1-aca9-aad22c19a360",
-   "name": "Lets adjust and add email",
-   "why": "later",
-   "short": "Release the change after worktree merges on Ship"
   }
  ]
 }
