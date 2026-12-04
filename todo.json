@@ -35,16 +35,6 @@
    "stopped": true
   },
   {
-   "id": "f04daf0e",
-   "text": "Memory consolidation: 10 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-03-501728ca.md. Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
-   "at": 1796349334065,
-   "short": "Memory consolidation:",
-   "chat": "eeb5bdd3-d4f0-4de1-94fb-0e5bd2087fcc",
-   "host": "62903adf5e340f87",
-   "run": 264,
-   "auto": true
-  },
-  {
    "id": "62dec424",
    "text": "After the worktree to-do-261-switchboard-bug-from-aar-of-cl-e759 merges into main (read Ship's merge.text in /hub/state): release it (bump, package, install). It holds the $BROWSER Chrome pick fix (opener script reads aws-prefs.json at run time) and its Unreleased CHANGELOG line. From chat fa1d9db0.",
    "at": 1796325918098,
@@ -736,7 +726,8 @@
   "38fde7b7": 1796326751439,
   "044f6d1c": 1796328424016,
   "94ab9988": 1796339591085,
-  "cbf33136": 1796343999019
+  "cbf33136": 1796343999019,
+  "f04daf0e": 1796349497330
  },
  "order": {
   "ids": [
@@ -753,7 +744,27 @@
  },
  "seq": 264,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "0ea2b6d3",
+   "text": "release the change (bump, package, install) after this worktree merges on Ship. I have not seen it in the installed app yet, because that needs the release first.",
+   "at": 1796320250033,
+   "from": "7668e30b-4abc-4fe1-aca9-aad22c19a360",
+   "name": "Lets adjust and add email",
+   "why": "later",
+   "short": "Release the change after worktree merges on Ship"
+  }
+ ],
  "ticked": [
+  {
+   "id": "f04daf0e",
+   "text": "Memory consolidation: 10 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-03-501728ca.md. Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
+   "short": "Memory consolidation:",
+   "run": 264,
+   "auto": true,
+   "at": 1796349497330,
+   "by": "eeb5bdd3-d4f0-4de1-94fb-0e5bd2087fcc"
+  },
   {
    "id": "cbf33136",
    "text": "After the worktree lets-also-add-function-where-9ad1 merges into main (read Ship's merge.text in /hub/state, not main), release Switchboard: bump the patch, add under the CHANGELOG's Unreleased \"Sign-ins, Web apps: Sign in for agents gives a saved login its own browser profile that chats open signed in with agent-browser; Switchboard checks it every few hours and sends a notice, a phone push and a Sign-ins banner when it needs signing in again. Add eBay, AWS console, Firecrawl, GitHub and Google with one click\", package, install, then live-test one login: Add GitHub, Sign in for agents, sign in in the Chrome for Testing window, close it, and confirm the row reads Agents signed in.",
@@ -849,28 +860,6 @@
    "short": "Remove worktree qr-test-page-still-having-3fb0",
    "run": 255,
    "auto": true
-  },
-  {
-   "id": "c42a8305",
-   "text": "On or after 2026-12-01 16:05 PST (OpenRouter free-model reset at 00:00 UTC): run the 3 missing MiroFish arms of the A/B round-size bench, one per day if the 1000 free calls run out: zsh .switchboard/stages/2026-12-01-ab-scale-93664543-b561-4c90-9b10-feaaa9599203/03_mirofish/run2.sh (map 60x10, todo 20x40, map 20x40). Tally with 04_findings/tally.mjs and add the rows to 04_findings/output/findings.md, wiki ab-round-size and memory ab-round-size. From chat 'A/B round size bench'.",
-   "at": 1796182042243,
-   "by": "95c70808-1d5e-46a6-b329-d8e44cfc26d6",
-   "from": "93664543-b561-4c90-9b10-feaaa9599203",
-   "name": "To-do 251: Check whether unreasonably large A/B rounds improve..",
-   "short": "On or after 2026-12-01 16:05 PST (OpenRouter free-model...",
-   "run": 254,
-   "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "0ea2b6d3",
-   "text": "release the change (bump, package, install) after this worktree merges on Ship. I have not seen it in the installed app yet, because that needs the release first.",
-   "at": 1796320250033,
-   "from": "7668e30b-4abc-4fe1-aca9-aad22c19a360",
-   "name": "Lets adjust and add email",
-   "why": "later",
-   "short": "Release the change after worktree merges on Ship"
   }
  ]
 }
