@@ -37,10 +37,14 @@
   {
    "id": "62dec424",
    "text": "After the worktree to-do-261-switchboard-bug-from-aar-of-cl-e759 merges into main (read Ship's merge.text in /hub/state): release it (bump, package, install). It holds the $BROWSER Chrome pick fix (opener script reads aws-prefs.json at run time) and its Unreleased CHANGELOG line. From chat fa1d9db0.",
-   "at": 1796325918098,
+   "at": 1796365801448,
    "from": "fa1d9db0-c635-4f73-be79-1d7fb28a84f1",
    "name": "To-do 261: Switchboard bug (from aar of clearcard chat 61aa5e72)",
-   "short": "After the worktree to-do-261-switchboard-bug-from-aar-of-..."
+   "short": "After the worktree to-do-261-switchboard-bug-from-aar-of-...",
+   "chat": "df632dfc-0d31-47f3-a4fc-5d6839c5a35f",
+   "host": "62903adf5e340f87",
+   "run": 265,
+   "auto": true
   },
   {
    "id": "21844d72",
@@ -742,28 +746,17 @@
   ],
   "at": 1795682858753
  },
- "seq": 264,
+ "seq": 265,
  "streak": 130,
- "suggested": [
-  {
-   "id": "0ea2b6d3",
-   "text": "release the change (bump, package, install) after this worktree merges on Ship. I have not seen it in the installed app yet, because that needs the release first.",
-   "at": 1796320250033,
-   "from": "7668e30b-4abc-4fe1-aca9-aad22c19a360",
-   "name": "Lets adjust and add email",
-   "why": "later",
-   "short": "Release the change after worktree merges on Ship"
-  }
- ],
  "ticked": [
   {
    "id": "f04daf0e",
    "text": "Memory consolidation: 10 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-03-501728ca.md. Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
+   "at": 1796349497330,
+   "by": "eeb5bdd3-d4f0-4de1-94fb-0e5bd2087fcc",
    "short": "Memory consolidation:",
    "run": 264,
-   "auto": true,
-   "at": 1796349497330,
-   "by": "eeb5bdd3-d4f0-4de1-94fb-0e5bd2087fcc"
+   "auto": true
   },
   {
    "id": "cbf33136",
@@ -860,6 +853,17 @@
    "short": "Remove worktree qr-test-page-still-having-3fb0",
    "run": 255,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "0ea2b6d3",
+   "text": "release the change (bump, package, install) after this worktree merges on Ship. I have not seen it in the installed app yet, because that needs the release first.",
+   "at": 1796320250033,
+   "from": "7668e30b-4abc-4fe1-aca9-aad22c19a360",
+   "name": "Lets adjust and add email",
+   "why": "later",
+   "short": "Release the change after worktree merges on Ship"
   }
  ]
 }
