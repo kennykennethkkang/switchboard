@@ -33,18 +33,6 @@
    "run": 253,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "21844d72",
-   "text": "Approve before applying: once the $BROWSER Chrome pick fix (worktree to-do-261-switchboard-bug-from-aar-of-cl-e759) is released and installed, drop the \"check echo $SWITCHBOARD_CHROME_DIR against aws-prefs.json browsers, mismatch = stale env\" step from the kit rule in claude-mods kit/rules.md: the opener now reads the pick when it runs, so the baked env var no longer decides the profile. From chat fa1d9db0.",
-   "at": 1796374347691,
-   "chat": "91f99537-ef6a-4f41-b404-b4effe07b804",
-   "host": "62903adf5e340f87",
-   "from": "fa1d9db0-c635-4f73-be79-1d7fb28a84f1",
-   "name": "To-do 261: Switchboard bug (from aar of clearcard chat 61aa5e72)",
-   "short": "Approve before applying:",
-   "run": 266,
-   "auto": true
   }
  ],
  "removed": {
@@ -725,7 +713,8 @@
   "cbf33136": 1796343999019,
   "f04daf0e": 1796349497330,
   "62dec424": 1796374339588,
-  "0ea2b6d3": 1796374572775
+  "0ea2b6d3": 1796374572775,
+  "21844d72": 1796374861530
  },
  "order": {
   "ids": [
@@ -743,6 +732,17 @@
  "seq": 266,
  "streak": 130,
  "ticked": [
+  {
+   "id": "21844d72",
+   "text": "Approve before applying: once the $BROWSER Chrome pick fix (worktree to-do-261-switchboard-bug-from-aar-of-cl-e759) is released and installed, drop the \"check echo $SWITCHBOARD_CHROME_DIR against aws-prefs.json browsers, mismatch = stale env\" step from the kit rule in claude-mods kit/rules.md: the opener now reads the pick when it runs, so the baked env var no longer decides the profile. From chat fa1d9db0.",
+   "from": "fa1d9db0-c635-4f73-be79-1d7fb28a84f1",
+   "name": "To-do 261: Switchboard bug (from aar of clearcard chat 61aa5e72)",
+   "short": "Approve before applying:",
+   "run": 266,
+   "auto": true,
+   "at": 1796374861530,
+   "by": "91f99537-ef6a-4f41-b404-b4effe07b804"
+  },
   {
    "id": "62dec424",
    "text": "After the worktree to-do-261-switchboard-bug-from-aar-of-cl-e759 merges into main (read Ship's merge.text in /hub/state): release it (bump, package, install). It holds the $BROWSER Chrome pick fix (opener script reads aws-prefs.json at run time) and its Unreleased CHANGELOG line. From chat fa1d9db0.",
@@ -834,17 +834,6 @@
    "name": "Also lets do",
    "short": "Fix crowd-ab --panel size:",
    "run": 258,
-   "auto": true
-  },
-  {
-   "id": "89b00d2b",
-   "text": "After the worktree mirofish-live-bug-09fc merges into main (read Ship's merge.text in /hub/state, never poll main): release the MiroFish stale-card fix (bump, package, install). Filed by chat \"Mirofish live bug\".",
-   "at": 1796290062661,
-   "by": "5f5a4caa-4a82-4fc1-a556-ca967a12e76c",
-   "from": "ece84be4-d25f-4baf-b60f-b7198934b2e0",
-   "name": "Mirofish live bug",
-   "short": "After the worktree mirofish-live-bug-09fc merges into...",
-   "run": 256,
    "auto": true
   }
  ]
