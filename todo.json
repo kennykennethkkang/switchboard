@@ -37,10 +37,14 @@
   {
    "id": "e72198a9",
    "text": "Propose a trim of the global rules (claude-mods kit/rules.md, installed as ~/.claude/CLAUDE.md, about 19k chars, 15% of every main chat's first call). Snapshot rules.md first, draft exact cuts that keep every rule's action, A/B the trimmed copy on real-size headless chats (method and data: vault wiki token-savers, raw/fixed-prompt-2026-12-04/ab.mjs and tasks.json), then ask Kenneth to approve before --rules-only. From To-do 273.",
-   "at": 1796456903825,
+   "at": 1796487338961,
    "from": "ad93d604-d4dd-4ad8-bdab-9d95d915dd7c",
    "name": "To-do 273: Trim Switchboard's fixed prompt, about 40% of all inp",
-   "short": "Propose a trim of the global rules (claude-mods..."
+   "short": "Propose a trim of the global rules (claude-mods...",
+   "chat": "85b164ad-8495-4ee2-b164-3c226e37b172",
+   "host": "62903adf5e340f87",
+   "run": 275,
+   "auto": true
   },
   {
    "id": "8f6288db",
@@ -764,7 +768,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 274,
+ "seq": 275,
  "streak": 130,
  "ticked": [
   {
