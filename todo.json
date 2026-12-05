@@ -37,10 +37,14 @@
   {
    "id": "80bcd756",
    "text": "After the worktree to-do-273-trim-switchboard-s-fixed-promp-69d0 merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). Then confirm a new chat's settings file in ~/.claude/switchboard/chat-profiles has anthropic-skills overrides and Agent(ecc-agents:...) denies, and that its first call is about 5k tokens lighter than before. From To-do 273 (fixed prompt trim).",
-   "at": 1796432235365,
+   "at": 1796462602391,
    "from": "ad93d604-d4dd-4ad8-bdab-9d95d915dd7c",
    "name": "To-do 273: Trim Switchboard's fixed prompt, about 40% of all inp",
-   "short": "After the worktree to-do-273-trim-switchboard-s-fixed-pro..."
+   "short": "After the worktree to-do-273-trim-switchboard-s-fixed-pro...",
+   "chat": "6ba670a4-210c-48c5-a505-bd19d0017fcb",
+   "host": "62903adf5e340f87",
+   "run": 274,
+   "auto": true
   },
   {
    "id": "e72198a9",
@@ -756,7 +760,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 273,
+ "seq": 274,
  "streak": 130,
  "ticked": [
   {
