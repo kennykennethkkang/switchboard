@@ -61,6 +61,14 @@
    "from": "4809b8e3-2926-4d48-9e08-b9c6b8a16cd8",
    "name": "To-do 280: Security follow-up to the panel.secret split (chat...",
    "short": "Proposal from aar (chat 4809b8e3), approve before applying:"
+  },
+  {
+   "id": "98db1dbf",
+   "text": "Fix two Switchboard tests broken by the kit/rules.md trim (claude-mods change note 2026-12-05-rules-trim): extension/test/roles.test.ts:134 and extension/test/approve.test.ts:381 still expect 'qa brief carries only the task, the acceptance checks and the diff or paths'; rules.md now reads 'The qa brief holds only the task, acceptance checks and diff or paths'. Point the regexes at the new wording, keep what they check. Found by chat c9c8dace.",
+   "at": 1796501915249,
+   "from": "c9c8dace-9876-4e90-b066-63c4f9274f24",
+   "name": "To-do 281: Proposal from aar (chat 051e02db), approve before app",
+   "short": "Fix two Switchboard tests broken by the kit/rules.md..."
   }
  ],
  "removed": {
