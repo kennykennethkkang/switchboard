@@ -35,18 +35,6 @@
    "stopped": true
   },
   {
-   "id": "d6b64fab",
-   "text": "Release the worktree merge mass-delete fix (To-do 278, worktree to-do-278-worktree-merge-c6c5): once Ship's merge.text says it merged, bump main's patch version, add the CHANGELOG line 'Worktree merges no longer delete most of main when a worktree was left half removed: such a worktree is kept, and its removal no longer times out after 15 s', package and install. Main is at 0.21.237, the worktree at 0.21.227, so it cannot release from the worktree.",
-   "at": 1796501919083,
-   "from": "4bd0b3b6-92f3-4456-81ca-afc7a2d7a00f",
-   "name": "To-do 278: Worktree merge",
-   "short": "Release the worktree merge mass-delete fix (To-do 278,...",
-   "chat": "20cc2acd-acb3-46b2-aae2-94e73aed93aa",
-   "host": "62903adf5e340f87",
-   "run": 282,
-   "auto": true
-  },
-  {
    "id": "6e30801a",
    "text": "Proposal from aar (chat 4809b8e3), approve before applying: in claude-mods kit/agents/qa-codex.md and kit/agents/engineer-codex.md, make the wrapper always write the brief it gets to /tmp/codex-brief-<random>.md and pass codex exec only \"Read <that path> and do the job it describes\", instead of pasting the brief into the Bash line. Guards refused pasted briefs three times (4da7282f git/delete words, 051e02db hub-git words, 4809b8e3 secret/token words). Test: launch qa-codex with a brief naming panel.secret and hub-git; it must run.",
    "at": 1796501026798,
@@ -764,7 +752,8 @@
   "4b396238": 1796499950574,
   "75d8c347": 1796500565211,
   "63ae7d8d": 1796500994132,
-  "dbeaf03a": 1796501916077
+  "dbeaf03a": 1796501916077,
+  "d6b64fab": 1796502231341
  },
  "order": {
   "ids": [
@@ -782,6 +771,17 @@
  "seq": 282,
  "streak": 130,
  "ticked": [
+  {
+   "id": "d6b64fab",
+   "text": "Release the worktree merge mass-delete fix (To-do 278, worktree to-do-278-worktree-merge-c6c5): once Ship's merge.text says it merged, bump main's patch version, add the CHANGELOG line 'Worktree merges no longer delete most of main when a worktree was left half removed: such a worktree is kept, and its removal no longer times out after 15 s', package and install. Main is at 0.21.237, the worktree at 0.21.227, so it cannot release from the worktree.",
+   "from": "4bd0b3b6-92f3-4456-81ca-afc7a2d7a00f",
+   "name": "To-do 278: Worktree merge",
+   "short": "Release the worktree merge mass-delete fix (To-do 278,...",
+   "run": 282,
+   "auto": true,
+   "at": 1796502231341,
+   "by": "20cc2acd-acb3-46b2-aae2-94e73aed93aa"
+  },
   {
    "id": "dbeaf03a",
    "text": "Proposal from aar (chat 051e02db), approve before applying: claude-mods kit/agents/qa-codex.md and kit/agents/engineer-codex.md paste the whole brief into one Bash line, so repo-rules and bash-approve judge the brief text and refuse the launch (4da7282f on 2026-11-25: git push and rm wording; 051e02db on 2026-12-05: a review brief naming hub-git and the hub command route). Change the run step in both files to: write the brief word for word to a mktemp file with the Write tool, then run codex exec with `- < <that file>` on stdin, so no brief text appears in the Bash command. Test by launching qa-codex with a brief that names hub-git.",
@@ -878,17 +878,6 @@
    "name": "Https www instagram com reel",
    "short": "Trim Switchboard's fixed prompt, about 40% of all input...",
    "run": 273,
-   "auto": true
-  },
-  {
-   "id": "5b553c12",
-   "text": "After the worktree https-www-instagram-com-reel-fb0f merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). It adds 51 DESIGN.md brand entries to extension/kit/design-md; check ~/.claude/switchboard/design-md holds 138 folders after install. From chat 'Instagram reels: token savers and DESIGN.md'.",
-   "at": 1796428536400,
-   "by": "03796355-39b3-48d1-824e-299c545db940",
-   "from": "f8c2bbc2-942b-4621-9349-bd61ac7564d3",
-   "name": "Https www instagram com reel",
-   "short": "After the worktree https-www-instagram-com-reel-fb0f...",
-   "run": 272,
    "auto": true
   }
  ]
