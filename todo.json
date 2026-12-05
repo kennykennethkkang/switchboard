@@ -37,10 +37,14 @@
   {
    "id": "6e30801a",
    "text": "Proposal from aar (chat 4809b8e3), approve before applying: in claude-mods kit/agents/qa-codex.md and kit/agents/engineer-codex.md, make the wrapper always write the brief it gets to /tmp/codex-brief-<random>.md and pass codex exec only \"Read <that path> and do the job it describes\", instead of pasting the brief into the Bash line. Guards refused pasted briefs three times (4da7282f git/delete words, 051e02db hub-git words, 4809b8e3 secret/token words). Test: launch qa-codex with a brief naming panel.secret and hub-git; it must run.",
-   "at": 1796501026798,
+   "at": 1796502245188,
    "from": "4809b8e3-2926-4d48-9e08-b9c6b8a16cd8",
    "name": "To-do 280: Security follow-up to the panel.secret split (chat...",
-   "short": "Proposal from aar (chat 4809b8e3), approve before applying:"
+   "short": "Proposal from aar (chat 4809b8e3), approve before applying:",
+   "chat": "0197902b-6310-4f71-968b-09a664cdd24d",
+   "host": "62903adf5e340f87",
+   "run": 283,
+   "auto": true
   },
   {
    "id": "98db1dbf",
@@ -768,19 +772,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 282,
+ "seq": 283,
  "streak": 130,
  "ticked": [
   {
    "id": "d6b64fab",
    "text": "Release the worktree merge mass-delete fix (To-do 278, worktree to-do-278-worktree-merge-c6c5): once Ship's merge.text says it merged, bump main's patch version, add the CHANGELOG line 'Worktree merges no longer delete most of main when a worktree was left half removed: such a worktree is kept, and its removal no longer times out after 15 s', package and install. Main is at 0.21.237, the worktree at 0.21.227, so it cannot release from the worktree.",
+   "at": 1796502231341,
+   "by": "20cc2acd-acb3-46b2-aae2-94e73aed93aa",
    "from": "4bd0b3b6-92f3-4456-81ca-afc7a2d7a00f",
    "name": "To-do 278: Worktree merge",
    "short": "Release the worktree merge mass-delete fix (To-do 278,...",
    "run": 282,
-   "auto": true,
-   "at": 1796502231341,
-   "by": "20cc2acd-acb3-46b2-aae2-94e73aed93aa"
+   "auto": true
   },
   {
    "id": "dbeaf03a",
