@@ -1,0 +1,227 @@
+/* Ion: the house look, layered on look.css. Mission control glass. Navy-black canvas on a calm grid, glass panels with a lit top edge,
+   ion cyan is the one action color, violet marks section numbers. Mono only for small labels and figures.
+   Radius scale: 4 tags, 8 controls and cards, 12 panels. */
+
+/* night; :root:root because globals.css loads later in the app bundle and its :root tokens won the tie */
+:root:root, :root .hub-dark {
+  --hub-canvas: #04060c; --hub-surface: #0a0f1b; --hub-elev: #0e1524; --hub-card: #111a2c;
+  --hub-hair: #1b2539; --hub-hair-strong: rgba(140, 196, 255, 0.22);
+  --hub-ink: #edf3ff; --hub-body: #c3cde0; --hub-mute: #97a4be; --hub-ash: #8592ad;
+  --hub-primary: #45d8f2; --hub-on-primary: #02131a; --hub-field: #56667f;
+  --hub-shadow-pop: 0 24px 56px -16px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(150, 210, 255, 0.16);
+  --hub-r-panel: 12px; --hub-pad-panel: 16px;
+  --hub-caps-font: 500 12px/1.2 var(--hub-mono); --hub-caps-color: #9ccbdc; --hub-caps-case: uppercase; --hub-caps-track: 0.06em;
+  --hub-label-font: 500 12px/1.4 var(--hub-mono); --hub-label-track: 0.03em;
+  --ion: #45d8f2; --ion-hover: #7ee6f7; --ion-text: #5fdcf3; --ion-violet: #ad8cff;
+  --ion-glow: rgba(69, 216, 242, 0.3); --ion-tint: rgba(69, 216, 242, 0.09); --ion-ring: rgba(69, 216, 242, 0.5);
+  --ion-edge: rgba(140, 196, 255, 0.11); --ion-edge-hi: rgba(150, 206, 255, 0.2); --ion-tick: transparent;
+  --ion-lit: inset 0 1px 0 rgba(190, 232, 255, 0.07); --ion-drop: 0 18px 40px -24px rgba(0, 0, 0, 0.85);
+  --ion-glass: linear-gradient(180deg, rgba(17, 27, 48, 0.72), rgba(9, 14, 27, 0.66));
+  --ion-glass-2: rgba(19, 29, 50, 0.7); --ion-glass-3: rgba(11, 17, 31, 0.97);
+  --ion-smoke: rgba(4, 7, 14, 0.7); --ion-bar: rgba(4, 6, 12, 0.86);
+  --ion-grid: rgba(120, 170, 255, 0.03); --ion-wash-a: rgba(69, 216, 242, 0.06); --ion-wash-b: rgba(173, 140, 255, 0.05);
+  --ion-thumb: #26334d; --ion-sel: rgba(69, 216, 242, 0.28); --ion-on-red: #1c0408;
+  --io-edge-lit: linear-gradient(90deg, transparent, rgba(110, 226, 248, 0.42) 30%, rgba(173, 140, 255, 0.3) 72%, transparent);
+  --io-well: rgba(3, 6, 12, 0.55); --io-primary-ink: #8beaf9; --io-primary-fill: rgba(69, 216, 242, 0.12); --io-primary-rim: rgba(69, 216, 242, 0.5);
+  --io-chip: rgba(150, 206, 255, 0.06);
+}
+/* day: cool paper, white glass, cyan deepened for AA as text */
+:root :is(body.vscode-light, body.vscode-high-contrast-light) {
+    --hub-canvas: #eef2f8; --hub-surface: #ffffff; --hub-elev: #f4f7fb; --hub-card: #ffffff;
+    --hub-hair: #d5dce8; --hub-hair-strong: rgba(14, 32, 66, 0.2);
+    --hub-ink: #0a1222; --hub-body: #2a3549; --hub-mute: #4a566b; --hub-ash: #535e73;
+    --hub-blue: #2f55d4; --hub-blue-soft: rgba(47, 85, 212, 0.1); --hub-violet: #6544cc;
+    --hub-red: #b0202d; --hub-red-soft: rgba(176, 32, 45, 0.09); --hub-green: #116a41; --hub-green-soft: rgba(17, 106, 65, 0.1);
+    --hub-teal: #0b6f78; --hub-yellow: #7a4e00; --hub-yellow-soft: rgba(122, 78, 0, 0.1); --hub-w-amber: #8a5200;
+    --hub-primary: #06708a; --hub-on-primary: #ffffff; --hub-field: #8792a6;
+    --hub-shadow-pop: 0 18px 44px -14px rgba(18, 38, 80, 0.24), 0 0 0 1px rgba(14, 32, 66, 0.12);
+    --hub-caps-color: #2c5f70;
+    --ion: #06708a; --ion-hover: #055d73; --ion-text: #06708a; --ion-violet: #6544cc;
+    --ion-glow: rgba(6, 112, 138, 0.2); --ion-tint: rgba(6, 112, 138, 0.08); --ion-ring: rgba(6, 112, 138, 0.45);
+    --ion-edge: rgba(14, 32, 66, 0.12); --ion-edge-hi: rgba(14, 32, 66, 0.2); --ion-tick: transparent;
+    --ion-lit: inset 0 1px 0 rgba(255, 255, 255, 0.95); --ion-drop: 0 1px 2px rgba(18, 38, 80, 0.06), 0 12px 28px -18px rgba(18, 38, 80, 0.28);
+    --ion-glass: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(250, 252, 255, 0.84));
+    --ion-glass-2: rgba(255, 255, 255, 0.94); --ion-glass-3: rgba(255, 255, 255, 0.98);
+    --ion-smoke: rgba(248, 250, 253, 0.82); --ion-bar: rgba(248, 250, 253, 0.92);
+    --ion-grid: rgba(24, 52, 110, 0.045); --ion-wash-a: rgba(0, 160, 200, 0.07); --ion-wash-b: rgba(110, 80, 220, 0.05);
+    --ion-thumb: #c0c9d8; --ion-sel: rgba(6, 112, 138, 0.18); --ion-on-red: #ffffff;
+    --io-edge-lit: linear-gradient(90deg, transparent, rgba(6, 112, 138, 0.35) 30%, rgba(101, 68, 204, 0.25) 72%, transparent);
+    --io-well: #ffffff; --io-primary-ink: #05596e; --io-primary-fill: rgba(6, 112, 138, 0.09); --io-primary-rim: rgba(6, 112, 138, 0.5);
+    --io-chip: rgba(14, 32, 66, 0.05);
+}
+@media (prefers-color-scheme: light) {
+  :root body:not([class*='vscode-']) {
+      --hub-canvas: #eef2f8; --hub-surface: #ffffff; --hub-elev: #f4f7fb; --hub-card: #ffffff;
+      --hub-hair: #d5dce8; --hub-hair-strong: rgba(14, 32, 66, 0.2);
+      --hub-ink: #0a1222; --hub-body: #2a3549; --hub-mute: #4a566b; --hub-ash: #535e73;
+      --hub-blue: #2f55d4; --hub-blue-soft: rgba(47, 85, 212, 0.1); --hub-violet: #6544cc;
+      --hub-red: #b0202d; --hub-red-soft: rgba(176, 32, 45, 0.09); --hub-green: #116a41; --hub-green-soft: rgba(17, 106, 65, 0.1);
+      --hub-teal: #0b6f78; --hub-yellow: #7a4e00; --hub-yellow-soft: rgba(122, 78, 0, 0.1); --hub-w-amber: #8a5200;
+      --hub-primary: #06708a; --hub-on-primary: #ffffff; --hub-field: #8792a6;
+      --hub-shadow-pop: 0 18px 44px -14px rgba(18, 38, 80, 0.24), 0 0 0 1px rgba(14, 32, 66, 0.12);
+      --hub-caps-color: #2c5f70;
+      --ion: #06708a; --ion-hover: #055d73; --ion-text: #06708a; --ion-violet: #6544cc;
+      --ion-glow: rgba(6, 112, 138, 0.2); --ion-tint: rgba(6, 112, 138, 0.08); --ion-ring: rgba(6, 112, 138, 0.45);
+      --ion-edge: rgba(14, 32, 66, 0.12); --ion-edge-hi: rgba(14, 32, 66, 0.2); --ion-tick: transparent;
+      --ion-lit: inset 0 1px 0 rgba(255, 255, 255, 0.95); --ion-drop: 0 1px 2px rgba(18, 38, 80, 0.06), 0 12px 28px -18px rgba(18, 38, 80, 0.28);
+      --ion-glass: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(250, 252, 255, 0.84));
+      --ion-glass-2: rgba(255, 255, 255, 0.94); --ion-glass-3: rgba(255, 255, 255, 0.98);
+      --ion-smoke: rgba(248, 250, 253, 0.82); --ion-bar: rgba(248, 250, 253, 0.92);
+      --ion-grid: rgba(24, 52, 110, 0.045); --ion-wash-a: rgba(0, 160, 200, 0.07); --ion-wash-b: rgba(110, 80, 220, 0.05);
+      --ion-thumb: #c0c9d8; --ion-sel: rgba(6, 112, 138, 0.18); --ion-on-red: #ffffff;
+      --io-edge-lit: linear-gradient(90deg, transparent, rgba(6, 112, 138, 0.35) 30%, rgba(101, 68, 204, 0.25) 72%, transparent);
+      --io-well: #ffffff; --io-primary-ink: #05596e; --io-primary-fill: rgba(6, 112, 138, 0.09); --io-primary-rim: rgba(6, 112, 138, 0.5);
+      --io-chip: rgba(14, 32, 66, 0.05);
+  }
+}
+
+/* canvas: one wash, a quieter grid */
+:root body {
+  background-image:
+    radial-gradient(1200px 640px at 78% -18%, var(--ion-wash-a), transparent 64%),
+    radial-gradient(900px 600px at -10% 112%, var(--ion-wash-b), transparent 60%),
+    linear-gradient(var(--ion-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--ion-grid) 1px, transparent 1px);
+  background-size: auto, auto, 56px 56px, 56px 56px;
+}
+:root .hub { -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+
+/* panels: glass, 12px, a lit top edge instead of corner ticks */
+:root :is(.pk-sec:not([data-flat]), .nb-lane, .cp-panel, .fr) {
+  background: var(--io-edge-lit) top center / 72% 1px no-repeat, var(--ion-glass);
+  border: 1px solid var(--ion-edge); border-radius: 12px; box-shadow: var(--ion-lit), var(--ion-drop);
+}
+:root [style*='hub-r-panel'] {
+  background: var(--io-edge-lit) top center / 72% 1px no-repeat, var(--ion-glass) !important;
+  border-color: var(--ion-edge) !important; border-radius: 12px !important;
+}
+:root .fr { -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%); }
+:root .fr-bar { height: 3px; border-radius: 3px; background: var(--hub-hair); }
+:root .fr-bar > b { background: linear-gradient(90deg, var(--ion), var(--ion-violet)); }
+:root .nb-lane[data-lane='call'] {
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--hub-red) 60%, transparent) 30%, transparent) top center / 72% 1px no-repeat, var(--ion-glass);
+  border-color: color-mix(in srgb, var(--hub-red) 34%, transparent);
+}
+
+/* Jarvis: one glass command bar, no frame around it */
+:root .hub-jarvis { padding: 0; border: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root .hub-jarvis-bar {
+  max-width: none; min-height: 48px; padding: 0 6px 0 16px; gap: 10px;
+  border: 1px solid var(--ion-edge-hi); border-radius: 12px;
+  background: var(--io-edge-lit) top center / 72% 1px no-repeat, var(--ion-glass);
+  box-shadow: var(--ion-lit), var(--ion-drop); color: var(--ion-text);
+  -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%);
+}
+:root .hub-jarvis-bar:focus-within { border-color: var(--ion-ring); box-shadow: var(--ion-lit), var(--ion-drop), 0 0 0 3px var(--ion-tint); }
+:root .hub .hub-jarvis-bar > input { height: 46px; font-size: 15px; caret-color: var(--ion); }
+:root .hub-jarvis-bar > .hub-btn { min-height: 34px; }
+
+/* cards inside panels: 8px glass, no side stripe; the project tint is a dot */
+:root :is(.nb-ticket, .cp-card, .cp-msg) { background: var(--ion-glass-2); border-color: var(--ion-edge); border-radius: 8px; box-shadow: var(--ion-lit); }
+:root .nb-ticket { position: relative; border-left: 1px solid var(--ion-edge) !important; padding-left: 28px; }
+/* chat rail cards match: a 1px edge and a project dot instead of the 3px stripe */
+:root .hub-card[style*='border-left'] { position: relative; padding-left: 28px; border-left: 1px solid transparent !important; }
+:root .hub-card[aria-pressed='true'][style*='border-left'] { border-left-color: var(--hub-hair-strong) !important; }
+:root .hub-card[style*='--tint']::before { content: ''; position: absolute; left: 12px; top: 19px; width: 6px; height: 6px; border-radius: 50%; background: var(--tint); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tint) 18%, transparent); }
+:root .nb-ticket::before { content: ''; position: absolute; left: 12px; top: 19px; width: 6px; height: 6px; border-radius: 50%; background: var(--tint, var(--hub-hair-strong)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tint, transparent) 18%, transparent); }
+:root .nb-ticket[data-stuck] { border-color: color-mix(in srgb, var(--hub-red) 40%, transparent) !important; }
+:root .nb-ticket[data-stuck]::before { background: var(--hub-red); }
+:root .hub-stuck li { border-left: 1px solid var(--ion-edge) !important; border-radius: 8px; }
+:root .hub-stuck li[data-tone='red'] { border-color: color-mix(in srgb, var(--hub-red) 40%, transparent) !important; }
+:root .hub-stuck .hub-stuck-who::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 8px; vertical-align: 2px; border-radius: 50%; background: var(--tint, var(--hub-yellow)); }
+
+/* section numbers: plain violet figures, no box */
+:root :is(.pk-sec-head > h2, .nb-head, [style*='hub-r-panel'] > [style*='hub-caps-font'])::before {
+  min-width: 0; height: auto; padding: 0; margin-right: 10px; border: 0; background: none;
+  font: 500 12px/1 var(--hub-mono); letter-spacing: 0.04em; color: var(--ion-violet);
+}
+:root [style*='hub-r-panel'] > [style*='hub-caps-font'] { padding-left: 28px !important; }
+:root [style*='hub-r-panel'] > [style*='hub-caps-font']::before { margin-top: -6px; }
+:root .nb-title { font: 500 12px/1.2 var(--hub-mono); letter-spacing: 0.06em; }
+:root .nb-count { font: 400 20px/1 var(--hub-sans); letter-spacing: -0.01em; }
+
+/* page head: title and blurb left, status and actions together on the right */
+:root .hub-col > .hub-top { padding: 18px 24px 16px; gap: 12px 16px; background: var(--ion-bar) !important; border-bottom: 1px solid var(--ion-edge); }
+:root .hub-page-title { font: 500 26px/1.1 var(--hub-sans); letter-spacing: -0.02em; color: var(--hub-ink); }
+:root .hub-page-sub { margin-top: 6px; font-size: 14px; color: var(--hub-mute); }
+:root .hub-top > .hub-page-head + .hub-note { margin-left: auto; }
+:root .hub-top > .hub-note ~ .hub-top-acts { margin-left: 0; }
+:root .hub-top > .hub-note {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 10px; box-sizing: border-box;
+  border: 1px solid var(--ion-edge-hi); border-radius: 4px; background: var(--io-chip);
+  font: 500 12px/1 var(--hub-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--hub-mute);
+}
+:root .hub-top > .hub-note::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--ion-violet); }
+
+/* stats: plain glass tiles, the tone lives in the figure, no colored stub */
+:root .pk-stats { gap: 12px; }
+:root .pk-stats > div { border: 1px solid var(--ion-edge); border-radius: 12px; background: var(--io-edge-lit) top center / 60% 1px no-repeat, var(--ion-glass); box-shadow: var(--ion-lit); }
+:root .pk-stats > div::before { content: none; }
+:root .pk-stats dt { font: 500 12px/1.3 var(--hub-mono); letter-spacing: 0.06em; color: var(--hub-mute); }
+:root .pk-stats dd:not(.pk-hint) { font: 300 32px/1.05 var(--hub-sans); letter-spacing: -0.025em; }
+:root :is(.pl-next, .sp-next) { border: 1px solid var(--ion-edge); border-radius: 12px; background: var(--ion-glass); box-shadow: var(--ion-lit); }
+:root .sp-next b { font: 500 12px/1.4 var(--hub-mono); letter-spacing: 0.06em; color: var(--ion-text); }
+
+/* controls: 8px, one height per row */
+:root .hub-btn { min-height: 32px; border-radius: 8px; background: var(--ion-glass-2); border-color: var(--ion-edge-hi); box-shadow: var(--ion-lit); }
+:root .hub-btn.sm { min-height: 32px; padding-block: 0; }
+:root a.hub-btn { display: inline-flex; align-items: center; justify-content: center; }
+/* primary inside the page is a cyan-lit outline; the header New chat stays the one solid fill */
+:root .hub-btn.primary { background: var(--io-primary-fill); border-color: var(--io-primary-rim); color: var(--io-primary-ink); font-weight: 600; box-shadow: none; }
+:root .hub-top .hub-btn.primary.hub-new { background: var(--ion); border-color: var(--ion); color: var(--hub-on-primary); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 6px 20px -10px var(--ion-glow); }
+@media (hover: hover) and (pointer: fine) {
+  :root .hub-btn:hover:not(:disabled) { border-color: var(--ion-ring); background: var(--ion-tint); }
+  :root .hub-btn.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--ion) 20%, transparent); border-color: var(--ion); }
+  :root .hub-top .hub-btn.primary.hub-new:hover:not(:disabled) { background: var(--ion-hover); border-color: var(--ion-hover); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root .hub-btn { transition: background-color 150ms ease-out, border-color 150ms ease-out; }
+}
+:root .hub-chip { border-radius: 4px; }
+:root .hub-filter > button { border-radius: 8px !important; }
+@media (min-width: 761px) { :root .tdx-add > :is(input, select, .hub-btn) { box-sizing: border-box; height: 34px; min-height: 34px; } }
+:root :is(.sp-badge, .pk-n, .nav-n, .tdx-tag, .tdx-proj, .hub kbd) { border-radius: 4px; }
+:root :is(.hub-card, .sp-item, .nav-item, .nav-find, .hub-search, .hub-select) { border-radius: 8px; }
+:root .hub :is(input[type='text'], input[type='search'], input[type='number'], input:not([type])):not(.hub-palette > input, .hub-jarvis-bar > input) { border-radius: 8px; }
+:root :is(.hub-search, .hub-select) { background: var(--io-well); border-color: var(--hub-field); }
+:root :is(.pk-seg, .map-modes, .lab-seg) { padding: 3px; border-radius: 8px; border: 1px solid var(--ion-edge); background: var(--io-well); }
+:root :is(.pk-seg > button, .map-modes button, .lab-seg > button) { border-radius: 5px; min-height: 30px; }
+:root :is(.pk-seg > button[aria-pressed='true'], .map-modes button[aria-pressed='true'], .lab-seg > button[aria-checked='true']) { background: color-mix(in oklab, var(--ion) 18%, transparent); color: var(--hub-ink); box-shadow: none; }
+:root .pk-seg > button[aria-pressed='true']::after { content: none; }
+:root :is(.hub-pop, .hub-menu, .hub-palette) { border-radius: 12px; }
+:root :is(.nc-dialog, .rl-toast) { border-radius: 12px; }
+
+/* rail: the picked page is a lit row */
+:root .nav-item[aria-current='page'] { background: var(--ion-tint); box-shadow: inset 0 0 0 1px var(--ion-edge-hi); color: var(--hub-ink); }
+:root .nav-item[aria-current='page'] > svg { color: var(--ion-text); }
+:root .hub-brand > i { background: var(--ion); box-shadow: 0 0 0 3px var(--ion-tint), 0 0 12px var(--ion-glow); }
+:root .sb { background: var(--ion-bar); border-top-color: var(--ion-edge); }
+
+/* 12px floor for the base's 11px labels */
+:root :is(.acct-who > span, .hub kbd, .nav-n, .pk-n, .sp-badge, .ss-mark, .rl-count, .wb-count, .wb-chip, .nb-lbl, .us-bar > small, .rl-chip) { font-size: 12px; }
+:root :is(.nb-steps > li, .nb-rounds > b, .rl-cite, .rl-src-n, .rl-src-t small, .rl-pane-head > span, .rl-jump > span, .rl-added-tag span, .pl-next-k, .sp-group h3, .us-table thead th, .hub-todo-n, .sb-btn, .wb-badge, .tdx-proj, .tdx-tag, .tdx-cue, .tdx-cue-go, .rl-body sup) { font-size: 12px; }
+:root .hub [style*='11px']:not(svg, svg *) { font-size: 12px !important; }
+:root .hub :is(code, samp, kbd) { font-size: max(12px, 0.9em); }
+
+/* phone: 44px targets, tighter head */
+@media (max-width: 760px) {
+  :root .nav-item { font-size: 12px; }
+  :root .hub-col > .hub-top { padding: 14px 14px 12px; flex-wrap: wrap; }
+  :root .hub-page-title { font-size: 24px; }
+  /* title keeps the row with the actions; the note wraps under it */
+  :root .hub-top > .hub-page-head { flex: 1 1 calc(100% - 120px); min-width: 0; }
+  :root .hub-top > .hub-note { order: 3; margin-left: 0; min-height: 24px; }
+  :root .hub :is(button, a.hub-btn, select, summary, [role='button'], [role='tab'], .hub-search, input[type='text'], input[type='search'], input[type='number'], input:not([type])):not([role='switch']) { min-height: 44px; }
+  :root .hub-jarvis-bar > .hub-btn { min-height: 44px; min-width: 44px; }
+  :root :is(.acct-btn, .hub-more-btn, .tdx-check) { min-width: 44px; }
+}
+
+/* Increase Contrast: rims and hairlines to 3:1, muted text up */
+@media (prefers-contrast: more) {
+  :root, :root .hub-dark { --hub-hair: #5e6d88; --hub-hair-strong: rgba(190, 220, 255, 0.5); --hub-field: #7c8aa6; --hub-mute: #c4cee0; --hub-ash: #b5c0d6; --ion-edge: rgba(190, 220, 255, 0.42); --ion-edge-hi: rgba(190, 220, 255, 0.55); }
+  :root :is(body.vscode-light, body.vscode-high-contrast-light) { --hub-hair: #7d889c; --hub-hair-strong: rgba(14, 32, 66, 0.55); --hub-field: #66718a; --hub-mute: #2f3a4e; --hub-ash: #39445a; --ion-edge: rgba(14, 32, 66, 0.5); --ion-edge-hi: rgba(14, 32, 66, 0.6); }
+  :root .hub-btn:not(.primary) { box-shadow: inset 0 0 0 1px var(--hub-field); }
+}
+@media (prefers-contrast: more) and (prefers-color-scheme: light) {
+  :root body:not([class*='vscode-']) { --hub-hair: #7d889c; --hub-hair-strong: rgba(14, 32, 66, 0.55); --hub-field: #66718a; --hub-mute: #2f3a4e; --hub-ash: #39445a; --ion-edge: rgba(14, 32, 66, 0.5); --ion-edge-hi: rgba(14, 32, 66, 0.6); }
+}

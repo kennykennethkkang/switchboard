@@ -16,7 +16,7 @@ import { openCmd } from './open'
 import { startHeadless } from './headless'
 import { hub } from '../../extension/src/hub/hub-service'
 import { codeLogin, deniedAs, deviceAsks, editorLive, forwardedIp, lanFor, lanGate, lanNames, lanSetCookie, liveToken, macNames, macNamesRead, phoneSecret, proxyHub, signInPage, tellWindows, uaSummary, waitPage, windows, withSelf, type Lan } from './hub-proxy'
-import { phoneServeArgs, readMacNames, tailscaleBin } from '../../extension/src/hub/lan'
+import { keptSecret, PANEL_SECRET, phoneServeArgs, readMacNames, tailscaleBin } from '../../extension/src/hub/lan'
 
 interface ServerOptions {
   port: number
@@ -40,6 +40,7 @@ export async function startServer(options: ServerOptions) {
 
   const relay = await createRelay({ workspace, verbose: options.verbose })
   // With no editor window the hub routes go to the relay's own hook server.
+  hub.panelSecret = () => keptSecret(PANEL_SECRET)
   const hubList = relay.hookPort ? withSelf(windows, { port: relay.hookPort, hubToken: hub.token, workspace, mtimeMs: 0, pid: process.pid }) : windows
   const stopHeadless = relay.hookPort ? startHeadless(workspace, async () => editorLive(await windows())) : () => {}
 

@@ -1,5 +1,73 @@
 # Changelog
 
+## Unreleased
+
+- Phone: the tab bar shows Now, Chats, Plan and Ship (Home, Chats, Research and Plan in Simple view) plus More, which lists the other pages with full names and counts and holds the Coder view switch
+- Phone: Simple Home shows 3 Needs you cards first, with Show all, then the ask box and setup
+- The Research finished notice hides after 10 s (it waits while you point at it or tab into it), sits under the page header on phones, and does not come back after View
+- New chat is a real dialog: focus stays inside, Esc or Cancel closes it, and phones no longer pop the keyboard at once
+- Map and Memory map show "Loading map" instead of a blank page while they load
+- Plan: a Stopped tab on phones, the picked tab stays after a reload, and Add says "Added to Queue" with a View Queue button
+- Ship: Changes shows 20 files with Show all and a filter; Worktrees says which branch merges go to when it is not main
+- Stuck chats: the Waiting on link opens the chat it names even with a project filter on, and Simple view says why a chat is stuck
+- A finished chat opens on Outputs, a working one on Screen
+- Research says "Report ready, follow-up researching" while Ask more runs on a finished report
+- Usage tables take keyboard focus, menus point aria-controls only at open panels, dimmed terminal text and light theme green chips pass contrast, and Plan key hints are 11px
+- Memory map numbers wrap on phones, project chips fade at the edge that scrolls, and phone pages leave room under the New chat button
+- Security: chats can no longer run Commit and Push, key, setting, Approve or open-link commands through the hub with the token their mods read. Those take a new ~/.claude/switchboard/panel.secret, which the app and other windows send
+
+## 0.21.237
+
+- Lighter fixed prompt: each chat hides synced claude.ai skills that copy a local one and lists the rest by name only, denies unused ecc-agents agents, and starts Claude Docs off. Create ~/.claude/switchboard/full-prompt to turn it all back on
+- crowd-ab Haiku votes run with no tools, MCP or skills
+- New house look, Ion: navy glass with ion cyan in place of Folio's warm paper and persimmon. Layout fixes: Ship badges no longer run off the list, Usage values stop wrapping into three lines, the Research rail foot is no longer cut, the Now Ask Jarvis bar is one field, Now step labels read in full, Chats rail heads and cards line up, the Plan Add row is one height, and no text is under 12px.
+
+## 0.21.236
+
+- Design library: 51 more DESIGN.md brands (138 in all), among them Anthropic, Arc, Docker, GitHub and Gemini
+
+## 0.21.235
+
+- Worktree merges: when the repo's checks already fail in the main checkout, one fix-up chat now starts in the main checkout to fix them (before, nothing merged and nothing started)
+
+## 0.21.234
+
+- Worktree merges fix themselves: a worktree kept for a clash or for failing checks gets a fix-up chat in it (at most two), and the merge runs again as soon as that chat ends
+- A worktree whose patch is over 8 MB no longer fails with "stdout maxBuffer length exceeded"
+
+## 0.21.233
+
+- A finished chat no longer drops its Approve button a few minutes later: a cache keep-alive ping no longer flips it back to working
+
+## 0.21.232
+
+- `$BROWSER` in a running chat follows the folder's current Chrome pick: the opener script reads aws-prefs.json when it runs, so a pick saved after the terminal started (a clearcard chat opened bank pages in the Work profile) no longer goes stale
+
+## 0.21.231
+
+- Sign-ins: the Mac window watch from 0.21.230 now counts windows through CoreGraphics; System Events saw no window in Chrome for Testing, so closing it still did not run the check
+
+## 0.21.230
+
+- Sign-ins: closing a Sign in for agents window on a Mac now runs the check (Chrome kept running with no window, so the check waited forever), and a signed-in GitHub page with its 2FA "security measure" banner no longer reads as a robot check
+
+## 0.21.229
+
+- Sign-ins, Web apps: Sign in for agents gives a saved login its own browser profile that chats open signed in with agent-browser; Switchboard checks it every few hours and sends a notice, a phone push and a Sign-ins banner when it needs signing in again. Add eBay, AWS console, Firecrawl, GitHub and Google with one click
+## Unreleased
+
+- Live > Smart now tunes Smart select. Hit rates per kind sit at the top, then an All settings list shows each kind (ponytail, model, effort, loop, question) with its mode (learn, fixed on its rule, or off) and your per-task values; pick a kind to open its steps, with its per-task picks and the learning thresholds (judged picks needed, lead over the rule) set inside them. Auto pick per task, Smart model switch and Codex first flip from the same place. Settings are saved in `~/.claude/switchboard/smart-settings.json` and read at every pick, so a running chat uses a change at its next pick. Hand-set model and effort stay inside each role's floor and ceiling
+- Live > Smart draws how a pick is made, from the task label to the learned table, lit by the newest pick and redrawn as you change a setting
+- Every Live run shows its steps: crowd tests, MiroFish sims, tests started from Setup, source checks and local models get a step strip with the current step lit, and a new How it works tab shows each process in full with the settings that steer it. A haiku panel run counts one pick per persona and has no pilot step
+- Live's Running tab shows a run started from Setup once: when the crowd or MiroFish row already shows it, that row gets its Stop button, so the cards match the Running count
+- Live has a Setup tab: the crowd A/B and MiroFish switches and settings from Lab now sit inside Live, with a Run form that starts a crowd test or a MiroFish sim on a project's profile. A run started there shows the last lines its program printed and a Stop button
+- Live's running rows say more: MiroFish shows its round, run time, time left and the newest agent posts; a crowd test shows vote bars per option, no-preference share and the newest ratings with their reasons
+- A new chat in a repo with no commit yet starts in the main folder instead of failing with "invalid reference: HEAD"
+
+## 0.21.228
+
+- A MiroFish card on Live no longer sits on "Writing" for good after the MiroFish backend stops: after 2 minutes with no answer it turns into a problem you can dismiss
+
 ## 0.21.227
 
 - Stopped container chats no longer linger on the board as ghost rows; a failed Docker check no longer hides a live one

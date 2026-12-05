@@ -6,7 +6,7 @@ import * as os from 'os'
 import * as path from 'path'
 import { execFileSync } from 'child_process'
 import { newChatCommand, repoTop } from '../src/hub/projects'
-import { addWorktree, cleanWorktree, endedWorktrees, gitOp, liveIn, mergeDue, mergeWorktrees, QUIET_MS, readRepo, sweepChats, worktreeDirs, type MergeClock } from '../src/hub/git'
+import { addWorktree, cleanWorktree, endedWorktrees, fixUpDue, fixUpPrompt, gitOp, liveIn, mergeDue, mergeNote, mergeWorktrees, noteFixUp, QUIET_MS, readRepo, sweepChats, worktreeDirs, type MergeClock } from '../src/hub/git'
 import { MAC_ONLY_GIT } from '../src/hub/types'
 import { excludeWorktrees } from '../src/hub/advanced'
 import { commandProblem } from '../src/hub/routes'
@@ -212,6 +212,13 @@ describe('own worktree creation', () => {
     assert.equal(again.ok === false && again.error.length > 0, true)
     assert.equal((await addWorktree(main, '../x')).ok, false)
   })
+  it('runs in the main checkout of a repo with no commit yet', async () => {
+    const empty = path.join(tmp, 'empty')
+    fs.mkdirSync(empty)
+    sh(empty, 'init', '-q', '-b', 'main')
+    assert.deepEqual(await addWorktree(empty, 'first'), { ok: true, dir: empty })
+    assert.equal(fs.existsSync(path.join(empty, '.claude', 'worktrees')), false)
+  })
 })
 
 describe('merged worktree cleanup', () => {
@@ -333,6 +340,7 @@ describe('merge all worktrees', () => {
     fs.writeFileSync(path.join(bad, 'bad.txt'), 'bad\n')
     const r = await mergeWorktrees(main, () => false, async d => fs.existsSync(path.join(d, 'bad.txt')) ? { ok: false, text: 'npm run test failed' } : { ok: true, text: 'ok' })
     assert.match(r.text, /Kept .*bad: npm run test failed, undone/)
+    assert.deepEqual(r.fix?.map(f => [path.basename(f.wt), f.why]), [['bad', 'with it merged, npm run test failed']])
     assert.ok(!fs.existsSync(path.join(main, 'bad.txt')))
     assert.ok(fs.existsSync(bad))
   })
@@ -341,6 +349,12 @@ describe('merge all worktrees', () => {
     const r = await mergeWorktrees(main, () => false, async () => ({ ok: false, text: 'pnpm run test failed' }))
     assert.equal(r.ok, false)
     assert.match(r.text, /already fail/)
+    // Main itself goes to one fix-up chat per failing streak.
+    assert.deepEqual(r.fix?.map(f => [f.wt, f.why]), [[main, 'its own checks fail (pnpm run test failed)']])
+    assert.match(fixUpPrompt(r.fix![0]), /main checkout/)
+    assert.equal(fixUpDue(main), true)
+    noteFixUp(main)
+    assert.equal(fixUpDue(main), false)
   })
 
   it('keeps a worktree written to while its checks run, and copies ignored files of merged ones', async () => {
@@ -357,6 +371,8 @@ describe('merge all worktrees', () => {
     assert.equal(fs.readFileSync(path.join(main, '.git', 'switchboard-merged', saved, 'ignored', 'secrets.local'), 'utf8'), 's\n')
     assert.ok(!fs.existsSync(path.join(main, '.git', 'switchboard-merged', saved, 'ignored', 'node_modules')))
     fs.rmSync(path.join(main, '.gitignore'), { force: true })
+    // Main's checks passed, so a later failure gets a fix-up chat again.
+    assert.equal(mergeNote(main)?.fixups?.[path.basename(main)], undefined)
   })
 
   it('keeps an edit main made while the checks ran when a three-way merge is undone', async () => {

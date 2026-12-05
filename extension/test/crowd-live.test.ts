@@ -37,7 +37,11 @@ describe('crowd-ab live feed', () => {
     assert.deepEqual(live.votes, [{ label: 'B', n: 1 }])
     assert.equal(live.noPreference, 1)
     assert.equal(live.feed[1].why, 'fewer taps')
+    assert.equal(live.panel, undefined)
     assert.equal(crowdLive(d, 2101 + 31 * 60_000), undefined)
+    const panel = dir()
+    write(panel, '2000-1.jsonl', [{ t: 'start', run: '2000-1', cmd: 'panel', preset: 'crowd-ab', items: 30, display: [], at: 2000 }, { t: 'd', at: 2100, pick: 'B', reason: 'faster', show: seg }])
+    assert.equal(crowdLive(panel, 3000)!.panel, true)
 
     const old = dir()
     write(old, '1-1.jsonl', [{ t: 'start', run: '1-1', preset: 'preset', items: 2, display: ['p', 'o', 'patience'], at: 1 }, { t: 'd', at: 2, appeal: 3, show: { p: '0', o: '1' } }])

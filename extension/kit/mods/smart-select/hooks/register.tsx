@@ -2,7 +2,7 @@ import { atom, read } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import {
-  LEVELS, RULE, appendRows, bare, classify, finalRow, otherOwns, pickRow, questionBucket, questionPick, readLearned, readLevel, readSession, smartPick, tail, writeLevel,
+  LEVELS, RULE, appendRows, bare, classify, finalRow, otherOwns, pickRow, questionBucket, questionPick, readLearned, readLevel, readSession, readSettings, smartPick, tail, tuneOf, writeLevel,
   type Q, type Row, type Task,
 } from './smart'
 
@@ -136,8 +136,11 @@ async function ids($: EngineInterface) {
 
 /** `force` is the user's own /smart or button: it writes over a hand level and ends their hold. */
 async function apply($: EngineInterface, s: St, task: Task, text: string, force = false) {
-  const rule = RULE[task]
-  const p = smartPick('ponytail', task, rule.level, rule.why, LEVELS, await readLearned($))
+  const tune = tuneOf(await readSettings($), 'ponytail')
+  if (tune.mode === 'off') { s.cur = undefined; s.note = undefined; return undefined }
+  const rule = RULE[task], base = tune.rules[task] ?? rule.level
+  const picked = tune.mode === 'fixed' ? { pick: base, why: rule.why } : smartPick('ponytail', task, base, rule.why, LEVELS, await readLearned($), tune)
+  const p = { ...picked, why: tune.rules[task] && picked.pick === base ? `your rule for ${task}` : picked.why }
   const wrote = await writeLevel($, p.pick, s.wrote, force)
   if (wrote) s.wrote = p.pick
   const { at, session, cwd } = await ids($)
@@ -175,8 +178,9 @@ export const register: Register = (on) => {
 
   on('command.run', { command: 'smart' }, async ($, e) => {
     if (!s.cur) return { text: 'Smart select: no task picked yet.' }
-    const c = await apply($, s, classify(s.cur.text), s.cur.text, true).catch(() => undefined)
-    if (!c) return { text: 'Smart select: could not apply the pick.' }
+    const c = await apply($, s, classify(s.cur.text), s.cur.text, true).catch(() => null)
+    if (c === null) return { text: 'Smart select: could not apply the pick.' }
+    if (!c) return { text: 'Smart select: ponytail is off in Live > Smart.' }
     s.note = told(c)
     return { text: `Smart: ponytail ${c.pick} (${c.why})` }
   })
@@ -194,7 +198,7 @@ export const register: Register = (on) => {
       const fresh = !s.cur || (e.text.length >= NEW_TASK_MIN && task !== 'other' && task !== s.cur.task)
       if (fresh) {
         const c = await apply($, s, task, e.text).catch(() => undefined)
-        if (c) ctx = [told(c)]
+        ctx = c ? [told(c)] : []
       }
     }
     return next(ctx.length ? { ...e, context: [...(e.context ?? []), ...ctx] } : e)
@@ -213,14 +217,18 @@ export const register: Register = (on) => {
     const questions = qs as Q[]
     const rows: Array<Row | undefined> = []
     try {
-      const learned = await readLearned($)
+      const [learned, settings] = await Promise.all([readLearned($), readSettings($)])
+      const tune = tuneOf(settings, 'question')
       const { at, session, cwd } = await ids($)
       questions.forEach((q, i) => {
         const rule = questionPick(q)
         if (!rule) return rows.push(undefined)
         // The hub's own bucket (header, else the question text), so rates pool the same way.
         const task = questionBucket(q.header, q.question)
-        const p = smartPick('question', task, rule.pick, rule.recommended ? 'marked (Recommended) in the question' : 'first option, none marked', rule.options, learned)
+        if (tune.mode === 'off') return rows.push(undefined)
+        const p = tune.mode === 'fixed'
+          ? { pick: rule.pick, why: tune.rules[task] ? `your rule for ${task}` : rule.recommended ? 'marked (Recommended) in the question' : 'first option, none marked' }
+          : smartPick('question', task, rule.pick, rule.recommended ? 'marked (Recommended) in the question' : 'first option, none marked', rule.options, learned, tune)
         // Same ms for every question of one call would share a key: offset by index.
         rows.push(pickRow({ at: at + i, session, cwd, kind: 'question', task, pick: p.pick, why: p.why, options: rule.options }))
       })
@@ -260,8 +268,9 @@ export const register: Register = (on) => {
     const segs = lineSegs({ todo, ponytail: cur && (s.seen || cur.pick), model, cache }, e.props.bodyColumns - (cur ? BUTTON_CELLS : 0))
     const press = async () => {
       if (!cur) return
-      const c = await apply($, s, classify(cur.text), cur.text, true).catch(() => undefined)
-      if (!c) return $.ui.toast('Smart select: could not apply the pick')
+      const c = await apply($, s, classify(cur.text), cur.text, true).catch(() => null)
+      if (c === null) return $.ui.toast('Smart select: could not apply the pick')
+      if (!c) return $.ui.toast('Smart select: ponytail is off in Live > Smart')
       s.note = told(c)
       $.ui.toast(`Smart: ponytail ${c.pick} (${c.why})`)
     }

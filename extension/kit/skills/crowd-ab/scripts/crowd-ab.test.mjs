@@ -11,6 +11,42 @@ test('Windows Jev uses py -3 and falls back to python', () => {
   assert.deepEqual(calls, [['py', ['-3', 'jev.py']], ['python', ['jev.py']]])
 })
 
+test('reads project and wildcard profiles and appends pick rows', async () => {
+  const { profileFor, appendPick } = await import('./crowd-ab.mjs')
+  const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path')
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lab-test-'))
+  fs.writeFileSync(path.join(dir, 'profiles.json'), JSON.stringify({ profiles: [{ project: '*', crowd: { personas: 25 } }, { project: 'App', crowd: { personas: 40 } }] }))
+  assert.equal(profileFor('App', dir).crowd.personas, 40)
+  assert.equal(profileFor('Other', dir).crowd.personas, 25)
+  appendPick('run-1', 'A', dir)
+  const row = JSON.parse(fs.readFileSync(path.join(dir, 'runs.jsonl'), 'utf8'))
+  assert.deepEqual([row.id, row.picked], ['run-1', 'A'])
+  assert.ok(Number.isInteger(row.at) && row.at > 0)
+})
+
+test('record picks reject invalid ids and labels', async () => {
+  const { appendPick } = await import('./crowd-ab.mjs')
+  for (const [id, label] of [['bad/id', 'A'], ['x', ''], ['x', 'a'.repeat(501)]])
+    assert.throws(() => appendPick(id, label, '/tmp/crowd-ab-invalid-test'))
+})
+
+test('profile plans must be an array', async () => {
+  const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path')
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lab-test-'))
+  fs.writeFileSync(path.join(dir, 'profiles.json'), JSON.stringify({ plans: {} }))
+  const { planText } = await import('./crowd-ab.mjs')
+  assert.equal(typeof planText, 'function')
+})
+
+test('--balanced puts each option first equally often, same personas', () => {
+  const ps = personas(30, 1, 2, null, true)
+  assert.equal(ps.filter(p => p.order[0] === 0).length, 15)
+  assert.deepEqual([ps[0].order, ps[1].order], [[0, 1], [1, 0]])
+  assert.deepEqual(ps.map(p => p.seg), personas(30, 1, 2).map(p => p.seg))
+  const three = personas(9, 1, 3, null, true)
+  for (const o of [0, 1, 2]) assert.equal(three.filter(p => p.order[0] === o).length, 3)
+})
+
 test('wilson matches known 95% interval', () => {
   const [lo, hi] = wilson(60, 100)
   assert.ok(Math.abs(lo - 0.502) < 0.002 && Math.abs(hi - 0.691) < 0.002, `${lo} ${hi}`)
@@ -74,4 +110,20 @@ test('--device weights parse, steer personas, reject junk', () => {
   assert.deepEqual(personas(5, 7, 2), personas(5, 7, 2, null))
   for (const bad of ['', 'phone', 'phone=', 'phone=x', 'phone=-1', '=5', 'phone=0', 'phone=5,phone=5', 'phone=Infinity'])
     assert.throws(() => parseDevice(bad), /--device/, bad)
+})
+
+test('planText reads as numbered steps with cost, time and advisory marks', async () => {
+  const { planText } = await import('./crowd-ab.mjs')
+  const t = planText('*', { kind: 'visual', cost: 1, minutes: 79, steps: [{ tool: 'jev', n: 10000, detail: '2 runs', why: 'order cannot sway it' }, { tool: 'panel', n: 60, detail: 'shuffled', why: 'reasons in words', advisory: true }] })
+  assert.match(t, /^Default, visual change: about \$1\.00 and 79 min/)
+  assert.match(t, /1\. Jev crowd, 10,000: 2 runs\n   Why: order cannot sway it/)
+  assert.match(t, /2\. Haiku panel, 60 \(advises only\)/)
+})
+
+test('--panel takes the profile panelSize, not the Jev persona count', async () => {
+  const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path'), { spawnSync } = await import('node:child_process')
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lab-panel-'))
+  fs.writeFileSync(path.join(dir, 'profiles.json'), JSON.stringify({ profiles: [{ project: 'App', crowd: { personas: 1000, panelSize: 30, cap: 5 } }] }))
+  const r = spawnSync(process.execPath, [new URL('./crowd-ab.mjs', import.meta.url).pathname, '--goal', 'x', '--option', 'a', '--option', 'b', '--panel', '--project', 'App', '--dry-run'], { encoding: 'utf8', env: { ...process.env, SB_TESTING_DIR: dir } })
+  assert.match(r.stdout, /haiku panel of 30 /)
 })

@@ -9,7 +9,7 @@
 export type { AgentEvent, SessionInfo, ConnectionStatus } from './bridge-types'
 import { demoResearchBody } from './hub-demo'
 import type { AgentEvent, SessionInfo, ConnectionStatus } from './bridge-types'
-import type { AiId, ApiKeyName, ChatProfile, Choice, GitOp, HubState, SettingKey, SwitchboardKey } from './hub-types'
+import type { AiId, ApiKeyName, ChatProfile, Choice, GitOp, HubState, SettingKey, SmartMode, SmartTunedKind, SwitchboardKey, TestProfile } from './hub-types'
 import { applyDelta } from './hub-share'
 import { sendSlices } from './attach'
 import type { MemoryGraph } from './memory-graph'
@@ -34,6 +34,14 @@ export type HubCommand =
   | { type: 'hub-mirofish-open'; simId?: string }
   | { type: 'hub-mirofish-report'; simId: string }
   | { type: 'hub-live-dismiss'; kind: 'mirofish' | 'crowd'; id: string }
+  | { type: 'hub-smart-set'; kind?: SmartTunedKind; task?: string; mode?: SmartMode; value?: string | null; minN?: number; margin?: number; reset?: boolean }
+  /** Test Lab: save one project's testing style, drop it, or record Kenneth's own pick for a finished run. */
+  | { type: 'hub-test-profile'; profile: TestProfile }
+  | { type: 'hub-test-profile-delete'; project: string }
+  | { type: 'hub-test-pick'; run: string; picked: string }
+  /** Live: start a crowd-ab or MiroFish run with the project's Lab profile, or stop one. */
+  | { type: 'hub-test-run'; tool: 'crowd' | 'mirofish'; project: string; goal: string; options: { label: string; text: string }[] }
+  | { type: 'hub-test-stop'; id: string }
   | { type: 'hub-research-dismiss'; sessionId: string }
   | { type: 'hub-research-open'; sessionId: string }
   /** Reads a saved research run; research-read comes back with the same reqId. */
@@ -104,6 +112,8 @@ export type HubCommand =
   | { type: 'hub-login-rename'; app: string; id: string; label: string; email?: string }
   | { type: 'hub-login-delete'; app: string; id: string }
   | { type: 'hub-login-app-delete'; app: string }
+  /** Agent access: on (check sets the page to check), off (deletes its profile), sign-in (opens its window, turning it on), check now. */
+  | { type: 'hub-login-agent'; app: string; id: string; do: 'on' | 'off' | 'sign-in' | 'check'; check?: string }
   | { type: 'hub-key-save'; name: ApiKeyName; value: string }
   | { type: 'hub-key-test'; name: ApiKeyName }
   | { type: 'hub-key-remove'; name: ApiKeyName }

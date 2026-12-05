@@ -5,6 +5,13 @@
 .pl-rail { position: sticky; top: 16px; }
 @media (max-width: 1060px) { .pl-cols { grid-template-columns: minmax(0, 1fr); } .pl-rail { position: static; } }
 .pl-b { max-width: 880px; }
+/* Today in the 340px rail: labels over their rows, every row plain text (inline styles, hence !important) */
+@media (min-width: 1061px) {
+  .pl-rail .hub-today dl { grid-template-columns: minmax(0, 1fr) !important; row-gap: 2px !important; }
+  .pl-rail .hub-today dd + dt { margin-top: 8px !important; }
+}
+.pl-rail .hub-today dd.hub-num { flex-direction: column; gap: 2px !important; }
+.pl-rail .hub-today dd.hub-num > span { padding: 0 !important; border: 0 !important; }
 .pl-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
 @media (max-width: 760px) { .pl-pair { grid-template-columns: minmax(0, 1fr); } }
 

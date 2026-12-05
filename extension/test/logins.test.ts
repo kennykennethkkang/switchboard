@@ -34,7 +34,8 @@ describe('logins.json', () => {
   it('accepts only http(s) URLs with no credentials in them', () => {
     assert.equal(loginUrl(' https://manage.auth0.com/ '), 'https://manage.auth0.com/')
     assert.equal(loginUrl('http://localhost:3001/login'), 'http://localhost:3001/login')
-    for (const bad of ['javascript:alert(1)', 'file:///x', 'manage.auth0.com', 'https://u:p@x.com/', 'https://x.com/?access_token=abc', 'https://x.com/?password=1'])
+    assert.equal(loginUrl('https://app.example.com/#/dashboard'), 'https://app.example.com/#/dashboard')
+    for (const bad of ['javascript:alert(1)', 'file:///x', 'manage.auth0.com', 'https://u:p@x.com/', 'https://x.com/?access_token=abc', 'https://x.com/?password=1', 'https://x.com/cb#access_token=abc', 'https://x.com/#id_token=a&state=b'])
       assert.equal(loginUrl(bad), undefined, bad)
   })
 
@@ -295,5 +296,46 @@ describe('save order', () => {
     assert.equal(commandProblem({ type: 'hub-login-link', folder: '/p', app: 'auth0', login: 'k' }), undefined)
     assert.ok(commandProblem({ type: 'hub-login-link', folder: '/p', app: 'auth0' }))
     assert.equal(commandProblem({ type: 'hub-login-open', app: 'auth0', folder: '/p' }), undefined)
+  })
+})
+
+describe('agent access', () => {
+  const base = (): WebApp[] => [{ id: 'ebay', name: 'eBay', url: 'https://signin.ebay.com/', logins: [{ id: 'e1', label: 'Shop', url: 'https://signin.ebay.com/' }] }]
+  const agent = (apps: WebApp[], c: Record<string, unknown>) => applyLogin(apps, { type: 'hub-login-agent', app: 'ebay', id: 'e1', ...c } as never)
+
+  it('turns on, sets and clears the page to check, and turns off', () => {
+    const on = agent(base(), { do: 'sign-in' }) as WebApp[]
+    assert.deepEqual(on[0].logins[0].agent, {})
+    const set = agent(on, { do: 'on', check: ' https://www.ebay.com/sh/ovw ' }) as WebApp[]
+    assert.deepEqual(set[0].logins[0].agent, { check: 'https://www.ebay.com/sh/ovw' })
+    assert.deepEqual((agent(set, { do: 'on', check: '' }) as WebApp[])[0].logins[0].agent, {})
+    assert.deepEqual((agent(set, { do: 'sign-in' }) as WebApp[])[0].logins[0].agent, { check: 'https://www.ebay.com/sh/ovw' })
+    assert.equal('agent' in (agent(set, { do: 'off' }) as WebApp[])[0].logins[0], false)
+  })
+
+  it('refuses a bad page, a check before turning on, and CLI tenants', () => {
+    assert.match(agent(base(), { do: 'on', check: 'https://x.com/?token=1' }) as string, /page to check/)
+    assert.match(agent(base(), { do: 'check' }) as string, /turn on agent access/)
+    const cli: WebApp[] = [{ ...base()[0], logins: [{ id: 'e1', label: 't', url: 'https://signin.ebay.com/', domain: 't.auth0.com' }] }]
+    assert.match(agent(cli, { do: 'sign-in' }) as string, /not CLI tenants/)
+    const on = agent(base(), { do: 'sign-in' }) as WebApp[]
+    assert.equal(agent(on, { do: 'check' }), on)
+  })
+
+  it('reads back a saved agent block, dropping what a hand edit broke', () => {
+    const file = path.join(tmp(), 'logins.json')
+    const apps = base()
+    apps[0].logins[0].agent = { check: 'https://www.ebay.com/mye/myebay/summary', status: 'expired', checkedAt: 5, signedInAt: 1, lastsMs: 4, note: 'n' }
+    writeLogins(apps, file)
+    assert.deepEqual(readLogins(file), apps)
+    const raw = JSON.parse(fs.readFileSync(file, 'utf8'))
+    raw.apps[0].logins[0].agent = { check: 'javascript:x', status: 'hacked', checkedAt: -1, lastsMs: 'x' }
+    fs.writeFileSync(file, JSON.stringify(raw))
+    assert.deepEqual(readLogins(file)[0].logins[0].agent, {})
+  })
+
+  it('takes the command through the route check', () => {
+    assert.equal(commandProblem({ type: 'hub-login-agent', app: 'ebay', id: 'e1', do: 'check' }), undefined)
+    assert.ok(commandProblem({ type: 'hub-login-agent', app: 'ebay', id: 'e1', do: 'rm -rf' }))
   })
 })

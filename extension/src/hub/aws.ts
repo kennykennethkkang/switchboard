@@ -370,13 +370,34 @@ export function renameAwsProfile(from: string, to: string, file = AWS_CONFIG, no
 }
 
 /**
- * The BROWSER script Python's webbrowser runs so `aws login` opens in one Chrome profile; the folder comes from the env.
+ * Perl for the BROWSER script: the cwd's Chrome pick from aws-prefs.json beside it, as browserFor and chromeChoice give it.
+ * The cwd is checked as the shell names it (PWD, symlinks kept) and as it really is. Exit 1: no prefs to read.
+ */
+const PICK_PL = `use JSON::PP; use Cwd;
+my ($f, $state) = @ARGV;
+sub json { open my $h, "<", $_[0] or return; local $/; eval { decode_json(<$h>) } }
+my $j = json($f) or exit 1;
+my $m = ref $j eq "HASH" && ref $j->{browsers} eq "HASH" ? $j->{browsers} : {};
+my $p = getcwd(); my @c = ($p, grep { defined && (Cwd::realpath($_) // "") eq $p } $ENV{PWD});
+my ($k) = sort { length $b <=> length $a } grep { my $n = s{/+$}{}r; $_ ne "*" && grep { $_ eq $n || index($_, "$n/") == 0 } @c } keys %$m;
+my $d = defined $k ? $m->{$k} : $m->{"*"};
+my $s = json($state);
+print $d if defined $d && eval { exists $s->{profile}{info_cache}{$d} };`
+
+/**
+ * The BROWSER script Python's webbrowser runs so `aws login` opens in one Chrome profile: the folder picked for the cwd now, see PICK_PL.
  * -g: an agent's aws login opens Chrome behind whatever is in front. None on Windows: webbrowser would run a .cmd through cmd.exe, which splits the sign-in URL at its &s.
  */
 export function openChromeScript(platform: NodeJS.Platform = process.platform): string | undefined {
   if (platform === 'win32') return undefined
   const [plain, own] = platform === 'darwin' ? ['/usr/bin/open -g -a "Google Chrome"', '/usr/bin/open -gna "Google Chrome" --args'] : ['google-chrome', 'google-chrome']
-  const opens = `if [ -z "$SWITCHBOARD_CHROME_DIR" ]; then exec ${plain} "$1"; fi\nexec ${own} --profile-directory="$SWITCHBOARD_CHROME_DIR" "$1"\n`
+  const state = platform === 'darwin' ? '"$HOME/Library/Application Support/Google/Chrome/Local State"' : '"$HOME/.config/google-chrome/Local State"'
+  // A sign-in's own pick rides in SWITCHBOARD_CHROME_PICK. A terminal's env was baked at its start, so the pick is read now and the env is only the fallback.
+  const opens = `if [ -n "\${SWITCHBOARD_CHROME_PICK+x}" ]; then pick=$SWITCHBOARD_CHROME_PICK
+elif ! pick=$(/usr/bin/perl -e '${PICK_PL}' "$(dirname "$0")/aws-prefs.json" ${state}); then pick=$SWITCHBOARD_CHROME_DIR; fi
+if [ -z "$pick" ]; then exec ${plain} "$1"; fi
+exec ${own} --profile-directory="$pick" "$1"
+`
   if (platform !== 'darwin') return `#!/bin/sh\n${opens}`
   // A chat's page: opened the same way, then its tab id goes in TABS for tabs.ts to close. The alarm covers a Mac still asking to let it see Chrome.
   return `#!/bin/sh
@@ -403,7 +424,7 @@ done >/dev/null 2>&1 &
 `
 }
 
-/** A terminal's env for the opener script: dir '' or none opens Chrome's last used profile. No script (Windows): nothing. */
+/** A terminal's env for the opener script; dir ('' or none: Chrome's last used profile) is its fallback when aws-prefs.json is unreadable. No script (Windows): nothing. */
 export const browserEnv = (dir: string | undefined, script: string): Record<string, string> =>
   script ? { BROWSER: script, SWITCHBOARD_CHROME_DIR: dir ?? '' } : {}
 

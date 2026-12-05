@@ -45,7 +45,7 @@ import { StuckStrip } from './stuck-strip'
 import { Jarvis } from './jarvis'
 import { ChatMenu } from './chat-menu'
 import { PauseBanner } from './pause-banner'
-import { linkChips, waitTargets } from '@/lib/wait-links'
+import { linkChips, needsProjectReveal, waitTargets } from '@/lib/wait-links'
 import { ChatView } from './chat-view'
 import { placeOf } from '@/lib/look'
 import { useDismiss } from './use-popover'
@@ -56,6 +56,7 @@ import { StatusBar } from './status-bar'
 import { UsageDialog } from './usage-dialog'
 import './needs.css'
 import './look.css'
+import './ion.css'
 import { CardStages } from './stages'
 import { FirstRunCard, SimpleHome, ViewChoice, type Step } from './simple-home'
 import { readyChat, ticked } from '@/lib/simple-home'
@@ -127,7 +128,7 @@ export function Switchboard() {
   const phoneWrap = useRef<HTMLSpanElement>(null)
   useDismiss(phone, phoneWrap, () => setPhone(false))
   const [reveal, setReveal] = useState<{ chain: string; at: number }>()
-  const [reading, setReading] = useState<{ id: string; name: string; cwd?: string; model?: string; costUsd?: number }>()
+  const [reading, setReading] = useState<{ id: string; name: string; cwd?: string; model?: string; costUsd?: number; state?: 'working' | 'done' | 'needs-you' | 'idle' }>()
   // The project filter is this device's own, like the tool-calls toggle.
   const [projects, setProjects] = useState<string[]>([])
   useEffect(() => { try { const v = JSON.parse(readStore(PROJECTS_KEY) ?? '[]'); if (Array.isArray(v)) setProjects(v.filter(p => typeof p === 'string')) } catch { /* no storage: show all */ } }, [])
@@ -187,6 +188,7 @@ export function Switchboard() {
     [finding, cards, hub.archive, ready, isVSCode, hub.awake, phoneOn, coder])
   // On a phone the chat page sits below the whole rail, so a tap brings it up.
   const select = (id: string, key: boolean) => {
+    if (needsProjectReveal(id, shown.map(c => c.chat.sessionId))) pickProjects([])
     pickChat(id, key)
     if (!matchMedia(NARROW).matches) return
     const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -200,7 +202,7 @@ export function Switchboard() {
     card?.focus({ preventScroll: true })
   }
   // A jump to a chat the filter hides clears the filter first.
-  const jump = (id: string) => { if (!shown.some(c => c.chat.sessionId === id)) pickProjects([]); go('chats'); select(id, false) }
+  const jump = (id: string) => { go('chats'); select(id, false) }
   const command = (id: string) => {
     if (id.startsWith('go:')) return go(pageOf(id.slice(3)))
     if (id.startsWith('do:approve:')) return send({ type: 'hub-approve', sessionId: id.slice(11) })
@@ -260,7 +262,7 @@ export function Switchboard() {
   const itemTint = (item: SwitchItem) => item.kind === 'command' ? undefined : placeOf(item.kind === 'live' ? cards.find(c => c.chat.sessionId === item.id)?.chat.cwd : item.chain.split('\n')[0], windows)?.color
   const read = (chat: Card['chat']) => () => {
     const live = hub.live.find(s => s.sessionId === chat.sessionId)
-    setReading({ id: chat.sessionId, name: chat.name || projectName(chat), cwd: chat.cwd, model: live?.model, costUsd: live?.costUsd ?? chat.costUsd })
+    setReading({ id: chat.sessionId, name: chat.name || projectName(chat), cwd: chat.cwd, model: live?.model, costUsd: live?.costUsd ?? chat.costUsd, state: hub.progress.find(p => p.sessionId === chat.sessionId)?.state })
   }
   const waitProps = (chat: Card['chat']) => ({ targets: waitTargets(hub.chats, chat, hub.links), problem, onWait: (to: string) => send({ type: 'hub-wait-for', from: chat.sessionId, to }) })
   const chipsOf = (id: string) => linkChips(hub.links, hub.chats, id)
@@ -336,7 +338,7 @@ export function Switchboard() {
   const asking = shown.filter(c => c.progress?.state === 'needs-you').map(c => ({ sessionId: c.chat.sessionId, question: c.progress?.question, ask: c.chat.ai === 'codex' ? undefined : c.progress?.ask, check: hub.doneChecks?.[c.chat.sessionId], block: approveBlock(c.progress) }))
   const approvals = shown.filter(c => c.progress?.state === 'done').map(c => c.chat.sessionId)
   const approveBar = (id: string, small?: boolean, noLabel?: boolean) => <ApproveBar sessionId={id} check={hub.doneChecks?.[id]} block={approveBlock(hub.progress.find(p => p.sessionId === id))} send={send} small={small} noLabel={noLabel} simple={!coder} />
-  const stuck = <StuckStrip stuck={pickedStuck} learning={hub.learnReady} needs={asking} fails={fails} approvals={approvals} review={reviewQueue(shown.flatMap(c => c.progress ? [c.progress] : []))} approve={id => approveBar(id, true, true)} name={chatName} send={send} onCopy={copy} onJump={jump} bare simple={!coder}
+  const stuck = <StuckStrip stuck={pickedStuck} learning={hub.learnReady} needs={asking} fails={fails} links={hub.links} chats={hub.chats} approvals={approvals} review={reviewQueue(shown.flatMap(c => c.progress ? [c.progress] : []))} approve={id => approveBar(id, true, true)} name={chatName} send={send} onCopy={copy} onJump={jump} bare simple={!coder}
     tint={id => placeOf(cards.find(c => c.chat.sessionId === id)?.chat.cwd, windows)?.color}
     diff={id => { const c = cards.find(x => x.chat.sessionId === id); return c && <ChangesPanel key={id} editor={editorName(hub)} changes={hub.changes} sessionId={id} cwd={c.chat.cwd} commit={c.progress?.commit} onCopy={copy} onOpen={file => send({ type: 'hub-open-diff', sessionId: id, file })} onNote={text => send({ type: 'hub-send', sessionId: id, text })} /> }}
     onDiff={id => { const to = id ?? currentId; if (to) send({ type: 'hub-changes', sessionId: to }) }}
@@ -346,6 +348,23 @@ export function Switchboard() {
   const newChat = <NewChat key={panel} hub={hub} send={send} upload={upload} split={split} simple={!coder} onDone={() => setPanel('none')} />
   const gear = <Gear key={gearAt.n} hub={hub} send={send} start={gearAt.at} problem={problem} folder={todoAt} />
   const filter = (projectChips.length > 1 || projects.length > 0) && <ProjectFilter projects={projectChips} picked={projects} tint={projectTint} busy={name => cards.filter(c => isBusy(chatShown(c.progress, hub.stuck, c.chat.sessionId)) && projectName(c.chat) === name).length} onChange={pickProjects} />
+  useEffect(() => {
+    const row = document.querySelector<HTMLElement>('.hub-page .hub-filter')
+    if (!row) return
+    const updateEdges = () => {
+      const max = row.scrollWidth - row.clientWidth
+      const left = String(row.scrollLeft > 0), right = String(row.scrollLeft < max - 1)
+      if (row.dataset.fadeLeft !== left) row.dataset.fadeLeft = left
+      if (row.dataset.fadeRight !== right) row.dataset.fadeRight = right
+    }
+    updateEdges()
+    row.addEventListener('scroll', updateEdges, { passive: true })
+    const resize = new ResizeObserver(updateEdges)
+    resize.observe(row)
+    const mutation = new MutationObserver(updateEdges)
+    mutation.observe(row, { childList: true, subtree: true, characterData: true })
+    return () => { row.removeEventListener('scroll', updateEdges); resize.disconnect(); mutation.disconnect() }
+  }, [view, projectChips.length])
   const dev = <DevRows dev={(hub.dev ?? []).filter(d => inProjects({ cwd: d.folder, project: d.repo }, projects))} tailscale={hub.tailscale} isVSCode={isVSCode} send={send} />
   const chatCards = <ChatCards simple={!coder} looping={Object.entries(hub.tools?.chats ?? {}).filter(([, p]) => p.indefinite).map(([id]) => id)} editor={editorName(hub)} cards={rail} all={hub.progress} stuck={hub.stuck} cache={hub.cache} waits={hub.waits} todoChips={id => todoChips(hub.todos ?? {}, id)} held={held} links={chipsOf} onUnlink={(from, to) => send({ type: 'hub-unlink', from, to })} selected={currentId} windows={windows} here={hub.thisWindow} onSelect={select} starred={starred} menu={menu}
     top={c => coder && <CardStages hub={hub} sessionId={c.chat.sessionId} send={send} />}
@@ -355,7 +374,7 @@ export function Switchboard() {
     empty={cards.length ? 'No chats in the picked projects. Clear the filter to see every chat.' : undefined} send={send} />
   const history = <History archive={(hub.archive ?? []).filter(a => inProjects(a, projects))} chats={cards.map(c => c.chat)} search={hub.search} reveal={reveal}
     onSearch={q => send({ type: 'hub-search', q })}
-    onNote={sessionId => send({ type: 'hub-open-note', sessionId })} onResume={(sessionId, ai) => send({ type: 'hub-resume', sessionId, ai })} running={hub.chats.filter(c => c.live).map(c => c.sessionId)} onBack={sessionId => send({ type: 'hub-unarchive', sessionId })} onRead={(id, name) => setReading({ id, name })} />
+    onNote={sessionId => send({ type: 'hub-open-note', sessionId })} onResume={(sessionId, ai) => send({ type: 'hub-resume', sessionId, ai })} running={hub.chats.filter(c => c.live).map(c => c.sessionId)} onBack={sessionId => send({ type: 'hub-unarchive', sessionId })} onRead={(id, name) => setReading({ id, name, state: 'done' })} />
   const list = todoAt ? todos[todoAt] : undefined
   const next = list && { you: finishUp(list)[0]?.text, up: upNext(list, id => !!id && hub.chats.some(c => c.sessionId === id && c.live))?.text }
   const todayCard = <TodayCard today={today} tasks={tasks} next={next} trend={hub.trend} needsCount={hubCounts(hub, projects).needs} />
@@ -385,10 +404,11 @@ export function Switchboard() {
   const ship = shipId && !shipping.tree && shipper?.progress && <ShipCard key={`ship-${shipId}`} repo={hub.repo} progress={shipper.progress} sessionId={shipId} send={send} onCopy={copy} phone={onPhone} harden={!!hub.controls.switchboard.hardenBuild} />
   const git = shipId && <>{ship}<GitPanel key={`git-${shipId}`} repo={hub.repo} sessionId={shipId} cwd={shipId} chat={shipper?.chat} commit={shipper?.progress?.commit} isVSCode={isVSCode} send={send} shipping={!!ship} phone={onPhone} merging={shipping.repo.merging && !shipping.tree} /></>
   const switcher = finding && <Switcher items={items} tint={itemTint} onPick={choose} onClose={() => setFinding(false)} />
-  const chatView = reading && <ChatView key={reading.id} sessionId={reading.id} name={reading.name} cwd={reading.cwd} model={reading.model} costUsd={reading.costUsd} demo={isDemo ? hub : undefined} onCopy={copy} onClose={() => setReading(undefined)} />
-  const mapView = !coder ? null : page === 'map-memory' ? <Suspense fallback={null}><MemoryView isDemo={isDemo} onClose={() => go(back.current)} /></Suspense>
-    : page === 'map-flow' ? <Suspense fallback={null}><FlowMapView isDemo={isDemo} cwds={hub.projects.map(p => p.path)} here={projectOf(hub.projects.map(p => p.path), hub.thisWindow)} cwd={projectOf(hub.projects.map(p => p.path), current?.chat.cwd)} hub={hub} onClose={() => go(back.current)} /></Suspense>
-    : page === 'map-board' && <Suspense fallback={null}><BoardView hub={hub} isDemo={isDemo} send={send} onClose={() => go(back.current)}
+  const chatView = reading && <ChatView key={reading.id} sessionId={reading.id} name={reading.name} cwd={reading.cwd} model={reading.model} costUsd={reading.costUsd} state={reading.state} demo={isDemo ? hub : undefined} onCopy={copy} onClose={() => setReading(undefined)} />
+  const mapLoading = <div className="map-loading" role="status"><i className="hub-spin" aria-hidden />Loading map</div>
+  const mapView = !coder ? null : page === 'map-memory' ? <Suspense fallback={mapLoading}><MemoryView isDemo={isDemo} onClose={() => go(back.current)} /></Suspense>
+    : page === 'map-flow' ? <Suspense fallback={mapLoading}><FlowMapView isDemo={isDemo} cwds={hub.projects.map(p => p.path)} here={projectOf(hub.projects.map(p => p.path), hub.thisWindow)} cwd={projectOf(hub.projects.map(p => p.path), current?.chat.cwd)} hub={hub} onClose={() => go(back.current)} /></Suspense>
+    : page === 'map-board' && <Suspense fallback={mapLoading}><BoardView hub={hub} isDemo={isDemo} send={send} onClose={() => go(back.current)}
       onNew={() => { go(back.current); setPanel('new') }} onTodo={() => { if (!todoCount) { const b = busiestTodo(todos); if (b) pickPlan(b) } go('plan'); scrollTo('hub-todo') }} onChanges={() => { go('ship'); scrollTo('hub-git') }} onMemory={() => go('map-memory')} onFlow={() => go('map-flow')}
       onLimits={() => setUsage(true)} todoCount={todoCount} files={files} chat={pick.id} onChat={id => pickChat(id, false)}
       onSummary={(sessionId, refresh) => send({ type: 'hub-summary', sessionId, ...(refresh ? { refresh } : {}) })} onCopy={copy} /></Suspense>
@@ -422,10 +442,12 @@ export function Switchboard() {
       <div className="hub-chat-main">{current && <button type="button" className="hub-btn cp-back" onClick={toRail}>‹ Back to chats</button>}{picture}{current && <ResearchPanel key={`rp-${current.chat.sessionId}`} sessionId={current.chat.sessionId} hub={hub} inline />}</div>
     </div>,
     plan: <PlanPage hub={hub} folder={plan.folder} todo={todo} today={todayCard} jev={coder && jev} />,
-    live: <LivePage smart={hub.smart} mirofish={hub.mirofish} localModels={hub.localModels} crowd={hub.crowdAb} reports={hub.mirofishReports} sourceChecks={hub.sourceChecks} send={send} />,
+    live: <LivePage smart={hub.smart} mirofish={hub.mirofish} localModels={hub.localModels} crowd={hub.crowdAb} reports={hub.mirofishReports} sourceChecks={hub.sourceChecks} lab={hub.testLab} projects={hub.projects} testRuns={hub.testRuns} controls={hub.controls.switchboard} send={send} />,
     ship: <ShipPage hub={hub} cards={cards} rows={shipList} pick={shipping} onPick={setShipAt} onChat={openChat} phone={onPhone} send={send}
       dev={dev} terminals={<Terminals hub={hub} send={send} />} tracker={tracker} changes={changes} git={git} />,
     settings: gear,
+    // #lab links from before Lab moved into Live open Live's Setup tab
+    lab: <LivePage smart={hub.smart} mirofish={hub.mirofish} localModels={hub.localModels} crowd={hub.crowdAb} reports={hub.mirofishReports} sourceChecks={hub.sourceChecks} lab={hub.testLab} projects={hub.projects} testRuns={hub.testRuns} tab="setup" controls={hub.controls.switchboard} send={send} />,
     research: <ResearchPage onChat={openChat} />,
     workbench: <Workbench onChat={openChat} />,
     usage: <UsagePage hub={hub} isDemo={isDemo} meters={meters} send={send} onOpen={openChat} live={id => cards.some(c => c.chat.sessionId === id)} />,
@@ -441,7 +463,7 @@ export function Switchboard() {
         {phoneHint}
         {pauseBanner}
         {devices}
-        {panel !== 'none' && <div style={{ padding: 16, borderBottom: '1px solid var(--hub-hair)' }}>{newChat}</div>}
+        {panel !== 'none' && newChat}
         <main className="hub-page" id="hub-main" tabIndex={-1} aria-label={view}>{isMap(view) ? null : pages[view as keyof typeof pages]}</main>
         <StatusBar simple={!coder} meters={meters} dev={coder ? (hub.dev ?? []).map(d => ({ running: d.port ? 1 : 0, label: `${d.repo} :${d.port}` })) : []} onDev={() => go('ship')}
           awake={hub.awake} onAwake={on => send({ type: 'hub-awake', on })} calls={phoneOn} onCalls={on => send({ type: 'hub-switchboard', key: 'phone', value: on })}

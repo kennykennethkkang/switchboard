@@ -22,6 +22,8 @@
 .tdx-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .tdx-add > input { flex: 1 1 220px; min-width: 0; }
 .tdx-add > select { flex: 0 1 auto; max-width: 100%; }
+.tdx-added { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font: 500 12px/1.4 var(--hub-sans); color: var(--hub-green); }
+.tdx-added > button { min-height: 32px; }
 @media (pointer: coarse) { .tdx-add > input { font-size: 16px; min-height: 44px; } }
 .tdx-empty { margin: 0; font: 400 13px/1.5 var(--hub-sans); color: var(--hub-ash); }
 .tdx-block, .tdx-group { display: grid; gap: 6px; min-width: 0; }

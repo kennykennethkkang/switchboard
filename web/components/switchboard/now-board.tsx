@@ -135,7 +135,7 @@ function CookTicket({ card, hub, send, tint, list, onOpen, now }: { card: Card; 
   // a stage run names its own current step on the track; the task list can disagree with it, so only what still runs shows
   const step = t.stages ? busyLine(card.progress) : r.step
   return (
-    <li className="nb-ticket" data-stuck={stuck.length > 0 || undefined} style={tint ? { borderLeftColor: tint } : undefined}>
+    <li className="nb-ticket" data-stuck={stuck.length > 0 || undefined} style={tint ? { borderLeftColor: tint, ['--tint' as string]: tint } : undefined}>
       {t.back && t.at === 'build' && <span className="nb-back"><b aria-hidden>↩</b> Sent back by {BACK[t.back]}</span>}
       <button type="button" className="nb-open" onClick={() => onOpen(r.id)} title={`Open ${r.name} in Chats`}>
         <strong className="nb-cook">{cookTitle(r.name, r.id, list)}</strong>
@@ -187,7 +187,7 @@ function DoneList({ p, groups }: { p: Props; groups: Record<DoneKind, ArchivedCh
     <div key={k} className="nb-done" data-kind={k}>
       <h3 className="nb-done-head">{DONE[k].title} <span>{groups[k].length}</span></h3>
       <ul className="nb-list">{groups[k].map(a => { const w = ago(k === 'stopped' ? a.archivedAt : a.approvedAt!, now); return (
-        <li key={a.sessionId} className="nb-ticket" style={p.tint?.(a.cwd) ? { borderLeftColor: p.tint(a.cwd) } : undefined}>
+        <li key={a.sessionId} className="nb-ticket" style={p.tint?.(a.cwd) ? { borderLeftColor: p.tint(a.cwd), ['--tint' as string]: p.tint(a.cwd) } : undefined}>
           <button type="button" className="nb-open" onClick={() => p.onDone(a)} title={`Show ${a.name} in History`}>
             <strong>{a.name}</strong><span className="nb-sub">{a.project} · {DONE[k].word} {w === 'now' ? 'just now' : `${w} ago`}{a.costUsd ? ` · $${a.costUsd.toFixed(2)}` : ''}</span>
           </button>

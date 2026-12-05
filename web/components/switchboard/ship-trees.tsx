@@ -61,7 +61,7 @@ export function ShipTrees({ repo, only, globalOff, phone, send, onPick }: {
   const auto = !globalOff && repo.auto
   return (
     <Sec id="sp-trees" title={only ? 'Merge this worktree' : 'Worktrees'} count={only ? undefined : repo.trees.length}
-      note={auto ? `Each one merges into ${into} about 2 minutes after its chat ends, as uncommitted changes.` : globalOff ? 'Auto merge is off for every repo in Settings. Merge them here.' : 'Auto merge is off for this repo. Merge them here.'}
+      note={`${auto ? `Each one merges into ${into} about 2 minutes after its chat ends, as uncommitted changes.` : globalOff ? 'Auto merge is off for every repo in Settings. Merge them here.' : 'Auto merge is off for this repo. Merge them here.'}${repo.branch && !/^(main|master)$/.test(repo.branch) ? ` Merges go to ${repo.branch}, this folder's branch; to merge into main, switch the branch on the Git card first.` : ''}`}
       actions={!phone && <Switch label={`Auto merge for ${repo.name}`} text="Auto merge" on={auto} disabled={globalOff} onChange={on => send({ type: 'hub-auto-merge', repo: repo.id, on })} />}>
       {trees.length > 0 && <ul role="list" className="sp-trees">
         {trees.map(t => {

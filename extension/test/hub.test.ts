@@ -325,7 +325,8 @@ describe('hub state and command routes', () => {
     assert.deepEqual(seen, [])
     assert.equal(post({ type: 'hub-keep', onFull: 'fresh' }).status, 204)
     assert.equal(post({ type: 'hub-new-chat', path: '/a', remote: false }).status, 204)
-    assert.equal(post({ type: 'hub-setting', key: 'model', value: null }).status, 204)
+    h.panelSecret = () => 'p'.repeat(64)
+    assert.equal((handleHub(h, 'POST', `/hub/command?token=${'p'.repeat(64)}`, JSON.stringify({ type: 'hub-setting', key: 'model', value: null })) as { status: number }).status, 204)
     assert.equal(post({ type: 'hub-new-chat', path: '/a', remote: false, ai: 'codex' }).status, 204)
     assert.equal(post({ type: 'hub-star', sessionId: 's1', ai: 'claude', on: true }).status, 204)
     assert.equal(post({ type: 'hub-focus-chat', sessionId: 'abc' }).status, 204)
@@ -374,6 +375,24 @@ describe('hub state and command routes', () => {
     const r = handleHub(h, 'POST', `/hub/command?token=${h.token}`, '{"type":"hub-close","sessionId":"s1"}') as { status: number; body: string }
     assert.equal(r.status, 400)
     assert.match(r.body, /unknown command/)
+  })
+
+  it('takes panel-only commands only with panel.secret, never the hubToken chats can read', () => {
+    const h = new HubService()
+    const ran: string[] = []
+    h.runner = c => { ran.push(c.type); return true }
+    const post = (token: string, c: unknown) => (handleHub(h, 'POST', `/hub/command?token=${token}`, JSON.stringify(c)) as { status: number }).status
+    const panelOnly = [{ type: 'hub-approve', sessionId: 's1' }, { type: 'hub-open-url', url: 'https://example.com' }, { type: 'hub-git', path: '/p', op: 'push' }, { type: 'hub-device', id: 'd1', allow: true }]
+    // Before the panel sets it, nothing passes as the panel.
+    assert.deepEqual(panelOnly.map(c => post(h.token, c)), [403, 403, 403, 403])
+    assert.equal(post('', { type: 'hub-aws-check' }), 403)
+    h.panelSecret = () => 'p'.repeat(64)
+    assert.deepEqual(panelOnly.map(c => post(h.token, c)), [403, 403, 403, 403])
+    assert.deepEqual(ran, [])
+    assert.equal(post(h.token, { type: 'hub-aws-check' }), 204)
+    assert.equal(post('p'.repeat(64), { type: 'hub-open-url', url: 'https://example.com' }), 204)
+    assert.equal(post('p'.repeat(64), { type: 'hub-aws-check' }), 204)
+    assert.deepEqual(ran, ['hub-aws-check', 'hub-open-url', 'hub-aws-check'])
   })
 
   it('has none of the commands nothing sent', () => {
@@ -1212,5 +1231,7 @@ describe('indefinite-done', () => {
     assert.equal(commandProblem({ type: 'hub-health-fix' }), undefined)
     assert.equal(commandProblem({ type: 'hub-pipeline-seed', slug: 's', path: '/p', run: 'r' }), undefined)
     assert.ok(commandProblem({ type: 'hub-pipeline-save', path: '/p', run: 'r' }))
+    assert.equal(commandProblem({ type: 'hub-smart-set', kind: 'model', task: 'fix', mode: 'fixed', value: 'opus', minN: 8, margin: 0.2 }), undefined)
+    assert.ok(commandProblem({ type: 'hub-smart-set', kind: 'model', task: 'fix', value: 4 }))
   })
 })

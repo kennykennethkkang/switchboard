@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // crowd-ab: synthetic user panel votes between 2-4 options via Jev (fallback: claude -p haiku panel).
-// node crowd-ab.mjs --goal "..." --option "text" --option @file.html [--n 1000] [--cap 1] [--seed 1] [--device phone=55,desktop=35,tablet=10] [--out dir] [--panel] [--dry-run]
+// node crowd-ab.mjs --goal "..." --option "text" --option @file.html [--n 1000] [--cap 1] [--seed 1] [--device phone=55,desktop=35,tablet=10] [--out dir] [--panel] [--balanced] [--dry-run]
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -57,7 +57,7 @@ export function parseDevice(s) {
   return out
 }
 
-export function personas(n, seed, k, device = null) {
+export function personas(n, seed, k, device = null, balanced = false) {
   const r = rng(seed)
   const dims = device ? { ...DIMS, device } : DIMS
   return Array.from({ length: n }, (_, i) => {
@@ -65,7 +65,8 @@ export function personas(n, seed, k, device = null) {
     const order = Array.from({ length: k }, (_, j) => j)
     for (let j = k - 1; j > 0; j--) { const s = Math.floor(r() * (j + 1)); [order[j], order[s]] = [order[s], order[j]] }
     const text = `Age ${seg.age}, ${seg.tech} tech skill, on a ${seg.device}, accessibility needs: ${seg.access}, ${seg.intent}, ${seg.patience}.`
-    return { id: i, seg, order, text }
+    // balanced: rotate so each option is shown first equally often; shuffle still runs to keep seeded personas the same
+    return { id: i, seg, order: balanced ? order.map((_, j) => (i + j) % k) : order, text }
   })
 }
 
@@ -138,7 +139,7 @@ export function report(agg, labels) {
 }
 
 function args(argv) {
-  const a = { option: [], n: null, cap: 1, seed: 1, out: null, panel: false, dryRun: false, label: [], device: null }
+  const a = { option: [], n: null, cap: null, seed: 1, out: null, panel: false, balanced: false, dryRun: false, label: [], device: null, project: null, kind: null, plan: false, record: null, picked: null }
   for (let i = 0; i < argv.length; i++) {
     const f = argv[i], v = () => argv[++i]
     if (f === '--goal') a.goal = v()
@@ -148,13 +149,56 @@ function args(argv) {
     else if (f === '--cap') a.cap = +v()
     else if (f === '--seed') a.seed = +v()
     else if (f === '--device') a.device = parseDevice(v())
+    else if (f === '--project') a.project = v()
+    else if (f === '--kind') a.kind = v()
+    else if (f === '--plan') a.plan = true
+    else if (f === '--record') a.record = v()
+    else if (f === '--picked') a.picked = v()
     else if (f === '--out') a.out = v()
     else if (f === '--panel') a.panel = true
+    else if (f === '--balanced') a.balanced = true
     else if (f === '--dry-run') a.dryRun = true
     else throw new Error('unknown flag ' + f)
   }
-  if (!a.goal || a.option.length < 2 || a.option.length > 4) throw new Error('need --goal and 2-4 --option')
+  if (a.record) return a
+  if (!a.plan && (!a.goal || a.option.length < 2 || a.option.length > 4)) throw new Error('need --goal and 2-4 --option')
   return a
+}
+
+const TESTING = process.env.SB_TESTING_DIR || path.join(os.homedir(), '.claude', 'switchboard', 'testing')
+function projectName() {
+  const root = spawnSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' })
+  return path.basename(root.status === 0 ? root.stdout.trim() : process.cwd())
+}
+export function profileFor(project, dir = TESTING) {
+  try {
+    const data = JSON.parse(fs.readFileSync(path.join(dir, 'profiles.json'), 'utf8'))
+    return data.profiles?.find(x => x.project === project) || data.profiles?.find(x => x.project === '*') || null
+  } catch { return null }
+}
+function lab(project) { try { return { data: JSON.parse(fs.readFileSync(path.join(TESTING, 'profiles.json'), 'utf8')), profile: profileFor(project) } } catch { return { data: null, profile: null } } }
+function appendRun(row) {
+  fs.mkdirSync(TESTING, { recursive: true })
+  fs.appendFileSync(path.join(TESTING, 'runs.jsonl'), JSON.stringify(row) + '\n')
+}
+export function appendPick(id, picked, dir = TESTING) {
+  if (!/^[\w-]{1,120}$/.test(id) || typeof picked !== 'string' || picked.length < 1 || picked.length > 500) throw new Error('invalid --record or --picked')
+  fs.mkdirSync(dir, { recursive: true })
+  fs.appendFileSync(path.join(dir, 'runs.jsonl'), JSON.stringify({ id, picked, at: Date.now() }) + '\n')
+}
+const TOOL_NAMES = { jev: 'Jev crowd', panel: 'Haiku panel', mirofish: 'MiroFish sim' }
+export function planText(project, plan) {
+  const head = `${project === '*' ? 'Default' : project}, ${plan.kind} change: about $${Number(plan.cost).toFixed(2)} and ${plan.minutes} min`
+  return [head, ...plan.steps.map((s, i) => `${i + 1}. ${TOOL_NAMES[s.tool] || s.tool}, ${Number(s.n).toLocaleString('en-US')}${s.advisory ? ' (advises only)' : ''}: ${s.detail}\n   Why: ${s.why}`)].join('\n')
+}
+function printPlan(project, kind) {
+  const { data } = lab(project)
+  if (!data) { console.log('No profiles.json found.\n' + fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'SKILL.md'), 'utf8').split('## Deciding a winner')[1].split('\n## ')[0].trim()); return }
+  const savedPlans = Array.isArray(data.plans) ? data.plans : []
+  const plans = savedPlans.find(x => x.project === project) ?? savedPlans.find(x => x.project === '*')
+  const shown = (plans?.plans ?? []).filter(x => !kind || x.kind === kind)
+  console.log(shown.length ? shown.map(p => planText(plans.project, p)).join('\n\n') : `No plan for ${project} (${kind || 'any kind'}).`)
+  if (data.lessons?.length) console.log('\nLearned:\n' + data.lessons.map(l => `- ${l.text}`).join('\n'))
 }
 
 const optText = o => {
@@ -179,6 +223,7 @@ function liveWrite(live, row) {
   if (live) try { fs.appendFileSync(live.file, JSON.stringify(row) + '\n') } catch {}
 }
 
+const VOTER = 'Answer as the user described in the message. Reply with only the JSON it asks for.'
 const JEV = path.join(os.homedir(), '.claude/skills/claude-x-jev/scripts/jev.py')
 export function pythonRun(args, options, run = spawnSync, platform = process.platform) {
   if (platform !== 'win32') return run('python3', args, options)
@@ -241,7 +286,8 @@ async function runPanel(ps, texts, labels, goal, live = null) {
   const one = p => new Promise(res => {
     const shown = p.order.map((o, j) => `${SLOTS[j]}: ${texts[o]}`).join('\n\n')
     const prompt = `Role-play this user: ${p.text}\nGoal: ${goal}\n\nOptions:\n${shown}\n\nReply with only JSON: {"pick":"${SLOTS.slice(0, texts.length).join('|')}|none","reason":"one of ${Object.keys(REASONS).join('|')}","why":"one short line"}`
-    const c = spawn('claude', ['-p', '--model', 'haiku', '--setting-sources', 'project', prompt], { cwd })
+    // a vote needs no tools, MCP or skills: about 0.8k tokens a call instead of 22k
+    const c = spawn('claude', ['-p', '--model', 'haiku', '--setting-sources', 'project', '--tools', '', '--strict-mcp-config', '--disable-slash-commands', '--system-prompt', VOTER, prompt], { cwd })
     let s = ''
     c.stdout.on('data', d => (s += d)); c.stderr.on('data', d => (s += d))
     c.on('close', () => res(s))
@@ -266,20 +312,35 @@ async function runPanel(ps, texts, labels, goal, live = null) {
 
 async function main() {
   const a = args(process.argv.slice(2))
+  if (a.record) { appendPick(a.record, a.picked); return }
+  a.project ||= projectName()
+  if (a.plan) { printPlan(a.project, a.kind); return }
+  const { profile } = lab(a.project)
+  const usePanel = a.panel || !jevUp()
+  if (profile?.crowd) {
+    // personas and cap size the Jev crowd; the panel has its own size
+    if (usePanel) a.n ??= profile.crowd.panelSize
+    else { a.n ??= profile.crowd.personas; a.cap ??= profile.crowd.cap }
+    const device = profile.crowd.device
+    if (!a.device && device && ['phone', 'desktop', 'tablet'].every(d => Number.isFinite(device[d])) && ['phone', 'desktop', 'tablet'].reduce((sum, d) => sum + device[d], 0) > 0)
+      a.device = parseDevice(Object.entries(device).filter(([d, n]) => ['phone', 'desktop', 'tablet'].includes(d) && n > 0).map(([d, n]) => `${d}=${n}`).join(','))
+  }
   const texts = a.option.map(optText)
   const labels = a.option.map((o, i) => a.label[i] || String.fromCharCode(65 + i))
   const dir = a.out || fs.mkdtempSync(path.join(os.tmpdir(), 'crowd-ab-run-'))
   fs.mkdirSync(dir, { recursive: true })
-  const usePanel = a.panel || !jevUp()
   const call = `${Date.now()}-${process.pid}`
   const n = a.n ?? (usePanel ? 30 : 1000)
-  const ps = personas(n, a.seed, texts.length, a.device)
+  a.cap ??= 1
+  const ps = personas(n, a.seed, texts.length, a.device, a.balanced)
   if (usePanel) {
     console.log(`Jev ${a.panel ? 'skipped' : 'unavailable'}: haiku panel of ${n} via claude -p (subscription usage, no $ cost).`)
     if (a.dryRun) return
     const votes = await runPanel(ps, texts, labels, a.goal, liveStart(n, call))
     fs.writeFileSync(path.join(dir, 'votes.json'), JSON.stringify(votes, null, 1))
-    console.log(report(aggregate(votes, labels), labels))
+    const result = aggregate(votes, labels)
+    console.log(report(result, labels))
+    appendRun({ id: call, at: Date.now(), tool: 'panel', project: a.project, kind: a.kind, goal: a.goal, labels, winner: result.winner == null ? undefined : labels[result.winner], ...(Number.isFinite(result.headToHead.rate) && result.headToHead.rate >= 0 && result.headToHead.rate <= 1 ? { rate: result.headToHead.rate } : {}), n: result.n, cost: 0 })
     for (const v of votes.slice(0, 5)) if (v.why) console.log(`  "${v.why}"`)
     return
   }
@@ -295,7 +356,9 @@ async function main() {
   const votes = [...pilot.votes, ...rest.votes]
   fs.writeFileSync(path.join(dir, 'votes.json'), JSON.stringify(votes))
   console.log(`Spent $${(pilot.cost + rest.cost).toFixed(4)}, ${pilot.errors + rest.errors} errors. Files in ${dir}`)
-  console.log(report(aggregate(votes, labels), labels))
+  const result = aggregate(votes, labels)
+  console.log(report(result, labels))
+  appendRun({ id: call, at: Date.now(), tool: 'jev', project: a.project, kind: a.kind, goal: a.goal, labels, winner: result.winner == null ? undefined : labels[result.winner], ...(Number.isFinite(result.headToHead.rate) && result.headToHead.rate >= 0 && result.headToHead.rate <= 1 ? { rate: result.headToHead.rate } : {}), n: result.n, cost: pilot.cost + rest.cost })
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main().catch(e => { console.error(e.message); process.exit(1) })

@@ -16,6 +16,16 @@ const listen = (hits: string[], name: string) => new Promise<http.Server>(resolv
   const s = http.createServer((req, res) => { if (!req.headers['x-switchboard-mirror']) hits.push(name); req.resume(); req.on('end', () => res.end()) })
   s.listen(0, '127.0.0.1', () => resolve(s))
 })
+const until = async (ok: () => boolean, ms = 5000) => { const end = Date.now() + ms; while (!ok() && Date.now() < end) await new Promise(r => setTimeout(r, 20)); return ok() }
+// The hook with a preload that prints its own run time: node's start-up, past a second on a busy machine, is left out.
+const timed = (home: string, script: string) => {
+  const pre = path.join(home, 'timed.js')
+  fs.writeFileSync(pre, "const t0 = performance.now(); process.on('exit', () => require('fs').writeSync(2, 'ran ' + Math.round(performance.now() - t0)))")
+  const child = spawn(process.execPath, ['--require', pre, script], { env: { ...process.env, HOME: home, USERPROFILE: home } })
+  let err = ''
+  child.stderr.on('data', c => { err += c })
+  return { child, ran: () => Number(/ran (\d+)/.exec(err)?.[1] ?? Infinity) }
+}
 
 test('a chat no window contains goes to the live window with the lowest pid, not the newest', async () => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-forward-'))
@@ -153,6 +163,8 @@ test('the owning window gets the event plain, every other live window gets it ma
     const child = spawn(process.execPath, [script], { env: { ...process.env, HOME: home, USERPROFILE: home } })
     child.stdin.end(JSON.stringify({ cwd: home, session_id: 's', hook_event_name: 'Stop' }))
     await new Promise(resolve => child.on('exit', resolve))
+    // The mirror post gives up after 300 ms, so a busy test process can read it after the hook has exited.
+    await until(() => hits.length >= 2)
     assert.deepEqual(hits.sort(), ['other:1', 'owner:'])
   } finally {
     owner.close()
@@ -214,11 +226,10 @@ test('a hanging app forwarder does not hold the hook to its 1.5 s exit', async (
   fs.writeFileSync(path.join(windows, 'aa-1.json'), JSON.stringify({ pid: process.pid, port: port(window), workspace: home }))
   fs.writeFileSync(path.join(apps, 'app.json'), JSON.stringify({ pid: process.pid, port: port(app), workspace: home }))
   try {
-    const child = spawn(process.execPath, [script], { env: { ...process.env, HOME: home, USERPROFILE: home } })
+    const { child, ran } = timed(home, script)
     child.stdin.end(JSON.stringify({ cwd: home, session_id: 's', hook_event_name: 'Stop' }))
-    const start = Date.now()
-    await new Promise(resolve => child.on('exit', resolve))
-    assert.ok(Date.now() - start < 1200, `took ${Date.now() - start}ms`)
+    await new Promise(resolve => child.on('close', resolve))
+    assert.ok(ran() < 1200, `ran ${ran()}ms`)
   } finally {
     window.close(); app.closeAllConnections(); app.close()
     fs.rmSync(home, { recursive: true, force: true })
@@ -275,12 +286,11 @@ test('a frozen mirror window holds the hook up for a short timeout only', async 
   fs.writeFileSync(path.join(dir, 'bb-2.json'), JSON.stringify({ pid: process.ppid, port: port(frozen), workspace: '/nowhere/b' }))
 
   try {
-    const child = spawn(process.execPath, [script], { env: { ...process.env, HOME: home, USERPROFILE: home } })
-    const t0 = Date.now()
+    const { child, ran } = timed(home, script)
     child.stdin.end(JSON.stringify({ cwd: home, session_id: 's', hook_event_name: 'Stop' }))
-    await new Promise(resolve => child.on('exit', resolve))
+    await new Promise(resolve => child.on('close', resolve))
     assert.deepEqual(hits, ['owner'])
-    assert.ok(Date.now() - t0 < 800, `took ${Date.now() - t0}ms`)
+    assert.ok(ran() < 800, `ran ${ran()}ms`)
   } finally {
     owner.close()
     frozen.closeAllConnections()
@@ -381,24 +391,26 @@ test('with no editor window live, the app gets the chat; when a window is live, 
   const ed = await listen(hits, 'editor')
   const port = (s: http.Server) => (s.address() as { port: number }).port
   fs.writeFileSync(path.join(appDir, 'a.json'), JSON.stringify({ pid: process.pid, port: port(app), workspace: '/nowhere/app', hubToken: 't' }))
-  const fire = async () => {
+  const fire = async (n: number) => {
     const child = spawn(process.execPath, [script], { env: { ...process.env, HOME: home, USERPROFILE: home } })
     child.stdin.end(JSON.stringify({ cwd: home, session_id: 's', hook_event_name: 'Stop' }))
     await new Promise(resolve => child.on('exit', resolve))
+    // An app post gives up after 300 ms too.
+    await until(() => hits.length >= n)
   }
   try {
-    await fire()
+    await fire(1)
     assert.deepEqual(hits, ['app'])
     // A matching app instance still gets the extension-forwarded event.
     fs.writeFileSync(path.join(appDir, 'a.json'), JSON.stringify({ pid: process.pid, port: port(app), workspace: home, hubToken: 't' }))
     hits.length = 0
-    await fire()
+    await fire(1)
     assert.deepEqual(hits, ['app'])
     const dir = path.join(home, '.claude', 'switchboard')
     fs.mkdirSync(dir, { recursive: true })
     fs.writeFileSync(path.join(dir, 'cc-3.json'), JSON.stringify({ pid: process.pid, port: port(ed), workspace: '/nowhere/w' }))
     hits.length = 0
-    await fire()
+    await fire(2)
     assert.deepEqual(hits.sort(), ['app', 'editor'])
   } finally {
     app.close()

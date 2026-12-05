@@ -26,10 +26,12 @@ A panel of synthetic users votes between 2 to 4 options. Default 1000 personas t
 
 ## Run
 
+Before a run, check the project plan with `node <this skill>/scripts/crowd-ab.mjs --plan --project <project> --kind <kind>`. Profiles are edited on Switchboard's Lab page.
+
 ```
 node <this skill>/scripts/crowd-ab.mjs --goal "sign up" \
   --option @a.html --option @b.html --label "New" --label "Current" \
-  [--n 1000] [--cap 1] [--seed 1] [--out dir] [--panel] [--dry-run] [--device phone=55,desktop=35,tablet=10]
+  [--n 1000] [--cap 1] [--seed 1] [--out dir] [--panel] [--balanced] [--dry-run] [--device phone=55,desktop=35,tablet=10]
 ```
 
 The default device mix is 55% phone. For a desktop-first product pass `--device desktop=80,phone=10,tablet=10`.
@@ -47,12 +49,14 @@ What it does, so you do not redo it by hand:
 One Jev run is not enough to pick a design. In a 2026-11-19 bench with planted defects, Jev alone crowned the cluttered side and the ambiguous empty state with high confidence, and was blind to misleading copy. The panel alone crowned cosmetic near-ties. Together they gave 7 of 8 right, 0 wrong and 0 false winners on 4 controls, out of sample.
 
 1. Run Jev twice with the same `--seed`: options in order, then reversed. With 3 or 4 options, rotate so each option is shown first once.
-2. Run `--panel` once with the same options and device mix (30 haiku personas, no dollar cost).
+2. Run `--panel --balanced` once with the same options and device mix (30 haiku personas, no dollar cost). `--balanced` shows each option first to an equal share of personas, so position bias cancels exactly instead of by chance. If first-shown rate is over 60% without it, the panel result does not count.
 3. A winner only when every Jev order and the panel name the same option. Otherwise report "no winner" and read the panel's why lines for what to fix. When Jev and the panel disagree, trust neither.
 4. Treat a Jev win for the busier option as a warning: Jev prefers more controls.
 5. MiroFish is for free-text doubts only, never the verdict: its feeds copy the first post, and it crowned opposite winners on two identical screens.
 
 ## Reading the result
+
+After the user picks a label, record it with `node <this skill>/scripts/crowd-ab.mjs --record <run-id> --picked <label>`.
 
 - Win rate is the leader against the runner-up on decisive votes; "no preference" is counted and shown but left out of that rate.
 - 95% Wilson interval. A winner is declared only if the interval excludes 50%. Otherwise say "no winner" and do not pick one anyway.

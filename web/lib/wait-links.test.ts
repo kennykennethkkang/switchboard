@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { baseName } from './path'
-import { chipText, linkChips, waitTargets } from './wait-links'
+import { chipText, linkChips, needsProjectReveal, waitTargets } from './wait-links'
 import type { ChatLink, ChatRow } from './hub-types'
 
 const row = (sessionId: string, name: string, cwd = '/w', live = true) => ({ pid: 1, sessionId, name, cwd, link: '', live, why: [] }) as unknown as ChatRow
@@ -16,6 +16,11 @@ test('linkChips: out with the file of an auto link, in from the waiter', () => {
   assert.deepEqual(linkChips(links, chats, 'c').map(chipText), ['Waiting on Auth · session.ts'])
   assert.deepEqual(linkChips(links, chats, 'b').map(chipText), ['Auth waits on this'])
   assert.deepEqual(linkChips(undefined, chats, 'a'), [])
+})
+
+test('a wait target outside the current project filter must be revealed before selecting it', () => {
+  assert.equal(needsProjectReveal('d-wrap', ['d-work']), true)
+  assert.equal(needsProjectReveal('d-work', ['d-work']), false)
 })
 
 test('waitTargets: live chats in the same project, not itself or one it already waits on', () => {

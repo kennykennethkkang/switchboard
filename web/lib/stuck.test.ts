@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { diagnosis, plainStuck, stuckTone, usage } from './stuck'
-import type { StuckItem } from './hub-types'
+import { diagnosis, plainStuck, stuckReason, stuckTone, usage } from './stuck'
+import type { ChatLink, ChatRow, StuckItem } from './hub-types'
 
 const MIN = 60_000, NOW = 1_000_000_000
 const item: StuckItem = { id: 'job:s:j1', kind: 'job', sessionId: 's', what: 'Background job "run tests": no new output', since: NOW - 125 * MIN, cpu: 97.4, rss: 1.5 * 1024 ** 3, pid: 4242, command: 'pnpm test', last: 'Bash pnpm test' }
@@ -33,4 +33,14 @@ test('plain stuck line has no pid or command', () => {
   const i = { id: 'a', sessionId: 's', kind: 'process', what: 'npm test', since: 0, pid: 42, command: 'npm test' } as unknown as Parameters<typeof plainStuck>[0]
   assert.match(plainStuck(i, 5 * 60e3), /^No progress for /)
   assert.doesNotMatch(plainStuck(i, 5 * 60e3), /42|npm/)
+})
+
+test('stuck reason prefers a dependency, then a failed gate, then an agent diagnosis', () => {
+  const stuck: StuckItem = { id: 's', kind: 'agent', sessionId: 'waiter', what: 'qa subagent: no tool call', since: NOW }
+  const chats = [{ sessionId: 'target', name: 'Build API' }] as ChatRow[]
+  const links: ChatLink[] = [{ from: 'waiter', to: ['target'], reason: 'gate first', auto: false, since: NOW }]
+  const fails = [{ sessionId: 'waiter', what: 'Gate failed: tests failed' }]
+  assert.deepEqual(stuckReason(stuck, links, fails, chats), { text: 'Waiting on Build API', waitingOn: 'target' })
+  assert.deepEqual(stuckReason(stuck, [], fails, chats), { text: 'Gate failed: tests failed' })
+  assert.deepEqual(stuckReason(stuck, [], [], chats), { text: 'qa subagent: no tool call' })
 })

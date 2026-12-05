@@ -43,6 +43,7 @@ body.vscode-light .us, body.vscode-high-contrast-light .us { --c-input: #2a78d6;
 .us-bar:last-child > small { left: auto; right: 0; transform: none; }
 
 .us-scroll { overflow-x: auto; overflow-y: hidden; }
+.us-scroll:focus-visible { outline: 2px solid var(--hub-blue); outline-offset: 2px; }
 .us-table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.4; font-variant-numeric: tabular-nums; }
 .us-table th, .us-table td { padding: 8px 0 8px 14px; text-align: right; vertical-align: top; white-space: nowrap; color: var(--hub-body); font-weight: 400; }
 .us-table thead th { padding-top: 0; font-size: 12px; color: var(--hub-ash); }
@@ -70,9 +71,10 @@ body.vscode-light .us, body.vscode-high-contrast-light .us { --c-input: #2a78d6;
 .us-days { display: grid; gap: 8px; min-width: 0; margin-top: auto; }
 .us-days h3 { margin: 0; font: 600 14px/1.4 var(--hub-sans); color: var(--hub-ink); }
 .us-nums { margin: 0; display: grid; gap: 6px; font-size: 13px; }
-.us-nums > div { display: grid; grid-template-columns: minmax(0, 1fr) 72px 96px; }
+/* value column sizes to its text; the fixed cost column keeps the value right edges lined up across rows */
+.us-nums > div { display: grid; grid-template-columns: minmax(min-content, 1fr) minmax(72px, auto) 96px; column-gap: 12px; }
 .us-nums dt { display: flex; align-items: center; gap: 8px; color: var(--hub-mute); }
-.us-nums dd { margin: 0; text-align: right; color: var(--hub-ink); font-variant-numeric: tabular-nums; }
+.us-nums dd { margin: 0; text-align: right; text-wrap: balance; color: var(--hub-ink); font-variant-numeric: tabular-nums; }
 .us-nums > .us-sum { padding-top: 8px; border-top: 1px solid var(--hub-hair); }
 .us-paid h4 { display: none; }
 

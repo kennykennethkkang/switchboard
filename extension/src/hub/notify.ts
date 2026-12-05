@@ -116,6 +116,14 @@ export function notifyAwsExpiry(profile: string, leftMs: number, signIn: () => v
   toast(true, `Switchboard: ${text}.`, 'Sign in again', signIn)
 }
 
+/** A web login agents use landed on a sign-in page, with one tap to open its sign-in window. */
+export function notifyLoginExpired(app: string, label: string, signIn: () => void): void {
+  const text = `${app} ${label} needs signing in again before agents can use it`
+  mac('Sign-ins', text)
+  void sendPush('Sign-ins', text)
+  toast(true, `Switchboard: ${text}.`, 'Sign in again', signIn)
+}
+
 // Fixed at 6 pm. One file stamps the day, so only the first window to look sends it.
 const SUMMARY_HOUR = 18
 const SENT = path.join(os.homedir(), '.claude', 'switchboard', 'today-sent')

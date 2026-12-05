@@ -49,6 +49,15 @@ test('autoLoop: the learned table overrides the rule only with 5+ rows and a cle
   assert.equal(autoLoop('Fix the login bug', 'ui', many).mode, 'turn')
 })
 
+test('autoLoop tuning: off keeps words, fixed uses a task rule, learn uses settings thresholds', () => {
+  const stats = { loop: { fix: { goal: { n: 4, useful: 4 } } } }
+  const off = autoLoop('Fix the login bug', 'fix', stats, { kinds: { loop: { mode: 'off', rules: { fix: 'goal' } } } })
+  assert.equal(off.mode, 'turn')
+  assert.equal(off.rule, 'turn')
+  assert.equal(autoLoop('Fix the login bug', 'fix', {}, { kinds: { loop: { mode: 'fixed', rules: { fix: 'goal' } } } }).mode, 'goal')
+  assert.equal(autoLoop('Fix the login bug', 'fix', stats, { minN: 4, margin: 0 }).mode, 'goal')
+})
+
 test('everyOf: nearest interval, 30 min by default', () => {
   assert.equal(everyOf('every 5 min'), 10)
   assert.equal(everyOf('every 45 minutes'), 30)

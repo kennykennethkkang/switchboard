@@ -120,7 +120,7 @@ export function hostOk(h: http.IncomingHttpHeaders, port: number, lan?: Lan): bo
 
 /** names: this Mac's MagicDNS name, the only Host a phone may use. plain: served over http (no tailnet certs). */
 export type Lan = { secret: string; names: string[]; plain?: boolean }
-import { phoneCode, type MacNames } from '../../extension/src/hub/lan'
+import { keptSecret, PANEL_SECRET, phoneCode, type MacNames } from '../../extension/src/hub/lan'
 import { MAC_ONLY_GIT, type GitOp } from '../../web/lib/hub-types'
 export { macNames, macNamesRead, phoneCode, tailscaleName, tailscaleProblem } from '../../extension/src/hub/lan'
 /** Hosts the phone may use: the ts.net name and its short MagicDNS form. plain: what serve runs, else no tailnet certs. */
@@ -142,15 +142,7 @@ export const lanCookie = (port: number) => `sb${port}`
 export const lanSetCookie = (port: number, secret: string, secure = true) => `${lanCookie(port)}=${secret}; HttpOnly; ${secure ? 'Secure; ' : ''}SameSite=Strict; Path=/; Max-Age=${30 * 24 * 3600}`
 
 /** The phone link's secret, kept in a file so a restart (an update) does not log the phone out. */
-export function phoneSecret(file: string): string {
-  const kept = (() => { try { return fs.readFileSync(file, 'utf8').trim() } catch { return '' } })()
-  if (/^[0-9a-f]{64}$/.test(kept)) return kept
-  const secret = crypto.randomBytes(32).toString('hex')
-  fs.mkdirSync(path.dirname(file), { recursive: true })
-  fs.writeFileSync(file, secret, { mode: 0o600 })
-  fs.chmodSync(file, 0o600)
-  return secret
-}
+export const phoneSecret = keptSecret
 
 const same = (a: string | null | undefined, b: string) => {
   const x = Buffer.from(a ?? ''), y = Buffer.from(b)
@@ -348,7 +340,7 @@ export function stateDelta(etag: string, raw: Buffer, base: string): { set: Reco
 }
 
 /** list: the window files, swapped in tests so none reaches a real window. */
-export async function proxyHub(req: http.IncomingMessage, res: http.ServerResponse, port: number, workspace: string, lan?: Lan, list = windows): Promise<void> {
+export async function proxyHub(req: http.IncomingMessage, res: http.ServerResponse, port: number, workspace: string, lan?: Lan, list = windows, panel = () => keptSecret(PANEL_SECRET)): Promise<void> {
   let u: URL
   try { u = new URL(req.url ?? '/', 'http://x') } catch { res.writeHead(400).end(); return }
   const route = req.method === 'GET' && u.pathname === '/hub/state' ? 'state' : req.method === 'GET' && u.pathname === '/hub/voice' ? 'voice' : req.method === 'GET' && u.pathname === '/hub/graph' ? 'graph' : req.method === 'GET' && u.pathname === '/hub/runs' ? 'runs' : req.method === 'GET' && u.pathname === '/hub/usage' ? 'usage' : req.method === 'GET' && u.pathname === '/hub/flowmap' ? 'flowmap'
@@ -381,7 +373,7 @@ export async function proxyHub(req: http.IncomingMessage, res: http.ServerRespon
   // Reads pass their own fields only, so a token the page put in the query never reaches the window.
   const fields = route === 'runs' ? ['session', 'role'] : route === 'flowmap' ? ['cwd'] : route === 'chat/outputs' ? ['session'] : route === 'chat/transcript' ? ['session', 'before'] : route === 'chat/shot' ? ['session', 'path'] : route === 'chat/screen' ? ['session', 'ansi'] : []
   const query = new URLSearchParams(fields.flatMap(k => { const v = u.searchParams.get(k); return v === null ? [] : [[k, v]] })).toString()
-  const up = http.request({ host: '127.0.0.1', port: win.port, method: req.method, path: `/hub/${route}${query ? `?${query}` : ''}`, headers: { 'Content-Type': 'application/json', 'X-Switchboard-Token': win.hubToken }, timeout: route === 'state' || route === 'voice' || route === 'chat/screen' ? 5000 : COMMAND_MS }, r => {
+  const up = http.request({ host: '127.0.0.1', port: win.port, method: req.method, path: `/hub/${route}${query ? `?${query}` : ''}`, headers: { 'Content-Type': 'application/json', 'X-Switchboard-Token': route === 'command' ? panel() : win.hubToken }, timeout: route === 'state' || route === 'voice' || route === 'chat/screen' ? 5000 : COMMAND_MS }, r => {
     const head = { 'Content-Type': r.headers['content-type'] ?? 'text/plain', 'Cache-Control': 'no-store' }
     if (route !== 'state' || r.statusCode !== 200) { pipeUpstream(r, res, head); return }
     // The page polls state every 2s: a 304 when nothing changed, else gzip, since a full state runs to a few hundred KB.

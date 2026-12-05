@@ -195,7 +195,7 @@ export function Row({ r, s, onPick, showFolder }: { r: ResearchItem; s: St; onPi
         <span className="rl-row-meta">
           <Chip project={r.project} /><span>{when(r.at)}</span><span>{r.sources} sources</span>
           {showFolder && f && <span className="rl-row-folder">{f}</span>}
-          {!!r.asks?.length && <span className="rl-row-live"><i className="rl-spin" aria-hidden />Researching</span>}
+          {!!r.asks?.length && <span className="rl-row-live"><i className="rl-spin" aria-hidden />{r.summary ? 'Report ready, follow-up researching' : 'Researching'}</span>}
           {!r.asks?.length && r.added && <span className="rl-row-added">+{r.added.n} follow-up{r.added.n === 1 ? '' : 's'}</span>}
         </span>
       </button>

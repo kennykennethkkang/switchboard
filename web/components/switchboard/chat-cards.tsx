@@ -189,7 +189,7 @@ function CardList({ simple, looping, cards, label, stripe, grouped, waits, held,
         return (
           <li key={chat.sessionId} className="hub-card-li" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 6, position: 'relative' }}>
             <div style={{ position: 'relative', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)' }}>
-            <button type="button" className="hub-card" onClick={e => onSelect(chat.sessionId, e.detail === 0)} aria-pressed={on} style={stripe ? { borderLeft: `3px solid ${stripe}` } : undefined}>
+            <button type="button" className="hub-card" onClick={e => onSelect(chat.sessionId, e.detail === 0)} aria-pressed={on} style={stripe ? { borderLeft: `3px solid ${stripe}`, ['--tint' as string]: stripe } : undefined}>
               <span className="hub-card-top" style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'baseline', paddingRight: menu ? 30 : 0 }}>
                 <span style={{ display: 'flex', gap: 6, alignItems: 'baseline', minWidth: 0 }}>
                   {starred.includes(chat.sessionId) && <span title="Starred" style={{ color: 'var(--hub-yellow)', flex: 'none' }}>★<span className="sr-only"> starred</span></span>}
@@ -386,7 +386,7 @@ export function SummaryFold({ id, name, summary, onAsk, onCopy }: { id: string; 
   }
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 4 }}>
-      <button type="button" className="hub-link hub-fold" aria-expanded={open} aria-controls={panel} onClick={toggle} style={{ justifySelf: 'start', padding: '4px 6px' }}>
+      <button type="button" className="hub-link hub-fold" aria-expanded={open} aria-controls={open ? panel : undefined} onClick={toggle} style={{ justifySelf: 'start', padding: '4px 6px' }}>
         <b aria-hidden>›</b> Summary<span className="sr-only"> of {name}</span>
       </button>
       {open && (

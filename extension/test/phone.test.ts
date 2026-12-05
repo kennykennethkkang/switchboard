@@ -12,7 +12,8 @@ import type { ChatProgress } from '../src/hub/types'
 const calls: Call[] = []
 let answer = 'So your decision is Blue'
 setDial(async c => { calls.push(c); await new Promise(r => setTimeout(r, 5)); return { code: 0, answer } })
-const tick = () => new Promise(r => setTimeout(r, 40))
+// Waits for n calls (a busy machine stretches the 5 ms dial far past 40 ms), then 40 ms more so an extra call still shows.
+const tick = async (n: number) => { for (const end = Date.now() + 5000; calls.length < n && Date.now() < end;) await new Promise(r => setTimeout(r, 20)); await new Promise(r => setTimeout(r, 40)) }
 
 describe('phone line', () => {
   it('rings one call at a time, in order, and a key only once', async () => {
@@ -40,7 +41,7 @@ describe('phone line', () => {
     phoneChange(p, 'Shop')
     phoneChange({ ...p, sessionId: 'pc2', ask: { id: 'x', kind: 'question', tool: 'ask', options: [], via: 'hub' } } as ChatProgress, 'Other')
     phoneChange({ ...p, state: 'done', question: undefined, report: { done: ['Shipped the cart'], left: [] } } as ChatProgress, 'Shop')
-    await tick()
+    await tick(2)
     assert.equal(calls.length, 2)
     assert.match(calls[0].text, /Shop needs you: Approve the deploy\?/)
     assert.equal(calls[0].say, true)
@@ -54,7 +55,7 @@ describe('phone line', () => {
     phoneChange(q('pc3', 'Which layout?'), 'Shop')
     phoneChange(q('pc4', 'Approve this chat as finished?'), 'Shop')
     phoneChange(q('pc4', 'Approve this chat as finished?'), 'Shop')
-    await tick()
+    await tick(1)
     assert.deepEqual(calls.map(c => c.text), ['Shop needs you: Approve this chat as finished?'])
   })
 })
@@ -128,7 +129,7 @@ describe('phone mode in the hub', () => {
     feed(99)
     feed(99)
     h.pauseTick(reset + 120_000)
-    await tick()
+    await tick(2)
     assert.equal(calls.length, 2)
     assert.match(calls[0].text, /paused/i)
     assert.match(calls[1].text, /resum/i)
@@ -148,7 +149,7 @@ describe('phone mode in the hub', () => {
     holdPost(h, 'mh1', reset, now)
     holdPost(h, 'mh2', reset, now)
     holdPost(h, 'mh1', reset, now + 1)
-    await tick()
+    await tick(1)
     assert.equal(calls.length, 1)
     assert.match(calls[0].text, /paused/i)
   })
@@ -185,7 +186,7 @@ describe('phone mode in the hub', () => {
       forgetRung()
     }
     for (const h of wins) { h.pauseTick(reset + 120_000); forgetRung() }
-    await tick()
+    await tick(2)
     assert.deepEqual(calls.map(c => /resum/i.test(c.text) ? 'resume' : 'pause'), ['pause', 'resume'])
   })
 
@@ -202,7 +203,7 @@ describe('phone mode in the hub', () => {
     holdPost(b, 'fx2', reset, now + 1)
     forgetRung()
     for (const h of [a, b]) { h.pauseTick(reset + 120_000); forgetRung() }
-    await tick()
+    await tick(2)
     assert.deepEqual(calls.map(c => /resum/i.test(c.text) ? 'resume' : 'pause'), ['pause', 'resume'])
   })
 })

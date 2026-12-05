@@ -1,5 +1,5 @@
 /** The Needs attention strip's text: what a stuck item uses, its diagnosis to copy, and the card chip's tone. */
-import type { StuckItem } from './hub-types'
+import type { ChatLink, ChatRow, StuckItem } from './hub-types'
 import { formatDuration } from './duration'
 
 // Same lines as extension/src/hub/stuck.ts STUCK.
@@ -21,6 +21,14 @@ export function diagnosis(i: StuckItem, chat: string, now = Date.now()): string 
 
 /** Simple view: why it looks stuck, without pids or commands. */
 export const plainStuck = (i: StuckItem, now = Date.now()) => `No progress for ${forHow(i, now)}`
+
+export function stuckReason(i: StuckItem, links: ChatLink[] = [], fails: { sessionId: string; what: string }[] = [], chats: ChatRow[] = []): { text: string; waitingOn?: string } | undefined {
+  const target = links.find(l => l.from === i.sessionId)?.to[0]
+  if (target) return { text: `Waiting on ${chats.find(c => c.sessionId === target)?.name ?? target.slice(0, 8)}`, waitingOn: target }
+  const fail = fails.find(f => f.sessionId === i.sessionId)
+  if (fail) return { text: fail.what }
+  return i.kind === 'agent' ? { text: i.what } : undefined
+}
 
 /** red: something in the chat eats CPU or memory; yellow: something only went quiet. */
 export function stuckTone(stuck: StuckItem[] | undefined, sessionId: string): 'red' | 'yellow' | undefined {

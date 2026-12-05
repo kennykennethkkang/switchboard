@@ -1,0 +1,75 @@
+/* Live > Smart tuning: switches, modes, per-task rules, thresholds, the pick diagram. Phone first. */
+.st { display: grid; gap: 16px; min-width: 0; }
+.st-reach { margin: 0; font-size: 13px; line-height: 1.5; color: var(--hub-ash); }
+.st-switches { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 6px 20px; }
+.st-switches > li { display: grid; gap: 2px; min-width: 0; }
+.st-switches > li > span { font-size: 12px; line-height: 1.4; color: var(--hub-mute); padding-left: 40px; }
+.st-switches .hub-switch { color: var(--hub-ink); justify-self: start; }
+
+.st-legend { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 8px 20px; padding-top: 10px; border-top: 1px solid var(--hub-hair); }
+.st-legend dt { font: 600 12px/1.3 var(--hub-sans); color: var(--hub-body); }
+.st-legend dd { margin: 2px 0 0; font-size: 12px; line-height: 1.45; color: var(--hub-mute); }
+
+.st-learned { display: block; margin-top: 3px; font-size: 11px; line-height: 1.3; color: var(--hub-blue); }
+
+.st-steppers { display: flex; flex-wrap: wrap; gap: 10px 28px; }
+.st-stepper { display: inline-grid; grid-template-columns: auto auto 4.2em auto; align-items: center; gap: 8px; }
+.st-stepper-l { font-size: 13px; color: var(--hub-body); }
+.st-stepper .hub-btn { min-width: 32px; padding: 6px 0; font-size: 15px; }
+.st-stepper .hub-btn[aria-disabled='true'] { opacity: 0.45; cursor: default; }
+.st-stepper output { text-align: center; font: 600 15px/1 var(--hub-sans); color: var(--hub-ink); font-variant-numeric: tabular-nums; }
+
+.st-modeline { color: var(--hub-mute); }
+.st-tasklit { display: block; }
+.st-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.st-chips > span { padding: 1px 6px; border-radius: 5px; font: 500 11px/1.5 var(--hub-sans); color: var(--hub-ash); box-shadow: inset 0 0 0 1px var(--hub-hair); }
+.st-chips > span[data-on] { color: var(--hub-ink); background: var(--hub-blue-soft); box-shadow: inset 0 0 0 1px var(--hub-blue); }
+
+/* the diagram runs down the page; step name on the left, its controls on the right. Overrides FlowSteps layout inside .st-walk only. */
+.st-bar { display: grid; gap: 8px; }
+.st-moderow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.st-moderow .st-modeline { flex: 1 1 18em; font-size: 13px; line-height: 1.45; }
+.st-reach .hub-btn { margin-left: 6px; }
+.st-walk .fl-steps { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.st-walk .fl-step { grid-template-columns: 11rem minmax(0, 1fr); column-gap: 18px; padding: 12px 14px; }
+.st-walk .fl-n, .st-walk .fl-t { grid-column: 1; }
+.st-walk .fl-d { grid-column: 2; grid-row: 1 / span 2; font-size: 13px; color: var(--hub-body); }
+.st-walk .fl-note { grid-column: 2; }
+.st-walk .fl-step:not(:last-child)::after { top: auto; bottom: -13px; right: auto; left: 22px; transform: rotate(135deg); }
+.st-in { display: grid; gap: 10px; }
+.st-walkfold { scroll-margin-top: 12px; }
+.st-walkfold > summary { font: 600 14px/1.3 var(--hub-sans); color: var(--hub-ink); }
+.st-walkfold[open] { gap: 12px; }
+.st-rules { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 12px; }
+.st-rule { display: grid; gap: 3px; padding: 6px 8px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--hub-hair); min-width: 0; }
+.st-rule[data-on] { box-shadow: inset 0 0 0 1px var(--hub-blue); background: var(--hub-blue-soft); }
+.st-rule-t { font: 500 12px/1.3 var(--hub-sans); color: var(--hub-mute); }
+.st-rule[data-on] .st-rule-t { color: var(--hub-ink); }
+.st-rule select { width: 100%; }
+
+/* one row per kind; the picked row is the one walked through below */
+.st-over { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.st-over > li { display: grid; grid-template-columns: minmax(14rem, 1.3fr) auto minmax(0, 1fr); gap: 8px 16px; align-items: center; padding: 6px 10px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--hub-hair); }
+.st-over > li[data-on] { background: var(--hub-blue-soft); box-shadow: inset 0 0 0 1px var(--hub-blue); }
+.st-over-k { appearance: none; border: 0; background: none; padding: 4px 0; margin: 0; font: inherit; color: inherit; text-align: left; display: grid; gap: 2px; min-height: 44px; align-content: center; cursor: pointer; border-radius: 6px; min-width: 0; }
+.st-over-k:focus-visible { outline: 2px solid var(--hub-blue); outline-offset: 2px; }
+.st-over-k strong { font: 600 14px/1.3 var(--hub-sans); color: var(--hub-ink); }
+.st-over-k:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.st-over-k span { font-size: 12px; line-height: 1.4; color: var(--hub-mute); }
+.st-over-v { font-size: 12px; line-height: 1.45; color: var(--hub-body); }
+
+/* live-page.css stretches every Seg and makes it 3 columns on phones; ours keep their width and one row */
+.lv .st .pk-seg { display: inline-flex; width: auto; justify-self: start; }
+.lv .st .pk-seg > button { padding: 5px 12px; min-height: 36px; }
+.st .hub-select { min-height: 36px; }
+.st .hub-switch { min-height: 36px; }
+@media (max-width: 480px) { .lv .st .pk-seg { display: flex; width: 100%; } }
+@media (pointer: coarse) { .st .pk-seg > button, .st-stepper .hub-btn { min-height: 44px; min-width: 44px; } }
+
+@media (max-width: 640px) {
+  .st-stepper { grid-template-columns: minmax(0, 1fr) auto 4.2em auto; width: 100%; }
+  .st-walk .fl-step { grid-template-columns: minmax(0, 1fr); }
+  .st-walk .fl-n, .st-walk .fl-t, .st-walk .fl-d, .st-walk .fl-note { grid-column: 1; grid-row: auto; }
+  .st-rules { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .st-over > li { grid-template-columns: minmax(0, 1fr); }
+}

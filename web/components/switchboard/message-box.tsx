@@ -45,7 +45,7 @@ function ToolsPop({ kw, setKw, codex, children }: { kw: Keywords; setKw: (k: Key
   const on = (Object.keys(KW) as Array<keyof Keywords>).filter(k => kw[k])
   return (
     <span ref={wrap} className="cp-tools">
-      <button ref={btn} type="button" className="hub-btn" aria-expanded={open} aria-controls="cp-pop" onClick={() => setOpen(!open)}>
+      <button ref={btn} type="button" className="hub-btn" aria-expanded={open} aria-controls={open ? 'cp-pop' : undefined} onClick={() => setOpen(!open)}>
         Tools{on.length > 0 && <span className="cp-role">: {on.map(k => KW[k].label).join(', ')}</span>}
       </button>
       {open && (

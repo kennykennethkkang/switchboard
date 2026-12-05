@@ -60,7 +60,7 @@ export function Account({ where, onHelp, simple, onCoder }: { where: 'rail' | 't
   const name = s?.on ? `@${login ?? 'github'}` : 'Not signed in'
   return (
     <div ref={wrap} className="acct" data-where={where}>
-      <button ref={btn} type="button" className="acct-btn" aria-haspopup="dialog" aria-expanded={open} aria-controls="acct-pop" onClick={() => setOpen(o => !o)}
+      <button ref={btn} type="button" className="acct-btn" aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? 'acct-pop' : undefined} onClick={() => setOpen(o => !o)}
         aria-label={where === 'top' ? `Account and updates: ${name}${line.hot ? ', update ready' : ''}` : undefined}>
         <Face login={login} />
         {where === 'rail' && <span className="acct-who"><b>{s?.on ? name : 'Sign in'}</b><span>{line.hot ? 'Update ready' : u?.current ? `v${u.current}` : 'Account and updates'}</span></span>}

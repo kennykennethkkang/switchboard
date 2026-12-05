@@ -19,6 +19,8 @@ export const useResearchUnseen = () => { const s = useLib(); return s.items.filt
 /** Feeds the store and shows the toast for a new report, or for one that Ask more added to. Mount once in the shell. */
 export function ResearchSignal({ items, folders, send, demo, go, page }: { items: HubState['research']; folders: HubState['researchFolders']; send?: (c: HubCommand) => void; demo?: boolean; go: (p: Page) => void; page: Page }) {
   const s = useLib()
+  const [hovered, setHovered] = useState(false), [focused, setFocused] = useState(false)
+  const timer = useRef<{ id?: string; remaining: number }>({ remaining: 10000 })
   setSender(send)
   useEffect(() => {
     const list = items ?? []
@@ -27,20 +29,29 @@ export function ResearchSignal({ items, folders, send, demo, go, page }: { items
     set({ items: list, folders, sel: st.sel && list.some(r => r.id === st.sel) ? st.sel : st.items.length ? undefined : list[0]?.id, ready: true, toast: fresh ? fresh.id : st.toast })
   }, [items, folders, demo])
   const toast = s.toast
-  // Gone on its own after a while, so it never sits over a report.
   useEffect(() => {
-    if (!toast) return
-    const t = setTimeout(() => set({ toast: undefined }), 9000)
-    return () => clearTimeout(t)
-  }, [toast])
+    // a closed toast unmounts its buttons without blur or mouseleave, so the next one starts unpaused
+    if (!toast) { timer.current = { remaining: 10000 }; setHovered(false); setFocused(false); return }
+    if (timer.current.id !== toast) timer.current = { id: toast, remaining: 10000 }
+    if (hovered || focused) return
+    const started = Date.now()
+    const t = setTimeout(() => set({ toast: undefined }), timer.current.remaining)
+    return () => {
+      clearTimeout(t)
+      if (timer.current.id === toast) timer.current.remaining = Math.max(0, timer.current.remaining - (Date.now() - started))
+    }
+  }, [toast, hovered, focused])
+  // opening Research counts as seeing it, so the toast does not come back on the next page
+  useEffect(() => { if (page === 'research' && toast) set({ toast: undefined }) }, [page, toast])
   const r = s.items.find(x => x.id === s.toast)
   const view = () => {
     if (!r) return
     pick(r.id)
+    set({ toast: undefined })
     go('research')
   }
   return (
-    <div className="rl-toast-host" role="status" aria-live="polite">
+    <div className="rl-toast-host" role="status" aria-live="polite" onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)} onFocusCapture={() => setFocused(true)} onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false) }}>
       {r && page !== 'research' && <div className="rl-toast" key={keyOf(r)}>
         <span className="rl-toast-mark" aria-hidden><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 8.5 6.5 12 13 4.5" /></svg></span>
         <div className="rl-toast-text">

@@ -261,9 +261,9 @@ const WEB_FILE = path.join(os.homedir(), '.claude', 'switchboard', 'web.url')
 const announced = async () => (await fs.promises.readFile(WEB_FILE, 'utf8').catch(() => '')).trim() || undefined
 
 /** True when the address answers /hub/state the way the app's own page asks for it. */
-export async function servesLive(url: string): Promise<boolean> {
+export async function servesLive(url: string, ms = 800): Promise<boolean> {
   try {
-    const r = await fetch(`${url}/hub/state`, { headers: { 'x-switchboard': '1' }, signal: AbortSignal.timeout(800) })
+    const r = await fetch(`${url}/hub/state`, { headers: { 'x-switchboard': '1' }, signal: AbortSignal.timeout(ms) })
     return r.ok && (r.headers.get('content-type') ?? '').includes('json')
   } catch { return false }
 }

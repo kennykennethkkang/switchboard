@@ -169,14 +169,16 @@ describe('key commands', () => {
     assert.ok(!(commandProblem({ type: 'hub-key-save', name: 'PATH', value: SECRET }) ?? '').includes(SECRET))
   })
 
-  it('reach the runner only with the hub token', async () => {
+  it('reach the runner only with the panel secret, never the hubToken chats can read', async () => {
     const h = new HubService()
     const ran: unknown[] = []
     h.runner = c => { ran.push(c); return true }
+    h.panelSecret = () => 'p'.repeat(64)
     assert.equal((await handleHub(h, 'POST', '/hub/command', save))?.status, 403)
     assert.equal((await handleHub(h, 'POST', '/hub/command?token=nope', save))?.status, 403)
+    assert.equal((await handleHub(h, 'POST', `/hub/command?token=${h.token}`, save))?.status, 403)
     assert.equal(ran.length, 0)
-    assert.equal((await handleHub(h, 'POST', `/hub/command?token=${h.token}`, save))?.status, 204)
+    assert.equal((await handleHub(h, 'POST', `/hub/command?token=${'p'.repeat(64)}`, save))?.status, 204)
     assert.equal(ran.length, 1)
   })
 

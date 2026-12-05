@@ -1,10 +1,29 @@
 /** This Mac's tailnet name for the phone link, shared by the standalone app (server) and the panel (phone links). */
 import * as crypto from 'crypto'
 import * as fs from 'fs'
+import * as os from 'os'
+import * as path from 'path'
 import { sharedRun } from './shared-run'
 
 /** The 6 digits typed on a new device instead of the QR. From the secret, so it stays the same across restarts. */
 export const phoneCode = (secret: string) => String(crypto.createHmac('sha256', secret).update('switchboard-code').digest().readUInt32BE(0) % 1e6).padStart(6, '0')
+
+/** Panel-only hub commands need this, not the hubToken the window files hand every chat's mods (routes.ts PANEL_ONLY). */
+export const PANEL_SECRET = path.join(os.homedir(), '.claude', 'switchboard', 'panel.secret')
+
+/** A secret kept in a file, so a restart does not change it; made, or replaced when bad, on first read. */
+export function keptSecret(file: string): string {
+  const kept = (() => { try { return fs.readFileSync(file, 'utf8').trim() } catch { return '' } })()
+  if (/^[0-9a-f]{64}$/.test(kept)) return kept
+  const secret = crypto.randomBytes(32).toString('hex')
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  // Rename, so a window starting at the same moment never reads half a secret.
+  const tmp = `${file}.${process.pid}`
+  fs.writeFileSync(tmp, secret, { mode: 0o600 })
+  fs.chmodSync(tmp, 0o600)
+  fs.renameSync(tmp, file)
+  return secret
+}
 
 // VS Code's PATH often lacks /usr/local/bin; the Mac App Store app keeps its CLI inside the bundle.
 const TS_BINS = ['/usr/local/bin/tailscale', '/opt/homebrew/bin/tailscale', '/usr/bin/tailscale', '/Applications/Tailscale.app/Contents/MacOS/Tailscale', 'C:\\Program Files\\Tailscale\\tailscale.exe']

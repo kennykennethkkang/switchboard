@@ -9,7 +9,7 @@ import * as os from 'os'
 import * as path from 'path'
 import { run } from './local'
 import { invalidateSharedRun, sharedRun } from './shared-run'
-import { tailscaleBin } from './lan'
+import { keptSecret, PANEL_SECRET, tailscaleBin } from './lan'
 import { projectName } from './projects'
 import type { ScreenSnap } from './screen'
 import type { OwnedStuck } from './stuck'
@@ -169,9 +169,9 @@ export async function readScreenElsewhere(session: string, wins: Win[], ms = 200
 
 /** Runs a hub-* command in another window, as its panel would; false when it did not take it.
  * A refusal with a reason was shown there, and a slow answer is still running there: both count as taken, or it would run twice. */
-export async function postCommand(w: Win, command: { type: string }, ms = 2000): Promise<boolean> {
+export async function postCommand(w: Win, command: { type: string }, ms = 2000, panel = () => keptSecret(PANEL_SECRET)): Promise<boolean> {
   try {
-    const r = await postLocal(w.port, `/hub/command?token=${encodeURIComponent(w.hubToken)}`, command, ms)
+    const r = await postLocal(w.port, '/hub/command', command, ms, { 'x-switchboard-token': panel() })
     return r.ok || (r.status === 400 && !!r.text)
   } catch (err) { return (err as Error).name === 'TimeoutError' }
 }

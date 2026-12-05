@@ -1,12 +1,12 @@
 'use client'
 // Simple view's Home: the first-run checklist as one line on top until it is done or hidden, then the ask box; three plain lanes under both.
-// At 760px or less Needs you comes first, then the ask box and the checklist line, then Working and Done.
+// On phones, Needs you leads with 3 cards and expands in place.
 import { useState, type ReactNode } from 'react'
 import type { ArchivedChat, HubState } from '@/lib/hub-types'
 import type { HubCommand } from '@/lib/vscode-bridge'
 import { laneRow } from '@/lib/now'
 import { ago } from '@/lib/look'
-import { guidedHome, readyChat } from '@/lib/simple-home'
+import { guidedHome, needsToggleLabel, readyChat } from '@/lib/simple-home'
 import { Pick } from './gear'
 import type { Card } from './chat-cards'
 import './layout.css'
@@ -121,8 +121,10 @@ export function SimpleHome({ hub, send, run, onStep, onHide, onProject, asking, 
   hub: HubState; send: (c: HubCommand) => void; run?: FirstRun; onStep: (s: Step) => void; onHide: () => void; onProject: () => void; asking?: boolean
   needs: ReactNode; needsCount: number; working: Card[]; done: ArchivedChat[]; onOpen: (id: string) => void; onDone: (a: ArchivedChat) => void; tint: (cwd: string) => string | undefined; now?: number
 }) {
+  const [expandedNeeds, setExpandedNeeds] = useState(false)
   const guided = guidedHome(run)
   const ready = readyChat(hub)
+  const needsLabel = needsToggleLabel(needsCount, expandedNeeds)
   const card = run && !run.dismissed && <FirstRunCard run={run} onStep={onStep} onHide={onHide} compact ready={ready && { name: ready.name, open: () => onOpen(ready.id) }} />
   return (
     <div className="sh-home">
@@ -130,7 +132,10 @@ export function SimpleHome({ hub, send, run, onStep, onHide, onProject, asking, 
       {!asking && <AskBox hub={hub} send={send} onProject={onProject} />}
       {!guided && card}
       <div className="now-lanes">
-        <Lane id="sh-needs" tone="red" title="Needs you" hint="A question to answer, or finished work to check." count={needsCount} empty="Nothing needs you. Questions and finished work show up here.">{needs}</Lane>
+        <Lane id="sh-needs" tone="red" title="Needs you" hint="A question to answer, or finished work to check." count={needsCount} empty="Nothing needs you. Questions and finished work show up here.">
+          <div className="sh-needs-list" data-expanded={expandedNeeds || undefined}>{needs}</div>
+          {needsLabel && <button type="button" className="hub-btn sm sh-needs-toggle" aria-expanded={expandedNeeds} onClick={() => setExpandedNeeds(value => !value)}>{needsLabel}</button>}
+        </Lane>
         <Lane id="sh-working" tone="blue" title="Working" hint="Busy on their own. Nothing to do yet." count={working.length} empty="No chat is working. Describe a task above to start one.">
           <ul className="now-rows">{working.map(c => { const r = laneRow(c); return (
             <li key={r.id}><button type="button" className="now-row" onClick={() => onOpen(r.id)} title={`Open ${r.name}`}>

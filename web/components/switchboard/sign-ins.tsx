@@ -6,7 +6,7 @@
  * The extension checks names, regions and URLs again; this panel only keeps obvious typos from being sent.
  */
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import type { ApiKey, AwsProfile, ChatRow, ContainerLogin, HubState, WebApp, WebLogin } from '@/lib/hub-types'
+import type { ApiKey, AwsProfile, ChatRow, ChromeProfile, ContainerLogin, HubState, WebApp, WebLogin } from '@/lib/hub-types'
 import { editorName } from '@/lib/editor'
 import { vscodeBridge, type HubCommand } from '@/lib/vscode-bridge'
 import { projectName } from '@/lib/archive'
@@ -86,11 +86,13 @@ function Note({ text }: { text?: string }) {
 
 // '' is Chrome's last used profile; a sign-in with no pick of its own falls back to the project's browser first.
 const LAST_USED = 'Chrome, last used profile'
+// The signed-in email tells apart profiles with the same or a vague name.
+const chromeLabel = (c: ChromeProfile) => `Chrome: ${c.name}${c.email ? ` (${c.email})` : ''}`
 const chromeName = (hub: HubState, dir?: string) => {
   const c = dir ? hub.signIns?.chrome.find(x => x.dir === dir) : undefined
-  return c ? `Chrome: ${c.name}` : LAST_USED
+  return c ? chromeLabel(c) : LAST_USED
 }
-const profiles = (hub: HubState): Array<[string, string]> => (hub.signIns?.chrome ?? []).map(c => [c.dir, `Chrome: ${c.name}`])
+const profiles = (hub: HubState): Array<[string, string]> => (hub.signIns?.chrome ?? []).map(c => [c.dir, chromeLabel(c)])
 
 /** Opens in [Chrome profile]: the same control on every account. fallback: the project's browser, used for ''. */
 function Opens({ hub, value, onChange, label, fallback }: { hub: HubState; value: string; onChange: (v: string) => void; label: string; fallback?: string }) {
@@ -211,7 +213,7 @@ function Uses({ hub, send, folder, here }: { hub: HubState; send: Send; folder: 
             ? 'No project pick: each account opens where it was saved.'
             : `Accounts without their own pick${here ? ', and aws login or gh auth login in this project\'s terminals,' : ''} open here.`}</span>
         </span>
-        <span className="si-acts">
+        <span className="si-acts si-browser">
           <Pick label={`Browser for ${repo}`} options={browserOptions} value={browser ?? 'unset'} muted={browser === undefined}
             onChange={v => send({ type: 'hub-browser', folder, chrome: v === 'unset' ? null : v })} />
         </span>
@@ -411,6 +413,84 @@ function Aws({ hub, send, problem }: { hub: HubState; send: Send; problem: Probl
   )
 }
 
+const HOUR = 3_600_000
+const span = (ms: number) => ms < HOUR ? `${Math.max(1, Math.round(ms / 60_000))} min` : ms < 48 * HOUR ? `${Math.round(ms / HOUR)} h` : `${Math.round(ms / (24 * HOUR))} days`
+
+/** The agent chip: a check or window running wins, then the last check's answer. */
+function AgentState({ l, busy }: { l: WebLogin; busy?: 'window' | 'check' }) {
+  if (busy === 'window') return <span className="hub-chip" style={{ color: 'var(--hub-blue)', background: 'var(--hub-blue-soft)' }}><i aria-hidden />Window open</span>
+  if (busy === 'check') return <span className="hub-chip" style={{ color: 'var(--hub-blue)', background: 'var(--hub-blue-soft)' }}><i aria-hidden />Checking</span>
+  const s = l.agent?.status
+  if (s === 'signed-in') return <Chip tone="green" text="Agents signed in" />
+  if (s === 'expired') return <Chip tone="red" text="Needs sign-in" />
+  if (s === 'blocked') return <Chip tone="yellow" text="Robot check" />
+  return <Chip tone="ash" text={s === 'never' ? 'Not signed in' : 'Not checked yet'} />
+}
+
+const agentBusy = (hub: HubState, app: WebApp, l: WebLogin) => {
+  const b = hub.signIns?.agentBusy ?? [], key = `${app.id}:${l.id}`
+  return b.includes(`${key}:window`) ? 'window' as const : b.includes(`${key}:check`) ? 'check' as const : undefined
+}
+
+/** Agent access for one web login: a browser profile of its own that chats open signed in, checked every few hours. */
+function AgentLine({ app, l, hub, send }: { app: WebApp; l: WebLogin; hub: HubState; send: Send }) {
+  const [editing, setEditing] = useState(false)
+  const [asking, setAsking] = useState(false)
+  const ids = { app: app.id, id: l.id }
+  const a = l.agent
+  if (!a) return (
+    <div className="si-agent">
+      <span className="si-note">Agents cannot open {app.name} as {l.label} yet. Sign in once in its own window and chats can use it.</span>
+      <button type="button" className="hub-btn" onClick={() => send({ type: 'hub-login-agent', ...ids, do: 'sign-in' })}>Sign in for agents</button>
+    </div>
+  )
+  const busy = agentBusy(hub, app, l)
+  const urgent = a.status === 'expired' || a.status === 'never' || a.status === undefined
+  const facts = [a.checkedAt ? `Checked ${ago(a.checkedAt)}` : '', a.status === 'signed-in' && a.signedInAt ? `signed in for ${span(Date.now() - a.signedInAt)}` : '', a.lastsMs ? `last sign-in held about ${span(a.lastsMs)}` : ''].filter(Boolean)
+  return (
+    <div className="si-agent" role="group" aria-label={`Agent access for ${l.label}`}>
+      <span className="si-main">
+        <span className="si-title"><span className="si-agent-k">Agents</span><AgentState l={l} busy={busy} /></span>
+        {editing
+          ? <Rename value={a.check ?? ''} label={`Page to check for ${l.label}`} placeholder="https://example.com/account (blank: the usual page)" onSave={check => send({ type: 'hub-login-agent', ...ids, do: 'on', check: check.trim() })} onDone={() => setEditing(false)} />
+          : <span className="si-meta" title={a.check}>Checks {a.check ?? 'the usual signed-in page for this site'}</span>}
+        {facts.length > 0 && <span className="si-note">{facts.join(', ')}.</span>}
+        {busy === 'window' && <span className="si-note">Sign in in the window and tick Keep me signed in if the site offers it, then close the window. Switchboard checks it as soon as it closes.</span>}
+        <Note text={a.note} />
+      </span>
+      <span className="si-acts">
+        <button type="button" className={`hub-btn${urgent && !busy ? ' primary' : ''}`} disabled={!!busy} onClick={() => send({ type: 'hub-login-agent', ...ids, do: 'sign-in' })}>{a.status === 'signed-in' || a.status === 'expired' ? 'Sign in again' : 'Sign in'}</button>
+        <button type="button" className="hub-btn" disabled={!!busy} onClick={() => send({ type: 'hub-login-agent', ...ids, do: 'check' })}>Check now</button>
+        <More name={`agent access for ${l.label}`} items={[
+          { label: 'Change page to check', run: () => setEditing(true) },
+          { label: 'Turn off agent access', danger: true, run: () => setAsking(true) },
+        ]} />
+      </span>
+      {asking && <Confirm what={`agent access for ${l.label}`} note="Its agent browser profile and the sign-in in it are deleted." onYes={() => { setAsking(false); send({ type: 'hub-login-agent', ...ids, do: 'off' }) }} onNo={() => setAsking(false)} />}
+    </div>
+  )
+}
+
+/** Logins agents use that landed on a sign-in page: one line each with its sign-in window. */
+function NeedsSignIn({ hub, send }: { hub: HubState; send: Send }) {
+  const rows = (hub.signIns?.apps ?? []).flatMap(a => a.logins.filter(l => l.agent?.status === 'expired' && !agentBusy(hub, a, l)).map(l => ({ a, l })))
+  if (!rows.length) return null
+  return (
+    <section className="si-alert" aria-labelledby="si-alert-h">
+      <h3 id="si-alert-h">{rows.length === 1 ? 'A login needs' : `${rows.length} logins need`} signing in again</h3>
+      <p className="si-help">Agents found a sign-in page. Sign in once in the window and chats can use it again.</p>
+      <ul role="list">
+        {rows.map(({ a, l }) => (
+          <li key={`${a.id}:${l.id}`}>
+            <span><strong>{a.name}</strong> {l.label}{l.agent?.lastsMs ? <small> held about {span(l.agent.lastsMs)}</small> : null}</span>
+            <button type="button" className="hub-btn primary" onClick={() => send({ type: 'hub-login-agent', app: a.id, id: l.id, do: 'sign-in' })}>Sign in again</button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 function Login({ app, l, hub, send }: { app: WebApp; l: WebLogin; hub: HubState; send: Send }) {
   const [editing, setEditing] = useState<'name' | 'email'>()
   const [asking, setAsking] = useState(false)
@@ -445,7 +525,8 @@ function Login({ app, l, hub, send }: { app: WebApp; l: WebLogin; hub: HubState;
           : <button type="button" className="hub-btn" onClick={() => send({ type: 'hub-login-open', ...ids, chrome })}>{l.domain && l.status === 'signed-in' ? 'Sign in again' : 'Sign in'}</button>}
         <More name={`${app.name} ${l.label}`} items={items} />
       </span>
-      {asking && <Confirm what={l.label} note="Only the saved entry goes." onYes={() => { setAsking(false); send({ type: 'hub-login-delete', ...ids }) }} onNo={() => setAsking(false)} />}
+      {asking && <Confirm what={l.label} note={l.agent ? 'The saved entry and its agent browser profile go.' : 'Only the saved entry goes.'} onYes={() => { setAsking(false); send({ type: 'hub-login-delete', ...ids }) }} onNo={() => setAsking(false)} />}
+      {!l.domain && !app.cli && <AgentLine app={app} l={l} hub={hub} send={send} />}
     </li>
   )
 }
@@ -492,6 +573,9 @@ function App({ app, hub, send }: { app: WebApp; hub: HubState; send: Send }) {
   )
 }
 
+// Common sites agents work on; each adds the app with its sign-in page.
+const PRESETS: Array<[string, string]> = [['eBay', 'https://signin.ebay.com/'], ['AWS console', 'https://console.aws.amazon.com/'], ['Firecrawl', 'https://www.firecrawl.dev/signin'], ['GitHub', 'https://github.com/login'], ['Google', 'https://accounts.google.com/']]
+
 function Apps({ hub, send }: { hub: HubState; send: Send }) {
   const [name, setName] = useState('')
   const [url, setUrl] = useState('')
@@ -501,13 +585,16 @@ function Apps({ hub, send }: { hub: HubState; send: Send }) {
   return (
     <section aria-labelledby="si-apps" className="si-sec">
       <header><h3 id="si-apps">Web apps</h3></header>
-      <p className="si-help">Saved logins per app, like a work and a personal tenant. Each project picks the one it uses, or none.</p>
+      <p className="si-help">Saved logins per app, like a work and a personal tenant. Each project picks the one it uses, or none. Sign in for agents gives a login its own browser that chats open already signed in; Switchboard checks it every few hours and tells you when it needs signing in again.</p>
       {!apps
         ? <p className="si-empty">Saving web logins needs a newer Switchboard. <NewerLink send={send} /></p>
         : <>
             {apps.length === 0 && <p className="si-empty">No web apps yet. Add one, like Vercel or Auth0, then save a login for each account.</p>}
             {apps.map(a => <App key={a.id} app={a} hub={hub} send={send} />)}
             <Add title="Add app" open={!apps.length || undefined}>
+              {PRESETS.some(([n]) => !apps.some(a => a.name.toLowerCase() === n.toLowerCase())) && <div className="si-presets" role="group" aria-label="Common apps">
+                {PRESETS.filter(([n]) => !apps.some(a => a.name.toLowerCase() === n.toLowerCase())).map(([n, u]) => <button key={n} type="button" className="hub-btn" onClick={() => send({ type: 'hub-login-app-add', name: n, url: u })}>Add {n}</button>)}
+              </div>}
               <form className="si-form" onSubmit={e => { e.preventDefault(); if (name.trim() && url && !bad && !taken) { send({ type: 'hub-login-app-add', name, url }); setName(''); setUrl('') } }}>
                 <input aria-label="App name" placeholder="App name, like Vercel" value={name} maxLength={40} onChange={e => setName(e.target.value)} style={{ flex: '1 1 140px' }} />
                 <input aria-label="App login URL" placeholder="https://vercel.com/login" value={url} onChange={e => setUrl(e.target.value.trim())} style={{ flex: '2 1 200px' }} />
@@ -684,12 +771,14 @@ const NewerLink = ({ send }: { send: Send }) => <button type="button" className=
 export function SignIns({ hub, send, problem = null, simple }: { hub: HubState; send: Send; problem?: Problem; simple?: boolean }) {
   if (simple) return (
     <div className="si">
+      <NeedsSignIn hub={hub} send={send} />
       <Ais hub={hub} send={send} />
       <p className="si-help">Turn on Coder view for AWS, web app logins and API keys.</p>
     </div>
   )
   return (
     <div className="si">
+      <NeedsSignIn hub={hub} send={send} />
       <ThisProject hub={hub} send={send} />
       <Ais hub={hub} send={send} />
       <Aws hub={hub} send={send} problem={problem} />

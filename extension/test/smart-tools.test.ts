@@ -5,7 +5,7 @@ import * as os from 'os'
 import * as path from 'path'
 import type { ChatProfile, Installed } from '../src/hub/types'
 import { applyPicks, designSet, indexPick, noCodeMode, pickTools, readSmart, smartEvent, watchTools, withGoal } from '../src/hub/smart-tools'
-import { defaultProfile } from '../src/hub/tools'
+import { defaultProfile as makeDefaultProfile } from '../src/hub/tools'
 
 const inv: Installed[] = [
   { kind: 'plugin', name: 'superpowers@superpowers-dev', enabled: true },
@@ -164,6 +164,7 @@ const jinv: Installed[] = [
   { kind: 'skill', name: 'phone', enabled: true, description: 'call me' },
 ]
 const scores = (m: Record<string, number>) => async () => m
+const defaultProfile = (inv: Installed[]) => makeDefaultProfile(inv, path.join(os.tmpdir(), `smart-home-${process.pid}`))
 
 test('jevStart: confident no goes off, yes and unsure stay on, ALWAYS and precedence win', async () => {
   const r = await jevStart(defaultProfile(jinv), 'fix the parser', jinv, { 'keepme@x': 'always', 'nope@x': 'never' }, scores({ 'chart-kit@x': 0.9, 'sound@x': 0.05, 'phone': 0.1, 'keepme@x': 0.01 }))
@@ -200,6 +201,15 @@ test('jevStart: scrapling needs a sure Jev score and stays off when Jev is down 
   assert.equal((await jevStart(base, 'Research a page', inv, {}, scores({ 'mcp:scrapling': 0.69 }))).profile.extras?.['mcp:scrapling'], false)
   assert.equal((await jevStart(base, 'Research a page', inv, {}, scores({ 'mcp:scrapling': 0.7 }))).profile.extras?.['mcp:scrapling'], true)
   assert.equal((await jevStart(base, 'Research a page', inv, {}, async () => undefined)).profile.extras?.['mcp:scrapling'], false)
+})
+
+test('jevStart: Claude Docs needs a sure score and document words still select it', async () => {
+  const inv: Installed[] = [{ kind: 'mcp', name: 'mcp:claude.ai Claude Docs', enabled: true }]
+  const base = defaultProfile(inv)
+  assert.equal(base.extras?.['mcp:claude.ai Claude Docs'], false)
+  assert.equal((await jevStart(base, 'Read a page', inv, {}, scores({ 'mcp:claude.ai Claude Docs': 0.69 }))).profile.extras?.['mcp:claude.ai Claude Docs'], false)
+  assert.equal((await jevStart(base, 'Read a page', inv, {}, scores({ 'mcp:claude.ai Claude Docs': 0.7 }))).profile.extras?.['mcp:claude.ai Claude Docs'], true)
+  assert.equal((await jevStart(base, 'Find a document', inv, {}, scores({ 'mcp:claude.ai Claude Docs': 0.01 }))).profile.extras?.['mcp:claude.ai Claude Docs'], true)
 })
 
 test('jevStart: close-out tools (aar, humanizer) stay on over a Jev no and are not asked', async () => {
@@ -253,7 +263,7 @@ const DOCS = 'mcp:claude.ai Claude Docs'
 test('jevStart: a built-in goes on only at 0.7, an MCP server off only under 0.3, precedence wins', async () => {
   const at = async (m: Record<string, number>, prec: Record<string, 'always' | 'never'> = {}) => jevStart(defaultProfile(xinv), 'fix the parser', xinv, prec, scores(m))
   const r = await at({ Artifact: 0.69, Workflow: 0.71, 'mcp:posthog': 0.29, [DOCS]: 0.31 })
-  assert.deepEqual(r.profile.extras, { Artifact: false, Workflow: true, 'mcp:posthog': false, [DOCS]: true })
+  assert.deepEqual(r.profile.extras, { Artifact: false, Workflow: true, 'mcp:posthog': false, [DOCS]: false })
   assert.match(r.why.Artifact, /^Jev: 69% likely to be needed, goes on at 70%$/)
   assert.equal(r.why['mcp:posthog'], 'Jev: not needed (0.29)')
   assert.deepEqual((await at({ Artifact: 0.1, 'mcp:posthog': 0.1 }, { Artifact: 'always', 'mcp:posthog': 'always', [DOCS]: 'never' })).profile.extras, { Artifact: true, Workflow: false, 'mcp:posthog': true, [DOCS]: false })
@@ -261,7 +271,7 @@ test('jevStart: a built-in goes on only at 0.7, an MCP server off only under 0.3
 
 test('jevStart: Jev down keeps built-ins off and servers on, keywords still count', async () => {
   const r = await jevStart(defaultProfile(xinv), 'run a workflow over the chats', xinv, {}, async () => undefined)
-  assert.deepEqual(r.profile.extras, { Artifact: false, Workflow: true, 'mcp:posthog': true, [DOCS]: true })
+  assert.deepEqual(r.profile.extras, { Artifact: false, Workflow: true, 'mcp:posthog': true, [DOCS]: false })
 })
 
 test('pickTools: built-ins and servers by their words, a server by its name, never by a word inside another', () => {
@@ -289,11 +299,21 @@ test('noCodeMode: Chrome, computer use and social feed words start a chat withou
     'use claude-in-chrome to check the dashboard',
     'needs computer use to click through System Settings',
     'read my gmail inbox in the signed-in Chrome',
+    'check my screen and tell me what the error says',
+    "look at Kenneth's screen while the build runs",
+    "can you see what's on my display",
+    'take a screenshot of my desktop',
   ]) assert.equal(noCodeMode(t), true, t)
   for (const t of [
     'fix the layout of the chat list',
     'make Switchboard know when to use code mode',
     'scroll my Instagram but keep code mode on',
     'open the page in Chrome for Kenneth',
+    'redesign the settings screen',
+    'take a screenshot of the page with agent-browser',
+    'make the layout fit on my screen',
+    'check my desktop app build',
+    'save the file to my desktop',
+    'check my screen with code mode on',
   ]) assert.equal(noCodeMode(t), false, t)
 })

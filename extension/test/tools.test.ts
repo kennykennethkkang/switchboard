@@ -5,9 +5,12 @@ import * as os from 'os'
 import * as path from 'path'
 import type { Installed } from '../src/hub/types'
 import { ask, askMode } from '../src/hub/projects'
-import { FLAGGED, clearIndefinite, isNoCodeMode, indefiniteOn, syncIndefinite, chatSettings, cleanName, handoffSettings, isNoRemote, nameNote, cleanProfile, defaultProfile, startProfile, profileSettings, readProfiles, resumeSettingsArg, saveProfile, toolsNote, turnOn, uiSdkNote, withLibrary, TOOLS_NOTE } from '../src/hub/tools'
+import { FLAGGED, clearIndefinite, isNoCodeMode, indefiniteOn, syncIndefinite, chatSettings, cleanName, handoffSettings, isNoRemote, nameNote, cleanProfile, defaultProfile as makeDefaultProfile, startProfile, profileSettings as makeProfileSettings, onDemandExtras, readProfiles, resumeSettingsArg, saveProfile, toolsNote, turnOn, uiSdkNote, withLibrary, TOOLS_NOTE } from '../src/hub/tools'
 
 askMode.file = path.join(os.tmpdir(), `ask-mode-${process.pid}.json`)
+const testClaude = path.join(os.tmpdir(), `tools-claude-${process.pid}`)
+const profileSettings = (p: Parameters<typeof makeProfileSettings>[0], claude = testClaude) => makeProfileSettings(p, claude)
+const defaultProfile = (inv: Parameters<typeof makeDefaultProfile>[0]) => makeDefaultProfile(inv, testClaude)
 
 const inv: Installed[] = [
   { kind: 'plugin', name: 'superpowers@superpowers-dev', enabled: true, description: 'TDD and plans' },
@@ -86,6 +89,64 @@ test('profileSettings: every plugin written out, only off skills overridden', ()
   assert.deepEqual(profileSettings({ plugins: { 'a@b': true, 'c@d': false }, skills: { phone: false, x: true } }), {
     enabledPlugins: { 'a@b': true, 'c@d': false }, skillOverrides: { phone: 'off' }, ...BY,
   })
+})
+
+test('profileSettings: lean prompt denies ecc agents when the profile omits the plugin', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lean-tools-'))
+  const agents = path.join(dir, 'ecc', 'agents')
+  fs.mkdirSync(agents, { recursive: true })
+  fs.writeFileSync(path.join(agents, 'translator.md'), '')
+  fs.mkdirSync(path.join(dir, 'plugins'), { recursive: true })
+  fs.writeFileSync(path.join(dir, 'plugins', 'installed_plugins.json'), JSON.stringify({ plugins: { 'ecc-agents@x': [{ installPath: path.join(dir, 'ecc') }] } }))
+  const settings = profileSettings({ plugins: {}, skills: {} }, dir) as Record<string, any>
+  assert.deepEqual(settings.permissions.deny, ['Agent(ecc-agents:translator)'])
+  fs.mkdirSync(path.join(dir, 'switchboard'), { recursive: true })
+  fs.writeFileSync(path.join(dir, 'switchboard', 'tool-precedence.json'), 'null')
+  fs.writeFileSync(path.join(dir, 'plugins', 'installed_plugins.json'), JSON.stringify({ plugins: { 'ecc-agents@y': null, 'ecc-agents@z': [null], 'ecc-agents@x': [{ installPath: path.join(dir, 'ecc') }] } }))
+  assert.deepEqual((profileSettings({ plugins: {}, skills: {} }, dir) as Record<string, any>).permissions.deny, ['Agent(ecc-agents:translator)'])
+  const off = profileSettings({ plugins: { 'ecc-agents@x': false }, skills: {} }, dir) as Record<string, any>
+  assert.ok(!off.permissions.deny?.includes('Agent(ecc-agents:translator)'))
+  fs.rmSync(dir, { recursive: true, force: true })
+})
+
+test('profileSettings: lean prompt trims synced skills and ecc agents unless full-prompt exists', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lean-tools-'))
+  const skillDir = path.join(dir, 'skills', 'synced', 'anthropic', 'useful')
+  fs.mkdirSync(skillDir, { recursive: true })
+  fs.writeFileSync(path.join(skillDir, 'SKILL.md'), 'synced')
+  const researchDir = path.join(dir, 'skills', 'synced', 'anthropic', 'research')
+  fs.mkdirSync(researchDir, { recursive: true })
+  fs.writeFileSync(path.join(researchDir, 'SKILL.md'), 'synced')
+  for (const name of ['summary', 'chrome-browser']) {
+    const f = path.join(dir, 'skills', 'synced', 'anthropic', name)
+    fs.mkdirSync(f, { recursive: true })
+    fs.writeFileSync(path.join(f, 'SKILL.md'), 'synced')
+  }
+  fs.mkdirSync(path.join(dir, 'skills', 'useful'), { recursive: true })
+  fs.writeFileSync(path.join(dir, 'skills', 'useful', 'SKILL.md'), 'local')
+  const agents = path.join(dir, 'ecc', 'agents')
+  fs.mkdirSync(agents, { recursive: true })
+  fs.writeFileSync(path.join(agents, 'security-reviewer.md'), '')
+  fs.writeFileSync(path.join(agents, 'architect.md'), '')
+  fs.writeFileSync(path.join(agents, 'researcher.md'), '')
+  fs.writeFileSync(path.join(agents, 'analyst.md'), '')
+  fs.writeFileSync(path.join(agents, 'translator.md'), '')
+  fs.writeFileSync(path.join(agents, 'seo-specialist.md'), '')
+  fs.mkdirSync(path.join(dir, 'plugins'), { recursive: true })
+  fs.writeFileSync(path.join(dir, 'plugins', 'installed_plugins.json'), JSON.stringify({ plugins: { 'ecc-agents@x': [{ installPath: path.join(dir, 'ecc') }] } }))
+  fs.mkdirSync(path.join(dir, 'switchboard'), { recursive: true })
+  fs.writeFileSync(path.join(dir, 'switchboard', 'tool-precedence.json'), JSON.stringify({ 'anthropic-skills:research': 'always', 'ecc-agents:researcher': 'always', 'ecc-agents:analyst': 'always' }))
+  const p = { plugins: { 'ecc-agents@x': true }, skills: { useful: true, research: true, local: false }, extras: { 'mcp:scrapling': false, Workflow: false } }
+  const lean = profileSettings(p, dir) as Record<string, any>
+  assert.ok(onDemandExtras(dir).has('mcp:claude.ai Claude Docs'))
+  assert.deepEqual(lean.skillOverrides, { local: 'off', 'anthropic-skills:useful': 'off', 'anthropic-skills:summary': 'name-only' })
+  assert.deepEqual(lean.permissions.deny, ['Workflow', 'Agent(ecc-agents:translator)'])
+  assert.ok(!lean.permissions.deny.includes('Agent(ecc-agents:seo-specialist)'))
+  assert.deepEqual(lean.deniedMcpServers, [{ serverName: 'scrapling' }])
+  fs.writeFileSync(path.join(dir, 'switchboard', 'full-prompt'), '')
+  assert.ok(!onDemandExtras(dir).has('mcp:claude.ai Claude Docs'))
+  assert.deepEqual(profileSettings(p, dir), { enabledPlugins: p.plugins, skillOverrides: { local: 'off' }, ...BY, permissions: { ...BY.permissions, deny: ['Workflow'] }, deniedMcpServers: [{ serverName: 'scrapling' }] })
+  fs.rmSync(dir, { recursive: true, force: true })
 })
 
 test('saveProfile and readProfiles round trip; resume finds the settings file', () => {
@@ -492,14 +553,14 @@ const extrasInv: Installed[] = [
 
 test('extras: built-ins start off and servers on, the settings file turns off what is off', () => {
   const d = defaultProfile(extrasInv)
-  assert.deepEqual(d.extras, { Artifact: false, Workflow: false, 'mcp:posthog': true, 'mcp:cloudflare': true, 'mcp:claude.ai Claude Docs': true })
+  assert.deepEqual(d.extras, { Artifact: false, Workflow: false, 'mcp:posthog': true, 'mcp:cloudflare': true, 'mcp:claude.ai Claude Docs': false })
   const s = profileSettings({ ...d, extras: { ...d.extras, 'mcp:posthog': false, 'mcp:claude.ai Claude Docs': false } }) as Record<string, any>
   assert.deepEqual(s.env, { CLAUDE_CODE_DISABLE_ARTIFACT: '1' })
   assert.deepEqual(s.permissions.deny, ['Workflow', 'mcp__claude_ai_Claude_Docs'])
   assert.ok(s.permissions.defaultMode)
   assert.deepEqual(s.deniedMcpServers, [{ serverName: 'posthog' }])
   const on = profileSettings({ ...d, extras: { ...d.extras, Artifact: true, Workflow: true } }) as Record<string, any>
-  assert.deepEqual([on.env.CLAUDE_CODE_DISABLE_ARTIFACT, on.permissions.deny, on.deniedMcpServers], ['0', undefined, undefined])
+  assert.deepEqual([on.env.CLAUDE_CODE_DISABLE_ARTIFACT, on.permissions.deny, on.deniedMcpServers], ['0', ['mcp__claude_ai_Claude_Docs'], undefined])
   // A profile from before extras leaves every one of them alone.
   const old = profileSettings({ plugins: {}, skills: {} }) as Record<string, any>
   assert.deepEqual([old.env, old.permissions.deny, old.deniedMcpServers], [undefined, undefined, undefined])
@@ -507,7 +568,7 @@ test('extras: built-ins start off and servers on, the settings file turns off wh
 
 test('extras: cleanProfile keeps the panel\'s picks and drops unknown names', () => {
   assert.deepEqual(cleanProfile({ plugins: {}, skills: {}, extras: { Artifact: true, 'mcp:posthog': false, 'mcp:gone': true } }, extrasInv).extras,
-    { Artifact: true, Workflow: false, 'mcp:posthog': false, 'mcp:cloudflare': true, 'mcp:claude.ai Claude Docs': true })
+    { Artifact: true, Workflow: false, 'mcp:posthog': false, 'mcp:cloudflare': true, 'mcp:claude.ai Claude Docs': false })
 })
 
 test('extras: a settings file whose profile is unreadable keeps its deny rules under the current mode', () => {
@@ -516,7 +577,7 @@ test('extras: a settings file whose profile is unreadable keeps its deny rules u
   fs.writeFileSync(path.join(dir, `${id}.json`), 'not json')
   resumeSettingsArg(id, dir)
   const s = JSON.parse(fs.readFileSync(file, 'utf8'))
-  assert.deepEqual([s.permissions.deny, s.env.CLAUDE_CODE_DISABLE_ARTIFACT], [['Workflow'], '1'])
+  assert.deepEqual([s.permissions.deny, s.deniedMcpServers, s.env.CLAUDE_CODE_DISABLE_ARTIFACT], [['Workflow', 'mcp__claude_ai_Claude_Docs'], undefined, '1'])
 })
 
 test('turnOn: extras by name, a plugin of the same name first, and what to do until the next start', () => {

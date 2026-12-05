@@ -47,6 +47,8 @@ const STALL_MS = 15 * 60_000
 // A running sim whose round has not moved this long is shown as Stalled.
 const SIM_STALL_MS = 30 * 60_000
 const LOCK_STALE_MS = 30_000
+// The backend gone this long: the run on the card cannot finish.
+const DOWN_MS = 2 * 60_000
 const DISMISS_MS = 24 * 3600_000
 const MAX_TRIES = 3
 const RETRY_MS = 5 * 60_000
@@ -124,6 +126,7 @@ export class MirofishPoller {
   private timer?: Timer
   private state?: MirofishState
   private stopped = true
+  private okAt = 0
   nextPollMs = IDLE_POLL_MS
 
   constructor(options: Options = {}) {
@@ -151,6 +154,7 @@ export class MirofishPoller {
         await this.saveOthers(ids, sim, hidden)
         this.englishReports()
         this.state = undefined
+        this.okAt = this.now()
         this.nextPollMs = IDLE_POLL_MS
         return undefined
       }
@@ -184,10 +188,15 @@ export class MirofishPoller {
       const others = await this.saveOthers(ids, sim, hidden)
       this.englishReports()
       this.state = state
+      this.okAt = this.now()
       this.nextPollMs = state.step === 'done' && !others.length ? IDLE_POLL_MS : RUNNING_POLL_MS
       return state
     } catch {
       this.nextPollMs = running ? RUNNING_POLL_MS : IDLE_POLL_MS
+      // Without this the last good state stays on the card for good, still "Writing".
+      if (this.state && this.dismissed().has(this.state.simId)) this.state = undefined
+      else if (this.state && this.state.step !== 'done' && this.now() - this.okAt > DOWN_MS)
+        this.state = { ...this.state, stalled: true, reportGaveUp: true, reportError: 'MiroFish stopped answering on localhost:5001, so this run will not finish' }
       return this.state
     }
   }

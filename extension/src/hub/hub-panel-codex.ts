@@ -7,7 +7,7 @@ import * as path from 'path'
 import { continueText, hub, pauseText, resetMs } from './hub-service'
 import { indefiniteOn, readProfiles } from './tools'
 import { newestPlanFile } from './local'
-import { bindCodexTerminals, codexExited, closeCodexChat, codexTied, sendToCodex, continueInFreshChat, headBranch, newChat, restartInPlace, resumeChat, indefiniteDone, setCheckBack, noteCheckBack, type RunOpts } from './actions'
+import { bindCodexTerminals, codexExited, closeCodexChat, codexTied, sendToCodex, continueInFreshChat, headBranch, newChat, fixUpMerges, restartInPlace, resumeChat, indefiniteDone, setCheckBack, noteCheckBack, type RunOpts } from './actions'
 import { readDoneCheck, stampedChats } from './approve'
 import { revivedChats, syncTerminals } from './terminals'
 import { codexFiles, endedCodex, lastCodexPrompt, lastCodexTurn, readAis, rolloutLines } from './ais'
@@ -75,13 +75,17 @@ export function codexPanel(d: {
           // Another merge holds the repo: try again next tick.
           if (/^A merge is already running/.test(m.text)) { mergeOnEnd.set(id, wt); return }
           log.info(`Merge back of ${wt}: ${m.text}`); notifyMerged(projectName(wt), m.text)
+          return fixUpMerges(m).then(p => { if (p.length) log.warn(`Merge fix-up chat not started: ${p.join('; ')}`) })
         })
         .catch(err => log.warn('Merge back failed:', err))
     }
     if (auto) {
       for (const r of mergeDue(mergeClock, chats, roots.filter(autoMergeOn))) {
         void gitOp(r, { op: 'merge-all', confirmed: true }, undefined, false, wt => liveIn(hub.get().chats, codexTied)(wt))
-          .then(m => { log.info(`Auto merge in ${r}: ${m.text}`); if (m.ok || !/^(No worktrees|Every worktree|A merge is already running)/.test(m.text)) notifyMerged(projectName(r), m.text) })
+          .then(m => {
+            log.info(`Auto merge in ${r}: ${m.text}`); if (m.ok || !/^(No worktrees|Every worktree|A merge is already running)/.test(m.text)) notifyMerged(projectName(r), m.text)
+            return fixUpMerges(m).then(p => { if (p.length) log.warn(`Merge fix-up chat not started: ${p.join('; ')}`) })
+          })
           .catch(err => log.warn('Auto merge failed:', err))
       }
     }

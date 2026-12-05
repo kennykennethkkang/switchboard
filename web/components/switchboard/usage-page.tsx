@@ -114,7 +114,7 @@ function Breakdown({ report, range }: { report: UsageReport; range: Range }) {
   const top = rows[0]?.costUsd ?? 0
   return (
     <Sec id="us-by" title="Breakdown" actions={<Seg label="Break down by" value={by} onChange={setBy} options={[['model', 'Model'], ['project', 'Project'], ['role', 'Role']]} />}>
-      {rows.length ? <div className="us-scroll"><table className="us-table us-by">
+      {rows.length ? <div className="us-scroll" tabIndex={0} aria-label="Usage breakdown table"><table className="us-table us-by">
         <thead><tr><th scope="col">{by === 'model' ? 'Model' : by === 'project' ? 'Project' : 'Role'}</th><th scope="col">In</th><th scope="col">Out</th><th scope="col" title="Cache read tokens">Cache read</th><th scope="col">Share</th><th scope="col">Cost</th></tr></thead>
         <tbody>{rows.slice(0, 12).map(r => <tr key={r.key}>
           <th scope="row"><span>{by === 'model' ? modelName(r.key) : by === 'role' ? roleName(r.key) : r.key}{r.unpriced && <small>no list price</small>}</span><i className="us-share" aria-hidden><b style={{ transform: `scaleX(${top ? r.costUsd / top : 0})` }} /></i></th>
@@ -131,7 +131,7 @@ function Chats({ report, range, live, onOpen }: { report: UsageReport; range: Ra
   const shown = rows.slice(0, more ? rows.length : 6)
   return (
     <Sec id="us-chats" title="Costliest chats" count={rows.length}>
-      {rows.length ? <div className="us-scroll"><table className="us-table us-chats">
+      {rows.length ? <div className="us-scroll" tabIndex={0} aria-label="Costliest chats table"><table className="us-table us-chats">
         <thead><tr><th scope="col">Chat</th><th scope="col">Agents</th><th scope="col">Tokens</th><th scope="col">Last used</th><th scope="col">Cost</th></tr></thead>
         <tbody>{shown.map(c => <tr key={c.sessionId}>
           <th scope="row"><i data-c={c.ai} aria-hidden /><span>{live(c.sessionId) ? <button type="button" className="hub-link" onClick={() => onOpen(c.sessionId)}>{c.label}</button> : c.label}<small>{c.project}{c.ai === 'codex' && ', Codex'}</small></span></th>

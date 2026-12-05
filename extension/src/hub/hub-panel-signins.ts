@@ -9,6 +9,11 @@ import { keyStatus, keyStore, keyTest, removeKey, saveKey, testKey } from './key
 import { envSetup, fillRecipes } from './env-setup'
 import { sendContainerCode, startContainerLogin } from './container-login'
 import { refuse, type HubReply } from './hub-panel-shared'
+import { checkDue, afterCheck, dropProfile, openAgentWindow, probe, profileDir, windowOpen } from './agent-logins'
+import { notifyLoginExpired } from './notify'
+import { signInError } from './actions'
+import { tryLock } from '../fs-utils'
+import type { AgentAccess, WebLogin } from './types'
 
 /** The Sign-ins panel's commands: AWS profiles, logins, keys and the browser pick. */
 export function signInsPanel(d: { refreshAws: (force?: boolean) => Promise<void>; refreshCli: (force?: boolean) => Promise<void>; projectBrowser: () => string | undefined; readSignIns: () => void; workspace: () => string | undefined }) {
@@ -77,6 +82,76 @@ export function signInsPanel(d: { refreshAws: (force?: boolean) => Promise<void>
     }
   }
 
+  // app:id:window while a login's sign-in window is open, app:id:check while a check runs; shown on their rows.
+  const agentBusy = new Set<string>()
+  // Profiles turned off or deleted while their check ran; deleted once it ends, so the check cannot write them back.
+  const dropAfter = new Set<string>()
+  const drop = (id: string) => { if ([...agentBusy].some(k => k.endsWith(`:${id}:check`))) dropAfter.add(id); else void dropProfile(id) }
+  const isBusy = (key: string) => agentBusy.has(`${key}:window`) || agentBusy.has(`${key}:check`)
+  const showBusy = () => hub.set({ signIns: { ...hub.get().signIns, agentBusy: [...agentBusy] } })
+
+  /** One login's agent block, changed on a fresh read so edits made meanwhile stay; the row after, unchanged when f changed nothing. */
+  function patchAgent(app: string, id: string, f: (a: AgentAccess) => AgentAccess): WebLogin | undefined {
+    const apps = readLogins(), links = readLinks(LOGINS, apps)
+    let row: WebLogin | undefined, changed = false
+    const next = apps.map(a => a.id !== app ? a : { ...a, logins: a.logins.map(l => {
+      if (l.id !== id || !l.agent) return l
+      const agent = f(l.agent)
+      changed = JSON.stringify(agent) !== JSON.stringify(l.agent)
+      return (row = { ...l, agent })
+    }) })
+    if (!changed) return row
+    writeLogins(next, LOGINS, links)
+    hub.set({ signIns: { ...hub.get().signIns, apps: next, links: pruneLinks(links, next) } })
+    return row
+  }
+
+  /** Checks one login's profile headless. One window checks at a time (lock file); a check another window just made counts unless forced. */
+  async function agentCheck(app: string, id: string, force = false): Promise<void> {
+    const key = `${app}:${id}`
+    if (isBusy(key) || windowOpen(id)) return
+    const release = tryLock(`${profileDir(id)}.check.lock`, 5 * 60_000)
+    if (!release) return
+    agentBusy.add(`${key}:check`); showBusy()
+    try {
+      const a = readLogins().find(x => x.id === app), l = a?.logins.find(x => x.id === id)
+      if (!a || !l?.agent || (!force && !checkDue(l.agent, Date.now()))) return
+      const r = await probe(l)
+      if ('skip' in r) { patchAgent(app, id, g => ({ ...g, note: `Not checked: ${r.skip}.` })); return }
+      const row = patchAgent(app, id, g => afterCheck(g, r.got, Date.now()))
+      if (l.agent.status === 'signed-in' && row?.agent?.status === 'expired') notifyLoginExpired(a.name, l.label, () => { void agentSignIn(app, id) })
+    } catch (err) {
+      patchAgent(app, id, g => ({ ...g, note: `Not checked: ${(err as Error).message.slice(0, 120)}.` }))
+    } finally {
+      agentBusy.delete(`${key}:check`); showBusy(); release()
+      if (dropAfter.delete(id)) void dropProfile(id)
+    }
+  }
+
+  /** Opens the login's sign-in window; closing it runs a check. */
+  async function agentSignIn(app: string, id: string): Promise<void> {
+    const l = readLogins().find(a => a.id === app)?.logins.find(x => x.id === id)
+    if (!l?.agent) return
+    const key = `${app}:${id}:window`, err = `login:${app}:${id}`
+    // A second press while the window is open leaves it, and its busy mark, alone.
+    if (windowOpen(id) || agentBusy.has(key)) return
+    agentBusy.add(key); showBusy()
+    const why = await openAgentWindow(l, () => { agentBusy.delete(key); showBusy(); setTimeout(() => { void agentCheck(app, id, true) }, 1000) })
+      .catch((err: Error) => `the sign-in window could not start: ${err.message}`)
+    signInError(err, why)
+    if (why) { agentBusy.delete(key); showBusy() }
+  }
+
+  let tickAt = 0, ticking = false
+  /** Checks every login that is due, one after another; runs at most once a minute and never twice at once. */
+  async function agentTick(): Promise<void> {
+    if (ticking || Date.now() - tickAt < 60_000) return
+    ticking = true; tickAt = Date.now()
+    try {
+      for (const a of readLogins()) for (const l of a.logins) if (l.agent && !l.domain && checkDue(l.agent, Date.now())) await agentCheck(a.id, l.id)
+    } finally { ticking = false }
+  }
+
   /** Saved web logins: the change is written to logins.json; Sign in then opens the login in its Chrome profile. */
   function loginCommand(m: LoginCommand | LinkCommand): string | undefined {
     const apps = readLogins(), links = readLinks(LOGINS, apps)
@@ -86,6 +161,18 @@ export function signInsPanel(d: { refreshAws: (force?: boolean) => Promise<void>
       if (typeof next === 'string') return next
       writeLogins(apps, LOGINS, next)
       hub.set({ signIns: { ...hub.get().signIns, links: next } })
+      return undefined
+    }
+    // Profiles of logins about to go: closed and deleted once the change is saved.
+    const gone = m.type === 'hub-login-delete' || (m.type === 'hub-login-agent' && m.do === 'off') ? [m.id]
+      : m.type === 'hub-login-app-delete' ? (apps.find(a => a.id === m.app)?.logins ?? []).filter(l => l.agent).map(l => l.id) : []
+    if (m.type === 'hub-login-agent') {
+      const next = applyLogin(apps, m)
+      if (typeof next === 'string') return next
+      if (next !== apps) { writeLogins(next, LOGINS, links); hub.set({ signIns: { ...hub.get().signIns, apps: next, links: pruneLinks(links, next) } }) }
+      if (m.do === 'off') { for (const id of gone) drop(id) }
+      else if (m.do === 'sign-in') void agentSignIn(m.app, m.id)
+      else void agentCheck(m.app, m.id, true)
       return undefined
     }
     // Sign in with no id opens the project's pick for the app.
@@ -102,6 +189,7 @@ export function signInsPanel(d: { refreshAws: (force?: boolean) => Promise<void>
     if (typeof next === 'string') return next
     writeLogins(next, LOGINS, links)
     hub.set({ signIns: { ...hub.get().signIns, apps: next, links: pruneLinks(links, next) } })
+    for (const id of gone) drop(id)
     if (c.type !== 'hub-login-open') return undefined
     const row = next.find(a => a.id === c.app)?.logins.find(l => l.id === c.id)
     // The login's own Chrome profile holds its account; without one, the project's browser ('' counts as none).
@@ -165,6 +253,7 @@ export function signInsPanel(d: { refreshAws: (force?: boolean) => Promise<void>
       case 'hub-login-rename':
       case 'hub-login-delete':
       case 'hub-login-app-delete':
+      case 'hub-login-agent':
       case 'hub-login-link': {
         let problem: string | undefined
         try { problem = loginCommand(m) } catch (err) { problem = `could not save the login (${(err as Error).message})` }
@@ -198,5 +287,5 @@ export function signInsPanel(d: { refreshAws: (force?: boolean) => Promise<void>
         return undefined
     }
   }
-  return { keys, awsCommand, loginCommand, keyCommand, browserCommand, handle }
+  return { keys, awsCommand, loginCommand, keyCommand, browserCommand, handle, agentTick }
 }

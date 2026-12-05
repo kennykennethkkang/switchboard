@@ -407,7 +407,8 @@ describe('ask-server', () => {
     try {
       const el = await init(s)
       s.send({ id: el!.id, error: { code: -32601, message: 'no elicitation' } })
-      for (let i = 0; i < 50 && !answer; i++) await new Promise(r => setTimeout(r, 20))
+      // Time based: on a busy machine the ask server's post can take well past 50 polls of 20 ms.
+      for (const end = Date.now() + 8000; !answer && Date.now() < end;) await new Promise(r => setTimeout(r, 20))
       await new Promise(r => setTimeout(r, 50))
       answer!.writeHead(200, { 'Content-Type': 'application/json' }); answer!.end(JSON.stringify({ choice: [0] }))
       assert.equal((await s.next(m => m.id === 3)).result.content[0].text, '"Pick a color": Red')

@@ -49,7 +49,7 @@
 .tdx-snooze { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding-top: 4px; }
 .tdx-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; margin-left: auto; }
 .tdx-acts .hub-btn { display: inline-flex; align-items: center; gap: 6px; }
-.tdx-acts kbd { font: 500 10px/1 var(--hub-mono); padding: 2px 5px; border-radius: 4px; background: var(--hub-elev); color: var(--hub-mute); box-shadow: inset 0 0 0 1px var(--hub-hair-strong); }
+.tdx-acts kbd { font: 500 11px/1 var(--hub-mono); padding: 2px 5px; border-radius: 4px; background: var(--hub-elev); color: var(--hub-mute); box-shadow: inset 0 0 0 1px var(--hub-hair-strong); }
 @media (pointer: coarse) { .tdx-acts kbd { display: none; } .tdx-title { padding: 10px 0; min-height: 44px; box-sizing: border-box; } }
 .tdx-grip { flex: none; display: grid; place-items: center; width: 20px; height: 28px; margin: 0 -6px 0 -4px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--hub-stone, var(--hub-ash)); cursor: grab; touch-action: none; }
 .tdx-grip:hover { color: var(--hub-mute); }
@@ -85,7 +85,7 @@
 .tdx-cue { display: inline-flex; align-items: center; max-width: 100%; padding: 2px 7px; border-radius: 4px; font: 500 11px/1.3 var(--hub-sans); color: var(--hub-mute); box-shadow: inset 0 0 0 1px var(--hub-hair-strong); overflow-wrap: anywhere; }
 .tdx-cue[data-k='waits'] { color: var(--hub-yellow); background: var(--hub-yellow-soft); box-shadow: none; }
 .tdx-cue[data-k='running'] { color: var(--hub-blue); background: var(--hub-blue-soft); box-shadow: none; }
-.tdx-cue-go { padding: 4px 0; min-height: 24px; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.tdx-cue-go { min-width: 0; max-width: 100%; overflow-wrap: anywhere; padding: 4px 0; min-height: 24px; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .tdx-cue-go:focus-visible { outline: 2px solid var(--hub-blue); outline-offset: 2px; border-radius: 3px; }
 
 /* Ion v2: rows are hairline glass, the title leads, meta stays mono small */

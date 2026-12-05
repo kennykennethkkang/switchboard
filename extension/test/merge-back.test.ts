@@ -4,7 +4,7 @@ import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import { execFileSync } from 'child_process'
-import { endedMerges, gitOp, mergeWorktrees } from '../src/hub/git'
+import { endedMerges, fixUpDue, fixUpPrompt, gitOp, mergeNote, mergeWorktrees, noteFixUp, triedLately } from '../src/hub/git'
 import { excludeWorktrees } from '../src/hub/advanced'
 
 const sh = (cwd: string, ...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim()
@@ -107,7 +107,36 @@ describe('merge back uncommitted worktree work', () => {
     assert.match(r.text, /same lines in a\.txt/)
     assert.equal(fs.readFileSync(path.join(main, 'a.txt'), 'utf8'), 'main edit\n')
     assert.ok(fs.existsSync(wt))
+    // Handed on for a fix-up chat, which names both copies of the file to make match.
+    assert.equal(r.fix?.length, 1)
+    assert.equal(r.fix[0].wt, wt)
+    assert.match(r.fix[0].why, /clashes with main .*same lines in a\.txt/)
+    assert.match(fixUpPrompt(r.fix[0]), new RegExp(`both ${main}/<file> and this worktree's <file>`))
     sh(main, 'checkout', '--', 'a.txt')
+  })
+
+  it('caps fix-up chats per worktree and retries the merge as soon as one ran', () => {
+    const wt = path.join(main, '.claude', 'worktrees', 'clash')
+    const tried = mergeNote(main)!.tried!.clash
+    assert.equal(triedLately(wt, tried + 1000), true)
+    assert.equal(fixUpDue(wt), true)
+    // Same millisecond as the try still counts.
+    noteFixUp(wt, tried)
+    assert.equal(triedLately(wt, tried + 1000), false)
+    assert.equal(fixUpDue(wt), true)
+    noteFixUp(wt, tried + 2)
+    assert.equal(fixUpDue(wt), false)
+    assert.deepEqual(mergeNote(main)!.fixups, { clash: { n: 2, at: tried + 2 } })
+  })
+
+  it('merges a patch bigger than 8 MB', async () => {
+    const wt = add('big')
+    const big = ('y'.repeat(99) + '\n').repeat(100_000)
+    fs.writeFileSync(path.join(wt, 'big.txt'), big)
+    const r = await mergeWorktrees(main, idle, async () => ({ ok: true, text: 'ok' }), wt)
+    assert.equal(r.ok, true, r.text)
+    assert.equal(fs.readFileSync(path.join(main, 'big.txt'), 'utf8'), big)
+    fs.rmSync(path.join(main, 'big.txt'))
   })
 
   it('hands out a queued worktree only once its chat has ended', () => {

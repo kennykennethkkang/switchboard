@@ -8,7 +8,7 @@ import { ASK, ASK_RULE, EDITS, ERRORS_KEPT, FRESH, KEEP, KEPT_TOOLS, OWN, RECALL
 import { POLL_MS, cwdOf, homeDir, norm, post } from './hub'
 import { carryGoal, indefiniteAsk, indefiniteDenial, indefiniteStop } from './indefinite'
 import { fiveHour, heldNow, holdTick, noteActive } from './limits'
-import { LADDER, agentModel, alias, endRun, level, pickRun, pickable, readLearn, spawnModel } from './model'
+import { LADDER, additive, agentModel, alias, endRun, level, pickRun, pickable, readLearn, spawnModel } from './model'
 import { redact } from './redact'
 import { ROLE_OPTIONS, appendRows, classify, finalRow, pickRow, readSmart, smartPick } from './smart'
 import { offerResearch } from './research'
@@ -159,7 +159,7 @@ export const register: Register = on => {
     const started = await next(model ? { ...e, model } : e)
     if (started.deny !== undefined) return started
     const smartKey = await logSpawn($, e.prompt, role, sm, started.model).catch(() => undefined)
-    if (started.agentId) live.set(started.agentId, { role, brief: e.prompt, model: started.model, files: new Set(), smartKey })
+    if (started.agentId) live.set(started.agentId, { role, brief: e.prompt, model: started.model, files: new Set(), appended: new Set(), smartKey })
     // Read-modify-write, so parallel spawns can undercount. Switch to an atomic increment if the store gets one.
     const counted = { ...used, [role]: (used[role] ?? 0) + 1 }
     await $.store.set('starts', { day, used: counted })
@@ -188,7 +188,13 @@ export const register: Register = on => {
       // Only an edit that ran: a denied one would read as this chat editing a file it never wrote.
       if (EDITS.has(tool) && typeof file === 'string') feed.file = norm(file)
       const agentId = (e as { agentId?: string }).agentId
-      if (EDITS.has(tool) && typeof file === 'string' && agentId) live.get(agentId)?.files.add(norm(file))
+      const run = agentId ? live.get(agentId) : undefined
+      if (EDITS.has(tool) && typeof file === 'string' && run) {
+        const f = norm(file)
+        // appended until any edit rewrites it
+        if (tool === 'Edit' && additive(e as Record<string, unknown>)) { if (!run.files.has(f)) run.appended.add(f) } else run.appended.delete(f)
+        run.files.add(f)
+      }
       noteTasks(tool, e as Record<string, unknown>, ran.result)
       noteShell(tool, e as Record<string, unknown>, ran.result, ran.text ?? '')
     }

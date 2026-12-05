@@ -13,7 +13,7 @@ import { hub, resetMs, type Handoff } from './hub-service'
 import type { AiId, ChatProfile, ChatRow, NewChatAi } from './types'
 import { autoOn, autoPick, fiveHour, keywordRole, labelTask, pickRun, scoreTask, withUltrathink, type Effort } from './picker'
 import { logPick, readPick, type PickRow } from './picks'
-import { logDrafts, readLearned, smartRun, type SmartDraft } from './smart-select'
+import { logDrafts, readLearned, readSettings, smartRun, type SmartDraft } from './smart-select'
 import { ensureResearchRoot, isResearch } from './research'
 import { stripResearchInstructions } from './research-question'
 import { ensureWorkbench, WORKBENCH_NOTE, WORKBENCH_ROOT } from './adjustments'
@@ -22,11 +22,12 @@ import { AIS, chatTerminal, cliPath, codexFirst, codexPaste, codexReady, saveCod
 import { quickAsk, withBrief } from './brain'
 import { rulesState, withPointer } from './rules'
 import { accountsNote, readLinks, readLogins } from './logins'
+import { agentNote } from './agent-logins'
 import { CLI_APPS, cliBinary, cliBusy, deviceUrl, endCli, startCli } from './cli-logins'
 import { awsBinary, browserEnv, chromeCall, chromeChoice, deleteAwsProfile, loginError, moveProfile, readAwsConfig, refreshIdentity, rowText, browserFor, profileFor, readPrefs, readSessions, sameLogin, ssoProfile, validProfileName, writeOpenChrome, writePrefs, writeSessions } from './aws'
 import { SHELL, ask, shellQuote, chainBase, codexArgs, scriptBody, scriptLine, chainVersion, freshPrompt, inWorkspace, labelNote, newChatCommand, nextChainName, projectName, repoTop, stillRunning, ultracodeFlags } from './projects'
 import { insideCwd, libraryInventory, projectInventory, safeFile } from './local'
-import { addWorktree } from './git'
+import { addWorktree, fixUpDue, fixUpPrompt, noteFixUp, type GitResult } from './git'
 import { CONTAINER_SETTINGS, DATA, containerPrefix, defaultConfigFile, hasOwnConfig } from './devcontainer'
 import { saveGroup } from './split'
 import { matchCodexStarts, recordArchive, recordChain, type CodexStart } from './chains'
@@ -176,7 +177,7 @@ export async function resolveRun(want: NewChatAi, text: string | undefined, fold
     : { model: o.model ?? ask.codexModel, effort: o.effort ?? (ask.codexEffort as Effort | undefined) }
   const windows = [...s.live.flatMap(l => l.limits), ...(claude ? s.limitsKept?.windows ?? [] : s.codexKept ?? [])]
   const input = { text: goal, role: claude ? 'lead' : labels.role ?? keywordRole(goal), ai, unattended, usage5h: fiveHour(windows, claude ? 'five_hour' : 'codex_five_hour', resetMs), jevDifficulty: labels.difficulty, explicit, bases: readSeen()?.bases }
-  const { run: p, drafts } = claude ? smartRun(input, pickRun(input), goal, readLearned()) : { run: pickRun(input), drafts: undefined }
+  const { run: p, drafts } = claude ? smartRun(input, pickRun(input), goal, readLearned(), readSettings()) : { run: pickRun(input), drafts: undefined }
   // The notice only when the pick filled something in.
   const filled = !explicit.model || !explicit.effort || p.ultrathink || (o.ultracode === undefined && p.ultracode)
   const shown = [p.model, p.effort, p.ultracode ? 'ultracode' : '', p.ultrathink ? 'ultrathink' : ''].filter(Boolean).join(' · ')
@@ -198,12 +199,12 @@ export async function resolveRun(want: NewChatAi, text: string | undefined, fold
  * noRemote: Remote Control stays off even when it is on at startup, so a To-do run stays in VS Code.
  * todo: a To-do run's label (runLabel): the chat is named `To-do N: <title>` and gets it as SWITCHBOARD_TODO.
  * group: a split's group id (split.ts), saved once the session id is known.
- * worktree: Claude only, starts in repo/.claude/worktrees/<slug> on branch worktree-<slug>.
+ * worktree: Claude only, starts in repo/.claude/worktrees/<slug> on branch worktree-<slug>; a path: starts in that existing worktree.
  * container: Claude only, runs in Switchboard's own devcontainer (never the repo's), at the same path.
  * run: the run's own model, effort and ultracode, auto false, research (resolveRun). A To-do run counts as unattended.
  * research: starts in the research folder instead, with a note that skips the finishing steps; workbench: in its Workbench folder, to change things.
  */
-export async function newChat(folder: string, text: string | undefined, remote: boolean, branch: string | undefined, want: NewChatAi = 'claude', tools?: ChatProfile, id?: string, noRemote = false, todo?: RunLabel, group?: string, waitOn?: string[], worktree = false, run?: RunOpts): Promise<string | undefined> {
+export async function newChat(folder: string, text: string | undefined, remote: boolean, branch: string | undefined, want: NewChatAi = 'claude', tools?: ChatProfile, id?: string, noRemote = false, todo?: RunLabel, group?: string, waitOn?: string[], worktree: boolean | string = false, run?: RunOpts): Promise<string | undefined> {
   const project = hub.get().projects.find(p => p.path === folder)
   if (!project) return `${folder} is not in the project list yet; open Switchboard once and try again`
   const goal = text ? stripResearchInstructions(text) : undefined
@@ -235,7 +236,7 @@ export async function newChat(folder: string, text: string | undefined, remote: 
   const about = Object.fromEntries(inv.filter(i => i.description).map(i => [i.name, i.description!]))
   // Codex has no hook to read the brief from, so it rides in front of the first message.
   // Codex has no --append-system-prompt: Claude's system notes ride in the brief's block, which the row name skips (ais.ts withoutBrief).
-  const notes = ai === 'codex' ? [profile ? toolsNote(profile, new Set(inv.filter(i => i.held).map(i => i.name)), about) : '', myName(), accountsNote(readLogins(), readLinks(), where, hub.get().signIns.chrome, browserFor(hub.get().signIns.browsers ?? {}, where)) ?? '', uiSdkNote(where) ?? '', run?.research ? (run.workbench ? WORKBENCH_NOTE : RESEARCH_NOTE) : ''].filter(Boolean).join(' ').replace(/\s*\n\s*/g, ' ') : ''
+  const notes = ai === 'codex' ? [profile ? toolsNote(profile, new Set(inv.filter(i => i.held).map(i => i.name)), about) : '', myName(), accountsNote(readLogins(), readLinks(), where, hub.get().signIns.chrome, browserFor(hub.get().signIns.browsers ?? {}, where)) ?? '', agentNote(readLogins()) ?? '', uiSdkNote(where) ?? '', run?.research ? (run.workbench ? WORKBENCH_NOTE : RESEARCH_NOTE) : ''].filter(Boolean).join(' ').replace(/\s*\n\s*/g, ' ') : ''
   const lead = [withBrief(hub.get(), where, undefined), notes && `Switchboard notes: ${notes}`].filter(Boolean).join('\n')
   const first = withPointer(ai === 'claude' ? '' : [lead, text].filter(Boolean).join('\n\n'), rulesState.ready[ai], rulesState.kit)
   if (ai === 'codex') {
@@ -254,8 +255,8 @@ export async function newChat(folder: string, text: string | undefined, remote: 
   }
   let command: string
   // Own worktree: made here, then a plain claude starts in it (claude --worktree makes Claude Code's guard refuse compound Bash).
-  let cwd = where
-  const top = worktree ? repoTop(where) : undefined
+  let cwd = typeof worktree === 'string' ? worktree : where
+  const top = worktree === true ? repoTop(where) : undefined
   if (run?.container) {
     if (SHELL !== 'posix') return 'Container chats need macOS or Linux for now'
     if (!await cliPath('docker')) return 'Docker is not installed. Install and start Colima or OrbStack, then try again'
@@ -281,7 +282,7 @@ export async function newChat(folder: string, text: string | undefined, remote: 
     const prefix = box ? containerPrefix({ repo: box, cwd, override: defaultConfigFile() }) : undefined
     const fx = ultracodeFlags({ effort: picked.effort, ultracode: picked.ultracode, settings: box ? CONTAINER_SETTINGS : settings })
     const message = picked.ultrathink ? withUltrathink(text ?? '') : text ?? ''
-    command = newChatCommand({ textFile: messageFile(withPointer(message, rulesState.ready.claude, rulesState.kit)), name: title, remote: remote && !box ? title : undefined, branch, sessionId, settings: fx.settings, prefix, model: picked.model, effort: fx.effort, advisor: run?.advisor, system: [settings && profile ? toolsNote(profile, new Set(inv.filter(i => i.held).map(i => i.name)), about) : '', noCode ? '' : CHROME_NOTE, myName(), accountsNote(readLogins(), readLinks(), where, hub.get().signIns.chrome, browserFor(hub.get().signIns.browsers ?? {}, where)) ?? '', uiSdkNote(where) ?? '', run?.research ? (run.workbench ? WORKBENCH_NOTE : RESEARCH_NOTE) : ''].filter(Boolean).join(' ') || undefined }, SHELL)
+    command = newChatCommand({ textFile: messageFile(withPointer(message, rulesState.ready.claude, rulesState.kit)), name: title, remote: remote && !box ? title : undefined, branch, sessionId, settings: fx.settings, prefix, model: picked.model, effort: fx.effort, advisor: run?.advisor, system: [settings && profile ? toolsNote(profile, new Set(inv.filter(i => i.held).map(i => i.name)), about) : '', noCode ? '' : CHROME_NOTE, myName(), accountsNote(readLogins(), readLinks(), where, hub.get().signIns.chrome, browserFor(hub.get().signIns.browsers ?? {}, where)) ?? '', agentNote(readLogins()) ?? '', uiSdkNote(where) ?? '', run?.research ? (run.workbench ? WORKBENCH_NOTE : RESEARCH_NOTE) : ''].filter(Boolean).join(' ') || undefined }, SHELL)
   } catch (err) {
     return (err as Error).message
   }
@@ -296,6 +297,19 @@ export async function newChat(folder: string, text: string | undefined, remote: 
   if (picked.row) logPick({ ...picked.row, at: Date.now(), session: sessionId, project: project.name })
   logDrafts(picked.smart, sessionId, where)
   return undefined
+}
+
+/** A worktree a merge kept for a fixable reason gets a fix-up chat in it (fixUpDue caps them); when that chat ends the merge runs again. Answers what could not start. */
+export async function fixUpMerges(r: GitResult): Promise<string[]> {
+  const problems: string[] = []
+  for (const f of r.fix ?? []) {
+    if (!fixUpDue(f.wt)) continue
+    noteFixUp(f.wt)
+    // Main's own checks: the chat runs in the main checkout itself.
+    const problem = await newChat(f.main, fixUpPrompt(f), false, undefined, 'claude', undefined, undefined, true, undefined, undefined, undefined, f.wt === f.main ? false : f.wt)
+    if (problem) problems.push(`${path.basename(f.wt)}: ${problem}`)
+  }
+  return problems
 }
 
 const devName = (project: string) => `Dev: ${project}`
@@ -763,7 +777,7 @@ export function awsLogin(profile: string, chrome: string | undefined, done: () =
   const env: NodeJS.ProcessEnv = { ...process.env }
   // A script that fails (no Chrome) makes webbrowser fall back to the default browser.
   const script = writeOpenChrome()
-  if (script) { env.BROWSER = script; env.SWITCHBOARD_CHROME_DIR = dir }
+  if (script) { env.BROWSER = script; env.SWITCHBOARD_CHROME_PICK = dir }
   const sso = ssoProfile(profile), args = [...(sso ? ['sso'] : []), 'login'], cmd = `aws ${args.join(' ')}`
   const child = spawn(awsBinary(), [...args, '--profile', profile], { stdio: ['ignore', 'pipe', 'pipe'], env, windowsHide: true })
   let out = ''
@@ -808,7 +822,7 @@ export function awsLogin(profile: string, chrome: string | undefined, done: () =
 function openDevice(url: string, dir: string, key: string): void {
   const script = writeOpenChrome()
   const fail = (err: Error | null) => { if (err) signInError(key, `Could not open Chrome: ${err.message}`) }
-  if (script) { execFile(script, [url], { timeout: 10_000, env: { ...process.env, SWITCHBOARD_CHROME_DIR: dir } }, fail); return }
+  if (script) { execFile(script, [url], { timeout: 10_000, env: { ...process.env, SWITCHBOARD_CHROME_PICK: dir } }, fail); return }
   const c = knownChrome().length ? chromeCall(url, dir) : undefined
   if (!c) { void vscode.env.openExternal(vscode.Uri.parse(url)); return }
   execFile(c.cmd, c.args, { timeout: 10_000, windowsHide: true }, fail)
@@ -831,7 +845,7 @@ export function cliLogin(app: string, own: string | undefined, project: string |
   signInNote(key, goneNote(gone, dir))
   const script = writeOpenChrome()
   let child: ReturnType<typeof spawn>
-  try { child = spawn(cliBinary(c), c.login, { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, ...browserEnv(dir, script) }, windowsHide: true }) } catch (err) { finish(); return `${c.login[0]} could not start: ${(err as Error).message}` }
+  try { child = spawn(cliBinary(c), c.login, { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, ...browserEnv(dir, script), SWITCHBOARD_CHROME_PICK: dir }, windowsHide: true }) } catch (err) { finish(); return `${c.login[0]} could not start: ${(err as Error).message}` }
   let out = '', opened = false
   const keep = (b: Buffer) => {
     out = (out + b.toString()).slice(-8000)

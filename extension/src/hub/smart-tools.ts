@@ -13,7 +13,7 @@ import { writeJsonAtomic } from '../fs-utils'
 import { JEV } from './picker'
 import type { ChatProfile, Installed, SmartRecord } from './types'
 import type { HubService } from './hub-service'
-import { ALWAYS, CLOSE_OUT, FLAGGED, GATED, PROFILES, toolInventory, cleanProfile, defaultProfile, readProfiles, saveProfile } from './tools'
+import { ALWAYS, CLOSE_OUT, FLAGGED, GATED, onDemandExtras, PROFILES, toolInventory, cleanProfile, defaultProfile, readProfiles, saveProfile } from './tools'
 import { LIBRARY } from './local'
 
 export type Pick = { name: string; kind: 'plugin' | 'skill' | 'asset' | 'builtin' | 'mcp'; rule: string; held?: boolean }
@@ -46,9 +46,11 @@ const RULES: Array<[RegExp, string, string[]]> = [
 const CODE_ON = /\bcode ?mode (on|enabled)\b/i
 const CODE_OFF = /\b(code ?mode (off|disabled)|without code ?mode|no code ?mode)\b/i
 const CHROME = /\b(claude[- ]in[- ]chrome|computer[- ]use|(signed|logged)[- ]in (chrome|browser|accounts?)|chrome profiles?|(control|drive) (my|the|kenneth'?s) (mac|screen|desktop)|(scroll|brows)\w* (through )?(my |kenneth'?s |his |her |their )?(instagram|tiktok|facebook|linkedin|twitter|x\.com|gmail|feed|reels|inbox))\b/i
+// Looking at Kenneth's screen needs computer use; "my desktop app" and a page screenshot do not.
+const SCREEN = /\b(check|look|see|view|watch|read|screenshot|captur)\w*( at| of| what'?s on| what is on)* (my|kenneth'?s) (screen|desktop|display|monitor)s?\b(?! (app|folder))/i
 
 /** Claude in Chrome and computer use do not run in Code Mode, so a first message that needs them starts the chat without it; "code mode on" or "off" in the message decides first. */
-export const noCodeMode = (text: string) => !CODE_ON.test(text) && (CODE_OFF.test(text) || CHROME.test(text))
+export const noCodeMode = (text: string) => !CODE_ON.test(text) && (CODE_OFF.test(text) || CHROME.test(text) || SCREEN.test(text))
 
 const short = (n: string) => n.split('@')[0]
 const usable = (inv: Installed[]) => inv.filter(i => (i.kind === 'plugin' || i.kind === 'builtin' || i.kind === 'mcp' || (i.kind === 'skill' && i.enabled)) && !FLAGGED.includes(i.name))
@@ -176,6 +178,7 @@ export async function jevStart(start: ChatProfile, text: string, inv: Installed[
   const regex = pickTools(text, undefined, inv)
   for (const k of regex) why[k.name] = k.rule
   const fixed = new Set(regex.map(k => k.name))
+  const onDemand = onDemandExtras()
   const out = (p: ChatProfile) => {
     const { out: q } = edit(p)
     for (const [n, v] of Object.entries(prec)) for (const m of [q.plugins, q.skills, q.extras ?? {}]) if (n in m) m[n] = v === 'always'
@@ -190,7 +193,7 @@ export async function jevStart(start: ChatProfile, text: string, inv: Installed[
   for (const i of cand) {
     const p = got[i.name], m = of(i.kind)
     if (p === undefined || !m) continue
-    const no = p < NOT_NEEDED, surely = i.kind === 'builtin' || i.name === 'mcp:scrapling', unsure = surely && !no && p < SURELY
+    const no = p < NOT_NEEDED, surely = i.kind === 'builtin' || onDemand.has(i.name), unsure = surely && !no && p < SURELY
     why[i.name] = unsure ? `Jev: ${Math.round(p * 100)}% likely to be needed, goes on at ${SURELY * 100}%` : `Jev: ${no ? 'not needed' : 'needed'} (${p.toFixed(2)})`
     if (no || unsure) m[i.name] = false
     else if (surely) m[i.name] = true

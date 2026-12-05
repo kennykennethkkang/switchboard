@@ -33,17 +33,22 @@ export const debugBrief = (brief: string) => /\bdebug\w*/i.test(brief) ||
   (/\b(bugs?|errors?|crash\w*|fail\w*|stack ?traces?)\b/i.test(brief) && !/\b(re)?design\w*|\b(layout|restyle|rebuild|rework|look)\w*/i.test(brief))
 export const ROUNDS = 3
 export const COOL_AFTER = 5
-export type Run = { role: string; brief: string; model: string; files: string[]; clean: boolean; round: number }
+// appended: files the run only added lines to (an import, a registry entry); not its own work, so no overlap.
+export type Run = { role: string; brief: string; model: string; files: string[]; appended?: string[]; clean: boolean; round: number }
 export type Learned = { project: string; role: string; files: string[]; from: string; to: string; reason: string; at: number; resolvedBy?: string; clean?: number }
 export const rel = (project: string, f: string) => (f.startsWith(`${project}/`) ? f.slice(project.length + 1) : f)
 export const overlaps = (a: string[], b: string[]) => a.some(f => b.includes(f))
+const ownFiles = (x: Pick<Run, 'files' | 'appended'>, project: string) => x.files.filter(f => !x.appended?.includes(f)).map(f => rel(project, f))
+/** An Edit that only adds text around what it matched. */
+export const additive = (e: { old_string?: unknown; new_string?: unknown; replace_all?: unknown }) =>
+  typeof e.old_string === 'string' && typeof e.new_string === 'string' && !!e.old_string && !e.replace_all && (e.new_string.startsWith(e.old_string) || e.new_string.endsWith(e.old_string))
 /** What one finished subagent run teaches: its churn round, and the project's escalations after it. */
 export function learnRun(runs: Run[], learned: Learned[], r: Omit<Run, 'round'>, project: string, now: number) {
-  const files = r.files.map(f => rel(project, f))
+  const files = ownFiles(r, project)
   const at = runs.map(x => x.role).lastIndexOf(r.role)
   const prev = runs[at]
   const qaFound = runs.slice(at + 1).some(x => x.role === 'qa' && !x.clean)
-  const churn = !!prev && overlaps(prev.files.map(f => rel(project, f)), files) && (!prev.clean || qaFound) && !debugBrief(r.brief)
+  const churn = !!prev && overlaps(ownFiles(prev, project), files) && (!prev.clean || qaFound) && !debugBrief(r.brief)
   let round = churn ? prev.round + 1 : 1
   let changed = false
   let out = learned.map(l => ({ ...l }))
@@ -241,7 +246,7 @@ export async function endRun($: EngineInterface, agentId: string, answer: string
   if (!a) return
   live.delete(agentId)
   const project = await cwdOf($)
-  const r = { role: a.role, brief: a.brief, model: a.model, files: [...a.files], clean: cleanReport(answer) }
+  const r = { role: a.role, brief: a.brief, model: a.model, files: [...a.files], appended: [...a.appended], clean: cleanReport(answer) }
   const now = await $.clock.now()
   const path = await learnPath($)
   // fs has no lock or rename: reread, merge, write, then verify; retry if another chat overwrote us.

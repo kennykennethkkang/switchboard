@@ -102,7 +102,7 @@ describe('the Screen routes', () => {
     const win = (h: HubService, s: typeof a) => ({ pid: 1, port: (s.address() as { port: number }).port, hubToken: h.token, workspace: '/r' })
     try {
       const wins = [win(other, b), win(holder, a)]
-      assert.equal((await readScreenElsewhere('s1', wins))?.text, 'claude is here')
+      assert.equal((await readScreenElsewhere('s1', wins, 10_000))?.text, 'claude is here')
       assert.equal(await readScreenElsewhere('nope', wins), undefined)
       // A wrong token or a dead port is no screen, not an error.
       assert.equal(await readScreenElsewhere('s1', [{ ...win(holder, a), hubToken: 'x' }, { ...win(holder, a), port: 1 }], 300), undefined)

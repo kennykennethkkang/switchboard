@@ -25,6 +25,8 @@ import { writeJsonAtomic } from '../hook-entries'
 import { MirofishPoller } from './mirofish'
 import { LocalModelsPoller } from './local-models'
 import { crowdLive, dismissCrowd } from './crowd-live'
+import { readLab } from './test-lab'
+import { readRuns } from './test-run'
 import { sourceChecks } from './source-check'
 import type { AiId, Ask, CacheKeep, ChatLink, ChatUnlink, ChatProgress, ChatRow, ChatState, DeviceAsk, HandoffWait, HubState, InboxDraft, InboxItem, JevRun, KeptLimits, Limit, LimitPause, Server, SessionLive, StuckItem } from './types'
 import { isTabCommand } from './window-tabs'
@@ -32,6 +34,12 @@ import { lastTurn, missedHook, turnOver, type LastTurn } from './true-state'
 import { transcriptOf } from './sessions'
 
 const log = createLogger('Hub')
+
+const same = (candidate: unknown, secret: string) => {
+  if (typeof candidate !== 'string') return false
+  const a = Buffer.from(candidate), b = Buffer.from(secret)
+  return a.length === b.length && crypto.timingSafeEqual(a, b)
+}
 
 const LIVE_STALE_MS = 10 * 60 * 1000
 // A chat's progress row goes on SessionEnd, or after a day with no hook from it.
@@ -466,6 +474,12 @@ export class HubService {
       try { next = read() } catch { return }
       const key = JSON.stringify(next ?? null)
       if (key !== last) { last = key; this.set({ crowdAb: next }) }
+      try {
+        const testLab = readLab()
+        if (JSON.stringify(testLab) !== JSON.stringify(this.state.testLab)) this.set({ testLab })
+      } catch (err) { log.warn('Test Lab not read:', err) }
+      const testRuns = readRuns()
+      if (JSON.stringify(testRuns) !== JSON.stringify(this.state.testRuns ?? [])) this.set({ testRuns })
     }
     tick()
     this.crowd = setInterval(tick, 2000)
@@ -492,9 +506,15 @@ export class HubService {
   isHeadless(id: string): boolean { return this.headless.has(id) }
 
   isToken(candidate: unknown): boolean {
-    if (typeof candidate !== 'string') return false
-    const a = Buffer.from(candidate), b = Buffer.from(this.token)
-    return a.length === b.length && crypto.timingSafeEqual(a, b)
+    return same(candidate, this.token)
+  }
+
+  /** panel.secret (lan.ts), read on each check so windows that started together agree; '' until the panel or app sets it. */
+  panelSecret: () => string = () => ''
+  isPanelToken(candidate: unknown): boolean {
+    let p = ''
+    try { p = this.panelSecret() } catch { return false }
+    return !!p && same(candidate, p)
   }
 
   /** What the extension gathered itself (history, plan, servers, ...). */

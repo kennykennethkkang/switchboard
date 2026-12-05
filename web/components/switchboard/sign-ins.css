@@ -26,6 +26,8 @@
 .si-err { font-size: 12px; line-height: 1.45; color: var(--hub-red); white-space: pre-wrap; overflow-wrap: anywhere; }
 .si-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; }
 .si-acts .hub-select { width: 13rem; }
+/* Profile labels carry the email, so the project browser grows to fit it. */
+.si-browser .hub-select { width: auto; max-width: 24rem; }
 .si .hub-btn { padding: 7px 12px; font-size: 12px; }
 .si .hub-more-btn { width: 30px; height: 30px; border: 1px solid var(--hub-hair); background: var(--hub-elev); color: var(--hub-body); }
 .si-card .hub-more-btn, .si-card .hub-btn:not(.primary) { background: var(--hub-surface); }
@@ -77,3 +79,17 @@
   .si-form > input, .si-rename > input { min-height: 44px; font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .si-opens select { transition: none; } }
+
+/* Agent access under a web login: a quieter band spanning the row. */
+.si-agent { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; align-items: start; padding: 10px 12px; border-radius: 8px; background: var(--hub-surface); min-width: 0; }
+.si-agent > .si-note:first-child { align-self: center; }
+.si-agent-k { font: 500 12px/1.4 var(--hub-sans); color: var(--hub-body); }
+.si-agent .hub-menu, .si-agent > .si-confirm { grid-column: 1 / -1; }
+.si-presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+/* Logins agents can no longer use: first thing on the page. */
+.si-alert { border: 1px solid var(--hub-red); border-radius: 10px; background: var(--hub-red-soft); padding: 12px 14px; margin: 0 0 16px; }
+.si-alert h3 { margin: 0; font: 600 13px/1.4 var(--hub-sans); color: var(--hub-ink); }
+.si-alert ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.si-alert li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; font-size: 13px; color: var(--hub-body); }
+.si-alert small { color: var(--hub-mute); margin-left: 6px; }
+@media (max-width: 520px) { .si-agent { grid-template-columns: minmax(0, 1fr); } .si-agent .si-acts { justify-content: flex-start; } }

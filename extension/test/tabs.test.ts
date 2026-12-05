@@ -4,7 +4,7 @@ import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import { execFileSync } from 'child_process'
-import { openChromeScript } from '../src/hub/aws'
+import { browserFor, chromeChoice, openChromeScript } from '../src/hub/aws'
 import { CLOSE_JXA, DEAD_MS, FIND_JXA, IDLE_MS, noteTab, readTabs, sweepTabs, tabDue, type Tab } from '../src/hub/tabs'
 import type { ChatProgress } from '../src/hub/types'
 
@@ -177,14 +177,15 @@ describe('finding the opened tab', () => {
 
 describe('the BROWSER script', { skip: process.platform === 'win32' }, () => {
   // The real script with open and osascript swapped for stubs.
-  const run = (env: Record<string, string>, found: string) => {
+  // at: writes prefs beside the script and answers the cwd to run in.
+  const run = (env: Record<string, string>, found: string, at?: (home: string) => string) => {
     const home = tmp(), bin = tmp()
     const stub = (name: string, body: string) => { fs.writeFileSync(path.join(bin, name), `#!/bin/sh\n${body}\n`, { mode: 0o755 }); return path.join(bin, name) }
     const opened = stub('open', `echo "$@" > ${home}/opened`)
     const osa = stub('osascript', `cat >/dev/null; echo "$@" >> ${home}/osa; [ $# -gt 4 ] && echo "${found}" || echo 100`)
-    const file = path.join(home, 's.sh')
+    const file = path.join(home, 's.sh'), cwd = at?.(home)
     fs.writeFileSync(file, openChromeScript('darwin')!.replaceAll('/usr/bin/open', opened).replaceAll('/usr/bin/osascript', osa), { mode: 0o755 })
-    execFileSync(file, ['http://localhost:3010/?a=1&b="$(touch x)'], { env: { PATH: process.env.PATH!, HOME: home, ...env } })
+    execFileSync(file, ['http://localhost:3010/?a=1&b="$(touch x)'], { env: { PATH: process.env.PATH!, HOME: home, ...env, ...(cwd ? { PWD: cwd } : {}) }, cwd })
     const dir = path.join(home, '.claude', 'switchboard', 'tabs')
     // The lookup runs on after the script returns.
     for (let n = 0; n < 100 && found && !(fs.existsSync(dir) && readTabs(dir).length); n++) execFileSync('sleep', ['0.1'])
@@ -203,6 +204,32 @@ describe('the BROWSER script', { skip: process.platform === 'win32' }, () => {
     const r = run({}, '101 https://x.com')
     assert.match(r.opened, /-g -a Google Chrome/)
     assert.deepEqual([r.tabs, r.asked], [[], false])
+  })
+  it('opens the profile picked for the cwd when it runs, not the one the terminal got at its start', () => {
+    const known = ['Default', 'Profile 4', 'Profile 12']
+    for (const sub of ['clearcard/.claude/worktrees/x', 'clearcard', 'clearcardX', 'Armasu/web', 'gone/web', '', 'linked/web']) {
+      let want = ''
+      const r = run({ SWITCHBOARD_CHROME_DIR: 'Profile 9' }, '', home => {
+        const u = (p: string) => path.join(fs.realpathSync(home), 'u', p)
+        const browsers = { '*': 'Profile 4', [u('clearcard')]: 'Default', [u('gone')]: 'Profile 7', [u('Armasu') + '/']: 'Profile 12', [u('linked')]: 'Default' }
+        const chrome = path.join(home, 'Library', 'Application Support', 'Google', 'Chrome')
+        fs.mkdirSync(path.join(chrome, 'Profile 7'), { recursive: true })
+        fs.writeFileSync(path.join(chrome, 'Local State'), JSON.stringify({ profile: { info_cache: Object.fromEntries(known.map(d => [d, { name: d }])) } }))
+        fs.mkdirSync(u('real'), { recursive: true })
+        fs.symlinkSync(u('real'), u('linked'))
+        fs.writeFileSync(path.join(home, 'aws-prefs.json'), JSON.stringify({ chrome: {}, browsers }))
+        fs.mkdirSync(u(sub), { recursive: true })
+        want = chromeChoice(undefined, browserFor(browsers, u(sub)), known).dir
+        return u(sub)
+      })
+      assert.equal(r.opened.match(/--profile-directory=(.*) http/)?.[1] ?? '', want, sub)
+    }
+  })
+  it('keeps a sign-in\'s own pick, and the terminal\'s when there are no prefs', () => {
+    const prefs = (home: string) => { fs.writeFileSync(path.join(home, 'aws-prefs.json'), JSON.stringify({ browsers: { '*': 'Default' } })); return home }
+    assert.match(run({ SWITCHBOARD_CHROME_PICK: 'Profile 4' }, '', prefs).opened, /--profile-directory=Profile 4 /)
+    assert.match(run({ SWITCHBOARD_CHROME_PICK: '', SWITCHBOARD_CHROME_DIR: 'Default' }, '', prefs).opened, /^-g -a Google Chrome /)
+    assert.match(run({ SWITCHBOARD_CHROME_DIR: 'Profile 4' }, '').opened, /--profile-directory=Profile 4 /)
   })
   it('records nothing it did not find, nor a strange id', () => {
     assert.deepEqual(run({ CLAUDE_CODE_SESSION_ID: 'A' }, '').tabs, [])

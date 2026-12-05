@@ -475,7 +475,7 @@ describe('proxyHub to-do', () => {
     void proxyHub(req, res, port, '/p', lanFor(req.headers, port, 's', ['mac.tail1.ts.net']), async () => [
       { port: (up.address() as AddressInfo).port, hubToken: 'tok', workspace: '/p', mtimeMs: 1, pid: process.pid },
       { port: (up2.address() as AddressInfo).port, hubToken: 'tok2', workspace: '/q', mtimeMs: 2, pid: process.pid },
-    ])
+    ], () => 'ptok')
   })
   const call = (host: string, method: string, path: string, body?: string) => new Promise<{ status: number; body: string }>((ok, fail) => {
     const r = http.request({ host: '127.0.0.1', port, method, path, headers: { Host: host, 'X-Switchboard': '1', Origin: host.endsWith('.ts.net') ? `https://${host}` : `http://${host}`, 'Content-Type': 'application/json' } }, x => {
@@ -498,7 +498,7 @@ describe('proxyHub to-do', () => {
     const phone = http.createServer((req, res) => {
       const lan = lanFor(req.headers, port, secret, names, plain)
       if (lanGate(req.headers, req.url ?? '/', port, lan) !== 'ok') { res.writeHead(401).end(); return }
-      void proxyHub(req, res, port, '/p', lan, async () => [{ port: (up.address() as AddressInfo).port, hubToken: 'tok', workspace: '/p', mtimeMs: 1, pid: process.pid }])
+      void proxyHub(req, res, port, '/p', lan, async () => [{ port: (up.address() as AddressInfo).port, hubToken: 'tok', workspace: '/p', mtimeMs: 1, pid: process.pid }], () => 'ptok')
     })
     await start(phone)
     const post = (host: string, path: string, body: string, cookie = true) => new Promise<number>((ok, fail) => {
@@ -605,7 +605,7 @@ describe('proxyHub to-do', () => {
     assert.deepEqual([evil, bare, hops.length], [403, 403, 0])
   })
 
-  it('passes every to-do command the panel sends, unchanged, with the window token added', async () => {
+  it('passes every to-do command the panel sends, unchanged, with the panel secret added', async () => {
     const cmds = [
       { type: 'hub-todo-add', path: '/p', text: 'x' },
       { type: 'hub-todo-edit', path: '/p', id: 'a', text: 'y' },
@@ -619,7 +619,7 @@ describe('proxyHub to-do', () => {
       hops.length = 0; tokens.length = 0
       const r = await call(host, 'POST', '/hub/command', JSON.stringify(c))
       assert.equal(r.status, 204, `${host} ${c.type}`)
-      assert.deepEqual([hops, tokens], [[{ method: 'POST', url: '/hub/command', body: JSON.stringify(c) }], ['tok']], `${host} ${c.type}`)
+      assert.deepEqual([hops, tokens], [[{ method: 'POST', url: '/hub/command', body: JSON.stringify(c) }], ['ptok']], `${host} ${c.type}`)
     }
   })
 
@@ -650,7 +650,7 @@ describe('proxyHub to-do', () => {
     for (const host of hosts()) {
       hops.length = 0; other.length = 0
       assert.equal((await call(host, 'POST', '/hub/command', run)).status, 204, host)
-      assert.deepEqual([hops.length, other], [0, [`/hub/command tok2 ${run}`]], host)
+      assert.deepEqual([hops.length, other], [0, [`/hub/command ptok ${run}`]], host)
     }
   })
 
@@ -659,7 +659,7 @@ describe('proxyHub to-do', () => {
     for (const host of hosts()) {
       hops.length = 0; other.length = 0
       assert.equal((await call(host, 'POST', '/hub/command', send('s2'))).status, 204, host)
-      assert.deepEqual([hops.filter(h => h.url?.startsWith('/hub/command')).length, other], [0, [`/hub/command tok2 ${send('s2')}`]], host)
+      assert.deepEqual([hops.filter(h => h.url?.startsWith('/hub/command')).length, other], [0, [`/hub/command ptok ${send('s2')}`]], host)
       hops.length = 0; other.length = 0
       assert.equal((await call(host, 'POST', '/hub/command', send('s9'))).status, 204, host)
       assert.deepEqual([hops.filter(h => h.url?.startsWith('/hub/command')).map(h => h.body), other], [[send('s9')], []], host)
@@ -726,7 +726,7 @@ describe('proxyHub upstream dying', () => {
     await new Promise<void>(ok => up.listen(0, '127.0.0.1', ok))
     const upPort = (up.address() as AddressInfo).port
     const app = http.createServer((req, res) => {
-      void proxyHub(req, res, (app.address() as AddressInfo).port, '/tmp', undefined, async () => [{ port: upPort, hubToken: 't', workspace: '/tmp', mtimeMs: 1 }])
+      void proxyHub(req, res, (app.address() as AddressInfo).port, '/tmp', undefined, async () => [{ port: upPort, hubToken: 't', workspace: '/tmp', mtimeMs: 1 }], () => 'ptok')
     })
     await new Promise<void>(ok => app.listen(0, '127.0.0.1', ok))
     const port = (app.address() as AddressInfo).port
@@ -762,7 +762,7 @@ describe('proxyHub page disconnects', () => {
       await new Promise<void>(ok => upstream.listen(0, '127.0.0.1', ok))
       const upstreamPort = (upstream.address() as AddressInfo).port
       const app = http.createServer((req, res) => {
-        void proxyHub(req, res, (app.address() as AddressInfo).port, '/p', undefined, async () => [{ port: upstreamPort, hubToken: 't', workspace: '/p', mtimeMs: 1, pid: process.pid }])
+        void proxyHub(req, res, (app.address() as AddressInfo).port, '/p', undefined, async () => [{ port: upstreamPort, hubToken: 't', workspace: '/p', mtimeMs: 1, pid: process.pid }], () => 'ptok')
       })
       await new Promise<void>(ok => app.listen(0, '127.0.0.1', ok))
       const port = (app.address() as AddressInfo).port
@@ -806,7 +806,7 @@ describe('proxyHub page disconnects', () => {
     await new Promise<void>(ok => upstream.listen(0, '127.0.0.1', ok))
     const upstreamPort = (upstream.address() as AddressInfo).port
     const app = http.createServer((req, res) => {
-      void proxyHub(req, res, (app.address() as AddressInfo).port, '/p', undefined, async () => [{ port: upstreamPort, hubToken: 't', workspace: '/p', mtimeMs: 1, pid: process.pid }])
+      void proxyHub(req, res, (app.address() as AddressInfo).port, '/p', undefined, async () => [{ port: upstreamPort, hubToken: 't', workspace: '/p', mtimeMs: 1, pid: process.pid }], () => 'ptok')
     })
     await new Promise<void>(ok => app.listen(0, '127.0.0.1', ok))
     const port = (app.address() as AddressInfo).port

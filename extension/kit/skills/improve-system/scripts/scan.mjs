@@ -169,6 +169,8 @@ export function findFiles(root, { days = 7, project = '' } = {}) {
   for (const d of fs.existsSync(root) ? fs.readdirSync(root) : []) {
     const name = d.replace(/^-Users-[^-]+-/, '') || d
     if (project && !d.toLowerCase().includes(project.toLowerCase())) continue
+    // headless crowd-ab persona and self-improve judge runs drown the real chats
+    if (!project && /^-private-(var-folders|tmp)-/.test(d)) continue
     const dir = path.join(root, d)
     if (!fs.statSync(dir).isDirectory()) continue
     for (const f of fs.readdirSync(dir)) {

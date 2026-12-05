@@ -35,22 +35,46 @@ export const RULE: Record<Task, { level: string; why: string }> = {
 }
 
 export type Stat = { n: number; useful: number }
-export type Learned = { updatedAt?: number; stats?: Record<string, Record<string, Record<string, Stat>>> }
-const MIN_N = 5
-const MARGIN = 0.15
+export type Learned = { updatedAt?: number; stats?: Record<string, Record<string, Record<string, Stat>>>; settings?: SmartSettings }
+// keep in step with extension/src/hub/smart-tune.ts
+const TUNED = ['ponytail', 'model', 'effort', 'loop', 'question'] as const
+const MODES = ['learn', 'fixed', 'off'] as const
+const TUNE_TASKS = ['tiny', 'fix', 'feature', 'ui', 'research', 'review', 'audit', 'other'] as const
+const VALUES: Record<string, readonly string[]> = { ponytail: LEVELS, model: ['haiku', 'sonnet', 'opus', 'fable'], effort: ['low', 'medium', 'high', 'xhigh', 'max'], loop: ['turn', 'goal', 'timer', 'proactive'], question: [] }
+export type SmartSettings = { kinds?: Record<string, { mode?: 'learn' | 'fixed' | 'off'; rules?: Record<string, string> }>; minN?: number; margin?: number }
+export type SmartTune = { mode: 'learn' | 'fixed' | 'off'; rules: Record<string, string>; minN: number; margin: number }
+export function cleanSettings(raw: unknown): SmartSettings {
+  const r = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {}, out: SmartSettings = {}
+  if (typeof r.minN === 'number' && Number.isInteger(r.minN) && r.minN >= 1 && r.minN <= 50) out.minN = r.minN
+  if (typeof r.margin === 'number' && Number.isFinite(r.margin) && r.margin >= 0 && r.margin <= 0.5) out.margin = r.margin
+  const kinds = r.kinds && typeof r.kinds === 'object' ? r.kinds as Record<string, unknown> : {}
+  for (const kind of TUNED) {
+    const k = kinds[kind] && typeof kinds[kind] === 'object' ? kinds[kind] as Record<string, unknown> : undefined
+    if (!k) continue
+    const mode = MODES.includes(k.mode as typeof MODES[number]) ? k.mode as SmartTune['mode'] : undefined
+    const rawRules = k.rules && typeof k.rules === 'object' ? k.rules as Record<string, unknown> : {}
+    const rules = Object.fromEntries(TUNE_TASKS.flatMap(task => typeof rawRules[task] === 'string' && VALUES[kind].includes(rawRules[task] as string) ? [[task, rawRules[task] as string]] : []))
+    if (mode || Object.keys(rules).length) (out.kinds ??= {})[kind] = { ...(mode ? { mode } : {}), ...(Object.keys(rules).length ? { rules } : {}) }
+  }
+  return out
+}
+export async function readSettings($: EngineInterface): Promise<SmartSettings> {
+  try { return cleanSettings(JSON.parse(String(await $.fs.read(`${await homeDir($)}/.claude/switchboard/smart-settings.json`)))) } catch { return {} }
+}
+export const tuneOf = (s: SmartSettings, kind: string): SmartTune => ({ mode: s.kinds?.[kind]?.mode ?? 'learn', rules: s.kinds?.[kind]?.rules ?? {}, minN: s.minN ?? 5, margin: s.margin ?? 0.15 })
 /** Laplace rate: an unseen pick sits at one half. */
 export const rate = (s?: Stat) => ((s?.useful ?? 0) + 1) / ((s?.n ?? 0) + 2)
 
-/** The rule pick, unless another option of the same kind and task has 5+ rows and a rate 0.15 higher. */
-export function smartPick(kind: string, task: string, rulePick: string, why: string, options: readonly string[], learned?: Learned) {
+/** The rule pick, unless another option has the configured sample count and rate lead. */
+export function smartPick(kind: string, task: string, rulePick: string, why: string, options: readonly string[], learned?: Learned, tune = { minN: 5, margin: 0.15 }) {
   const seen = learned?.stats?.[kind]?.[task] ?? {}
   const base = rate(seen[rulePick])
   let best: { o: string; r: number; s: Stat } | undefined
   for (const o of options) {
     const s = seen[o]
-    if (o === rulePick || !s || s.n < MIN_N) continue
+    if (o === rulePick || !s || s.n < tune.minN) continue
     const r = rate(s)
-    if (r - base >= MARGIN - 1e-9 && (!best || r > best.r)) best = { o, r, s }
+    if (r - base >= tune.margin - 1e-9 && (!best || r > best.r)) best = { o, r, s }
   }
   if (!best) return { pick: rulePick, why }
   return { pick: best.o, why: `learned: ${best.o} kept ${Math.round((best.s.useful / best.s.n) * 100)}% of ${best.s.n}` }

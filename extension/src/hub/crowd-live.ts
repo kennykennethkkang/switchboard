@@ -116,6 +116,7 @@ export function crowdLive(dir = LIVE, now = Date.now()): CrowdLive | undefined {
     run: String(oldest.start.run ?? ''), startedAt: Number(oldest.start.at), lastAt,
     items: pending + runs.reduce((n, r) => n + Number(r.start.items ?? 0), 0), done: rows.length, ended: !pending && !!newest.end,
     ...(!newest.end && now - lastAt > STOPPED_MS ? { stopped: true } : {}),
+    ...(newest.start.cmd === 'panel' ? { panel: true } : {}),
     votes: [...counts].map(([label, n]) => ({ label, n })).sort((a, b) => a.label.localeCompare(b.label)), noPreference, feed,
   }
 }

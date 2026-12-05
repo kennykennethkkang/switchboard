@@ -10,6 +10,7 @@
 .sh-ask textarea:focus-visible { outline: 2px solid var(--hub-blue); outline-offset: 1px; }
 .sh-ask-row { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .sh-ask-row .hub-select { max-width: min(260px, 100%); }
+.sh-needs-list { display: grid; gap: 10px; }
 
 .sh-choice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 14px; border: 1px solid var(--hub-hair); border-radius: 10px; background: var(--hub-surface); }
 .sh-choice > div:first-child { flex: 1 1 280px; min-width: 0; }
@@ -43,6 +44,12 @@
   .sh-home .now-lane:nth-child(2) { order: 4; }
   .sh-home .now-lane:nth-child(3) { order: 5; }
   .sh-ask-row > .hub-btn.primary { flex: 1; }
+}
+.sh-needs-toggle { display: none; }
+@media (max-width: 640px) {
+  .sh-needs-list:not([data-expanded]) > .hub-stuck[aria-label='Research offers'] { display: none; }
+  .sh-needs-list:not([data-expanded]) > .hub-stuck > ul > li:nth-child(n + 4) { display: none; }
+  .sh-needs-toggle { display: inline-flex; justify-self: start; }
 }
 @media (pointer: coarse) { .fr-steps li { min-height: 52px; } }
 @media (prefers-reduced-motion: reduce) { .fr-bar > b { transition: none; } }

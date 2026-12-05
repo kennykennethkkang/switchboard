@@ -70,7 +70,7 @@
 .rl-body h3, .rl-sources h3 { margin: 12px 0 2px; font: var(--hub-caps-font, 600 11px/1.2 var(--hub-sans)); letter-spacing: var(--hub-caps-track, 0.8px); text-transform: var(--hub-caps-case, uppercase); color: var(--hub-caps-color, var(--hub-mute)); }
 .rl-body p { margin: 0; }
 .rl-body strong { color: var(--hub-ink); font-weight: 600; }
-.rl-body code { font: 12.5px var(--hub-mono); padding: 1px 4px; border-radius: 4px; background: var(--hub-elev); }
+.rl-body code { overflow-wrap: anywhere; font: 12.5px var(--hub-mono); padding: 1px 4px; border-radius: 4px; background: var(--hub-elev); }
 .rl-body a { color: var(--hub-blue); text-underline-offset: 2px; }
 .rl-li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 6px; }
 .rl-li > span:first-child { color: var(--hub-ash); font-variant-numeric: tabular-nums; text-align: right; }
@@ -91,9 +91,13 @@
 .rl-src-t small { font: 400 11px/1 var(--hub-mono); color: var(--hub-mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rl-src-n { font: 600 10px/1 var(--hub-mono); color: var(--hub-ash); }
 
-/* Fills the column between the header and the status bar. */
+/* Fills the column between the header and the status bar. A fixed header guess cut the rail foot under the bar when the header grew. */
 .hub-shell[data-page='research'] .hub-page { max-width: none; padding: 0; }
-.rl-page { height: calc(100dvh - 73px - 34px); min-height: 480px; border-top: 1px solid var(--hub-hair); }
+@media (min-width: 761px) {
+  .hub-shell[data-page='research'] .hub-col { height: 100dvh; }
+  .hub-shell[data-page='research'] .hub-page { display: flex; flex-direction: column; min-height: 0; }
+}
+.rl-page { flex: 1 1 0; height: auto; min-height: 480px; border-top: 1px solid var(--hub-hair); }
 
 /* Shared signal: the toast. */
 .rl-toast-host { position: fixed; right: 20px; bottom: 52px; z-index: 60; width: min(400px, calc(100vw - 32px)); pointer-events: none; }
@@ -110,10 +114,20 @@
 .rl-toast-text small { display: flex; align-items: center; gap: 8px; margin-top: 2px; font: 400 12px/1 var(--hub-sans); color: var(--hub-mute); }
 .rl-toast-acts { display: flex; gap: 2px; align-items: center; }
 
-/* Phone: toast clears the bottom tab bar. */
 @media (max-width: 760px) {
-  .rl-toast-host { right: 16px; left: 16px; width: auto; bottom: calc(76px + env(safe-area-inset-bottom)); }
   .rl-page { height: auto; min-height: 0; border-top: 0; }
+}
+/* Phone: keep the notice below the header and above page content. */
+@media (max-width: 640px) {
+  .rl-toast-host { top: 84px; right: 8px; left: 8px; bottom: auto; width: auto; }
+  .rl-toast { grid-template-columns: 20px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 9px; }
+  .rl-toast-mark { width: 20px; height: 20px; }
+  .rl-toast-text { display: block; min-width: 0; }
+  .rl-toast-text strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rl-toast-text > span, .rl-toast-text small { display: none; }
+  .rl-toast-acts { gap: 0; }
+  .rl-toast-acts .rl-btn.is-primary { padding-inline: 8px; }
+  .rl-toast-acts .rl-btn.is-ghost { padding-inline: 6px; }
 }
 @media (pointer: coarse) {
   .rl-btn, .rl-back, .rl-pop-btn { min-height: 44px; }

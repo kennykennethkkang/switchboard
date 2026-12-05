@@ -429,6 +429,31 @@ describe('MiroFish stalled and dismissed sims', () => {
   })
 })
 
+describe('MiroFish backend gone', () => {
+  it('a card frozen by a dead backend turns to a problem after 2 minutes, and dismiss still clears it', async () => {
+    let now = 0, up = true
+    const dir = tmp()
+    const fetcher = async (url: string) => {
+      if (!up) throw new Error('fetch failed')
+      if (url.endsWith('/api/simulation/list')) return response({ data: [{ simulation_id: 'sim-d', status: 'running' }] })
+      if (url.endsWith('/sim-d/run-status')) return response({ data: { current_round: 10, total_rounds: 10, runner_status: 'stopped', twitter_completed: true, reddit_completed: true } })
+      if (url.includes('/report/by-simulation/')) return response({ data: { report_id: 'r-1', status: 'generating', created_at: new Date(0).toISOString() } })
+      return response({ data: { progress: 72, updated_at: new Date(0).toISOString() } })
+    }
+    const poller = new MirofishPoller({ dir, fetch: fetcher, now: () => now })
+    assert.equal((await poller.poll())?.reportPercent, 72)
+    up = false
+    now = 60_000
+    assert.equal((await poller.poll())?.reportGaveUp, undefined)
+    now = 3 * 60_000
+    const gone = await poller.poll()
+    assert.equal(gone?.reportGaveUp, true)
+    assert.match(gone?.reportError ?? '', /stopped answering/)
+    poller.dismiss('sim-d')
+    assert.equal(await poller.poll(), undefined)
+  })
+})
+
 describe('MiroFish shared files', () => {
   it('saves a report even when another window left its temp file behind', () => {
     const dir = tmp()

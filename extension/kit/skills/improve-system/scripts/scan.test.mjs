@@ -130,3 +130,14 @@ test('cli prints a compact summary for recent files only', () => {
   assert.doesNotMatch(out, /abc123secret|ancient/)
   fs.rmSync(home, { recursive: true, force: true })
 })
+
+test('skips headless temp-dir projects unless asked for by --project', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'scan-'))
+  for (const d of ['-Users-me-Documents-GitHub-app', '-private-var-folders-ab-T-crowd-1', '-private-tmp-judge-2']) {
+    fs.mkdirSync(path.join(root, d))
+    fs.writeFileSync(path.join(root, d, 's.jsonl'), '\n')
+  }
+  assert.deepEqual(findFiles(root).map(f => f.project), ['Documents-GitHub-app'])
+  assert.equal(findFiles(root, { project: 'private-tmp' }).length, 1)
+  fs.rmSync(root, { recursive: true, force: true })
+})

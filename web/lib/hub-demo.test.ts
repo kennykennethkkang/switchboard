@@ -306,6 +306,24 @@ test('demo Approve moves the chat to History as approved', () => {
   assert.equal(demoApply(h, { type: 'hub-approve', sessionId: 'd-done' }).archive?.filter(x => x.sessionId === 'd-done').length, 1)
 })
 
+test('demo answers a question and sends a finished chat back to working', () => {
+  const h = demoHub(0)
+  const answered = demoApply(h, { type: 'hub-answer', sessionId: 'd-ask', askId: 'toolu_demo_closet', choice: [1] })
+  const answer = answered.progress.find(p => p.sessionId === 'd-ask')!
+  assert.equal(answer.state, 'working')
+  assert.equal(answer.ask, undefined)
+  assert.equal(answer.question, undefined)
+
+  const sentBack = demoApply(h, { type: 'hub-answer', sessionId: 'd-close', askId: 'toolu_demo_close', choice: [1] })
+  const chat = sentBack.progress.find(p => p.sessionId === 'd-close')!
+  assert.equal(chat.state, 'working')
+  assert.equal(chat.ask, undefined)
+  assert.equal(chat.question, undefined)
+
+  const approved = demoApply(h, { type: 'hub-answer', sessionId: 'd-close', askId: 'toolu_demo_close', choice: [0] })
+  assert.ok(approved.archive?.some(a => a.sessionId === 'd-close' && a.approvedAt))
+})
+
 test('demo Write commit message is busy, then fills a draft; a commit moves HEAD and drops it', () => {
   const h = demoApply(demoApply(demoHub(), { type: 'hub-changes', sessionId: 'd-work' }), { type: 'hub-draft-commit', sessionId: 'd-work' })
   const at = h.repo!.draft!.at

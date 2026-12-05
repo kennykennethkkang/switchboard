@@ -157,14 +157,14 @@ function ensureDir(): void {
 
 // A Bash call that both talks to the network and touches a secret is denied; either alone is normal work.
 const NET_RE = /\b(curl|wget|ncat|socat|scp|sftp|ftp|telnet)\b|(^|[|;&(]\s*)nc\b|\brsync\b.*\S:|\/dev\/(tcp|udp)\/|\b(python3?|node|ruby|perl|php|deno|bun)\b.*(urllib|requests|http\.client|fetch\(|https?\.request|Net::HTTP|LWP|socket)/
-const SECRET_RE = /security\s+find-(generic|internet)-password|\.aws(\/|\s|$|['"])|\.ssh\/|id_rsa|id_ed25519|(^|[^\w.])\.env(?!\.(example|sample|template))\b|\.envrc|\.netrc|\.npmrc|\.git-credentials|\.docker\/config\.json|gh\/hosts\.yml|\.credentials\.json|switchboard\/keys|keys\.json|phone\.secret|\.codex\/auth\.json|\.claude\.json|\bprintenv\b|(^|[\s|;&(`$\/])env(?=\s*($|[|;&)`]))|\$\(\s*(set|export\s+-p)\s*\)|os\.environ|process\.env\b(?!\.)|\bgh\s+auth\s+(token|status\s+.*-t)\b|git\s+credential\s+fill/i
+const SECRET_RE = /security\s+find-(generic|internet)-password|\.aws(\/|\s|$|['"])|\.ssh\/|id_rsa|id_ed25519|(^|[^\w.])\.env(?!\.(example|sample|template))\b|\.envrc|\.netrc|\.npmrc|\.git-credentials|\.docker\/config\.json|gh\/hosts\.yml|\.credentials\.json|switchboard\/keys|keys\.json|phone\.secret|panel\.secret|\.codex\/auth\.json|\.claude\.json|\bprintenv\b|(^|[\s|;&(`$\/])env(?=\s*($|[|;&)`]))|\$\(\s*(set|export\s+-p)\s*\)|os\.environ|process\.env\b(?!\.)|\bgh\s+auth\s+(token|status\s+.*-t)\b|git\s+credential\s+fill/i
 // A key var on the wire is often legit (an API call): no auto-allow, so the user sees the prompt.
 const VAR_RE = /\$\{?\w*(KEY|TOKEN|SECRET|PASS|CRED|AUTH)|\$\{?\w*_PAT\b/i
 
 /** The forwarder script's text; exported for the test that runs it. */
 export function getHookScriptContent(): string {
   return `#!/usr/bin/env node
-// Switchboard hook forwarder v14, installed by the Switchboard VS Code extension.
+// Switchboard hook forwarder v15, installed by the Switchboard VS Code extension.
 // Claude Code invokes this as a command hook. It reads a discovery directory to
 // find live extension instances, checks their PIDs, and forwards the event via
 // HTTP POST. Dead instances are cleaned up automatically.
@@ -182,6 +182,7 @@ export function getHookScriptContent(): string {
 // v12: no Bash allow in default or plan mode, or with Ask before actions on.
 // v13: reads only window files.
 // v14: forwards to the matching standalone app instances too.
+// v15: panel.secret counts as a secret.
 //
 // Discovery dir: ~/.claude/switchboard/
 // Discovery file: {workspace-hash}-{pid}.json  →  { port, pid, workspace }

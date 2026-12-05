@@ -1,3 +1,4 @@
+import './temp-home'
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import * as fs from 'fs'
@@ -7,6 +8,8 @@ import { pickRun, roleBounds } from '../src/hub/pick-run'
 import { questionAsk } from '../src/hub/progress'
 import { codeTask } from '../src/hub/smart-pick'
 import { buildSmart, computeStats, logDrafts, logLoop, logSmart, questionBucket, smartRun, readSmartRows, smartPick, taskLabel, verdictOf, type SmartRow, type Stats } from '../src/hub/smart-select'
+import { applySmartSet } from '../src/hub/smart-tune'
+import { readSettings, writeSettings } from '../src/hub/smart-select'
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'sb-smart-'))
 type PickRow = Extract<SmartRow, { t: 'pick' }>
@@ -50,6 +53,7 @@ describe('smartPick', () => {
   })
   it('needs n >= 5', () => assert.equal(smartPick('model', 'fix', 'sonnet', ['sonnet', 'opus'], stats(4, 4, 8, 3)).pick, 'sonnet'))
   it('needs a 0.15 lead', () => assert.equal(smartPick('model', 'fix', 'sonnet', ['sonnet', 'opus'], stats(10, 8, 10, 7)).pick, 'sonnet'))
+  it('uses per-call thresholds', () => assert.equal(smartPick('model', 'fix', 'sonnet', ['sonnet', 'opus'], stats(4, 4, 8, 3), { minN: 4, margin: 0.1 }).pick, 'opus'))
   it('ignores options not on offer', () => assert.equal(smartPick('model', 'fix', 'sonnet', ['sonnet'], stats(8, 8)).pick, 'sonnet'))
 })
 
@@ -118,6 +122,28 @@ describe('smartRun', () => {
     assert.equal(drafts[0].pick, rule.model)
     assert.equal(drafts[0].final, 'haiku')
   })
+  it('off leaves the model at pickRun and does not draft it', () => {
+    const rule = pickRun(input), other = rule.model === 'sonnet' ? 'opus' : 'sonnet'
+    const { run, drafts } = smartRun(input, rule, 'fix the crash', { model: { fix: { [other]: { n: 20, useful: 20 } } } }, { kinds: { model: { mode: 'off' } } })
+    assert.equal(run.model, rule.model)
+    assert.equal(drafts.some(d => d.kind === 'model'), false)
+  })
+  it('fixed uses the task rule clamped to the role floor and logs the rule reason', () => {
+    const rule = pickRun(input)
+    const { run, drafts } = smartRun(input, rule, 'fix the crash', {}, { kinds: { model: { mode: 'fixed', rules: { fix: 'haiku' } } } })
+    assert.equal(run.model, roleBounds('lead').model[0])
+    assert.equal(drafts[0].pick, roleBounds('lead').model[0])
+    assert.equal(drafts[0].why, 'your rule for fix')
+  })
+  it('learn mode uses global thresholds', () => {
+    const rule = pickRun(input), other = rule.model === 'sonnet' ? 'opus' : 'sonnet'
+    const { run } = smartRun(input, rule, 'fix the crash', { model: { fix: { [other]: { n: 4, useful: 4 } } } }, { minN: 4, margin: 0 })
+    assert.equal(run.model, other)
+  })
+  it('writes settings atomically and reads the cleaned value', () => {
+    writeSettings(applySmartSet({}, { kind: 'model', task: 'fix', value: 'opus', mode: 'fixed', minN: 8 }, 10))
+    assert.deepEqual(readSettings(), { kinds: { model: { mode: 'fixed', rules: { fix: 'opus' } } }, minN: 8, updatedAt: 10 })
+  })
   it('logDrafts writes a pick, and a final when switched', () => {
     const dir = tmp(), file = path.join(dir, 'l.jsonl')
     try {
@@ -144,6 +170,13 @@ describe('question smart option', () => {
   it('marks the recommended option, with its rate when learned', () => {
     assert.deepEqual(questionAsk('i', input, {})?.questions?.[0].smart, { option: 0 })
     assert.deepEqual(questionAsk('i', input, { question: { scope: { A: { n: 4, useful: 3 }, Z: { n: 4, useful: 1 } } } })?.questions?.[0].smart, { option: 0, rate: 0.5, n: 8 })
+  })
+  it('off leaves the question unmarked', () => {
+    assert.equal(questionAsk('i', input, {}, { kinds: { question: { mode: 'off' } } })?.questions?.[0].smart, undefined)
+  })
+  it('fixed marks only the rule option', () => {
+    const s = questionAsk('i', input, { question: { scope: { A: { n: 20, useful: 0 }, B: { n: 20, useful: 20 } } } }, { kinds: { question: { mode: 'fixed' } } })?.questions?.[0].smart
+    assert.deepEqual(s, { option: 0, rate: 0, n: 20 })
   })
   it('moves to a learned better option', () => {
     const s = questionAsk('i', input, { question: { scope: { A: { n: 8, useful: 2 }, B: { n: 8, useful: 8 } } } })?.questions?.[0].smart

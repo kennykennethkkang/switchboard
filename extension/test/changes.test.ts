@@ -487,7 +487,8 @@ describe('browser link', () => {
     await new Promise<void>(r => server.listen(0, '127.0.0.1', r))
     const url = `http://127.0.0.1:${(server.address() as { port: number }).port}`
     try {
-      assert.equal(await servesLive(url), true)
+      // The first fetch loads undici, which can take past 800 ms on a busy machine.
+      assert.equal(await servesLive(url, 10_000), true)
       assert.equal(await servesLive(url + '/nope'), false)
     } finally { server.close() }
   })

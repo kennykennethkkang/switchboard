@@ -8,15 +8,17 @@ import * as os from 'os'
 import * as path from 'path'
 import { readJsonOr, writeJsonAtomic } from '../fs-utils'
 import { EFFORTS, pickRun, roleBounds, type PickInput, type RunPick } from './pick-run'
-import type { SmartState } from './types'
+import type { SmartSettings, SmartState } from './types'
 import { smartPick, taskLabel, type Stats } from './smart-pick'
 import { LOOP_MODES, type SmartLoop } from './loop'
+import { cleanSettings, tuneOf } from './smart-tune'
 
 export { smartPick, taskLabel, type Stats } from './smart-pick'
 
 const DIR = path.join(os.homedir(), '.claude', 'switchboard')
 export const SMART_PICKS = path.join(DIR, 'smart-picks.jsonl')
 export const SMART_LEARNED = path.join(DIR, 'smart-learned.json')
+export const SMART_SETTINGS = path.join(DIR, 'smart-settings.json')
 const ROW_CAP = 5000
 const TAIL = 8 << 20
 const SHOWN = 50
@@ -129,6 +131,9 @@ export function readLearned(file = SMART_LEARNED): Stats {
   return s && typeof s === 'object' ? s : {}
 }
 
+export const readSettings = (file = SMART_SETTINGS): SmartSettings => cleanSettings(readJsonOr(file))
+export const writeSettings = (settings: SmartSettings, file = SMART_SETTINGS): void => writeJsonAtomic(file, settings)
+
 type Files = { picks: string; archive: string; doneCheck: string; learn: string; learned: string }
 export const SMART_FILES: Files = { picks: SMART_PICKS, archive: path.join(DIR, 'archive.json'), doneCheck: path.join(DIR, 'done-check'), learn: path.join(DIR, 'model-learn.json'), learned: SMART_LEARNED }
 
@@ -159,7 +164,7 @@ export function buildSmart(files: Files = SMART_FILES, title: (session: string) 
     return { at: r.at, session: r.session, ...(name ? { title: name } : {}), kind: r.kind, task: r.task, pick: r.pick, why: r.why, ...(final !== undefined ? { final } : {}), verdict: verdicts.get(k) ?? 'pending' }
   })
   const flat = Object.entries(stats).flatMap(([kind, t]) => Object.entries(t).flatMap(([task, p]) => Object.entries(p).map(([pick, c]) => ({ kind, task, pick, n: c.n, useful: c.useful }))))
-  return { picks, rates: flat }
+  return { picks, rates: flat, settings: readSettings() }
 }
 
 /** A model or effort pick before its chat has a session id; final: what Kenneth set himself. */
@@ -171,7 +176,7 @@ const MODELS = ['haiku', 'sonnet', 'opus', 'fable']
  * Kenneth's own model or effort stands as the run's value and shows as a final next to what the pick would have been.
  * Learned picks stay within the role's floor and ceiling (pick-run's roleBounds), and at or under opus and high unless the rule itself went higher, so they never reach what the usage gate holds back.
  */
-export function smartRun(input: PickInput, p: RunPick, goal: string, stats: Stats): { run: RunPick; drafts: SmartDraft[] } {
+export function smartRun(input: PickInput, p: RunPick, goal: string, stats: Stats, settings: SmartSettings = {}): { run: RunPick; drafts: SmartDraft[] } {
   const x = input.explicit ?? {}
   const base = x.model || x.effort ? pickRun({ ...input, explicit: { ultracode: x.ultracode } }) : p
   // Offered: from the role's floor (pick-run's own) up to the rule pick or opus and high, whichever is higher, never past the role's ceiling.
@@ -180,14 +185,23 @@ export function smartRun(input: PickInput, p: RunPick, goal: string, stats: Stat
     all.slice(all.indexOf(lo), Math.max(all.indexOf(rule), Math.min(all.indexOf(soft), all.indexOf(hi))) + 1)
   const upTo = (all: readonly string[], rule: string) => span(all, rule, all === MODELS ? 'opus' : 'high', all === MODELS ? bounds.model : bounds.effort)
   const task = taskLabel(goal)
-  const m = smartPick('model', task, base.model, upTo(MODELS, base.model), stats)
-  const e = smartPick('effort', task, base.effort, upTo(EFFORTS, base.effort), stats)
+  const tuned = (kind: 'model' | 'effort', value: string, all: readonly string[], boundsFor: readonly string[]) => {
+    const tune = tuneOf(settings, kind), requested = tune.rules[task] ?? value
+    const [lo, hi] = boundsFor.map(v => all.indexOf(v))
+    const rule = all[Math.max(lo, Math.min(all.indexOf(requested), hi))] ?? value
+    if (tune.mode === 'off') return { base: value, pick: value, why: undefined, enabled: false }
+    if (tune.mode === 'fixed') return { base: rule, pick: rule, why: tune.rules[task] ? `your rule for ${task}` : undefined, enabled: true }
+    const learned = smartPick(kind, task, rule, upTo(all, rule), stats, tune)
+    return { base: rule, pick: learned.pick, why: tune.rules[task] && !learned.why ? `your rule for ${task}` : learned.why, enabled: true }
+  }
+  const m = tuned('model', base.model, MODELS, bounds.model)
+  const e = tuned('effort', base.effort, EFFORTS, bounds.effort)
   const run = { ...p, model: x.model ?? m.pick, effort: (x.effort ?? e.pick) as RunPick['effort'] }
   const learned = [!x.model && m.why, !x.effort && e.why].filter(Boolean).join('; ')
   if (learned) run.reason = `${p.reason}; ${learned}`
   const draft = (kind: 'model' | 'effort', r: { pick: string; why?: string }, rule: string, own?: string): SmartDraft =>
     ({ kind, task, pick: r.pick, why: r.why ?? p.reason, options: kind === 'model' ? upTo(MODELS, rule) : upTo(EFFORTS, rule), ...(own ? { final: own } : {}) })
-  return { run, drafts: [draft('model', m, base.model, x.model), draft('effort', e, base.effort, x.effort)] }
+  return { run, drafts: [m.enabled ? draft('model', m, m.base, x.model) : undefined, e.enabled ? draft('effort', e, e.base, x.effort) : undefined].filter((d): d is SmartDraft => !!d) }
 }
 
 /** The drafts as ledger rows for a chat that now has an id; nothing when the cwd or id is missing. */

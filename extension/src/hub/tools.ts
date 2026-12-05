@@ -9,6 +9,8 @@
  * The bundled design library (source 'library', absolute paths) is the opposite: off unless turned on by hand.
  * Every chat gets --settings with bypassPermissions (default with Ask before actions on, auto with Auto chosen), so a project's own mode cannot change it.
  * Bypass also approves project .mcp.json servers and skips the bypass warning; asking keeps both prompts.
+ * Lean prompt: synced skills that duplicate a local one go off, the rest name-only; ecc agents outside AGENT_KEEP are denied;
+ * Claude Docs starts off. ~/.claude/switchboard/full-prompt restores the full prompt.
  */
 import * as fs from 'fs'
 import * as os from 'os'
@@ -46,10 +48,11 @@ const plugins = (inv: Installed[]) => inv.filter(i => i.kind === 'plugin')
 // Archived skills cannot load anyway, so only ~/.claude/skills counts.
 const skills = (inv: Installed[]) => inv.filter(i => i.kind === 'skill' && i.enabled)
 const isExtra = (i: Installed) => i.kind === 'builtin' || i.kind === 'mcp'
-const ON_DEMAND_EXTRAS = new Set(['mcp:scrapling'])
-const extraMap = (inv: Installed[]) => {
+export const onDemandExtras = (claude = path.join(os.homedir(), '.claude')) => new Set(['mcp:scrapling', ...(fs.existsSync(path.join(claude, 'switchboard', 'full-prompt')) ? [] : ['mcp:claude.ai Claude Docs'])])
+const extraMap = (inv: Installed[], claude?: string) => {
   const xs = inv.filter(isExtra)
-  return xs.length ? { extras: Object.fromEntries(xs.map(x => [x.name, x.kind === 'mcp' && !ON_DEMAND_EXTRAS.has(x.name)])) } : {}
+  const onDemand = onDemandExtras(claude)
+  return xs.length ? { extras: Object.fromEntries(xs.map(x => [x.name, x.kind === 'mcp' && !onDemand.has(x.name)])) } : {}
 }
 const isLib = (i: Installed) => i.source === 'library'
 const allAssets = (inv: Installed[]) => inv.filter(i => i.kind === 'asset' && i.path)
@@ -64,13 +67,13 @@ const fix = (id: string, on: boolean) => (ALWAYS.includes(short(id)) ? true : FL
 const heldNames = (inv: Installed[]) => new Set(inv.filter(i => i.held).map(i => i.name))
 
 /** A new chat's tools: everything on but FLAGGED, GATED, BUILTINS, the library and what the sweep holds. */
-export function defaultProfile(inv: Installed[]): ChatProfile {
+export function defaultProfile(inv: Installed[], claude?: string): ChatProfile {
   const held = heldNames(inv)
   return {
     plugins: Object.fromEntries(plugins(inv).map(p => [p.name, !held.has(p.name) && fix(p.name, !Object.hasOwn(GATED, short(p.name)))])),
     skills: Object.fromEntries(skills(inv).map(s => [s.name, !held.has(s.name) && !FLAGGED.includes(s.name)])),
     ...assetMap(inv, a => !isLib(a)),
-    ...extraMap(inv),
+    ...extraMap(inv, claude),
   }
 }
 
@@ -173,15 +176,64 @@ function extraSettings(p: ChatProfile): { deny: string[]; rest: object } {
 // Deny rules beside the current mode.
 const modeWith = (deny?: string[]) => { const m = mode(); return deny?.length ? { ...m, permissions: { ...m.permissions, deny } } : m }
 
-export const profileSettings = (p: ChatProfile) => {
+const SYNCED_KEEP = new Set(['chrome-browser', 'computer-use', 'google-workspace'])
+const AGENT_KEEP = new Set(['security-reviewer', 'architect', 'code-reviewer', 'typescript-reviewer', 'react-reviewer', 'vue-reviewer', 'build-error-resolver', 'react-build-resolver', 'python-reviewer', 'fastapi-reviewer', 'django-reviewer', 'django-build-resolver', 'pytorch-build-resolver', 'seo-specialist'])
+const leanSettings = (p: ChatProfile, claude: string) => {
+  const full = path.join(claude, 'switchboard', 'full-prompt')
+  if (fs.existsSync(full)) return { skills: {}, agents: [] as string[] }
+  const precedenceFile = path.join(claude, 'switchboard', 'tool-precedence.json')
+  let precedence: Record<string, string> = {}
+  try { precedence = JSON.parse(fs.readFileSync(precedenceFile, 'utf8')) ?? {} } catch { /* no precedence */ }
+  const skills: Record<string, string> = {}
+  const synced = path.join(claude, 'skills', 'synced')
+  const walk = (dir: string) => {
+    let entries: fs.Dirent[]
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }) } catch { return }
+    for (const e of entries) {
+      const f = path.join(dir, e.name)
+      if (e.isDirectory()) walk(f)
+      else if (e.isFile() && e.name === 'SKILL.md') {
+        const name = path.basename(path.dirname(f)), key = `anthropic-skills:${name}`
+        if (SYNCED_KEEP.has(name) || precedence[key] === 'always' || Object.hasOwn(p.skills, key)) continue
+        skills[key] = fs.existsSync(path.join(claude, 'skills', name)) ? 'off' : 'name-only'
+      }
+    }
+  }
+  walk(synced)
+  const pluginFile = path.join(claude, 'plugins', 'installed_plugins.json')
+  let installed: Record<string, Array<{ scope?: string; installPath?: string }>> = {}
+  try { installed = JSON.parse(fs.readFileSync(pluginFile, 'utf8')).plugins ?? {} } catch { /* no plugin installs */ }
+  const agents: string[] = []
+  for (const [id, entries] of Object.entries(installed)) {
+    // kenneth-mods plugins are not in the inventory, so no key means on through the user's enabledPlugins
+    if (!id.startsWith('ecc-agents@') || p.plugins[id] === false) continue
+    const list = Array.isArray(entries) ? entries.filter(Boolean) : []
+    const installPath = (list.find(e => e.scope === 'user') ?? list[0])?.installPath
+    if (!installPath) continue
+    let files: string[] = []
+    try { files = fs.readdirSync(path.join(installPath, 'agents')) } catch { continue }
+    for (const file of files) {
+      if (!file.endsWith('.md')) continue
+      const name = file.slice(0, -3), key = `ecc-agents:${name}`
+      if (!AGENT_KEEP.has(name) && precedence[key] !== 'always') agents.push(`Agent(${key})`)
+    }
+  }
+  return { skills, agents }
+}
+
+export const profileSettings = (p: ChatProfile, claude = path.join(os.homedir(), '.claude')) => {
   const x = extraSettings(p)
+  const lean = leanSettings(p, claude)
+  const deny = [...new Set([...x.deny, ...lean.agents])]
   return {
     enabledPlugins: { ...p.plugins },
-    skillOverrides: Object.fromEntries(Object.entries(p.skills).filter(([, on]) => !on).map(([k]) => [k, 'off'])),
-    ...modeWith(x.deny),
+    skillOverrides: { ...Object.fromEntries(Object.entries(p.skills).filter(([, on]) => !on).map(([k]) => [k, 'off'])), ...lean.skills },
+    ...modeWith(deny),
     ...x.rest,
   }
 }
+
+const settingsHome = (dir: string) => dir === PROFILES ? path.join(os.homedir(), '.claude') : path.resolve(dir, '../..')
 
 const ID = /^[0-9a-f-]{8,64}$/i
 const fileOf = (id: string, dir: string, ext = 'json') => {
@@ -198,7 +250,7 @@ const withMarks = (s: Record<string, unknown>, noRemote: boolean, noCode: boolea
 const inline = (noRemote: boolean, noCode = false) => JSON.stringify({ ...(noRemote ? NO_REMOTE : {}), ...withMarks(mode(), false, noCode) })
 
 /** Told to a chat in Code Mode, which has neither tool. */
-export const CHROME_NOTE = 'Claude in Chrome and computer use do not run in Code Mode: file a step that needs them with the switchboard todo_add tool and say it needs the signed-in Chrome; Switchboard starts that chat with Code Mode off.'
+export const CHROME_NOTE = 'Claude in Chrome and computer use do not run in Code Mode: file a step that needs them with the switchboard todo_add tool and say it needs the signed-in Chrome or computer use; Switchboard starts that chat with Code Mode off.'
 
 /** A chat that must never connect to Remote Control (a To-do run) has an empty <id>.noremote here; every writer and reader checks it. */
 export const isNoRemote = (id: string, dir = PROFILES) => ID.test(id) && fs.existsSync(fileOf(id, dir, 'noremote'))
@@ -214,7 +266,7 @@ export function saveProfile(id: string, p: ChatProfile, dir = PROFILES): string 
   const file = fileOf(id, dir, 'settings.json')
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 })
   fs.writeFileSync(fileOf(id, dir), `${JSON.stringify(p, null, 2)}\n`, { mode: 0o600 })
-  fs.writeFileSync(file, `${JSON.stringify(withMarks(profileSettings(p), isNoRemote(id, dir), isNoCodeMode(id, dir)), null, 2)}\n`, { mode: 0o600 })
+  fs.writeFileSync(file, `${JSON.stringify(withMarks(profileSettings(p, settingsHome(dir)), isNoRemote(id, dir), isNoCodeMode(id, dir)), null, 2)}\n`, { mode: 0o600 })
   return file
 }
 

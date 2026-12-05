@@ -1,7 +1,6 @@
 /** Smart select's pure parts (the learned override and the task label), so the web UI can show the same pick (loop.ts). */
+import { MARGIN, MIN_N } from './smart-tune'
 export type Stats = Record<string, Record<string, Record<string, { n: number; useful: number }>>>
-const MIN_N = 5
-const LEAD = 0.15
 
 const WORDS: Array<[string, RegExp]> = [
   ['audit', /\b(audit|security review|vulnerab)/i],
@@ -19,13 +18,13 @@ export const codeTask = (text: string) => ['fix', 'ui', 'tiny', 'feature'].inclu
 
 const rate = (c?: { n: number; useful: number }) => ((c?.useful ?? 0) + 1) / ((c?.n ?? 0) + 2)
 
-/** The rule pick, unless another offered option for the same kind and task has n >= 5 and a Laplace rate 0.15 higher. */
-export function smartPick(kind: string, task: string, rulePick: string, options: string[], stats: Stats): { pick: string; why?: string } {
+/** The rule pick, unless another offered option has the configured sample count and rate lead. */
+export function smartPick(kind: string, task: string, rulePick: string, options: string[], stats: Stats, tune = { minN: MIN_N, margin: MARGIN }): { pick: string; why?: string } {
   const row = stats[kind]?.[task] ?? {}
-  let best: string | undefined, top = rate(row[rulePick]) + LEAD
+  let best: string | undefined, top = rate(row[rulePick]) + tune.margin
   for (const o of options) {
     const c = row[o]
-    if (o === rulePick || !c || c.n < MIN_N) continue
+    if (o === rulePick || !c || c.n < tune.minN) continue
     if (rate(c) >= top) { best = o; top = rate(c) }
   }
   if (!best) return { pick: rulePick }

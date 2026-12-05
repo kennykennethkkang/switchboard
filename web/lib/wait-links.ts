@@ -14,6 +14,8 @@ export function linkChips(links: ChatLink[] = [], chats: ChatRow[], id: string):
 
 export const chipText = (c: LinkChip) => c.dir === 'out' ? `Waiting on ${c.name}${c.file ? ` · ${c.file}` : ''}` : `${c.name} waits on this`
 
+export const needsProjectReveal = (id: string, visible: string[]) => !visible.includes(id)
+
 /** Whether `from` waits on `to`, directly or through other links. */
 export function waitsOn(links: ChatLink[], from: string, to: string): boolean {
   const seen = new Set<string>(), next = [from]

@@ -55,7 +55,8 @@ describe('jevRole', () => {
     assert.equal(await jevRole('x', '/p.json', run('nope')), undefined)
   })
   it('gives up at the timeout', async () => {
-    const slow = () => new Promise<string>(r => setTimeout(() => r('{"role":"engineer","role_conf":0.9}'), 200))
+    // Never answers: a timed answer can still beat the deadline when a busy machine stalls the loop past both timers.
+    const slow = () => new Promise<string>(() => {})
     assert.equal(await jevRole('x', '/p.json', slow, 20), undefined)
   })
 })
@@ -225,7 +226,8 @@ describe('jevLabels', () => {
   })
   it('is empty on failure or timeout', async () => {
     assert.deepEqual(await jevLabels('x', '/p.json', run(undefined)), {})
-    const slow = () => new Promise<string>(r => setTimeout(() => r('{"role":"engineer","role_conf":0.9}'), 200))
+    // Never answers: a timed answer can still beat the deadline when a busy machine stalls the loop past both timers.
+    const slow = () => new Promise<string>(() => {})
     assert.deepEqual(await jevLabels('x', '/p.json', slow, 20), {})
   })
 })

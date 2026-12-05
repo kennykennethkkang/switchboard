@@ -11,14 +11,21 @@
 .hub-page-title { margin: 0; font: 600 20px/1.2 var(--hub-sans); color: var(--hub-ink); }
 .hub-page-sub { margin: 0; font: 400 13px/1.4 var(--hub-sans); color: var(--hub-mute); }
 .hub-top-acts { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.hub-col > .hub-top > .hub-note { margin-left: auto; align-self: center; }
+.hub-col > .hub-top > .hub-note ~ .hub-note, .hub-col > .hub-top > .hub-note ~ .hub-top-acts { margin-left: 0; }
 .hub-top .hub-top-find { display: none; }
 .nav-brand { padding: 6px 10px 2px; }
+.nc-dialog { width: min(760px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); overflow: auto; margin: auto; padding: 0; border: 1px solid var(--hub-hair-strong); border-radius: 14px; background: var(--hub-surface); color: var(--hub-body); box-shadow: 0 20px 60px #0006; }
+.nc-dialog::backdrop { background: #0008; }
+.map-loading { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; gap: 10px; background: var(--hub-surface); color: var(--hub-mute); font: 400 13px/1.4 var(--hub-sans); }
+.map-loading .hub-spin { width: 12px; height: 12px; }
 
 .nav {
   position: sticky; top: 0; height: 100vh; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px;
   padding: 12px 10px; background: var(--ion-smoke, var(--hub-canvas)); border-right: 1px solid var(--ion-edge, var(--hub-hair)); overflow-y: auto;
 }
 .nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.nav-more { display: none; }
 .nav-find, .nav-item {
   display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 10px; border-radius: 8px; box-sizing: border-box;
   font: 500 14px/1 var(--hub-sans); color: var(--hub-body); text-decoration: none; white-space: nowrap; cursor: pointer;
@@ -89,15 +96,25 @@
   }
   .nav ul { display: flex; flex: 1; gap: 0; }
   .nav li { flex: 1 1 0; min-width: 0; }
-  /* Coder view has nine pages; here Usage opens from the meters above the tabs */
-  .nav li:nth-child(n + 8)[data-page='usage'] { display: none; }
+  .nav li[data-phone-hidden] { display: none; }
+  .nav-more { display: block; flex: 1 1 0; min-width: 0; }
+  .nav-more > .nav-item { width: 100%; border: 0; background: transparent; }
+  .nav-more-icon { font: 700 12px/1 var(--hub-sans); letter-spacing: 1px; }
+  .nav-more-dot { position: absolute; top: 5px; right: calc(50% - 17px); width: 6px; height: 6px; border-radius: 50%; background: var(--hub-red); }
+  .nav-more-scrim { position: fixed; inset: 0; z-index: 7; border: 0; background: transparent; }
+  .nav-more-panel { position: fixed; z-index: 8; left: 8px; right: 8px; bottom: calc(56px + env(safe-area-inset-bottom)); display: grid; gap: 2px; max-height: min(60vh, 420px); overflow-y: auto; padding: 8px; border: 1px solid var(--ion-edge-hi, var(--hub-hair)); border-radius: 14px; background: var(--hub-surface); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 12px 36px #0005; }
+  .nav-more-panel .nav-item { height: 44px; min-height: 44px; flex-direction: row; justify-content: flex-start; gap: 10px; padding: 0 12px; font-size: 14px; overflow: visible; }
+  .nav-more-panel .nav-item > span:not(.nav-n) { max-width: none; overflow: visible; text-overflow: clip; }
+  .nav-more-panel .nav-n { position: static; margin-left: auto; font-size: 12px; }
+  .nav-more-panel .nav-coder { min-height: 44px; margin-top: 4px; padding: 8px 12px; border-top: 1px solid var(--hub-hair); border-radius: 0; }
   .nav-item {
     position: relative; flex-direction: column; justify-content: center; gap: 3px; height: 48px; padding: 0 2px;
     font-size: 11px; overflow: hidden;
   }
-  .nav-item > span:not(.nav-n) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .nav-item > span:not(.nav-n):not(.nav-more-icon) { max-width: 100%; overflow: hidden; text-overflow: clip; }
   /* right-anchored so a 3 digit count stays inside the tab */
-  .nav-n { position: absolute; top: 3px; right: max(2px, calc(50% - 22px)); margin: 0; font-size: 10px; }
+  /* a badge on the icon's top right corner, not a loose superscript */
+  .nav-n { position: absolute; top: 2px; left: calc(50% + 3px); right: auto; margin: 0; min-width: 16px; padding: 1px 4px; box-sizing: border-box; text-align: center; line-height: 14px; border-radius: 4px; background: var(--hub-elev); color: var(--hub-body); box-shadow: 0 0 0 2px var(--ion-bar, var(--hub-canvas)); }
   .nav-n[data-hot] { min-width: 16px; padding: 2px 4px; }
   /* room for the New chat pill so the last row clears it */
   .hub-col { padding-bottom: calc(var(--nav-h) + 104px + env(safe-area-inset-bottom)); }
@@ -108,13 +125,17 @@
   .nav .nav-brand, .nav .nav-find { display: none; }
   .hub-top .hub-top-find { display: inline-flex; }
   .hub-page .hub-filter { flex-wrap: nowrap !important; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .hub-page .hub-filter[data-fade-left='true'][data-fade-right='true'] { mask-image: linear-gradient(to right, transparent, #000 18px, #000 calc(100% - 18px), transparent); }
+  .hub-page .hub-filter[data-fade-left='true'][data-fade-right='false'] { mask-image: linear-gradient(to right, transparent, #000 18px); }
+  .hub-page .hub-filter[data-fade-left='false'][data-fade-right='true'] { mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent); }
   .hub-page .hub-filter::-webkit-scrollbar { display: none; }
   .hub-page .hub-filter > * { flex: none; white-space: nowrap; }
   .hub-col { min-height: 0; }
   /* the floating New chat pill (48px, 12px off the status bar) sits over the page end, so the last row scrolls clear of it */
   .hub-col { --page-pad: 16px; }
-  .hub-page { padding: 16px var(--page-pad) 84px; gap: 16px; }
-  .hub-shell[data-page='chats'] .hub-page { padding: 0 0 84px; }
+  /* 84px clears the bars, 64 more the New chat pill above them */
+  .hub-page { padding: 16px var(--page-pad) 148px; gap: 16px; }
+  .hub-shell[data-page='chats'] .hub-page { padding: 0 0 148px; }
   .hub-col > .hub-top { min-height: 0; padding: 10px var(--page-pad); }
   .hub-page-sub { font-size: 12px; }
   .hub-col > .hub-top { flex-wrap: nowrap; }
@@ -122,6 +143,8 @@
   .hub-page-head { flex: 1 1 0; }
   .hub-chats { grid-template-columns: minmax(0, 1fr); }
 }
+@media (max-width: 479px) { .hub-col > .hub-top > .hub-note[title='Sample data: no editor window is connected'] { display: none; } }
+@media (max-width: 760px) { .nc-dialog { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); border-radius: 12px; } }
 @media (pointer: coarse) { .nav-find, .nav-item, .nav-coder { min-height: 44px; } }
 /* after the 760 block so its 32px floors lose; status bar is 48px here, so the pill and the last row sit higher */
 @media (max-width: 760px) and (pointer: coarse) {
@@ -144,4 +167,5 @@
 @media (hover: hover) and (pointer: fine) { .nav-coder:hover { background: var(--hub-elev); color: var(--hub-ink); } }
 @media (max-width: 760px) { .nav .nav-foot { display: none; } }
 @media (prefers-reduced-motion: reduce) { .nav-find, .nav-item, .map-modes button, .nav-coder > i, .nav-coder > i::after { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .map-loading .hub-spin { animation: none; } }
 

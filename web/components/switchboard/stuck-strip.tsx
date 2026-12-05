@@ -1,11 +1,11 @@
 'use client'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useFlash } from '@/hooks/use-flash'
-import type { Ask, Choice, DoneCheck, LearnReady, StuckItem } from '@/lib/hub-types'
+import type { Ask, ChatLink, ChatRow, Choice, DoneCheck, LearnReady, StuckItem } from '@/lib/hub-types'
 import { CheckStamp } from './approve'
 import type { HubCommand } from '@/lib/vscode-bridge'
 import { heldId, heldText } from './look'
-import { diagnosis, forHow, plainStuck, stuckTone, usage } from '@/lib/stuck'
+import { diagnosis, forHow, plainStuck, stuckReason, stuckTone, usage } from '@/lib/stuck'
 
 /** A chat waiting on you. ask: the terminal prompt, answered here when it is one plain pick. check: the done-check stamp, sent only for the closing question. */
 export type NeedRow = { sessionId: string; question?: string; ask?: Ask; check?: DoneCheck; /** Why the extension would refuse an Approve now (approveBlock). */ block?: string }
@@ -21,8 +21,8 @@ export const oneClick = (a?: Ask): string[] => !a ? [] : a.kind === 'permission'
  * simple: Simple view, stuck rows in plain words without pids, commands or Stop process.
  * tint: the chat's project color, a left rule on its row. diff: the changes under a Your OK row, rendered once its Changes fold opens; onDiff says which one is open.
  */
-export function StuckStrip({ stuck = [], needs = [], fails = [], approvals = [], review = [], learning = [], approve, name, send, onJump, onCopy, onAnswer, bare, simple, tint, diff, onDiff }: {
-  stuck?: StuckItem[]; needs?: NeedRow[]; fails?: FailRow[]; /** Done chats waiting for approval, and their Approve bar. */ approvals?: string[]; /** Chats waiting on review, oldest first (reviewQueue): their rows go on top. */ review?: string[]; approve?: (sessionId: string) => ReactNode; /** Self-improve wins waiting on Approve. */ learning?: LearnReady[]; name: (sessionId: string) => string; send: (c: HubCommand) => void
+export function StuckStrip({ stuck = [], needs = [], fails = [], approvals = [], review = [], learning = [], links = [], chats = [], approve, name, send, onJump, onCopy, onAnswer, bare, simple, tint, diff, onDiff }: {
+  stuck?: StuckItem[]; needs?: NeedRow[]; fails?: FailRow[]; links?: ChatLink[]; chats?: ChatRow[]; /** Done chats waiting for approval, and their Approve bar. */ approvals?: string[]; /** Chats waiting on review, oldest first (reviewQueue): their rows go on top. */ review?: string[]; approve?: (sessionId: string) => ReactNode; /** Self-improve wins waiting on Approve. */ learning?: LearnReady[]; name: (sessionId: string) => string; send: (c: HubCommand) => void
   onJump: (sessionId: string) => void; onCopy: (text: string) => Promise<boolean>; onAnswer: (sessionId: string, askId: string, choice: Choice) => void; bare?: boolean; simple?: boolean
   tint?: (sessionId: string) => string | undefined; diff?: (sessionId: string) => ReactNode; onDiff?: (sessionId?: string) => void
 }) {
@@ -34,7 +34,7 @@ export function StuckStrip({ stuck = [], needs = [], fails = [], approvals = [],
   last.current = { peek, onDiff }
   useEffect(() => () => { if (last.current.peek) last.current.onDiff?.() }, [])
   useEffect(() => { if (peek && !approvals.includes(peek)) { setPeek(undefined); onDiff?.() } }, [peek, approvals, onDiff])
-  const rule = (id: string) => { const c = tint?.(id); return c ? { borderLeftColor: c } as const : undefined }
+  const rule = (id: string) => { const c = tint?.(id); return c ? { borderLeftColor: c, ['--tint' as string]: c } : undefined }
   const [copied, setCopied] = useFlash<string | undefined>(undefined, 1400)
   const n = stuck.length + needs.length + fails.length + learning.length + (approve ? approvals.length : 0)
   if (!n) return null
@@ -105,6 +105,7 @@ export function StuckStrip({ stuck = [], needs = [], fails = [], approvals = [],
         ))}
         {stuck.map(i => {
           const tone = stuckTone([i], i.sessionId)
+          const reason = stuckReason(i, links, fails, chats)
           const meta = [`for ${forHow(i, now)}`, usage(i), i.pid && `pid ${i.pid}`].filter(Boolean).join(' · ')
           const copy = async () => { if (await onCopy(diagnosis(i, name(i.sessionId), now))) setCopied(i.id) }
           return (
@@ -112,7 +113,9 @@ export function StuckStrip({ stuck = [], needs = [], fails = [], approvals = [],
               <i aria-hidden />
               <span className="hub-stuck-text">
                 <span><b>{name(i.sessionId)}</b> · {simple ? 'Seems stuck' : i.what}</span>
-                {simple ? <span className="hub-stuck-who">{plainStuck(i, now)}</span>
+                {simple ? <span className="hub-stuck-who">{reason ? reason.waitingOn
+                  ? <button type="button" className="hub-link" style={{ padding: 0, font: 'inherit', color: 'inherit' }} onClick={() => onJump(reason.waitingOn!)}>{reason.text}</button>
+                  : reason.text : plainStuck(i, now)}</span>
                   : <span className="hub-stuck-meta">{meta}{i.command && <> · <code>{i.command}</code></>}</span>}
               </span>
               <span className="hub-stuck-acts">

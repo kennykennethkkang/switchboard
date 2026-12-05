@@ -1,5 +1,6 @@
-import type { ChatProfile, CheckBack } from './types'
+import type { ChatProfile, CheckBack, SmartSettings } from './types'
 import { smartPick, type Stats } from './smart-pick'
+import { tuneOf } from './smart-tune'
 export { codeTask, statsOf, taskLabel } from './smart-pick'
 
 // The four loop kinds from Anthropic's loop engineering post, as Switchboard runs them.
@@ -53,15 +54,16 @@ export function everyOf(text: string): Every {
 export type AutoLoop = { mode: LoopMode; rule: LoopMode; why: string; everyMin?: Every }
 
 /** Auto: the rule pick from the words, unless the learned table (kind loop, per task label) clearly knows better. */
-export function autoLoop(text: string, task: string, stats: Stats = {}): AutoLoop {
+export function autoLoop(text: string, task: string, stats: Stats = {}, settings: SmartSettings = {}): AutoLoop {
   let rule: LoopMode = 'turn', why = 'nothing asks to repeat, keep going or run on a schedule'
   for (const [mode, re, what] of RULES) {
     const hit = re.exec(text)
     if (hit) { rule = mode; why = `${what} ("${hit[0].toLowerCase()}")`; break }
   }
-  const s = smartPick('loop', task, rule, LOOP_MODES, stats)
-  const mode = s.pick as LoopMode
-  return { mode, rule, why: s.why ? `learned override, ${s.why.slice(8).trim()}` : why, ...(mode === 'timer' ? { everyMin: everyOf(text) } : {}) }
+  const tune = tuneOf(settings, 'loop'), base = (tune.rules[task] as LoopMode | undefined) ?? rule, pickedRule = tune.mode === 'off' ? rule : base
+  const s = tune.mode === 'learn' ? smartPick('loop', task, base, LOOP_MODES, stats, tune) : { pick: base }
+  const mode = (tune.mode === 'off' ? rule : s.pick) as LoopMode
+  return { mode, rule: pickedRule, why: s.why ? `learned override, ${s.why.slice(8).trim()}` : tune.mode === 'fixed' && tune.rules[task] ? `your rule for ${task}` : why, ...(mode === 'timer' ? { everyMin: everyOf(text) } : {}) }
 }
 
 /** What New chat sends so Smart select can learn: Auto's pick, and the mode Kenneth chose by hand when it differs. */

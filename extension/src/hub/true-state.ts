@@ -31,7 +31,8 @@ export function missedHook(p: ChatProgress | undefined, c: ChatRow, now: number,
   if (c.status === 'busy') {
     if (!p) return { ...at, hook_event_name: 'SwitchboardBusy' }
     const settled = p.state === 'idle' || p.state === 'done'
-    const lost = settled ? (after && stood >= BUSY_MS) || quiet >= STOP_HOOKS_MS : p.state === 'needs-you' && !inHub && after && stood >= BUSY_MS
+    // Busy for under BUSY_MS is a cache ping, however long the chat sat quiet: it would hide Approve.
+    const lost = stood >= BUSY_MS && (settled ? after || quiet >= STOP_HOOKS_MS : p.state === 'needs-you' && !inHub && after)
     return lost ? { ...at, hook_event_name: 'SwitchboardBusy' } : undefined
   }
   if (c.status === 'waiting') {

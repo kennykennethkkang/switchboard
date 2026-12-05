@@ -5,6 +5,7 @@ import { caps, panel } from './look'
 import { baseName } from '@/lib/path'
 import { CopyCommit } from './chat-cards'
 import { reviewNote } from '@/lib/diff-line'
+import { matchingChangeFiles, visibleChangeFiles } from '@/lib/plan-view'
 
 const mono = { font: '400 12px/1.5 var(--hub-mono)' } as const
 const Counts = ({ a, r }: { a: number; r: number }) => <span style={{ ...mono, whiteSpace: 'nowrap' }}><span style={{ color: 'var(--hub-green)' }}>+{a}</span> <span style={{ color: 'var(--hub-red)' }}>-{r}</span></span>
@@ -20,8 +21,10 @@ export function ChangesPanel({ changes, sessionId, cwd, commit, onCopy, onOpen, 
   const [open, setOpen] = useState<string>()
   const [note, setNote] = useState<{ file: string; at: number; text: string }>()
   const [sent, setSent] = useState<string>()
+  const [filter, setFilter] = useState(''), [all, setAll] = useState(false)
   const mine = changes?.sessionId === sessionId ? changes : null
   const files = mine?.files ?? []
+  const matching = matchingChangeFiles(files, filter), shown = visibleChangeFiles(files, all, filter)
   const target = files.find(f => f.path === open) ?? files[0]
   return (
     <section aria-label="Changes" style={panel}>
@@ -34,8 +37,9 @@ export function ChangesPanel({ changes, sessionId, cwd, commit, onCopy, onOpen, 
       {mine && !mine.problem && !files.length && <p style={{ margin: 0, color: 'var(--hub-ash)', fontSize: 13 }}>No uncommitted changes in {baseName(cwd)}.</p>}
       {files.length > 0 && <>
         <p style={{ margin: 0, color: 'var(--hub-ash)', fontSize: 12 }}>Uncommitted in {baseName(cwd)}: other chats in this folder may have made some of these.</p>
+        {files.length > 20 && <input type="search" className="hub-search" aria-label="Filter changed files" placeholder="Filter files" value={filter} onChange={e => { setFilter(e.target.value); setAll(false) }} />}
         <ul role="list" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 6 }}>
-          {files.map(f => {
+          {shown.map(f => {
             const on = open === f.path
             return (
               <li key={f.path} style={{ border: '1px solid var(--hub-hair)', borderRadius: 6, overflow: 'hidden', minWidth: 0 }}>
@@ -79,6 +83,8 @@ export function ChangesPanel({ changes, sessionId, cwd, commit, onCopy, onOpen, 
             )
           })}
         </ul>
+        {matching.length > 20 && !all && <button type="button" className="hub-btn sm" onClick={() => setAll(true)}>Show all {matching.length}</button>}
+        {all && shown.length > 20 && <button type="button" className="hub-btn sm" onClick={() => setAll(false)}>Show fewer</button>}
       </>}
       {sent && <p role="status" style={{ margin: 0, color: 'var(--hub-ash)', fontSize: 12 }}>Sent to the chat: {sent}</p>}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>

@@ -1,6 +1,9 @@
 'use client'
 import { useState } from 'react'
+import type { SwitchboardControls } from '@/lib/hub-types'
 import { bestByKind, keptPct, kindLabel, recentPicks, SMART_KINDS, verdictLabel, type SmartState } from '@/lib/smart'
+import type { HubCommand } from '@/lib/vscode-bridge'
+import { SmartTune } from './smart-tune'
 import './smart-select.css'
 
 const when = (at: number) => new Date(at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
@@ -71,4 +74,16 @@ export function SmartPicks({ smart }: { smart: SmartState }) {
       {n < all.length && <button type="button" className="hub-btn ss-more" onClick={() => setN(n + 10)}>Show more ({all.length - n} left)</button>}
     </div>
   )
+}
+
+/** Live > Smart: the settings that steer picks, how each pick is made, how picks did. */
+export function SmartTab({ smart, controls, send }: { smart?: SmartState; controls?: SwitchboardControls; send: (m: HubCommand) => void }) {
+  const s = smart ?? { picks: [], rates: [] }
+  const results = (
+    <div className="ss">
+      {!!s.rates.length && <><h3 className="lv-h3">Best pick per task</h3><SmartTables smart={s} /></>}
+      {!!s.picks.length && <><h3 className="lv-h3">Recent picks</h3><SmartPicks smart={s} /></>}
+    </div>
+  )
+  return <SmartTune smart={s} controls={controls} send={send} summary={<div className="ss"><SmartSummary smart={s} /></div>} results={results} />
 }

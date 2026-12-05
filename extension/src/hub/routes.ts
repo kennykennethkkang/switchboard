@@ -21,7 +21,7 @@
  * GET  /hub/voice   {voice, level, heard}: the mic while it runs, polled by the app (token in the x-switchboard-token header or the query)
  * POST /hub/voice   a phone's audio clip, under 5 MB (handleVoice): answers {text}, or the problem as plain text (token in the x-switchboard-token header or the query)
  * GET  /hub/state   the whole HubState (or ?fields=chats,live), for the standalone web app's proxy (token in the x-switchboard-token header or the query); no thisWindow, it is no window
- * POST /hub/command a hub-* command, run as the panel's (token in the x-switchboard-token header or the query)
+ * POST /hub/command a hub-* command, run as the panel's (token in the x-switchboard-token header or the query); PANEL_ONLY ones need panel.secret, not the hubToken
  * POST /hub/device  the standalone app passes on a device asking to sign in, or that it was answered (token in the x-switchboard-token header or the query)
  * POST /hub/question       the ask tool's question {sessionId, id, questions}; GET ?id= holds 25 s for its answer (204: ask again, 410: gone);
  *      /hub/question/done  ?id=: answered in the terminal (token in the x-switchboard-token header or the query)
@@ -61,6 +61,7 @@ import { readGroups, splitAsks } from './split'
 import { readRuns, type RunDetail } from './runs'
 import { usageHistory } from './history'
 import { stateJson } from './state-json'
+import { isTestProfile } from './test-lab'
 import type { UsageReport } from './usage'
 import { chatOutputs, chatShot, chatTranscript, progressOutputs, type ChatOutputs, type ChatTranscript } from './chat-view'
 import { readScreen, typeKeys, type ScreenSnap, type Typed } from './screen'
@@ -117,6 +118,25 @@ const SHAPES: { [T in HubCommand['type']]: { [K in Exclude<keyof Extract<HubComm
   'hub-mirofish-open': { simId: opt(str) },
   'hub-mirofish-report': { simId: str },
   'hub-live-dismiss': { kind: oneOf('mirofish', 'crowd'), id: slug },
+  'hub-smart-set': {
+    kind: opt(oneOf('ponytail', 'model', 'effort', 'loop', 'question')),
+    task: opt(v => typeof v === 'string' && v.length <= 40),
+    mode: opt(oneOf('learn', 'fixed', 'off')),
+    value: v => v === undefined || v === null || (typeof v === 'string' && v.length <= 40),
+    minN: opt(num),
+    margin: opt(num),
+    reset: opt(bool),
+  },
+  'hub-test-profile': { profile: isTestProfile },
+  'hub-test-profile-delete': { project: v => typeof v === 'string' && v.length > 0 && v.length <= 120 && !/[\/\\\0\r\n]/.test(v) },
+  'hub-test-pick': { run: slug, picked: v => typeof v === 'string' && v.length > 0 && v.length <= 500 },
+  'hub-test-run': {
+    tool: oneOf('crowd', 'mirofish'),
+    project: v => typeof v === 'string' && v.length > 0 && v.length <= 120 && !/[\/\\\0\r\n]/.test(v),
+    goal: v => typeof v === 'string' && v.trim().length > 0 && v.length <= 2000,
+    options: v => Array.isArray(v) && v.length >= 1 && v.length <= 4 && v.every(o => o && typeof o === 'object' && typeof o.label === 'string' && o.label.trim().length > 0 && o.label.length <= 60 && typeof o.text === 'string' && o.text.trim().length > 0 && o.text.length <= 20000),
+  },
+  'hub-test-stop': { id: slug },
   'hub-research-dismiss': { sessionId: slug },
   'hub-research-open': { sessionId: slug },
   'hub-research-read': { reqId: str, id: str },
@@ -187,6 +207,7 @@ const SHAPES: { [T in HubCommand['type']]: { [K in Exclude<keyof Extract<HubComm
   'hub-login-rename': { app: str, id: str, label: str, email: opt(str) },
   'hub-login-delete': { app: str, id: str },
   'hub-login-app-delete': { app: str },
+  'hub-login-agent': { app: str, id: str, do: oneOf('on', 'off', 'sign-in', 'check'), check: opt(str) },
   'hub-key-save': { name: isKeyName, value: v => typeof v === 'string' && v.length <= 512 },
   'hub-key-test': { name: isKeyName },
   'hub-key-remove': { name: isKeyName },
@@ -251,6 +272,10 @@ export function commandProblem(c: unknown): string | undefined {
   const bad = Object.entries(shape).find(([k, ok]) => !ok(c[k]))
   return bad ? `${c.type}: ${bad[0]} is missing or the wrong type` : undefined
 }
+
+// Kenneth's clicks only. Every chat's mods get the hubToken from the window files, so these take panel.secret (the app, another window).
+// hub-sweep-approve stays open: the ask server sends it, and Kenneth confirms it in a modal (sweep.ts confirmApprove).
+const PANEL_ONLY = new Set(['hub-git', 'hub-key-save', 'hub-key-test', 'hub-key-remove', 'hub-setting', 'hub-approve', 'hub-open-url', 'hub-device'])
 
 // The header keeps the token out of URLs; ?token= stays for older windows and mods. A header, when sent, is the only one read.
 const tokenOf = (u: URL, header?: string) => header ?? u.searchParams.get('token')
@@ -418,12 +443,14 @@ export function handleHub(hub: HubService, method: string | undefined, url: stri
   }
 
   if (method === 'POST' && u.pathname === '/hub/command') {
-    if (!hub.isToken(sent)) return { status: 403, body: '' }
+    const panel = hub.isPanelToken(sent)
+    if (!panel && !hub.isToken(sent)) return { status: 403, body: '' }
     touch()
     if (!hub.runner) return { status: 503, body: '' }
     let c: unknown
     try { c = JSON.parse(body) } catch { return { status: 400, body: '' } }
     if (obj(c) && c.type === 'hub-research-read' && typeof c.id === 'string') return researchReadReply(LIBRARY, c.id)
+    if (!panel && obj(c) && PANEL_ONLY.has(String(c.type))) return { status: 403, body: 'only the Switchboard panel or app sends that' }
     const problem = commandProblem(c)
     if (problem) return { status: 400, body: problem }
     try {

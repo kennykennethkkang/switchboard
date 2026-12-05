@@ -25,9 +25,10 @@ import { signInsPanel } from './hub-panel-signins'
 import { syncHandle } from './sync'
 import { codexPanel } from './hub-panel-codex'
 import { devPanel } from './hub-panel-dev'
-import { awsLogin, answerInTerminal, openLogin, stopDev, closeCodexChat, codexTied, sendToCodex, sendToContainer, continueInFreshChat, exportKit, runSetup, focusChat, newChat, openDiff, openNote, pickTools, rcServer, rcServers, resumeChat, saveChatTools, indefiniteDone, REFINE_TEXT, setBudget, setLoop, loopPrompt, type RunOpts } from './actions'
+import { awsLogin, fixUpMerges, answerInTerminal, openLogin, stopDev, closeCodexChat, codexTied, sendToCodex, sendToContainer, continueInFreshChat, exportKit, runSetup, focusChat, newChat, openDiff, openNote, pickTools, rcServer, rcServers, resumeChat, saveChatTools, indefiniteDone, REFINE_TEXT, setBudget, setLoop, loopPrompt, type RunOpts } from './actions'
 import { dropEffortGuard, keepEffortDefault } from './picks'
-import { buildSmart, logLoop } from './smart-select'
+import { buildSmart, logLoop, readSettings as readSmartSettings, writeSettings as writeSmartSettings } from './smart-select'
+import { applySmartSet, tuneOf } from './smart-tune'
 import { approvedFields, closeApprovedRetry, idleResearch, staysOpenOnApprove } from './approve'
 import { openChat, tags, terminalAction, watchTerminals } from './terminals'
 import { signInTerminal } from './codex-login'
@@ -59,16 +60,19 @@ import { escalationsByProject, excludeSwitchboard, keepSwitchboardDir, readStage
 import { firstRunOf } from './first-run'
 import type { ExtensionToWebviewMessage, WebviewToExtensionMessage } from '../protocol'
 import { createLogger } from '../logger'
+import { keptSecret, PANEL_SECRET } from './lan'
 import { forgetAccessNote, syncAccessNote } from './access-note'
 import { Posters, tickWork } from './posters'
 import { fieldsJson } from './state-json'
+import { deleteProfile, recordPick, saveProfile } from './test-lab'
+import { readRuns, startRun, stopRun } from './test-run'
 import { kitHash, rulesState, syncRules, type SyncResult } from './rules'
 import { applyAgentBrowsers, NOTICE_KINDS, NOTICE_SPOTS, noticeSpot, type NoticeSpot } from './background'
 import { CLI_APPS, mergeTenants, readTenants } from './cli-logins'
 import { LOGINS, pruneLinks, readLinks, readLogins, writeLogins } from './logins'
 import { CODEX_EFFORTS, CODEX_MODELS, setRoleCodex, setRoleModel } from './roles'
 import { installGuard } from './git-guard'
-import { keyStatus, reconcileKeys } from './keys'
+import { keyEnv, keyStatus, keyStore, reconcileKeys } from './keys'
 import { autoMergeOn, ghPath, git, gitOp, inWorktree, liveIn, mainOf, mergeBusy, mergeOnEnd, readRepo, realOf, repoReadKey, repoRoot, setAutoMerge, worktreeFolder } from './git'
 import { readShip, shipFolder } from './ship'
 import { idleChats, idleOffer } from './idle-chats'
@@ -161,7 +165,7 @@ const TITLE_KEY = 'switchboard.titleBar'
 const workspace = () => vscode.workspace.workspaceFolders?.[0]?.uri.fsPath
 // openExternal lands in Chrome's last used profile, not the folder's pick.
 const openPage = (url: string) => openLogin(url, undefined, browserFor(readPrefs().browsers, workspace() ?? ''))
-const { keys, handle: signInsHandle } = signInsPanel({ refreshAws: f => refreshAws(f), refreshCli: f => refreshCli(f), projectBrowser: () => projectBrowser(), readSignIns: () => readSignIns(), workspace })
+const { keys, handle: signInsHandle, agentTick } = signInsPanel({ refreshAws: f => refreshAws(f), refreshCli: f => refreshCli(f), projectBrowser: () => projectBrowser(), readSignIns: () => readSignIns(), workspace })
 const { served, devFolders, refreshDev, runDev, handle: devHandle } = devPanel(() => refreshHub())
 const { sweepState, sweepCall, handle: sweepHandle } = sweepPanel(() => refreshHub(), workspace)
 const refreshers: Array<(again?: boolean) => Promise<void>> = []
@@ -235,6 +239,7 @@ export function startHub(context: vscode.ExtensionContext): void {
   store = context.globalState
   for (const id of store.get<string[]>(HANDED_KEY) ?? []) S.handedOff.add(id)
   hub.runner = c => handleHubMessage(c as WebviewToExtensionMessage)
+  hub.panelSecret = () => keptSecret(PANEL_SECRET)
   hub.set({ models: { busy: false, ...(readSeen() ?? { ids: {} }) } })
   // New model watch: a minute after the window starts, then every 6 hours; it probes only after a Claude Code update.
   if (context.extensionMode === vscode.ExtensionMode.Production) {
@@ -347,6 +352,8 @@ export function startHub(context: vscode.ExtensionContext): void {
   // Once now as well, so New chat from the app or the phone works before the panel is ever opened.
   refreshProjects().catch(err => log.warn('Projects failed:', err))
   addRefresher(() => refreshAws())
+  // Not awaited: a check can take two minutes and must not hold the hub refresh.
+  addRefresher(() => { void agentTick() })
   async function refreshNear() {
     S.nearAt = Date.now()
     readSettings()
@@ -633,10 +640,10 @@ function paintWindow(own: string, color: WindowColor): void {
 /** Chrome profiles, the profile picked per project, and this window's AWS_PROFILE for its terminals. */
 function readSignIns(): void {
   const { projects, browsers } = readPrefs()
-  const { errors, notes, busy, container } = hub.get().signIns ?? {}
+  const { errors, notes, busy, agentBusy, container } = hub.get().signIns ?? {}
   // waiting and url only while a sign-in runs; the last run's error stays until a run ends well.
   const acct = containerAccount()
-  hub.set({ signIns: { container: container?.waiting ? { ...container, ...acct } : { ...acct, ...(container?.error ? { error: container.error } : {}) }, chrome: readChrome(), projects, browsers, ...(workspace() ? { window: workspace() } : {}), apps: readLogins(), links: readLinks(), keys: keyStatus(), ...(errors ? { errors } : {}), ...(notes ? { notes } : {}), ...(busy?.length ? { busy } : {}) } })
+  hub.set({ signIns: { container: container?.waiting ? { ...container, ...acct } : { ...acct, ...(container?.error ? { error: container.error } : {}) }, chrome: readChrome(), projects, browsers, ...(workspace() ? { window: workspace() } : {}), apps: readLogins(), links: readLinks(), keys: keyStatus(), ...(errors ? { errors } : {}), ...(notes ? { notes } : {}), ...(busy?.length ? { busy } : {}), ...(agentBusy?.length ? { agentBusy } : {}) } })
   applyWindowAws(projects, browsers)
 }
 
@@ -751,6 +758,7 @@ async function runGit(m: Extract<WebviewToExtensionMessage, { type: 'hub-git' }>
     const { sessionId: _s, type: _t, ...cmd } = m
     const r = await gitOp(root, cmd, await ghPath(), hub.get().chats.some(c => c.live && underDir(root, c.cwd)), wt => liveIn(hub.get().chats, codexTied)(wt))
     if (r.open) openPage(r.open)
+    void fixUpMerges(r).then(p => { if (p.length) log.warn(`Merge fix-up chat not started: ${p.join('; ')}`) }).catch(err => log.warn('Merge fix-up failed:', err))
     mark({ busy: undefined, result: { text: r.text, ok: r.ok, at: Date.now() } })
     return r.ok || refuse(r.text)
   } catch (err) {
@@ -1135,7 +1143,7 @@ async function startChat(folder: string, m: Extract<WebviewToExtensionMessage, {
   const text = [m.text, takeSeeded(folder), loop?.mode === 'goal' ? loopPrompt(true, loop.doneWhen) : ''].filter(Boolean).join('\n\n') || m.text
   const problem = await newChat(folder, text, m.remote, m.branch, m.ai, m.tools, id, false, undefined, m.group, claude ? undefined : waits, claude && m.worktree === true, runOpts(m))
   if (!problem && id && waits.length) pendingWaits.set(id, { on: waits, at: Date.now() })
-  if (!problem && id && m.smartLoop) logLoop(id, folder, m.smartLoop)
+  if (!problem && id && m.smartLoop && tuneOf(readSmartSettings(), 'loop').mode !== 'off') logLoop(id, folder, m.smartLoop)
   // The goal text rode in the first prompt, so setLoop's own text is not sent.
   if (!problem && id && loop) void setLoop(id, loop).catch(err => log.warn(`Loop not set for ${id.slice(0, 8)}: ${(err as Error).message}`))
   return problem
@@ -1231,6 +1239,24 @@ export function handleHubMessage(m: WebviewToExtensionMessage): boolean | string
     case 'hub-live-dismiss':
       hub.dismissLive(m.kind, m.id)
       return true
+    case 'hub-smart-set':
+      try {
+        const settings = applySmartSet(readSmartSettings(), m)
+        writeSmartSettings(settings)
+        hub.set({ smart: { ...(hub.get().smart ?? { picks: [], rates: [] }), settings } })
+        return true
+      } catch (err) { return refuse((err as Error).message) }
+    case 'hub-test-profile':
+      try { hub.set({ testLab: saveProfile(m.profile) }); return true } catch (err) { return refuse((err as Error).message) }
+    case 'hub-test-profile-delete':
+      try { hub.set({ testLab: deleteProfile(m.project) }); return true } catch (err) { return refuse((err as Error).message) }
+    case 'hub-test-pick':
+      try { hub.set({ testLab: recordPick(m.run, m.picked) }); return true } catch (err) { return refuse((err as Error).message) }
+    case 'hub-test-run':
+      if (m.tool === 'crowd' && m.options.length < 2) return refuse('A crowd test needs 2 to 4 options.')
+      try { startRun(m, keyEnv(keyStore(), process.env)); hub.set({ testRuns: readRuns() }); return true } catch (err) { return refuse((err as Error).message) }
+    case 'hub-test-stop':
+      try { stopRun(m.id); hub.set({ testRuns: readRuns() }); return true } catch (err) { return refuse((err as Error).message) }
     case 'hub-research-dismiss':
       dismissOffer(hub, m.sessionId)
       return true

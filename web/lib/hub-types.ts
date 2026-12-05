@@ -55,7 +55,11 @@ export type AwsProfile = { name: string; label?: string; who?: string; email?: s
 export type ChromeProfile = { dir: string; name: string; email?: string }
 /** Chrome profiles to sign in with, the AWS profile picked per project folder, and this window's folder. */
 /** A saved web login: only where to sign in and in which Chrome profile, never a password or token. */
-export type WebLogin = { id: string; label: string; url: string; chrome?: string; /** Who it signs in as, typed by the user. */ email?: string; /** A tenant a CLI login added (Auth0): commands run with --tenant <domain>. */ domain?: string; /** A CLI tenant's last check, as for AWS. */ status?: AwsStatus }
+export type WebLogin = { id: string; label: string; url: string; chrome?: string; /** Who it signs in as, typed by the user. */ email?: string; /** A tenant a CLI login added (Auth0): commands run with --tenant <domain>. */ domain?: string; /** A CLI tenant's last check, as for AWS. */ status?: AwsStatus; /** Agent access: a browser profile of its own that agents open signed in (agent-logins.ts). */ agent?: AgentAccess }
+/** never: not signed in yet; expired: was signed in, now lands on a sign-in page; blocked: the check hit a robot wall. */
+export type AgentStatus = 'signed-in' | 'expired' | 'never' | 'blocked'
+/** check: the page only a signed-in user sees; signedInAt: first check that found it signed in; lastsMs: how long the last sign-in held. */
+export type AgentAccess = { check?: string; status?: AgentStatus; checkedAt?: number; signedInAt?: number; lastsMs?: number; note?: string }
 /** A web app with its saved logins (~/.claude/switchboard/logins.json); url is where a new login starts. */
 export type WebApp = { id: string; name: string; url: string; logins: WebLogin[]; active?: string; /** Sign in runs the app's CLI login (cli-logins.ts), which adds its tenants. */ cli?: boolean }
 /** Apps a project uses, by project folder then app id, then the login it picked. */
@@ -66,7 +70,7 @@ export type ApiKeyName = 'GEMINI_API_KEY' | 'OPENROUTER_API_KEY' | 'PERPLEXITY_A
 export type EnvSetup = { folder: string; file: string; filled: string[]; kept: string[]; missing: Array<{ name: string; key?: ApiKeyName }>; at: number }
 export type ApiKey = { name: ApiKeyName; saved: boolean; last4?: string; checked?: { ok: boolean; at: number; reason?: string } }
 /** apps, links, keys: an older extension sends none. */
-export type SignIns = { chrome: ChromeProfile[]; projects: Record<string, string>; window?: string; apps?: WebApp[]; links?: Links; /** Chrome folder per project folder, '' Chrome's last used profile; a login's own pick wins. */ browsers?: Record<string, string>; keys?: ApiKey[]; envSetup?: EnvSetup; /** The last failed sign-in per row (aws:<profile>, login:<app>:<id>), redacted. */ errors?: Record<string, string>; /** Per row: the Chrome pick a sign-in skipped for being deleted, and where it opened instead. */ notes?: Record<string, string>; /** Web apps with a CLI login running (cli-logins.ts); their Sign in waits for it. */ busy?: string[]; container?: ContainerLogin }
+export type SignIns = { chrome: ChromeProfile[]; projects: Record<string, string>; window?: string; apps?: WebApp[]; links?: Links; /** Chrome folder per project folder, '' Chrome's last used profile; a login's own pick wins. */ browsers?: Record<string, string>; keys?: ApiKey[]; envSetup?: EnvSetup; /** The last failed sign-in per row (aws:<profile>, login:<app>:<id>), redacted. */ errors?: Record<string, string>; /** Per row: the Chrome pick a sign-in skipped for being deleted, and where it opened instead. */ notes?: Record<string, string>; /** Web apps with a CLI login running (cli-logins.ts); their Sign in waits for it. */ busy?: string[]; /** Logins (app:id) with an agent sign-in window open or a check running. */ agentBusy?: string[]; container?: ContainerLogin }
 /** Container chats' own Claude login (container-login.ts): waiting while claude auth login runs, url once it printed one. */
 export type ContainerLogin = { signedIn: boolean; email?: string; waiting?: boolean; url?: string; error?: string }
 /** One Jev run from the usage mod, tied to the chat that ran it when known. */
@@ -82,7 +86,35 @@ export type MirofishReport = { simId: string; reportId?: string; title: string; 
 /** One synthetic user's rating or pick in a crowd-ab run. */
 export type CrowdVote = { at: number; who: string; option: string; appeal?: number; reason?: string; why?: string }
 /** The newest crowd-ab run, read live from Jev's run files (crowd-live.ts). votes: personas decided so far per option label. */
-export type CrowdLive = { run: string; startedAt: number; lastAt: number; items: number; done: number; ended: boolean; /** No new rating for 5 minutes and no end row. */ stopped?: boolean; votes: { label: string; n: number }[]; noPreference: number; feed: CrowdVote[] }
+export type CrowdLive = { run: string; startedAt: number; lastAt: number; items: number; done: number; ended: boolean; /** No new rating for 5 minutes and no end row. */ stopped?: boolean; /** A haiku panel run: one pick per persona, no pilot. */ panel?: boolean; votes: { label: string; n: number }[]; noPreference: number; feed: CrowdVote[] }
+/** What a change is, for picking its test. */
+export type TestKind = 'layout' | 'visual' | 'copy' | 'flow' | 'skill'
+/** The kind of app a project is; it seeds a new profile's device mix and sizes. */
+export type TestApp = 'desktop' | 'web' | 'phone' | 'game' | 'copy' | 'skill'
+export type TestTool = 'jev' | 'panel' | 'mirofish'
+/** One project's saved testing style (~/.claude/switchboard/testing/profiles.json); project '*' is the default for every other project. */
+export type TestProfile = {
+  project: string
+  app: TestApp
+  /** Who uses the app, a line or two; crowd goals and MiroFish people seeds start from it. */
+  audience: string
+  crowd: { on: boolean; personas: number; orders: 'one' | 'both' | 'rotate'; panel: boolean; panelSize: number; device: { phone: number; desktop: number; tablet: number }; cap: number; verdict: 'all-agree' | 'majority' }
+  mirofish: { on: boolean; agents: number; rounds: number; tier: 'auto' | 'free' | 'local'; people: string }
+  /** What a run does with its result. */
+  react: { noWinner: 'report' | 'rerun-bigger' | 'split-changes'; regression: 'flag' | 'revert'; reasonRepeat: number; showTop2: boolean }
+  updatedAt: number
+}
+/** One step of a recommended test. advisory: left out of the verdict because past picks disagreed with it. */
+export type TestStep = { tool: TestTool; n: number; detail: string; why: string; advisory?: boolean }
+export type TestPlan = { kind: TestKind; steps: TestStep[]; cost: number; minutes: number }
+/** How often a tool's winner matched the pick Kenneth made, per kind of change. */
+export type TestAgreement = { tool: TestTool; kind: TestKind; agreed: number; total: number }
+/** One finished test from runs.jsonl; rate is the winner's head-to-head share, 0 to 1; picked is Kenneth's own pick, once recorded. */
+export type TestLabRun = { id: string; at: number; tool: TestTool; project?: string; kind?: TestKind; goal?: string; labels: string[]; winner?: string; rate?: number; n: number; cost?: number; picked?: string }
+/** The Lab page: saved profiles, the plan per project and kind, how each tool agreed with past picks, what that taught, recent runs. */
+export type TestLab = { profiles: TestProfile[]; plans: { project: string; plans: TestPlan[] }[]; agreement: TestAgreement[]; lessons: { at: number; text: string }[]; runs: TestLabRun[] }
+/** A test started from Live (test-run.ts): tail holds the last lines its program printed. */
+export type TestLiveRun = { id: string; tool: 'crowd' | 'mirofish'; project: string; goal: string; labels: string[]; at: number; state: 'running' | 'done' | 'failed' | 'stopped' | 'lost'; code?: number; tail: string[] }
 /** A full chat whose handoff waits on its running subagents (Claude) or open turn (Codex). next: the fresh chat's version, like v2. */
 export type HandoffWait = { sessionId: string; tasks: number; next: string; since: number }
 /** One chat waiting on others (chat-wait mod or a card). auto: an edit clash, reason is the file path; since: epoch ms. */
@@ -259,6 +291,10 @@ export type HubState = {
   mirofishReports?: MirofishReport[]
   /** The newest crowd-ab run while fresh; an older extension sends none. */
   crowdAb?: CrowdLive
+  /** Test Lab: profiles, plans and learning (test-lab.ts); an older extension sends none. */
+  testLab?: TestLab
+  /** Tests started from Live, newest first; an older extension sends none. */
+  testRuns?: TestLiveRun[]
   /** Agents, jobs and processes that look stuck (stuck.ts), snoozed ones left out; an older extension sends none. */
   stuck?: StuckItem[]
   /** Chats the usage meter thinks are worth a research run: a score from 0 to 1 and a one-line reason, newest last; an older extension sends none. */
@@ -419,7 +455,12 @@ export type OtherPick = { picks?: number[]; other: string }
 export type Choice = Array<number | number[] | OtherPick>
 /** One Smart select pick: verdict useful or not once the chat finished, pending before. */
 export type SmartPickRow = { at: number; session: string; title?: string; kind: string; task: string; pick: string; why: string; final?: string; verdict: 'useful' | 'not' | 'pending' }
-export type SmartState = { picks: SmartPickRow[]; rates: Array<{ kind: string; task: string; pick: string; n: number; useful: number }> }
+/** Smart select mode per kind: learn moves off the rule when past picks show a clearly better option; fixed keeps the rule; off leaves the choice alone. */
+export type SmartMode = 'learn' | 'fixed' | 'off'
+export type SmartTunedKind = 'ponytail' | 'model' | 'effort' | 'loop' | 'question'
+/** smart-settings.json, global, read at each pick. rules: your value per task in place of the built-in rule. minN: judged picks an option needs before it can win; margin: how much higher its kept rate must be. */
+export type SmartSettings = { kinds?: Partial<Record<SmartTunedKind, { mode?: SmartMode; rules?: Record<string, string> }>>; minN?: number; margin?: number; updatedAt?: number }
+export type SmartState = { picks: SmartPickRow[]; rates: Array<{ kind: string; task: string; pick: string; n: number; useful: number }>; settings?: SmartSettings }
 /** A `claude remote-control` server for a folder, so the Claude app can start chats there. */
 export type RcServer = { folder: string; name: string; on: boolean }
 

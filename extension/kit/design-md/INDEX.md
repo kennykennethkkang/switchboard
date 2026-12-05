@@ -110,3 +110,58 @@ For website or app UI, also browse the live sites in SOURCES.md (components, tex
 - Agent board with a pixel world: `starnet-station` (mechanics) + `colony-sim-rooms` (legibility) + `palace-vermilion` (skin), checked against `tactics-hud`.
 - Dark dashboard: `linear.app` + `ibm` for tables.
 - Warm editorial product page: `claude` or `cursor` + `oura` type.
+
+## Added from the 2026-12 upstream refresh
+
+Picked by name: dev tools (`github`, `gitlab`, `vite`, `docker`, `nuxt`, `svelte`, `tailwindcss`, `prisma`, `planetscale`), AI products (`anthropic`, `openai`, `gemini`, `perplexity`, `deepseek`, `midjourney`, `v0`, `replit`), the rest by mood.
+
+- `algolia`: Midnight-navy enterprise SaaS system that alternates deep #000033 bands with pale grey content sections.
+- `anthropic`: Quiet, editorial research-lab site on warm ivory paper.
+- `arc`: Single-page farewell letter that opens on a near-black band of handwritten signatures.
+- `basecamp`: Plain-spoken, document-like marketing system built on a rotating pastel canvas.
+- `bitbucket`: Atlassian's code-hosting product told on a bright white canvas in one saturated blue.
+- `character`: Quiet zinc-grey product shell where a single near-black pill carries every call to action.
+- `chase`: High-trust consumer-banking system built on a single saturated Chase Blue.
+- `circleci`: Cool-grey developer-platform system that alternates pale #f4f6f9 bands with deep navy panels.
+- `databricks`: Enterprise data platform site that alternates white and warm-stone bands with deep navy-teal sections.
+- `deepseek`: Quiet research-lab front door built around one glass prompt box floating in a pale blue sky.
+- `deloitte`: Conservative global-consultancy system built on charcoal navigation.
+- `docker`: Warm off-white developer site that alternates near-black and electric-blue bands with rounded 48px tops.
+- `dribbble`: White, gallery-first marketplace set in Mona Sans.
+- `gamma`: Dreamlike presentation-tool brand that travels from a starry navy night through bright sky gradients to a dusk footer.
+- `gemini`: Signed-out AI chat shell on warm off-white.
+- `ghost`: Confident open-source publishing brand set in bold Inter.
+- `gitbook`: Bright, paper-white documentation brand where warm near-black pill buttons do the work.
+- `github`: Graph-paper marketing site that frames every page in hairline grid columns.
+- `gitlab`: Square-cornered, near-black and off-white enterprise system that alternates graphite bands with paper-white pr.
+- `huggingface`: White, developer-dense hub built from Tailwind grays.
+- `jenkins`: Plain, document-first open-source site on white.
+- `langchain`: Near-black engineering site lit in pale ice blue.
+- `loom`: Friendly, video-first SaaS system built on crisp white paper.
+- `mckinsey`: Flagship consulting brand built on a stark editorial foundation of light-weight oversized McKinsey Sans headlines.
+- `midjourney`: Two-faced system: a midnight-indigo landing page set in JetBrains Mono under a warped ASCII-art wordmark.
+- `mixpanel`: Pale, hairline-ruled analytics brand set in Garnett.
+- `monday`: Bright, status-driven Work OS aesthetic that pairs heavy Poppins display type and tight negative tracking with.
+- `netlify`: Warm off-white canvas of large rounded white stages.
+- `nuxt`: Dark-native developer site on near-black neutrals.
+- `openai`: Black ink, paper white, and a single soft-gray utility surface.
+- `palantir`: Declarative manifesto headlines set in atmospheric light-gray Alliance No.2 at 80–180px.
+- `paypal`: Monochrome-first marketing system where black ink and white canvas carry colossal PayPal Pro headlines at weight 900.
+- `perplexity`: Near-white answer engine run from a quiet left rail.
+- `planetscale`: Database site typeset like a plain-text manual.
+- `prisma`: Bright white developer-platform site built from soft-cornered white cards on a paper-grain canvas.
+- `ramp`: Quiet, near-monochrome finance system on white and warm stone surfaces.
+- `replit`: Warm creation-tool brand set in tightly tracked Replit Diatype on cream.
+- `retool`: Warm charcoal-and-bone site with light Saans headlines.
+- `sketch`: Calm, designer-first Mac brand that sets Reckless serif headlines over Inter on soft grey canvases.
+- `snowflake`: Bright enterprise site on white and cool-grey bands.
+- `squareup`: Humanistic commerce platform that pairs a custom high-contrast display serif with confident geometric sans typography.
+- `storybook`: Developer-tool site that opens on a midnight-navy home page lit by pink.
+- `suno`: Dark, listening-room interface where ivory pill buttons and a light Editorial New serif sit on near-black.
+- `svelte`: Quiet, editorial framework site on near-white paper.
+- `tailwindcss`: White drafting sheet ruled with almost invisible lines.
+- `threads`: Monochrome, content-first social shell set in the platform system face on white.
+- `todoist`: Calm, warm productivity brand on an off-white page.
+- `v0`: Near-monochrome product site on an off-white canvas.
+- `vite`: Dark, ruled marketing page where a near-black canvas is sliced into hairline-framed cells.
+- `ysl`: Severe black-on-white luxury storefront where the interface all but disappears behind photography.

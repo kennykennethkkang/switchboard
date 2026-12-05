@@ -58,6 +58,8 @@ test('a lost prompt or answer: the chat is busy while it reads done, idle or nee
   assert.equal(name(prog({ state: 'done' }), row({ status: 'busy', statusAt: NOW - 20_000 })), undefined)
   assert.equal(name(prog({ state: 'done', at: NOW - 60_000 }), row({ status: 'busy', statusAt: NOW - 400_000 })), undefined)
   assert.equal(name(prog({ state: 'done', at: NOW - 130_000 }), row({ status: 'busy', statusAt: NOW - 400_000 })), 'SwitchboardBusy')
+  // A ping on a chat done long ago: Approve must not flicker away.
+  for (const state of ['idle', 'done'] as const) assert.equal(name(prog({ state, at: NOW - 600_000 }), row({ status: 'busy', statusAt: NOW - 5_000 })), undefined)
   // A Code Mode question: busy since before it was asked.
   assert.equal(name(prog({ state: 'needs-you', ask, asks: [ask], at: NOW - 300_000 }), row({ status: 'busy', statusAt: NOW - 400_000 })), undefined)
   // Out of usage, it waits for its reset.

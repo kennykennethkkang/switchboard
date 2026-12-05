@@ -1,6 +1,6 @@
 'use client'
 import { useDialog } from '@/hooks/use-dialog'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { AiId, ChatProfile, ChatRow, HubState } from '@/lib/hub-types'
 import type { HubCommand } from '@/lib/vscode-bridge'
 import { caps } from './look'
@@ -45,10 +45,13 @@ function Related({ text, chats, project, texts, onSend }: { text: string; chats:
 
 /** simple: Simple view, without Wait on, Pipeline, Own worktree and Tools (a code chat or busy project still gets its own worktree). */
 export function NewChat({ hub, send, upload, split, simple, onDone }: { hub: HubState; send: (c: HubCommand) => void; upload: Upload; split?: SplitAsks; simple?: boolean; onDone: () => void }) {
-  useDialog()
-  // autoFocus loses to the click that opened the panel, so focus once it has settled.
+  const dialogRef = useRef<HTMLDialogElement>(null)
   const goalRef = useRef<HTMLTextAreaElement>(null)
-  useEffect(() => { const t = setTimeout(() => goalRef.current?.focus(), 0); return () => clearTimeout(t) }, [])
+  useDialog(dialogRef, dialog => {
+    if (matchMedia('(pointer: fine)').matches) goalRef.current?.focus({ preventScroll: true })
+    else dialog.focus({ preventScroll: true })
+  })
+  const modal = (content: ReactNode) => <dialog ref={dialogRef} className="nc-dialog" tabIndex={-1} aria-label="New chat" onCancel={e => { e.preventDefault(); onDone() }}>{content}</dialog>
   const open = hub.projects.find(p => p.isOpen) ?? hub.projects[0]
   const [path, setPath] = useState(open?.path ?? '')
   // Research: starts in ~/Documents/Research with the research note; path stays a listed project for the extension.
@@ -86,7 +89,7 @@ export function NewChat({ hub, send, upload, split, simple, onDone }: { hub: Hub
   const task = taskLabel(goal)
   const rates = hub.smart?.rates
   const stats = useMemo(() => statsOf(rates), [rates])
-  const auto = useMemo(() => autoLoop(goal, task, stats), [goal, task, stats])
+  const auto = useMemo(() => autoLoop(goal, task, stats, hub.smart?.settings), [goal, task, stats, hub.smart?.settings])
   const mode: LoopMode = !loops ? 'turn' : loop === 'auto' ? auto.mode : loop
   // Smart select learns from Auto's pick and from a mode chosen by hand over it.
   const smartLoop: SmartLoop | undefined = loops && goal ? { task, pick: auto.mode, why: auto.why, ...(loop !== 'auto' ? { final: loop } : {}) } : undefined
@@ -148,7 +151,7 @@ export function NewChat({ hub, send, upload, split, simple, onDone }: { hub: Hub
   // Edited asks go back into the box, so Escape or Merge back never drops them.
   const merge = () => { req.current++; if (asks?.length) setText(mergeBack(text, splitGot.current, asks)); setAsks(undefined) }
   const askRun = (a: string, i: number): Run & { auto: AutoLoop; byHand?: LoopMode } => {
-    const t = a.trim(), al = autoLoop(t, taskLabel(t), stats)
+    const t = a.trim(), al = autoLoop(t, taskLabel(t), stats, hub.smart?.settings)
     const byHand = askModes[i] ?? (loop !== 'auto' ? loop : undefined)
     const m: LoopMode = !loops ? 'turn' : byHand ?? al.mode
     return { auto: al, byHand, mode: m,
@@ -167,14 +170,14 @@ export function NewChat({ hub, send, upload, split, simple, onDone }: { hub: Hub
     finish()
   }
   const sendTo = (sessionId: string, text: string) => { send({ type: 'hub-send', sessionId, text }); finish() }
-  if (asks) return (
+  if (asks) return modal(
     <form onSubmit={e => { e.preventDefault(); startAll() }} onKeyDown={e => { if (e.key === 'Escape') { e.preventDefault(); merge() } }} className="hub-split" style={{ padding: 16, border: '1px solid var(--hub-hair)', background: 'var(--hub-elev)', borderRadius: 10 }}>
       {!asks.length
         ? <p role="status" className="hub-checking"><i aria-hidden />Checking for separate asks</p>
         : <>
           <p role="status" className="hub-split-head">{asks.length} separate asks. <span>Each gets its own chat.</span> <InfoTip k="split" /></p>
           <ul className="hub-split-list">{asks.map((a, i) => <li key={i} className="hub-split-card">
-            <textarea aria-label={`Ask ${i + 1}`} autoFocus={i === 0} rows={2} value={a} onChange={e => setAsks(asks.map((x, j) => j === i ? e.target.value : x))} />
+            <textarea aria-label={`Ask ${i + 1}`} rows={2} value={a} onChange={e => setAsks(asks.map((x, j) => j === i ? e.target.value : x))} />
             <button type="button" className="hub-btn icon hub-split-x" aria-label={`Remove ask ${i + 1}`} disabled={asks.length < 2} onClick={() => dropAsk(i)}>
               <svg aria-hidden width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M3 3l8 8M11 3l-8 8" /></svg>
             </button>
@@ -193,14 +196,15 @@ export function NewChat({ hub, send, upload, split, simple, onDone }: { hub: Hub
       <div className="hub-split-acts">
         <button type="button" className="hub-btn" onClick={merge}>{asks.length ? 'Merge back' : 'Cancel'}</button>
         {asks.length > 0 && <button type="button" className="hub-btn" onClick={() => { startOne(withAttached(mergeBack(text, splitGot.current, asks), files.paths)); finish() }}>Start as one</button>}
+        {asks.length > 0 && <button type="button" className="hub-btn" onClick={onDone}>Cancel</button>}
         {asks.length > 0 && <button type="submit" className="hub-btn primary">{asks.length > 1 ? 'Start all' : 'Start'}</button>}
       </div>
     </form>
   )
-  return (
+  return modal(
     <form onSubmit={e => { e.preventDefault(); start() }} onKeyDown={e => { if (e.key === 'Escape') onDone() }} {...files.drop} style={{ display: 'grid', gap: 10, padding: 16, border: '1px solid var(--hub-hair)', background: 'var(--hub-elev)', ...dropStyle(files.over), borderRadius: 10 }}>
       <label htmlFor="goal" style={{ fontWeight: 500, color: 'var(--hub-ink)' }}>What should this chat do?</label>
-      <textarea id="goal" ref={goalRef} autoFocus rows={3} value={text} onChange={e => setText(e.target.value)} onPaste={files.onPaste}
+      <textarea id="goal" ref={goalRef} rows={3} value={text} onChange={e => setText(e.target.value)} onPaste={files.onPaste}
         onKeyDown={e => {
           if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); start() }
         }} style={{ font: 'inherit', padding: 10, borderRadius: 8, resize: 'vertical', background: 'var(--hub-canvas)', color: 'var(--hub-ink)', border: '1px solid var(--hub-hair)' }} />
@@ -245,6 +249,7 @@ export function NewChat({ hub, send, upload, split, simple, onDone }: { hub: Hub
         </span>}
         <span className="nc-opt"><ModelEffort ai={ai} value={picks} onChange={setPicks} usage={fiveHourUse(hub, ai)} task={goal} watch={hub.models} />{MODELS[ai] && <InfoTip k="model" end />}</span>
         <span className="nc-opt"><AttachButton onFiles={files.add} /><InfoTip k="attach" end /></span>
+        <button type="button" className="hub-btn" onClick={onDone}>Cancel</button>
         <button type="submit" className="hub-btn primary nc-start" disabled={!ready}>Start ⏎</button>
       </div>
       {!simple && <details className="nc-more">

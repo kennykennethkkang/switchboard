@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import * as http from 'http'
 import { awakeArgs, awakePid, devCommand, devHome, devLink, devRows, knownDev, needsWindow, offArgs, markReloading, postCommand, postWindow, readWindows, sendHome, serveArgs, servedPorts } from '../src/hub/dev'
 import { HubService } from '../src/hub/hub-service'
-import { handleHub } from '../src/hub/routes'
+import { handleHub, tokenHeader } from '../src/hub/routes'
 
 describe('dev button', () => {
   it('runs the dev script with the package manager its lockfile names', () => {
@@ -136,24 +136,28 @@ describe('postCommand', () => {
       let body = ''
       req.on('data', d => { body += d })
       req.on('end', async () => {
-        const r = await handleHub(h, req.method, req.url, body)
+        const r = await handleHub(h, req.method, req.url, body, undefined, undefined, undefined, undefined, undefined, tokenHeader(req.headers))
         res.writeHead(r?.status ?? 404).end(r?.body ?? '')
       })
     })
     await new Promise<void>(r => server.listen(0, '127.0.0.1', r))
     const port = (server.address() as { port: number }).port
+    h.panelSecret = () => 'p'.repeat(64)
     const w = { pid: 1, port, hubToken: h.token, workspace: '/r/Armasu' }
     const chat = { type: 'hub-new-chat', path: '/r/Armasu', remote: false }
+    const post = (c: { type: string }, ms?: number, panel = h.panelSecret) => postCommand(w, c, ms, panel)
     try {
-      assert.equal(await postCommand(w, chat), true)
+      assert.equal(await post(chat), true)
       answer = 'that project has no to-do list here'
-      assert.equal(await postCommand(w, chat), true)
+      assert.equal(await post(chat), true)
       answer = false
-      assert.equal(await postCommand(w, chat), false)
+      assert.equal(await post(chat), false)
       answer = 'slow'
-      assert.equal(await postCommand(w, chat, 50), true)
-      assert.equal(await postCommand({ ...w, hubToken: 'no' }, chat), false)
-      assert.deepEqual(seen, ['hub-new-chat', 'hub-new-chat', 'hub-new-chat', 'hub-new-chat'])
+      assert.equal(await post(chat, 50), true)
+      assert.equal(await post(chat, undefined, () => 'no'), false)
+      // A panel-only command goes through with the panel secret.
+      assert.equal(await post({ type: 'hub-open-url', url: 'https://example.com' } as { type: string }), true)
+      assert.deepEqual(seen, ['hub-new-chat', 'hub-new-chat', 'hub-new-chat', 'hub-new-chat', 'hub-open-url'])
     } finally {
       // A kept-alive socket would still answer after close.
       server.closeAllConnections()
@@ -186,17 +190,17 @@ describe('window posts', () => {
     const chat = { type: 'hub-new-chat' }
     try {
       assert.equal(await postWindow(w, { kind: 'dev-stop' }), true)
-      assert.equal(await postCommand(w, chat), true)
+      assert.equal(await postCommand(w, chat, undefined, () => 't'), true)
       assert.deepEqual(seen, ['close', 'close'])
       reset = true
       assert.equal(await postWindow(w, { kind: 'dev-stop' }), false)
-      assert.equal(await postCommand(w, chat), false)
+      assert.equal(await postCommand(w, chat, undefined, () => 't'), false)
     } finally {
       server.closeAllConnections()
       await new Promise(r => server.close(r))
     }
     assert.equal(await postWindow(w, { kind: 'dev-stop' }), false)
-    assert.equal(await postCommand(w, chat), false)
+    assert.equal(await postCommand(w, chat, undefined, () => 't'), false)
     await new Promise(r => setTimeout(r, 20))
     process.off('uncaughtException', onUncaught)
     assert.deepEqual(uncaught, [])
@@ -224,6 +228,7 @@ describe('sendHome', () => {
     const port = (server.address() as { port: number }).port
     const file = (pid: number) => path.join(dir, `abc-${pid}.json`)
     const write = (pid: number) => fs.writeFileSync(file(pid), JSON.stringify({ pid, port, hubToken: 't', workspace: '/r/Armasu' }))
+    let root: http.Server | undefined
     try {
       // Before the reload: a live window holds the folder.
       write(process.pid)
@@ -246,11 +251,15 @@ describe('sendHome', () => {
       // It never shows up: gives up after waitMs.
       assert.equal(await sendHome('/r/never', { type: 'hub-new-chat' }, 0, dir, 50, 200), false)
       // A window on the parent folder does not take a new repo's chat; the repo's own window does.
-      fs.writeFileSync(path.join(dir, 'root-1.json'), JSON.stringify({ pid: process.ppid, port, hubToken: 'root', workspace: '/r' }))
+      // Every window gets the same panel secret, so the root one answers on its own port.
+      const rootSeen: string[] = []
+      root = http.createServer((req, res) => { rootSeen.push(req.url ?? ''); req.resume(); req.on('end', () => res.writeHead(200).end()) })
+      await new Promise<void>(r => root!.listen(0, '127.0.0.1', r))
+      fs.writeFileSync(path.join(dir, 'root-1.json'), JSON.stringify({ pid: process.ppid, port: (root!.address() as { port: number }).port, hubToken: 'root', workspace: '/r' }))
       seen.length = 0
       setTimeout(() => fs.writeFileSync(mine(process.pid), JSON.stringify({ pid: process.pid, port, hubToken: 't', workspace: '/r/fresh' })), 300)
       assert.equal(await sendHome('/r/fresh', { type: 'hub-new-chat' }, 0, dir, 50, 5000), true)
-      assert.deepEqual(seen.map(u => u.includes('token=t')), [true])
+      assert.deepEqual([seen.length, rootSeen.length], [1, 0])
       // Same when this window is the parent one: it waits for the new window instead of keeping the chat.
       fs.rmSync(mine(process.pid))
       setTimeout(() => fs.writeFileSync(mine(process.pid), JSON.stringify({ pid: process.pid, port, hubToken: 't', workspace: '/r/fresh' })), 300)
@@ -258,6 +267,8 @@ describe('sendHome', () => {
     } finally {
       server.closeAllConnections()
       await new Promise(r => server.close(r))
+      root?.closeAllConnections()
+      if (root) await new Promise(r => root!.close(r))
       fs.rmSync(dir, { recursive: true, force: true })
     }
   })

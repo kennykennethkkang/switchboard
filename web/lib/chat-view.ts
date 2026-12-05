@@ -5,6 +5,7 @@
 import { vscodeBridge } from './vscode-bridge'
 import { downReason } from './hub-remote'
 import type { Report } from './hub-types'
+import type { ChatState } from './hub-types'
 import type { Screen } from './screen'
 
 export type ChatQuestion = { question: string; answer?: string }
@@ -19,6 +20,8 @@ export type ChatMessage = { role: 'you' | 'claude' | 'tool' | 'subagent'; text: 
 export type ChatTranscript = { messages: ChatMessage[]; before: number | null; transcript?: 'unsupported'; codex?: true }
 export type ChatAnswer = { outputs?: ChatOutputs; transcript?: ChatTranscript; shot?: string; screen?: Screen; problem?: string }
 export type ChatAsk = { before?: number; path?: string }
+
+export const initialChatTab = (state?: ChatState): 'outputs' | 'screen' => state === 'done' || state === 'needs-you' ? 'outputs' : 'screen'
 
 const get = async (path: string, q: Record<string, string>, f: typeof fetch) =>
   f(`/hub/chat/${path}?${new URLSearchParams(q)}`, { headers: { 'X-Switchboard': '1' }, cache: 'no-store' })

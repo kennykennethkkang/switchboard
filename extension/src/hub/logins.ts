@@ -8,7 +8,7 @@ import * as os from 'os'
 import * as path from 'path'
 import { writeJsonAtomic } from '../hook-entries'
 import type { WebviewToExtensionMessage } from '../protocol'
-import type { ChromeProfile, Links, WebApp, WebLogin } from './types'
+import type { AgentAccess, ChromeProfile, Links, WebApp, WebLogin } from './types'
 import { CLI_APPS } from './cli-logins'
 
 export const LOGINS = path.join(os.homedir(), '.claude', 'switchboard', 'logins.json')
@@ -25,7 +25,9 @@ export function loginUrl(s: string): string | undefined {
   let u: URL
   try { u = new URL(s.trim()) } catch { return undefined }
   if (u.protocol !== 'https:' && u.protocol !== 'http:') return undefined
-  if (u.username || u.password || [...u.searchParams.keys()].some(secretParam)) return undefined
+  // OAuth implicit flows put tokens in the fragment (#access_token=...).
+  const hash = new URLSearchParams(u.hash.slice(1))
+  if (u.username || u.password || [...u.searchParams.keys(), ...hash.keys()].some(secretParam)) return undefined
   return u.href
 }
 
@@ -33,11 +35,26 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const clean = (s: string, max: number) => s.replace(/[\x00-\x1f\x7f]/g, '').trim().slice(0, max)
 const str = (v: unknown): v is string => typeof v === 'string' && v.length > 0
 
+const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0
+const STATUSES = ['signed-in', 'expired', 'never', 'blocked']
+
+/** A hand-edited agent block keeps only what checks out. */
+function agentOf(v: unknown): AgentAccess | undefined {
+  const o = v as Record<string, unknown> | null
+  if (!o || typeof o !== 'object') return undefined
+  return {
+    ...(str(o.check) && loginUrl(o.check) === o.check ? { check: o.check } : {}),
+    ...(typeof o.status === 'string' && STATUSES.includes(o.status) ? { status: o.status as AgentAccess['status'] } : {}),
+    ...(num(o.checkedAt) ? { checkedAt: o.checkedAt } : {}), ...(num(o.signedInAt) ? { signedInAt: o.signedInAt } : {}), ...(num(o.lastsMs) ? { lastsMs: o.lastsMs } : {}),
+    ...(str(o.note) ? { note: clean(o.note, 200) } : {}),
+  }
+}
+
 function login(v: unknown): WebLogin | undefined {
   const o = v as Record<string, unknown> | null
   if (!o || !str(o.id) || !str(o.label) || !str(o.url) || loginUrl(o.url) !== o.url) return undefined
   return { id: o.id, label: o.label, url: o.url, ...(typeof o.chrome === 'string' ? { chrome: o.chrome } : {}), ...(str(o.email) && EMAIL.test(o.email) ? { email: o.email } : {}),
-    ...(str(o.domain) && /^[a-z0-9.-]+$/i.test(o.domain) ? { domain: o.domain } : {}), ...(o.status === 'signed-in' || o.status === 'expired' || o.status === 'never' ? { status: o.status } : {}) }
+    ...(str(o.domain) && /^[a-z0-9.-]+$/i.test(o.domain) ? { domain: o.domain } : {}), ...(o.status === 'signed-in' || o.status === 'expired' || o.status === 'never' ? { status: o.status } : {}), ...(agentOf(o.agent) ? { agent: agentOf(o.agent) } : {}) }
 }
 
 /** The saved apps; Auth0 alone when there is no file yet. Entries a hand edit broke are dropped. */
@@ -153,6 +170,16 @@ export function applyLogin(apps: WebApp[], c: LoginCommand, newId = () => random
       if (email === undefined) return edit({ label })
       const { email: _e, ...rest } = row
       return put({ ...app, logins: app.logins.map(x => (x.id === row.id ? { ...rest, label, ...(email ? { email } : {}) } : x)) })
+    }
+    case 'hub-login-agent': {
+      if (row.domain) return 'agent access is for web logins, not CLI tenants'
+      if (c.do === 'off') { const { agent: _a, ...rest } = row; return put({ ...app, logins: app.logins.map(x => (x.id === row.id ? rest : x)) }) }
+      if (c.do === 'check') return row.agent ? apps : 'turn on agent access first'
+      // '' clears the page to check, back to the default.
+      const check = c.check === undefined ? row.agent?.check : c.check.trim() ? loginUrl(c.check) : undefined
+      if (c.check?.trim() && !check) return 'the page to check must start with https:// or http:// and hold no password or token'
+      const { check: _c, ...was } = row.agent ?? {}
+      return edit({ agent: { ...was, ...(check ? { check } : {}) } })
     }
     case 'hub-login-delete': {
       const logins = app.logins.filter(l => l.id !== row.id)

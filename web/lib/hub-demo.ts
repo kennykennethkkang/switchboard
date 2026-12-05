@@ -6,13 +6,45 @@ import type { HubCommand } from './vscode-bridge'
 import { holdOf, runIds, type Held } from './todo'
 import { projectName, splitVersion } from './archive'
 import { looksMulti } from './split-plan'
-import type { ChangedFile, ChatLink, ChatProfile, ChatProgress, HubState, RepoView, TodoItem, TodoList, ToolCall, ShipRepo, ShipTree } from './hub-types'
+import type { ChangedFile, ChatLink, ChatProfile, ChatProgress, HubState, RepoView, TodoItem, TodoList, ToolCall, ShipRepo, ShipTree, TestAgreement, TestApp, TestLab, TestPlan, TestProfile } from './hub-types'
+import { applySmartSet } from '../../extension/src/hub/smart-tune'
+import { KINDS as LAB_KINDS, lessons as labLessons, plan as labPlan, preset as labPreset } from '../../extension/src/hub/test-plan'
 import { isShipId, shipOf } from './ship-list'
 import type { RunCall, RunDetail } from './runs'
 import type { ChatAnswer, ChatAsk, ChatMessage, ChatOutputs } from './chat-view'
 import { demoSourceChecks } from './source-check-demo'
 import { demoStations } from './stations-demo'
 import type { SmartPickRow, SmartState, SmartVerdict } from './smart'
+// Test Lab demo: three saved styles, plans from the real rules, and a few past runs with Kenneth's picks.
+const LAB_AGREE: TestAgreement[] = [
+  { tool: 'jev', kind: 'layout', agreed: 4, total: 5 }, { tool: 'panel', kind: 'layout', agreed: 5, total: 5 },
+  { tool: 'jev', kind: 'visual', agreed: 1, total: 4 }, { tool: 'panel', kind: 'visual', agreed: 3, total: 4 },
+  { tool: 'jev', kind: 'copy', agreed: 3, total: 3 }, { tool: 'panel', kind: 'copy', agreed: 2, total: 3 },
+]
+const labPlans = (p: TestProfile): TestPlan[] => LAB_KINDS.map(k => labPlan(p, k, LAB_AGREE))
+const labProfile = (project: string, app: TestApp, audience: string, over: (p: TestProfile) => TestProfile = p => p): TestProfile =>
+  over({ ...labPreset(project, app), audience, updatedAt: Date.now() - 3 * 86400e3 })
+const demoTestLab = (now: number): TestLab => {
+  const profiles = [
+    labProfile('*', 'web', 'Anyone who builds with AI agents.'),
+    labProfile('Switchboard', 'desktop', 'Developers running many Claude and Codex chats in VS Code; checks in from a phone between meetings.', p => ({ ...p, crowd: { ...p.crowd, personas: 10000, panelSize: 60, cap: 5 }, mirofish: { ...p.mirofish, agents: 30, rounds: 12, people: 'Maya, staff engineer, 3 monitors, keyboard only\nTheo, solo founder, mostly on his phone\nPriya, designer who reviews every screen at 125% zoom' } })),
+    labProfile('Armasu', 'phone', 'Shoppers on phones, many over 50, often one-handed.', p => ({ ...p, react: { noWinner: 'rerun-bigger', regression: 'revert', reasonRepeat: 4, showTop2: false } })),
+  ]
+  return {
+    profiles,
+    plans: profiles.map(p => ({ project: p.project, plans: labPlans(p) })),
+    agreement: LAB_AGREE,
+    lessons: labLessons(LAB_AGREE, [], now - 2 * 86400e3),
+    runs: [
+      { id: 'run-1733', at: now - 40 * 60e3, tool: 'jev', project: 'Switchboard', kind: 'visual', goal: 'Pick the look you would keep open all day', labels: ['Porcelain', 'Liquid glass'], winner: 'Porcelain', rate: 0.714, n: 10000, cost: 0.5 },
+      { id: 'run-1732', at: now - 45 * 60e3, tool: 'panel', project: 'Switchboard', kind: 'visual', goal: 'Pick the look you would keep open all day', labels: ['Porcelain', 'Liquid glass'], winner: 'Liquid glass', rate: 0.633, n: 60 },
+      { id: 'sim-a81f', at: now - 3 * 3600e3, tool: 'mirofish', project: 'Switchboard', kind: 'layout', goal: 'Find the chat that needs you', labels: [], n: 30 },
+      { id: 'run-1701', at: now - 26 * 3600e3, tool: 'jev', project: 'Armasu', kind: 'flow', goal: 'Check out in under a minute', labels: ['One page', 'Steps'], winner: 'Steps', rate: 0.582, n: 1000, cost: 0.05, picked: 'Steps' },
+      { id: 'run-1690', at: now - 2 * 86400e3, tool: 'jev', project: 'Switchboard', kind: 'copy', goal: 'Understand what Approve does', labels: ['Approve merges it', 'Merge button'], n: 1000, cost: 0.1, picked: 'Approve merges it' },
+    ],
+  }
+}
+
 
 export const emptyHub = (): HubState => ({
   live: [], history: [], sessions: [], plan: null,
@@ -93,6 +125,7 @@ const demoSmart = (now: number): SmartState => {
       { kind: 'model', task: 'fix', pick: 'sonnet', n: 12, useful: 10 }, { kind: 'model', task: 'fix', pick: 'haiku', n: 5, useful: 2 }, { kind: 'model', task: 'feature', pick: 'opus', n: 7, useful: 6 }, { kind: 'model', task: 'tiny', pick: 'haiku', n: 11, useful: 10 },
       { kind: 'effort', task: 'fix', pick: 'medium', n: 12, useful: 9 }, { kind: 'effort', task: 'feature', pick: 'high', n: 8, useful: 6 },
       { kind: 'role', task: 'review', pick: 'qa on haiku', n: 6, useful: 5 }, { kind: 'role', task: 'ui', pick: 'designer on sonnet', n: 4, useful: 3 },
+      { kind: 'loop', task: 'feature', pick: 'goal', n: 6, useful: 5 }, { kind: 'loop', task: 'feature', pick: 'turn', n: 5, useful: 2 },
       { kind: 'question', task: 'name', pick: 'Keep Closet', n: 12, useful: 10 }, { kind: 'question', task: 'finish', pick: 'Approve', n: 20, useful: 18 },
     ],
     picks: [
@@ -102,8 +135,10 @@ const demoSmart = (now: number): SmartState => {
       pick(95, 'd-done', 'Hub AIs and Starred', 'role', 'review', 'qa on haiku', 'small diff, low risk', 'useful'),
       pick(180, 'd-tree', 'Fix login (worktree)', 'model', 'fix', 'haiku', 'a typo-sized change', 'not', 'sonnet'),
       pick(300, 'd-close', 'Size filter', 'effort', 'feature', 'high', 'new feature across several files', 'useful'),
+      pick(300, 'd-close', 'Size filter', 'loop', 'feature', 'goal', 'learned: goal kept 83% of 6', 'useful'),
       pick(1500, 'd-old', 'Receipts export', 'ponytail', 'ui', 'lite', 'screens need room for design choices', 'useful'),
     ],
+    settings: { kinds: { ponytail: { rules: { review: 'full' } }, question: { mode: 'fixed' } }, updatedAt: now - 2 * DAY },
   }
 }
 type DemoResearch = NonNullable<HubState['research']>[number]
@@ -417,6 +452,8 @@ function baseHub(now: number): HubState {
       { simId: 'sim-demo-5', title: 'Phone calls for design picks', at: new Date(now - 26 * 3600e3).toISOString(), file: '/Users/k/.claude/switchboard/mirofish/sim-demo-5.en.md', translated: true, requirement: 'Would people pick up a call from their coding agent?',
         markdown: '# Phone calls for design picks\n\nMost agents said a call is fine for a real choice and annoying for anything the agent could settle itself.\n\n## Where it worked\n\n1. Picking between two finished designs\n2. Approving a paid step\n\n---\n\nKeep calls rare and say the choice in the first sentence.' },
     ],
+    testLab: demoTestLab(now),
+    testRuns: [{ id: 'mirofish-demo', tool: 'mirofish', project: 'Switchboard', goal: 'Which Live layout helps people see what is running?', labels: ['Seed 1'], at: now - 18 * 60e3, state: 'running', tail: ['tier auto: local (qwen3-mirofish), 0 failures in the last 5 runs', '1/6 upload seeds', '2/6 build graph: 41 entities', '3/6 make 20 agents', '4/6 prepare config', '5/6 run 10 rounds', 'round 7/10: 23 posts, 61 actions'] }],
     crowdAb: { run: 'demo-crowd', startedAt: now - 50e3, lastAt: now - 1e3, items: 2000, done: 1340, ended: false, votes: [{ label: 'List', n: 402 }, { label: 'Map', n: 188 }], noPreference: 80, feed: [
       { at: now - 1e3, who: '65+, tablet, low vision', option: 'List', appeal: 3.4, reason: 'accessible' },
       { at: now - 1e3, who: '65+, tablet, low vision', option: 'Map', appeal: 1.9, reason: 'none' },
@@ -642,7 +679,13 @@ function baseHub(now: number): HubState {
         ],
       }, {
         id: 'vercel', name: 'Vercel', url: 'https://vercel.com/login', active: 'v-me',
-        logins: [{ id: 'v-me', label: 'k@example.com personal team', url: 'https://vercel.com/login', chrome: 'Default' }],
+        logins: [{ id: 'v-me', label: 'k@example.com personal team', url: 'https://vercel.com/login', chrome: 'Default', agent: { status: 'signed-in', checkedAt: now - 40 * 60e3, signedInAt: now - 3 * 86_400_000 } }],
+      }, {
+        id: 'ebay', name: 'eBay', url: 'https://signin.ebay.com/', active: 'e-shop',
+        logins: [
+          { id: 'e-shop', label: 'Shop', url: 'https://signin.ebay.com/', email: 'shop@example.com', agent: { status: 'expired', checkedAt: now - 12 * 60e3, lastsMs: 5 * 86_400_000 } },
+          { id: 'e-me', label: 'Personal', url: 'https://signin.ebay.com/' },
+        ],
       }],
       links: { '/Users/k/Documents/GitHub/Armasu': { auth0: 'a-dev', vercel: 'v-me' }, '/Users/k/Documents/GitHub/Gemini-Test': { auth0: 'a-me' } },
     },
@@ -863,11 +906,14 @@ export function demoApply(h: HubState, c: HubCommand): HubState {
       const row = { sessionId: chat.sessionId, ai: chat.ai ?? 'claude', name: chat.name ?? origin, origin, version, cwd: chat.cwd, project: projectName(chat), startedAt: p?.startedAt, archivedAt: Date.now(), approvedAt: Date.now(), ...(p?.commit ? { commit: p.commit } : {}) }
       return { ...h, archive: [row, ...(h.archive ?? [])] }
     }
-    // Answering the closing question with Approve is an Approve; other picks have no demo effect.
+    // Approve closes the chat; every other answer returns it to work.
     case 'hub-answer': {
-      const ask = h.progress.find(x => x.sessionId === c.sessionId)?.ask
+      const progress = h.progress.find(x => x.sessionId === c.sessionId)
+      const ask = progress?.ask
+      if (!progress || ask?.id !== c.askId) return h
       const pick = c.choice[0]
-      return typeof pick === 'number' && ask?.questions?.[0]?.options[pick] === 'Approve' ? demoApply(h, { type: 'hub-approve', sessionId: c.sessionId }) : h
+      if (typeof pick === 'number' && ask.questions?.[0]?.options[pick] === 'Approve') return demoApply(h, { type: 'hub-approve', sessionId: c.sessionId })
+      return { ...h, progress: h.progress.map(p => p.sessionId === c.sessionId ? { ...p, state: 'working', question: undefined, ask: undefined, asks: undefined } : p) }
     }
     // A full chat always continues fresh, so only the branch switch applies.
     case 'hub-keep': return c.freshBranch === undefined ? h : { ...h, keep: { ...h.keep, freshBranch: c.freshBranch } }
@@ -1070,6 +1116,16 @@ export function demoApply(h: HubState, c: HubCommand): HubState {
         : { ...k, checked: { ok: true, at: Date.now() } })
       return { ...h, signIns: { ...h.signIns, keys } }
     }
+    case 'hub-login-agent': {
+      const apps = (h.signIns.apps ?? []).map(a => a.id !== c.app ? a : { ...a, logins: a.logins.map(l => {
+        if (l.id !== c.id) return l
+        if (c.do === 'off') { const { agent: _a, ...rest } = l; return rest }
+        if (c.do === 'on') return { ...l, agent: { ...l.agent, ...(c.check !== undefined ? { check: c.check.trim() || undefined } : {}) } }
+        // The demo has no browser: a sign-in or check lands signed in.
+        return { ...l, agent: { ...l.agent, status: 'signed-in' as const, checkedAt: Date.now(), signedInAt: l.agent?.status === 'signed-in' ? l.agent.signedInAt : Date.now() } }
+      }) })
+      return { ...h, signIns: { ...h.signIns, apps } }
+    }
     case 'hub-login-app-delete':
       return { ...h, signIns: { ...h.signIns, apps: (h.signIns.apps ?? []).filter(a => a.id !== c.app) } }
     case 'hub-browser': {
@@ -1155,7 +1211,18 @@ export function demoApply(h: HubState, c: HubCommand): HubState {
       const n = (list.seq ?? 0) + 1
       return withPlans({ ...started, todos: { ...h.todos, [c.path]: { ...list, seq: n, streak: list.streak ?? n, todo: list.todo.map(t => (run.has(t.id) ? { ...t, chat, at: now, run: n } : t)) } } }, now)
     }
+    case 'hub-smart-set': return h.smart ? { ...h, smart: { ...h.smart, settings: applySmartSet(h.smart.settings ?? {}, c) } } : h
     case 'hub-live-dismiss': return c.kind === 'mirofish' ? { ...h, mirofish: undefined } : { ...h, crowdAb: undefined }
+    case 'hub-test-profile': {
+      if (!h.testLab) return h
+      const p = { ...c.profile, updatedAt: Date.now() }
+      const profiles = h.testLab.profiles.some(x => x.project === p.project) ? h.testLab.profiles.map(x => x.project === p.project ? p : x) : [...h.testLab.profiles, p]
+      return { ...h, testLab: { ...h.testLab, profiles, plans: profiles.map(x => ({ project: x.project, plans: labPlans(x) })) } }
+    }
+    case 'hub-test-profile-delete': return h.testLab && c.project !== '*' ? { ...h, testLab: { ...h.testLab, profiles: h.testLab.profiles.filter(x => x.project !== c.project), plans: h.testLab.plans.filter(x => x.project !== c.project) } } : h
+    case 'hub-test-pick': return h.testLab ? { ...h, testLab: { ...h.testLab, runs: h.testLab.runs.map(r => r.id === c.run ? { ...r, picked: c.picked } : r) } } : h
+    case 'hub-test-run': return { ...h, testRuns: [{ id: `${c.tool}-${Date.now().toString(36)}`, tool: c.tool, project: c.project, goal: c.goal, labels: c.options.map(o => o.label), at: Date.now(), state: 'running', tail: [c.tool === 'crowd' ? 'Estimated cost $0.05 for 1000 personas. Running a 10 persona pilot.' : '1/6 upload seeds'] }, ...(h.testRuns ?? [])] }
+    case 'hub-test-stop': return { ...h, testRuns: h.testRuns?.map(r => r.id === c.id ? { ...r, state: 'stopped' } : r) }
     case 'hub-awake': return { ...h, awake: c.on }
     // The demo has no processes: Stop and Dismiss both take the item off.
     case 'hub-stuck-stop':

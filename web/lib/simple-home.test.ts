@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { guidedHome, readyChat, ticked } from './simple-home'
+import { guidedHome, needsToggleLabel, readyChat, ticked } from './simple-home'
 import type { HubState } from './hub-types'
 
 const run = { github: true, claude: true, project: true, chat: false, approved: false }
@@ -10,6 +10,12 @@ test('guidedHome: checklist first until 5 of 5 or hidden', () => {
   assert.equal(guidedHome({ ...run, dismissed: true }), false)
   assert.equal(guidedHome({ ...run, chat: true, approved: true }), false)
   assert.equal(guidedHome(undefined), false)
+})
+
+test('needsToggleLabel: phone preview reports the full count and can collapse', () => {
+  assert.equal(needsToggleLabel(8, false), 'Show all 8')
+  assert.equal(needsToggleLabel(8, true), 'Show fewer')
+  assert.equal(needsToggleLabel(3, false), undefined)
 })
 
 test('readyChat: the first open chat in Done, else none', () => {
