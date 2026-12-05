@@ -33,18 +33,6 @@
    "run": 253,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "8e3dbcef",
-   "text": "Trim Switchboard's fixed prompt, about 40% of all input tokens (7-day replay 2026-12-04: median first call 23.8k tokens, 105k calls a week). Measure each block's share (global CLAUDE.md, MEMORY.md index, skill list, agent type list, tool definitions, Switchboard brief), A/B a trimmed version on real-size chats with a revert switch, and ship only if quality holds. Method and numbers: vault wiki token-savers, memory token-saver-evaluation. From chat 'Instagram reels: token savers and DESIGN.md'.",
-   "at": 1796428755375,
-   "from": "f8c2bbc2-942b-4621-9349-bd61ac7564d3",
-   "name": "Https www instagram com reel",
-   "short": "Trim Switchboard's fixed prompt, about 40% of all input...",
-   "chat": "ad93d604-d4dd-4ad8-bdab-9d95d915dd7c",
-   "host": "62903adf5e340f87",
-   "run": 273,
-   "auto": true
   }
  ],
  "removed": {
@@ -735,7 +723,9 @@
   "1d3d6484": 1796384652850,
   "7e75f70d": 1796386068367,
   "959d325d": 1796387276897,
-  "5b553c12": 1796428536400
+  "5b553c12": 1796428536400,
+  "8e3dbcef": 1796432235107,
+  "0c6b6b16": 1796432235107
  },
  "order": {
   "ids": [
@@ -753,6 +743,17 @@
  "seq": 273,
  "streak": 130,
  "ticked": [
+  {
+   "id": "8e3dbcef",
+   "text": "Trim Switchboard's fixed prompt, about 40% of all input tokens (7-day replay 2026-12-04: median first call 23.8k tokens, 105k calls a week). Measure each block's share (global CLAUDE.md, MEMORY.md index, skill list, agent type list, tool definitions, Switchboard brief), A/B a trimmed version on real-size chats with a revert switch, and ship only if quality holds. Method and numbers: vault wiki token-savers, memory token-saver-evaluation. From chat 'Instagram reels: token savers and DESIGN.md'.",
+   "from": "f8c2bbc2-942b-4621-9349-bd61ac7564d3",
+   "name": "Https www instagram com reel",
+   "short": "Trim Switchboard's fixed prompt, about 40% of all input...",
+   "run": 273,
+   "auto": true,
+   "at": 1796432235107,
+   "by": "ad93d604-d4dd-4ad8-bdab-9d95d915dd7c"
+  },
   {
    "id": "5b553c12",
    "text": "After the worktree https-www-instagram-com-reel-fb0f merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). It adds 51 DESIGN.md brand entries to extension/kit/design-md; check ~/.claude/switchboard/design-md holds 138 folders after install. From chat 'Instagram reels: token savers and DESIGN.md'.",
@@ -849,25 +850,6 @@
    "short": "After the worktree to-do-261-switchboard-bug-from-aar-of-...",
    "run": 265,
    "auto": true
-  },
-  {
-   "id": "f04daf0e",
-   "text": "Memory consolidation: 10 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-03-501728ca.md. Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
-   "at": 1796349497330,
-   "by": "eeb5bdd3-d4f0-4de1-94fb-0e5bd2087fcc",
-   "short": "Memory consolidation:",
-   "run": 264,
-   "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "0c6b6b16",
-   "text": "Trim the fixed prompt that every request resends, about 40% of input tokens.",
-   "at": 1796428275736,
-   "from": "f8c2bbc2-942b-4621-9349-bd61ac7564d3",
-   "why": "later",
-   "short": "Trim the fixed prompt resent with every request"
   }
  ]
 }
