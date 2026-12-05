@@ -38,11 +38,11 @@
    "id": "4b396238",
    "text": "Worktree merge: a half-removed worktree turns into a mass delete. Third time (2026-12-01 To-do 255, 2026-12-05 fb0f, 2026-12-05 to-do-273-69d0): after its work was already in main, app/, extension/, web/, LICENSE, CODE_OF_CONDUCT.md and pnpm-lock.yaml (1240 tracked files) vanished from the worktree while it stayed registered, so the next auto merge's patch deleted them from main and failed on extension/CHANGELOG.md. Find what deletes them (git worktree remove --force in mergeWorktrees, extension/src/hub/git.ts:934, failing partway is the main suspect) and make mergeWorktrees refuse or skip a worktree whose patch deletes most tracked files, with a test in extension/test/worktree.test.ts.",
    "at": 1796499551704,
+   "chat": "4bd0b3b6-92f3-4456-81ca-afc7a2d7a00f",
+   "host": "62903adf5e340f87",
    "from": "a23067ce-7f5f-483e-9d20-1e15681c9e6f",
    "name": "Switchboard could not merge this",
    "short": "Worktree merge:",
-   "chat": "4bd0b3b6-92f3-4456-81ca-afc7a2d7a00f",
-   "host": "62903adf5e340f87",
    "run": 278,
    "auto": true
   },
@@ -69,6 +69,14 @@
    "from": "051e02db-7b0a-40a0-81c2-5dbf261d923d",
    "name": "To-do 276: Security review (automated, from fb0f merge fix-up ch",
    "short": "Proposal from aar (chat 051e02db), approve before applying:"
+  },
+  {
+   "id": "d6b64fab",
+   "text": "Release the worktree merge mass-delete fix (To-do 278, worktree to-do-278-worktree-merge-c6c5): once Ship's merge.text says it merged, bump main's patch version, add the CHANGELOG line 'Worktree merges no longer delete most of main when a worktree was left half removed: such a worktree is kept, and its removal no longer times out after 15 s', package and install. Main is at 0.21.237, the worktree at 0.21.227, so it cannot release from the worktree.",
+   "at": 1796499949778,
+   "from": "4bd0b3b6-92f3-4456-81ca-afc7a2d7a00f",
+   "name": "To-do 278: Worktree merge",
+   "short": "Release the worktree merge mass-delete fix (To-do 278,..."
   }
  ],
  "removed": {
