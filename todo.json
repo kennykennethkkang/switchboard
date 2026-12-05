@@ -37,9 +37,13 @@
   {
    "id": "73fff649",
    "text": "Proposal from Learn (aar of clearcard chat 7d05979c), approve before applying: autopilot should hold a to-do whose text is gated on a Ship merge (\"once Ship has merged <tree>\", \"After the worktree <tree> merges\") while <tree> is still in that repo's /hub/state ship[].trees, and start it only once the tree is gone. Proof: clearcard to-do 24 (4275b39f) started while one-more-thing-to-add-9998 waited in its live merge chat, spent 29 min plus two 2 h asks and deployed nothing; Switchboard memory person-gated-todo-check-first lists 7+ gated pickups that only waited (b5d86ace, 01268261, 223199f2, e8494752, b7f9d3ef, 2dec93a2). Target: the autopilot to-do pickup in extension/src/hub (find where autopilot picks the next todo), add a test with a fake ship row.",
-   "at": 1796478286399,
+   "at": 1796494373525,
    "from": "10273d45-4bb4-4ab4-9ad1-98a2f806f894",
-   "short": "Proposal from Learn (aar of clearcard chat 7d05979c),..."
+   "short": "Proposal from Learn (aar of clearcard chat 7d05979c),...",
+   "chat": "46e2caae-8784-419d-876c-ddb9982d4c95",
+   "host": "62903adf5e340f87",
+   "run": 277,
+   "auto": true
   },
   {
    "id": "4b396238",
@@ -783,19 +787,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 276,
+ "seq": 277,
  "streak": 130,
  "ticked": [
   {
    "id": "8f6288db",
    "text": "Security review (automated, from fb0f merge fix-up chat): extension/src/hub/routes.ts POST /hub/command accepts the same token chats and mods get from the discovery file, so any chat can run panel-only commands (hub-git, hub-key-*, hub-setting, hub-approve, hub-open-url, hub-sweep-approve). Verify, then either split a panel/app token from the mod token or deny those command types for the mod token.",
+   "at": 1796494332318,
+   "by": "051e02db-7b0a-40a0-81c2-5dbf261d923d",
    "from": "e5b58b53-77fe-4ac8-8921-783c386f6037",
    "name": "Switchboard could not merge this",
    "short": "Security review (automated, from fb0f merge fix-up chat):",
    "run": 276,
-   "auto": true,
-   "at": 1796494332318,
-   "by": "051e02db-7b0a-40a0-81c2-5dbf261d923d"
+   "auto": true
   },
   {
    "id": "e72198a9",
