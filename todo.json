@@ -35,18 +35,6 @@
    "stopped": true
   },
   {
-   "id": "75d8c347",
-   "text": "Find why two merge fix-up chats started on one worktree failure: on 2026-12-05 chats d17aed and 5f6fdc both opened for i-want-to-update-switchboard-6f3d (merge note fixups n:1) and redid the same fix. Check fixUpMerges in extension/src/hub/actions.ts and the fixups counter in .git/switchboard-merge-note for a race between windows (filed by fix-up chat d17aed).",
-   "at": 1796499956805,
-   "from": "404fd138-5adb-4853-be97-439c3623ddc0",
-   "name": "Fix merge conflicts and failing",
-   "short": "Find why two merge fix-up chats started on one worktree...",
-   "chat": "46786a51-6e32-4dd6-b3a1-2911b330606e",
-   "host": "62903adf5e340f87",
-   "run": 279,
-   "auto": true
-  },
-  {
    "id": "63ae7d8d",
    "text": "Security follow-up to the panel.secret split (chat 051e02db): the app proxy on 127.0.0.1:3131 still runs any hub command for a loopback caller that sends the X-Switchboard: 1 header (app/src/hub-proxy.ts allowed, no Origin means no Origin check) and adds panel.secret itself, so a chat can still curl panel-only commands through it. Decide a fix (for example a per-page secret the app sets on its own page load, or a Sec-Fetch-Site/Origin requirement for commands) and test it in app/src/hub-proxy.test.ts. Also decide whether hub-dev-start, hub-todo-run, hub-env-setup, hub-tool-add, hub-auto-merge and hub-update-reload belong in routes.ts PANEL_ONLY.",
    "at": 1796494270925,
@@ -769,7 +757,8 @@
   "dccb2cc9": 1796498976101,
   "b18413de": 1796499161023,
   "73fff649": 1796499546266,
-  "4b396238": 1796499950574
+  "4b396238": 1796499950574,
+  "75d8c347": 1796500565211
  },
  "order": {
   "ids": [
@@ -787,6 +776,17 @@
  "seq": 279,
  "streak": 130,
  "ticked": [
+  {
+   "id": "75d8c347",
+   "text": "Find why two merge fix-up chats started on one worktree failure: on 2026-12-05 chats d17aed and 5f6fdc both opened for i-want-to-update-switchboard-6f3d (merge note fixups n:1) and redid the same fix. Check fixUpMerges in extension/src/hub/actions.ts and the fixups counter in .git/switchboard-merge-note for a race between windows (filed by fix-up chat d17aed).",
+   "from": "404fd138-5adb-4853-be97-439c3623ddc0",
+   "name": "Fix merge conflicts and failing",
+   "short": "Find why two merge fix-up chats started on one worktree...",
+   "run": 279,
+   "auto": true,
+   "at": 1796500565211,
+   "by": "46786a51-6e32-4dd6-b3a1-2911b330606e"
+  },
   {
    "id": "4b396238",
    "text": "Worktree merge: a half-removed worktree turns into a mass delete. Third time (2026-12-01 To-do 255, 2026-12-05 fb0f, 2026-12-05 to-do-273-69d0): after its work was already in main, app/, extension/, web/, LICENSE, CODE_OF_CONDUCT.md and pnpm-lock.yaml (1240 tracked files) vanished from the worktree while it stayed registered, so the next auto merge's patch deleted them from main and failed on extension/CHANGELOG.md. Find what deletes them (git worktree remove --force in mergeWorktrees, extension/src/hub/git.ts:934, failing partway is the main suspect) and make mergeWorktrees refuse or skip a worktree whose patch deletes most tracked files, with a test in extension/test/worktree.test.ts.",
@@ -884,15 +884,6 @@
    "short": "Worktree merges:",
    "run": 270,
    "auto": true
-  },
-  {
-   "id": "c434dfd8",
-   "text": "Loosen the timing limit in extension/test/discovery.test.ts 'a frozen mirror window holds the hook up for a short timeout only': it took 806 ms alone at load 65 and can make main's checks fail, which blocks worktree merges (from chat also-fix-up-worktree-merges)",
-   "at": 1796384572687,
-   "by": "929024e9-79b8-4b22-9804-b107f0911af5",
-   "from": "bb8fb6c6-ac71-45c5-83a7-2999fab5162c",
-   "name": "Also fix up worktree merges",
-   "short": "Loosen the timing limit in..."
   }
  ]
 }
