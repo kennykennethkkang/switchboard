@@ -33,18 +33,6 @@
    "run": 253,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "6e30801a",
-   "text": "Proposal from aar (chat 4809b8e3), approve before applying: in claude-mods kit/agents/qa-codex.md and kit/agents/engineer-codex.md, make the wrapper always write the brief it gets to /tmp/codex-brief-<random>.md and pass codex exec only \"Read <that path> and do the job it describes\", instead of pasting the brief into the Bash line. Guards refused pasted briefs three times (4da7282f git/delete words, 051e02db hub-git words, 4809b8e3 secret/token words). Test: launch qa-codex with a brief naming panel.secret and hub-git; it must run.",
-   "at": 1796502245188,
-   "chat": "0197902b-6310-4f71-968b-09a664cdd24d",
-   "host": "62903adf5e340f87",
-   "from": "4809b8e3-2926-4d48-9e08-b9c6b8a16cd8",
-   "name": "To-do 280: Security follow-up to the panel.secret split (chat...",
-   "short": "Proposal from aar (chat 4809b8e3), approve before applying:",
-   "run": 283,
-   "auto": true
   }
  ],
  "removed": {
@@ -750,7 +738,8 @@
   "63ae7d8d": 1796500994132,
   "dbeaf03a": 1796501916077,
   "d6b64fab": 1796502231341,
-  "98db1dbf": 1796502476839
+  "98db1dbf": 1796502476839,
+  "6e30801a": 1796502592401
  },
  "order": {
   "ids": [
@@ -769,13 +758,24 @@
  "streak": 130,
  "ticked": [
   {
+   "id": "6e30801a",
+   "text": "Proposal from aar (chat 4809b8e3), approve before applying: in claude-mods kit/agents/qa-codex.md and kit/agents/engineer-codex.md, make the wrapper always write the brief it gets to /tmp/codex-brief-<random>.md and pass codex exec only \"Read <that path> and do the job it describes\", instead of pasting the brief into the Bash line. Guards refused pasted briefs three times (4da7282f git/delete words, 051e02db hub-git words, 4809b8e3 secret/token words). Test: launch qa-codex with a brief naming panel.secret and hub-git; it must run.",
+   "from": "4809b8e3-2926-4d48-9e08-b9c6b8a16cd8",
+   "name": "To-do 280: Security follow-up to the panel.secret split (chat...",
+   "short": "Proposal from aar (chat 4809b8e3), approve before applying:",
+   "run": 283,
+   "auto": true,
+   "at": 1796502592401,
+   "by": "0197902b-6310-4f71-968b-09a664cdd24d"
+  },
+  {
    "id": "98db1dbf",
    "text": "Fix two Switchboard tests broken by the kit/rules.md trim (claude-mods change note 2026-12-05-rules-trim): extension/test/roles.test.ts:134 and extension/test/approve.test.ts:381 still expect 'qa brief carries only the task, the acceptance checks and the diff or paths'; rules.md now reads 'The qa brief holds only the task, acceptance checks and diff or paths'. Point the regexes at the new wording, keep what they check. Found by chat c9c8dace.",
+   "at": 1796502476839,
+   "by": "d0bb9107-af04-410e-97e3-b248a8293ca3",
    "from": "c9c8dace-9876-4e90-b066-63c4f9274f24",
    "name": "To-do 281: Proposal from aar (chat 051e02db), approve before app",
-   "short": "Fix two Switchboard tests broken by the kit/rules.md...",
-   "at": 1796502476839,
-   "by": "d0bb9107-af04-410e-97e3-b248a8293ca3"
+   "short": "Fix two Switchboard tests broken by the kit/rules.md..."
   },
   {
    "id": "d6b64fab",
@@ -862,17 +862,6 @@
    "name": "To-do 273: Trim Switchboard's fixed prompt, about 40% of all inp",
    "short": "Propose a trim of the global rules (claude-mods...",
    "run": 275,
-   "auto": true
-  },
-  {
-   "id": "80bcd756",
-   "text": "After the worktree to-do-273-trim-switchboard-s-fixed-promp-69d0 merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). Then confirm a new chat's settings file in ~/.claude/switchboard/chat-profiles has anthropic-skills overrides and Agent(ecc-agents:...) denies, and that its first call is about 5k tokens lighter than before. From To-do 273 (fixed prompt trim).",
-   "at": 1796463401236,
-   "by": "6ba670a4-210c-48c5-a505-bd19d0017fcb",
-   "from": "ad93d604-d4dd-4ad8-bdab-9d95d915dd7c",
-   "name": "To-do 273: Trim Switchboard's fixed prompt, about 40% of all inp",
-   "short": "After the worktree to-do-273-trim-switchboard-s-fixed-pro...",
-   "run": 274,
    "auto": true
   }
  ]
