@@ -35,18 +35,6 @@
    "stopped": true
   },
   {
-   "id": "4b396238",
-   "text": "Worktree merge: a half-removed worktree turns into a mass delete. Third time (2026-12-01 To-do 255, 2026-12-05 fb0f, 2026-12-05 to-do-273-69d0): after its work was already in main, app/, extension/, web/, LICENSE, CODE_OF_CONDUCT.md and pnpm-lock.yaml (1240 tracked files) vanished from the worktree while it stayed registered, so the next auto merge's patch deleted them from main and failed on extension/CHANGELOG.md. Find what deletes them (git worktree remove --force in mergeWorktrees, extension/src/hub/git.ts:934, failing partway is the main suspect) and make mergeWorktrees refuse or skip a worktree whose patch deletes most tracked files, with a test in extension/test/worktree.test.ts.",
-   "at": 1796499551704,
-   "chat": "4bd0b3b6-92f3-4456-81ca-afc7a2d7a00f",
-   "host": "62903adf5e340f87",
-   "from": "a23067ce-7f5f-483e-9d20-1e15681c9e6f",
-   "name": "Switchboard could not merge this",
-   "short": "Worktree merge:",
-   "run": 278,
-   "auto": true
-  },
-  {
    "id": "75d8c347",
    "text": "Find why two merge fix-up chats started on one worktree failure: on 2026-12-05 chats d17aed and 5f6fdc both opened for i-want-to-update-switchboard-6f3d (merge note fixups n:1) and redid the same fix. Check fixUpMerges in extension/src/hub/actions.ts and the fixups counter in .git/switchboard-merge-note for a race between windows (filed by fix-up chat d17aed).",
    "at": 1796491771711,
@@ -776,7 +764,8 @@
   "8f6288db": 1796494332318,
   "dccb2cc9": 1796498976101,
   "b18413de": 1796499161023,
-  "73fff649": 1796499546266
+  "73fff649": 1796499546266,
+  "4b396238": 1796499950574
  },
  "order": {
   "ids": [
@@ -794,6 +783,17 @@
  "seq": 278,
  "streak": 130,
  "ticked": [
+  {
+   "id": "4b396238",
+   "text": "Worktree merge: a half-removed worktree turns into a mass delete. Third time (2026-12-01 To-do 255, 2026-12-05 fb0f, 2026-12-05 to-do-273-69d0): after its work was already in main, app/, extension/, web/, LICENSE, CODE_OF_CONDUCT.md and pnpm-lock.yaml (1240 tracked files) vanished from the worktree while it stayed registered, so the next auto merge's patch deleted them from main and failed on extension/CHANGELOG.md. Find what deletes them (git worktree remove --force in mergeWorktrees, extension/src/hub/git.ts:934, failing partway is the main suspect) and make mergeWorktrees refuse or skip a worktree whose patch deletes most tracked files, with a test in extension/test/worktree.test.ts.",
+   "from": "a23067ce-7f5f-483e-9d20-1e15681c9e6f",
+   "name": "Switchboard could not merge this",
+   "short": "Worktree merge:",
+   "run": 278,
+   "auto": true,
+   "at": 1796499950574,
+   "by": "4bd0b3b6-92f3-4456-81ca-afc7a2d7a00f"
+  },
   {
    "id": "73fff649",
    "text": "Proposal from Learn (aar of clearcard chat 7d05979c), approve before applying: autopilot should hold a to-do whose text is gated on a Ship merge (\"once Ship has merged <tree>\", \"After the worktree <tree> merges\") while <tree> is still in that repo's /hub/state ship[].trees, and start it only once the tree is gone. Proof: clearcard to-do 24 (4275b39f) started while one-more-thing-to-add-9998 waited in its live merge chat, spent 29 min plus two 2 h asks and deployed nothing; Switchboard memory person-gated-todo-check-first lists 7+ gated pickups that only waited (b5d86ace, 01268261, 223199f2, e8494752, b7f9d3ef, 2dec93a2). Target: the autopilot to-do pickup in extension/src/hub (find where autopilot picks the next todo), add a test with a fake ship row.",
@@ -889,17 +889,6 @@
    "from": "bb8fb6c6-ac71-45c5-83a7-2999fab5162c",
    "name": "Also fix up worktree merges",
    "short": "Loosen the timing limit in..."
-  },
-  {
-   "id": "020af356",
-   "text": "Main's full pnpm run test fails, so Ship merges no Switchboard worktree (merge note 2026-12-04: 'Checks already fail in the main checkout'). Find the failing test (pnpm run test, then pnpm --dir extension test; load timing flakes are common) and fix it. From the To-do 267 chat (d4a588b3).",
-   "at": 1796384568879,
-   "by": "929024e9-79b8-4b22-9804-b107f0911af5",
-   "from": "d4a588b3-7274-4c5d-9f8e-a23510e01bea",
-   "name": "To-do 267: Release the Approve flicker fix once Ship's merge tex",
-   "short": "Main's full pnpm run test fails, so Ship merges no...",
-   "run": 269,
-   "auto": true
   }
  ]
 }
