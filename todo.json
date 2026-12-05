@@ -35,18 +35,6 @@
    "stopped": true
   },
   {
-   "id": "e72198a9",
-   "text": "Propose a trim of the global rules (claude-mods kit/rules.md, installed as ~/.claude/CLAUDE.md, about 19k chars, 15% of every main chat's first call). Snapshot rules.md first, draft exact cuts that keep every rule's action, A/B the trimmed copy on real-size headless chats (method and data: vault wiki token-savers, raw/fixed-prompt-2026-12-04/ab.mjs and tasks.json), then ask Kenneth to approve before --rules-only. From To-do 273.",
-   "at": 1796487338961,
-   "chat": "85b164ad-8495-4ee2-b164-3c226e37b172",
-   "host": "62903adf5e340f87",
-   "from": "ad93d604-d4dd-4ad8-bdab-9d95d915dd7c",
-   "name": "To-do 273: Trim Switchboard's fixed prompt, about 40% of all inp",
-   "short": "Propose a trim of the global rules (claude-mods...",
-   "run": 275,
-   "auto": true
-  },
-  {
    "id": "8f6288db",
    "text": "Security review (automated, from fb0f merge fix-up chat): extension/src/hub/routes.ts POST /hub/command accepts the same token chats and mods get from the discovery file, so any chat can run panel-only commands (hub-git, hub-key-*, hub-setting, hub-approve, hub-open-url, hub-sweep-approve). Verify, then either split a panel/app token from the mod token or deny those command types for the mod token.",
    "at": 1796476877697,
@@ -770,7 +758,8 @@
   "8e3dbcef": 1796432235107,
   "0c6b6b16": 1796432235107,
   "80bcd756": 1796463401236,
-  "83ed79d9": 1796490839207
+  "83ed79d9": 1796490839207,
+  "e72198a9": 1796492156554
  },
  "order": {
   "ids": [
@@ -788,6 +777,17 @@
  "seq": 275,
  "streak": 130,
  "ticked": [
+  {
+   "id": "e72198a9",
+   "text": "Propose a trim of the global rules (claude-mods kit/rules.md, installed as ~/.claude/CLAUDE.md, about 19k chars, 15% of every main chat's first call). Snapshot rules.md first, draft exact cuts that keep every rule's action, A/B the trimmed copy on real-size headless chats (method and data: vault wiki token-savers, raw/fixed-prompt-2026-12-04/ab.mjs and tasks.json), then ask Kenneth to approve before --rules-only. From To-do 273.",
+   "from": "ad93d604-d4dd-4ad8-bdab-9d95d915dd7c",
+   "name": "To-do 273: Trim Switchboard's fixed prompt, about 40% of all inp",
+   "short": "Propose a trim of the global rules (claude-mods...",
+   "run": 275,
+   "auto": true,
+   "at": 1796492156554,
+   "by": "85b164ad-8495-4ee2-b164-3c226e37b172"
+  },
   {
    "id": "80bcd756",
    "text": "After the worktree to-do-273-trim-switchboard-s-fixed-promp-69d0 merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). Then confirm a new chat's settings file in ~/.claude/switchboard/chat-profiles has anthropic-skills overrides and Agent(ecc-agents:...) denies, and that its first call is about 5k tokens lighter than before. From To-do 273 (fixed prompt trim).",
@@ -883,17 +883,6 @@
    "name": "Still having a couple",
    "short": "Release the Approve flicker fix once Ship's merge text...",
    "run": 267,
-   "auto": true
-  },
-  {
-   "id": "21844d72",
-   "text": "Approve before applying: once the $BROWSER Chrome pick fix (worktree to-do-261-switchboard-bug-from-aar-of-cl-e759) is released and installed, drop the \"check echo $SWITCHBOARD_CHROME_DIR against aws-prefs.json browsers, mismatch = stale env\" step from the kit rule in claude-mods kit/rules.md: the opener now reads the pick when it runs, so the baked env var no longer decides the profile. From chat fa1d9db0.",
-   "at": 1796374861530,
-   "by": "91f99537-ef6a-4f41-b404-b4effe07b804",
-   "from": "fa1d9db0-c635-4f73-be79-1d7fb28a84f1",
-   "name": "To-do 261: Switchboard bug (from aar of clearcard chat 61aa5e72)",
-   "short": "Approve before applying:",
-   "run": 266,
    "auto": true
   }
  ]
