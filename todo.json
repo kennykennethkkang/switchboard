@@ -35,18 +35,6 @@
    "stopped": true
   },
   {
-   "id": "63ae7d8d",
-   "text": "Security follow-up to the panel.secret split (chat 051e02db): the app proxy on 127.0.0.1:3131 still runs any hub command for a loopback caller that sends the X-Switchboard: 1 header (app/src/hub-proxy.ts allowed, no Origin means no Origin check) and adds panel.secret itself, so a chat can still curl panel-only commands through it. Decide a fix (for example a per-page secret the app sets on its own page load, or a Sec-Fetch-Site/Origin requirement for commands) and test it in app/src/hub-proxy.test.ts. Also decide whether hub-dev-start, hub-todo-run, hub-env-setup, hub-tool-add, hub-auto-merge and hub-update-reload belong in routes.ts PANEL_ONLY.",
-   "at": 1796500566249,
-   "from": "051e02db-7b0a-40a0-81c2-5dbf261d923d",
-   "name": "To-do 276: Security review (automated, from fb0f merge fix-up ch",
-   "short": "Security follow-up to the panel.secret split (chat...",
-   "chat": "4809b8e3-2926-4d48-9e08-b9c6b8a16cd8",
-   "host": "62903adf5e340f87",
-   "run": 280,
-   "auto": true
-  },
-  {
    "id": "dbeaf03a",
    "text": "Proposal from aar (chat 051e02db), approve before applying: claude-mods kit/agents/qa-codex.md and kit/agents/engineer-codex.md paste the whole brief into one Bash line, so repo-rules and bash-approve judge the brief text and refuse the launch (4da7282f on 2026-11-25: git push and rm wording; 051e02db on 2026-12-05: a review brief naming hub-git and the hub command route). Change the run step in both files to: write the brief word for word to a mktemp file with the Write tool, then run codex exec with `- < <that file>` on stdin, so no brief text appears in the Bash command. Test by launching qa-codex with a brief that names hub-git.",
    "at": 1796494321433,
@@ -762,7 +750,8 @@
   "b18413de": 1796499161023,
   "73fff649": 1796499546266,
   "4b396238": 1796499950574,
-  "75d8c347": 1796500565211
+  "75d8c347": 1796500565211,
+  "63ae7d8d": 1796500994132
  },
  "order": {
   "ids": [
@@ -780,6 +769,17 @@
  "seq": 280,
  "streak": 130,
  "ticked": [
+  {
+   "id": "63ae7d8d",
+   "text": "Security follow-up to the panel.secret split (chat 051e02db): the app proxy on 127.0.0.1:3131 still runs any hub command for a loopback caller that sends the X-Switchboard: 1 header (app/src/hub-proxy.ts allowed, no Origin means no Origin check) and adds panel.secret itself, so a chat can still curl panel-only commands through it. Decide a fix (for example a per-page secret the app sets on its own page load, or a Sec-Fetch-Site/Origin requirement for commands) and test it in app/src/hub-proxy.test.ts. Also decide whether hub-dev-start, hub-todo-run, hub-env-setup, hub-tool-add, hub-auto-merge and hub-update-reload belong in routes.ts PANEL_ONLY.",
+   "from": "051e02db-7b0a-40a0-81c2-5dbf261d923d",
+   "name": "To-do 276: Security review (automated, from fb0f merge fix-up ch",
+   "short": "Security follow-up to the panel.secret split (chat...",
+   "run": 280,
+   "auto": true,
+   "at": 1796500994132,
+   "by": "4809b8e3-2926-4d48-9e08-b9c6b8a16cd8"
+  },
   {
    "id": "75d8c347",
    "text": "Find why two merge fix-up chats started on one worktree failure: on 2026-12-05 chats d17aed and 5f6fdc both opened for i-want-to-update-switchboard-6f3d (merge note fixups n:1) and redid the same fix. Check fixUpMerges in extension/src/hub/actions.ts and the fixups counter in .git/switchboard-merge-note for a race between windows (filed by fix-up chat d17aed).",
@@ -876,17 +876,6 @@
    "name": "New switchboard coloring is really",
    "short": "Delete the dead Folio stylesheet...",
    "run": 271,
-   "auto": true
-  },
-  {
-   "id": "7e75f70d",
-   "text": "Worktree merges: when main's own checks fail (\"Checks already fail in the main checkout\"), no merge runs and no fix-up chat starts. Decide and build a safe fix-up for that case (from chat also-fix-up-worktree-merges; see fixUpMerges in extension/src/hub/actions.ts)",
-   "at": 1796386068367,
-   "by": "4627706a-488d-4063-8c9c-9f51dc6ba966",
-   "from": "bb8fb6c6-ac71-45c5-83a7-2999fab5162c",
-   "name": "Also fix up worktree merges",
-   "short": "Worktree merges:",
-   "run": 270,
    "auto": true
   }
  ]
