@@ -37,10 +37,14 @@
   {
    "id": "d6b64fab",
    "text": "Release the worktree merge mass-delete fix (To-do 278, worktree to-do-278-worktree-merge-c6c5): once Ship's merge.text says it merged, bump main's patch version, add the CHANGELOG line 'Worktree merges no longer delete most of main when a worktree was left half removed: such a worktree is kept, and its removal no longer times out after 15 s', package and install. Main is at 0.21.237, the worktree at 0.21.227, so it cannot release from the worktree.",
-   "at": 1796499949778,
+   "at": 1796501919083,
    "from": "4bd0b3b6-92f3-4456-81ca-afc7a2d7a00f",
    "name": "To-do 278: Worktree merge",
-   "short": "Release the worktree merge mass-delete fix (To-do 278,..."
+   "short": "Release the worktree merge mass-delete fix (To-do 278,...",
+   "chat": "20cc2acd-acb3-46b2-aae2-94e73aed93aa",
+   "host": "62903adf5e340f87",
+   "run": 282,
+   "auto": true
   },
   {
    "id": "6e30801a",
@@ -775,19 +779,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 281,
+ "seq": 282,
  "streak": 130,
  "ticked": [
   {
    "id": "dbeaf03a",
    "text": "Proposal from aar (chat 051e02db), approve before applying: claude-mods kit/agents/qa-codex.md and kit/agents/engineer-codex.md paste the whole brief into one Bash line, so repo-rules and bash-approve judge the brief text and refuse the launch (4da7282f on 2026-11-25: git push and rm wording; 051e02db on 2026-12-05: a review brief naming hub-git and the hub command route). Change the run step in both files to: write the brief word for word to a mktemp file with the Write tool, then run codex exec with `- < <that file>` on stdin, so no brief text appears in the Bash command. Test by launching qa-codex with a brief that names hub-git.",
+   "at": 1796501916077,
+   "by": "c9c8dace-9876-4e90-b066-63c4f9274f24",
    "from": "051e02db-7b0a-40a0-81c2-5dbf261d923d",
    "name": "To-do 276: Security review (automated, from fb0f merge fix-up ch",
    "short": "Proposal from aar (chat 051e02db), approve before applying:",
    "run": 281,
-   "auto": true,
-   "at": 1796501916077,
-   "by": "c9c8dace-9876-4e90-b066-63c4f9274f24"
+   "auto": true
   },
   {
    "id": "63ae7d8d",
