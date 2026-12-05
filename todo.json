@@ -35,17 +35,6 @@
    "stopped": true
   },
   {
-   "id": "73fff649",
-   "text": "Proposal from Learn (aar of clearcard chat 7d05979c), approve before applying: autopilot should hold a to-do whose text is gated on a Ship merge (\"once Ship has merged <tree>\", \"After the worktree <tree> merges\") while <tree> is still in that repo's /hub/state ship[].trees, and start it only once the tree is gone. Proof: clearcard to-do 24 (4275b39f) started while one-more-thing-to-add-9998 waited in its live merge chat, spent 29 min plus two 2 h asks and deployed nothing; Switchboard memory person-gated-todo-check-first lists 7+ gated pickups that only waited (b5d86ace, 01268261, 223199f2, e8494752, b7f9d3ef, 2dec93a2). Target: the autopilot to-do pickup in extension/src/hub (find where autopilot picks the next todo), add a test with a fake ship row.",
-   "at": 1796494373525,
-   "chat": "46e2caae-8784-419d-876c-ddb9982d4c95",
-   "host": "62903adf5e340f87",
-   "from": "10273d45-4bb4-4ab4-9ad1-98a2f806f894",
-   "short": "Proposal from Learn (aar of clearcard chat 7d05979c),...",
-   "run": 277,
-   "auto": true
-  },
-  {
    "id": "4b396238",
    "text": "Worktree merge: a half-removed worktree turns into a mass delete. Third time (2026-12-01 To-do 255, 2026-12-05 fb0f, 2026-12-05 to-do-273-69d0): after its work was already in main, app/, extension/, web/, LICENSE, CODE_OF_CONDUCT.md and pnpm-lock.yaml (1240 tracked files) vanished from the worktree while it stayed registered, so the next auto merge's patch deleted them from main and failed on extension/CHANGELOG.md. Find what deletes them (git worktree remove --force in mergeWorktrees, extension/src/hub/git.ts:934, failing partway is the main suspect) and make mergeWorktrees refuse or skip a worktree whose patch deletes most tracked files, with a test in extension/test/worktree.test.ts.",
    "at": 1796488537925,
@@ -774,7 +763,8 @@
   "e72198a9": 1796492156554,
   "8f6288db": 1796494332318,
   "dccb2cc9": 1796498976101,
-  "b18413de": 1796499161023
+  "b18413de": 1796499161023,
+  "73fff649": 1796499546266
  },
  "order": {
   "ids": [
@@ -792,6 +782,16 @@
  "seq": 277,
  "streak": 130,
  "ticked": [
+  {
+   "id": "73fff649",
+   "text": "Proposal from Learn (aar of clearcard chat 7d05979c), approve before applying: autopilot should hold a to-do whose text is gated on a Ship merge (\"once Ship has merged <tree>\", \"After the worktree <tree> merges\") while <tree> is still in that repo's /hub/state ship[].trees, and start it only once the tree is gone. Proof: clearcard to-do 24 (4275b39f) started while one-more-thing-to-add-9998 waited in its live merge chat, spent 29 min plus two 2 h asks and deployed nothing; Switchboard memory person-gated-todo-check-first lists 7+ gated pickups that only waited (b5d86ace, 01268261, 223199f2, e8494752, b7f9d3ef, 2dec93a2). Target: the autopilot to-do pickup in extension/src/hub (find where autopilot picks the next todo), add a test with a fake ship row.",
+   "from": "10273d45-4bb4-4ab4-9ad1-98a2f806f894",
+   "short": "Proposal from Learn (aar of clearcard chat 7d05979c),...",
+   "run": 277,
+   "auto": true,
+   "at": 1796499546266,
+   "by": "46e2caae-8784-419d-876c-ddb9982d4c95"
+  },
   {
    "id": "8f6288db",
    "text": "Security review (automated, from fb0f merge fix-up chat): extension/src/hub/routes.ts POST /hub/command accepts the same token chats and mods get from the discovery file, so any chat can run panel-only commands (hub-git, hub-key-*, hub-setting, hub-approve, hub-open-url, hub-sweep-approve). Verify, then either split a panel/app token from the mod token or deny those command types for the mod token.",
@@ -888,18 +888,6 @@
    "short": "Main's full pnpm run test fails, so Ship merges no...",
    "run": 269,
    "auto": true
-  },
-  {
-   "id": "5a753615",
-   "text": "Release Switchboard with the worktree merge fix-up chats once worktree also-fix-up-worktree-merges-4b5b has merged into main (read Ship merge.text in /hub/state, never poll main); its CHANGELOG lines sit under Unreleased",
-   "at": 1796383127224,
-   "by": "6b7dcdb4-e4e8-4cee-984c-24d06aec6e96",
-   "from": "bb8fb6c6-ac71-45c5-83a7-2999fab5162c",
-   "name": "Also fix up worktree merges",
-   "short": "Release Switchboard with the worktree merge fix-up chats...",
-   "run": 268,
-   "auto": true
   }
- ],
- "cleared": 1
+ ]
 }
