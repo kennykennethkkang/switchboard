@@ -35,18 +35,6 @@
    "stopped": true
   },
   {
-   "id": "80bcd756",
-   "text": "After the worktree to-do-273-trim-switchboard-s-fixed-promp-69d0 merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). Then confirm a new chat's settings file in ~/.claude/switchboard/chat-profiles has anthropic-skills overrides and Agent(ecc-agents:...) denies, and that its first call is about 5k tokens lighter than before. From To-do 273 (fixed prompt trim).",
-   "at": 1796462602391,
-   "from": "ad93d604-d4dd-4ad8-bdab-9d95d915dd7c",
-   "name": "To-do 273: Trim Switchboard's fixed prompt, about 40% of all inp",
-   "short": "After the worktree to-do-273-trim-switchboard-s-fixed-pro...",
-   "chat": "6ba670a4-210c-48c5-a505-bd19d0017fcb",
-   "host": "62903adf5e340f87",
-   "run": 274,
-   "auto": true
-  },
-  {
    "id": "e72198a9",
    "text": "Propose a trim of the global rules (claude-mods kit/rules.md, installed as ~/.claude/CLAUDE.md, about 19k chars, 15% of every main chat's first call). Snapshot rules.md first, draft exact cuts that keep every rule's action, A/B the trimmed copy on real-size headless chats (method and data: vault wiki token-savers, raw/fixed-prompt-2026-12-04/ab.mjs and tasks.json), then ask Kenneth to approve before --rules-only. From To-do 273.",
    "at": 1796456903825,
@@ -745,7 +733,8 @@
   "959d325d": 1796387276897,
   "5b553c12": 1796428536400,
   "8e3dbcef": 1796432235107,
-  "0c6b6b16": 1796432235107
+  "0c6b6b16": 1796432235107,
+  "80bcd756": 1796463401236
  },
  "order": {
   "ids": [
@@ -763,6 +752,17 @@
  "seq": 274,
  "streak": 130,
  "ticked": [
+  {
+   "id": "80bcd756",
+   "text": "After the worktree to-do-273-trim-switchboard-s-fixed-promp-69d0 merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). Then confirm a new chat's settings file in ~/.claude/switchboard/chat-profiles has anthropic-skills overrides and Agent(ecc-agents:...) denies, and that its first call is about 5k tokens lighter than before. From To-do 273 (fixed prompt trim).",
+   "from": "ad93d604-d4dd-4ad8-bdab-9d95d915dd7c",
+   "name": "To-do 273: Trim Switchboard's fixed prompt, about 40% of all inp",
+   "short": "After the worktree to-do-273-trim-switchboard-s-fixed-pro...",
+   "run": 274,
+   "auto": true,
+   "at": 1796463401236,
+   "by": "6ba670a4-210c-48c5-a505-bd19d0017fcb"
+  },
   {
    "id": "8e3dbcef",
    "text": "Trim Switchboard's fixed prompt, about 40% of all input tokens (7-day replay 2026-12-04: median first call 23.8k tokens, 105k calls a week). Measure each block's share (global CLAUDE.md, MEMORY.md index, skill list, agent type list, tool definitions, Switchboard brief), A/B a trimmed version on real-size chats with a revert switch, and ship only if quality holds. Method and numbers: vault wiki token-savers, memory token-saver-evaluation. From chat 'Instagram reels: token savers and DESIGN.md'.",
@@ -858,17 +858,6 @@
    "name": "To-do 261: Switchboard bug (from aar of clearcard chat 61aa5e72)",
    "short": "Approve before applying:",
    "run": 266,
-   "auto": true
-  },
-  {
-   "id": "62dec424",
-   "text": "After the worktree to-do-261-switchboard-bug-from-aar-of-cl-e759 merges into main (read Ship's merge.text in /hub/state): release it (bump, package, install). It holds the $BROWSER Chrome pick fix (opener script reads aws-prefs.json at run time) and its Unreleased CHANGELOG line. From chat fa1d9db0.",
-   "at": 1796374339588,
-   "by": "df632dfc-0d31-47f3-a4fc-5d6839c5a35f",
-   "from": "fa1d9db0-c635-4f73-be79-1d7fb28a84f1",
-   "name": "To-do 261: Switchboard bug (from aar of clearcard chat 61aa5e72)",
-   "short": "After the worktree to-do-261-switchboard-bug-from-aar-of-...",
-   "run": 265,
    "auto": true
   }
  ]
