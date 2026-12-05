@@ -35,18 +35,6 @@
    "stopped": true
   },
   {
-   "id": "8f6288db",
-   "text": "Security review (automated, from fb0f merge fix-up chat): extension/src/hub/routes.ts POST /hub/command accepts the same token chats and mods get from the discovery file, so any chat can run panel-only commands (hub-git, hub-key-*, hub-setting, hub-approve, hub-open-url, hub-sweep-approve). Verify, then either split a panel/app token from the mod token or deny those command types for the mod token.",
-   "at": 1796493548330,
-   "chat": "051e02db-7b0a-40a0-81c2-5dbf261d923d",
-   "host": "62903adf5e340f87",
-   "from": "e5b58b53-77fe-4ac8-8921-783c386f6037",
-   "name": "Switchboard could not merge this",
-   "short": "Security review (automated, from fb0f merge fix-up chat):",
-   "run": 276,
-   "auto": true
-  },
-  {
    "id": "73fff649",
    "text": "Proposal from Learn (aar of clearcard chat 7d05979c), approve before applying: autopilot should hold a to-do whose text is gated on a Ship merge (\"once Ship has merged <tree>\", \"After the worktree <tree> merges\") while <tree> is still in that repo's /hub/state ship[].trees, and start it only once the tree is gone. Proof: clearcard to-do 24 (4275b39f) started while one-more-thing-to-add-9998 waited in its live merge chat, spent 29 min plus two 2 h asks and deployed nothing; Switchboard memory person-gated-todo-check-first lists 7+ gated pickups that only waited (b5d86ace, 01268261, 223199f2, e8494752, b7f9d3ef, 2dec93a2). Target: the autopilot to-do pickup in extension/src/hub (find where autopilot picks the next todo), add a test with a fake ship row.",
    "at": 1796478286399,
@@ -779,7 +767,8 @@
   "0c6b6b16": 1796432235107,
   "80bcd756": 1796463401236,
   "83ed79d9": 1796490839207,
-  "e72198a9": 1796492156554
+  "e72198a9": 1796492156554,
+  "8f6288db": 1796494332318
  },
  "order": {
   "ids": [
@@ -797,6 +786,17 @@
  "seq": 276,
  "streak": 130,
  "ticked": [
+  {
+   "id": "8f6288db",
+   "text": "Security review (automated, from fb0f merge fix-up chat): extension/src/hub/routes.ts POST /hub/command accepts the same token chats and mods get from the discovery file, so any chat can run panel-only commands (hub-git, hub-key-*, hub-setting, hub-approve, hub-open-url, hub-sweep-approve). Verify, then either split a panel/app token from the mod token or deny those command types for the mod token.",
+   "from": "e5b58b53-77fe-4ac8-8921-783c386f6037",
+   "name": "Switchboard could not merge this",
+   "short": "Security review (automated, from fb0f merge fix-up chat):",
+   "run": 276,
+   "auto": true,
+   "at": 1796494332318,
+   "by": "051e02db-7b0a-40a0-81c2-5dbf261d923d"
+  },
   {
    "id": "e72198a9",
    "text": "Propose a trim of the global rules (claude-mods kit/rules.md, installed as ~/.claude/CLAUDE.md, about 19k chars, 15% of every main chat's first call). Snapshot rules.md first, draft exact cuts that keep every rule's action, A/B the trimmed copy on real-size headless chats (method and data: vault wiki token-savers, raw/fixed-prompt-2026-12-04/ab.mjs and tasks.json), then ask Kenneth to approve before --rules-only. From To-do 273.",
@@ -892,17 +892,6 @@
    "name": "Also fix up worktree merges",
    "short": "Release Switchboard with the worktree merge fix-up chats...",
    "run": 268,
-   "auto": true
-  },
-  {
-   "id": "a3a6f5e4",
-   "text": "Release the Approve flicker fix once Ship's merge text (/hub/state merge.text) says worktree still-having-a-couple-88d6 Merged (chat 43140cb8): bump the patch in main, add the CHANGELOG bullet 'A finished chat no longer drops its Approve button a few minutes later: a cache keep-alive ping no longer flips it back to working', then vsce package, install and move the vsix into claude-mods/kit. Fix is in extension/src/hub/true-state.ts missedHook (busy must stand BUSY_MS).",
-   "at": 1796377570723,
-   "by": "d4a588b3-7274-4c5d-9f8e-a23510e01bea",
-   "from": "43140cb8-b270-48e9-a118-ef12d0201f68",
-   "name": "Still having a couple",
-   "short": "Release the Approve flicker fix once Ship's merge text...",
-   "run": 267,
    "auto": true
   }
  ]
