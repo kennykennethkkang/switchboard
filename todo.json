@@ -37,10 +37,14 @@
   {
    "id": "63ae7d8d",
    "text": "Security follow-up to the panel.secret split (chat 051e02db): the app proxy on 127.0.0.1:3131 still runs any hub command for a loopback caller that sends the X-Switchboard: 1 header (app/src/hub-proxy.ts allowed, no Origin means no Origin check) and adds panel.secret itself, so a chat can still curl panel-only commands through it. Decide a fix (for example a per-page secret the app sets on its own page load, or a Sec-Fetch-Site/Origin requirement for commands) and test it in app/src/hub-proxy.test.ts. Also decide whether hub-dev-start, hub-todo-run, hub-env-setup, hub-tool-add, hub-auto-merge and hub-update-reload belong in routes.ts PANEL_ONLY.",
-   "at": 1796494270925,
+   "at": 1796500566249,
    "from": "051e02db-7b0a-40a0-81c2-5dbf261d923d",
    "name": "To-do 276: Security review (automated, from fb0f merge fix-up ch",
-   "short": "Security follow-up to the panel.secret split (chat..."
+   "short": "Security follow-up to the panel.secret split (chat...",
+   "chat": "4809b8e3-2926-4d48-9e08-b9c6b8a16cd8",
+   "host": "62903adf5e340f87",
+   "run": 280,
+   "auto": true
   },
   {
    "id": "dbeaf03a",
@@ -773,19 +777,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 279,
+ "seq": 280,
  "streak": 130,
  "ticked": [
   {
    "id": "75d8c347",
    "text": "Find why two merge fix-up chats started on one worktree failure: on 2026-12-05 chats d17aed and 5f6fdc both opened for i-want-to-update-switchboard-6f3d (merge note fixups n:1) and redid the same fix. Check fixUpMerges in extension/src/hub/actions.ts and the fixups counter in .git/switchboard-merge-note for a race between windows (filed by fix-up chat d17aed).",
+   "at": 1796500565211,
+   "by": "46786a51-6e32-4dd6-b3a1-2911b330606e",
    "from": "404fd138-5adb-4853-be97-439c3623ddc0",
    "name": "Fix merge conflicts and failing",
    "short": "Find why two merge fix-up chats started on one worktree...",
    "run": 279,
-   "auto": true,
-   "at": 1796500565211,
-   "by": "46786a51-6e32-4dd6-b3a1-2911b330606e"
+   "auto": true
   },
   {
    "id": "4b396238",
