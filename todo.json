@@ -37,10 +37,14 @@
   {
    "id": "75d8c347",
    "text": "Find why two merge fix-up chats started on one worktree failure: on 2026-12-05 chats d17aed and 5f6fdc both opened for i-want-to-update-switchboard-6f3d (merge note fixups n:1) and redid the same fix. Check fixUpMerges in extension/src/hub/actions.ts and the fixups counter in .git/switchboard-merge-note for a race between windows (filed by fix-up chat d17aed).",
-   "at": 1796491771711,
+   "at": 1796499956805,
    "from": "404fd138-5adb-4853-be97-439c3623ddc0",
    "name": "Fix merge conflicts and failing",
-   "short": "Find why two merge fix-up chats started on one worktree..."
+   "short": "Find why two merge fix-up chats started on one worktree...",
+   "chat": "46786a51-6e32-4dd6-b3a1-2911b330606e",
+   "host": "62903adf5e340f87",
+   "run": 279,
+   "auto": true
   },
   {
    "id": "63ae7d8d",
@@ -780,19 +784,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 278,
+ "seq": 279,
  "streak": 130,
  "ticked": [
   {
    "id": "4b396238",
    "text": "Worktree merge: a half-removed worktree turns into a mass delete. Third time (2026-12-01 To-do 255, 2026-12-05 fb0f, 2026-12-05 to-do-273-69d0): after its work was already in main, app/, extension/, web/, LICENSE, CODE_OF_CONDUCT.md and pnpm-lock.yaml (1240 tracked files) vanished from the worktree while it stayed registered, so the next auto merge's patch deleted them from main and failed on extension/CHANGELOG.md. Find what deletes them (git worktree remove --force in mergeWorktrees, extension/src/hub/git.ts:934, failing partway is the main suspect) and make mergeWorktrees refuse or skip a worktree whose patch deletes most tracked files, with a test in extension/test/worktree.test.ts.",
+   "at": 1796499950574,
+   "by": "4bd0b3b6-92f3-4456-81ca-afc7a2d7a00f",
    "from": "a23067ce-7f5f-483e-9d20-1e15681c9e6f",
    "name": "Switchboard could not merge this",
    "short": "Worktree merge:",
    "run": 278,
-   "auto": true,
-   "at": 1796499950574,
-   "by": "4bd0b3b6-92f3-4456-81ca-afc7a2d7a00f"
+   "auto": true
   },
   {
    "id": "73fff649",
