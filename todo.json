@@ -68,6 +68,14 @@
    "from": "a23067ce-7f5f-483e-9d20-1e15681c9e6f",
    "name": "Switchboard could not merge this",
    "short": "Worktree merge:"
+  },
+  {
+   "id": "75d8c347",
+   "text": "Find why two merge fix-up chats started on one worktree failure: on 2026-12-05 chats d17aed and 5f6fdc both opened for i-want-to-update-switchboard-6f3d (merge note fixups n:1) and redid the same fix. Check fixUpMerges in extension/src/hub/actions.ts and the fixups counter in .git/switchboard-merge-note for a race between windows (filed by fix-up chat d17aed).",
+   "at": 1796491771711,
+   "from": "404fd138-5adb-4853-be97-439c3623ddc0",
+   "name": "Fix merge conflicts and failing",
+   "short": "Find why two merge fix-up chats started on one worktree..."
   }
  ],
  "removed": {
@@ -888,6 +896,5 @@
    "run": 266,
    "auto": true
   }
- ],
- "cleared": 1
+ ]
 }
