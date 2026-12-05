@@ -49,6 +49,13 @@
    "from": "e5b58b53-77fe-4ac8-8921-783c386f6037",
    "name": "Switchboard could not merge this",
    "short": "Security review (automated, from fb0f merge fix-up chat):"
+  },
+  {
+   "id": "73fff649",
+   "text": "Proposal from Learn (aar of clearcard chat 7d05979c), approve before applying: autopilot should hold a to-do whose text is gated on a Ship merge (\"once Ship has merged <tree>\", \"After the worktree <tree> merges\") while <tree> is still in that repo's /hub/state ship[].trees, and start it only once the tree is gone. Proof: clearcard to-do 24 (4275b39f) started while one-more-thing-to-add-9998 waited in its live merge chat, spent 29 min plus two 2 h asks and deployed nothing; Switchboard memory person-gated-todo-check-first lists 7+ gated pickups that only waited (b5d86ace, 01268261, 223199f2, e8494752, b7f9d3ef, 2dec93a2). Target: the autopilot to-do pickup in extension/src/hub (find where autopilot picks the next todo), add a test with a fake ship row.",
+   "at": 1796478286399,
+   "from": "10273d45-4bb4-4ab4-9ad1-98a2f806f894",
+   "short": "Proposal from Learn (aar of clearcard chat 7d05979c),..."
   }
  ],
  "removed": {
