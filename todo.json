@@ -38,21 +38,13 @@
    "id": "6e30801a",
    "text": "Proposal from aar (chat 4809b8e3), approve before applying: in claude-mods kit/agents/qa-codex.md and kit/agents/engineer-codex.md, make the wrapper always write the brief it gets to /tmp/codex-brief-<random>.md and pass codex exec only \"Read <that path> and do the job it describes\", instead of pasting the brief into the Bash line. Guards refused pasted briefs three times (4da7282f git/delete words, 051e02db hub-git words, 4809b8e3 secret/token words). Test: launch qa-codex with a brief naming panel.secret and hub-git; it must run.",
    "at": 1796502245188,
+   "chat": "0197902b-6310-4f71-968b-09a664cdd24d",
+   "host": "62903adf5e340f87",
    "from": "4809b8e3-2926-4d48-9e08-b9c6b8a16cd8",
    "name": "To-do 280: Security follow-up to the panel.secret split (chat...",
    "short": "Proposal from aar (chat 4809b8e3), approve before applying:",
-   "chat": "0197902b-6310-4f71-968b-09a664cdd24d",
-   "host": "62903adf5e340f87",
    "run": 283,
    "auto": true
-  },
-  {
-   "id": "98db1dbf",
-   "text": "Fix two Switchboard tests broken by the kit/rules.md trim (claude-mods change note 2026-12-05-rules-trim): extension/test/roles.test.ts:134 and extension/test/approve.test.ts:381 still expect 'qa brief carries only the task, the acceptance checks and the diff or paths'; rules.md now reads 'The qa brief holds only the task, acceptance checks and diff or paths'. Point the regexes at the new wording, keep what they check. Found by chat c9c8dace.",
-   "at": 1796501915249,
-   "from": "c9c8dace-9876-4e90-b066-63c4f9274f24",
-   "name": "To-do 281: Proposal from aar (chat 051e02db), approve before app",
-   "short": "Fix two Switchboard tests broken by the kit/rules.md..."
   }
  ],
  "removed": {
@@ -757,7 +749,8 @@
   "75d8c347": 1796500565211,
   "63ae7d8d": 1796500994132,
   "dbeaf03a": 1796501916077,
-  "d6b64fab": 1796502231341
+  "d6b64fab": 1796502231341,
+  "98db1dbf": 1796502476839
  },
  "order": {
   "ids": [
@@ -775,6 +768,15 @@
  "seq": 283,
  "streak": 130,
  "ticked": [
+  {
+   "id": "98db1dbf",
+   "text": "Fix two Switchboard tests broken by the kit/rules.md trim (claude-mods change note 2026-12-05-rules-trim): extension/test/roles.test.ts:134 and extension/test/approve.test.ts:381 still expect 'qa brief carries only the task, the acceptance checks and the diff or paths'; rules.md now reads 'The qa brief holds only the task, acceptance checks and diff or paths'. Point the regexes at the new wording, keep what they check. Found by chat c9c8dace.",
+   "from": "c9c8dace-9876-4e90-b066-63c4f9274f24",
+   "name": "To-do 281: Proposal from aar (chat 051e02db), approve before app",
+   "short": "Fix two Switchboard tests broken by the kit/rules.md...",
+   "at": 1796502476839,
+   "by": "d0bb9107-af04-410e-97e3-b248a8293ca3"
+  },
   {
    "id": "d6b64fab",
    "text": "Release the worktree merge mass-delete fix (To-do 278, worktree to-do-278-worktree-merge-c6c5): once Ship's merge.text says it merged, bump main's patch version, add the CHANGELOG line 'Worktree merges no longer delete most of main when a worktree was left half removed: such a worktree is kept, and its removal no longer times out after 15 s', package and install. Main is at 0.21.237, the worktree at 0.21.227, so it cannot release from the worktree.",
@@ -871,17 +873,6 @@
    "name": "To-do 273: Trim Switchboard's fixed prompt, about 40% of all inp",
    "short": "After the worktree to-do-273-trim-switchboard-s-fixed-pro...",
    "run": 274,
-   "auto": true
-  },
-  {
-   "id": "8e3dbcef",
-   "text": "Trim Switchboard's fixed prompt, about 40% of all input tokens (7-day replay 2026-12-04: median first call 23.8k tokens, 105k calls a week). Measure each block's share (global CLAUDE.md, MEMORY.md index, skill list, agent type list, tool definitions, Switchboard brief), A/B a trimmed version on real-size chats with a revert switch, and ship only if quality holds. Method and numbers: vault wiki token-savers, memory token-saver-evaluation. From chat 'Instagram reels: token savers and DESIGN.md'.",
-   "at": 1796432235107,
-   "by": "ad93d604-d4dd-4ad8-bdab-9d95d915dd7c",
-   "from": "f8c2bbc2-942b-4621-9349-bd61ac7564d3",
-   "name": "Https www instagram com reel",
-   "short": "Trim Switchboard's fixed prompt, about 40% of all input...",
-   "run": 273,
    "auto": true
   }
  ]
