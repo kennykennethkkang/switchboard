@@ -35,18 +35,6 @@
    "stopped": true
   },
   {
-   "id": "22b1d8ec",
-   "text": "Ship bug (from Zellizard-Tracker chat seems-to-be-an-issue-1986, 2026-12-06): after the Nov 25 merge of automated-buy-bot-notifications-134f (backup in Zellizard .git/switchboard-merged/automated-buy-bot-notifications-134f-1795654793906), Ship left the worktree in place with 54 tracked files deleted (incl .gitignore, package.json) and stale copies of 12 files. Auto merge then looped on it every few seconds ('Reading automated-buy-bot-notifications-134f', 29901 files because node_modules were no longer ignored). A merge would have deleted package.json and reverted newer drops code in main. Fix: after a merge, remove the worktree fully or not at all; skip a tree whose base merge is already in switchboard-merged; stop retrying a tree that fails to read.",
-   "at": 1796590727130,
-   "chat": "e2b95814-0518-4b6d-b564-1fa6f417e72b",
-   "host": "62903adf5e340f87",
-   "from": "b6319146-06a9-4810-ac76-0b59316d8d1f",
-   "name": "Seems to be an issue",
-   "short": "Ship bug (from Zellizard-Tracker chat...",
-   "run": 287,
-   "auto": true
-  },
-  {
    "id": "855a7437",
    "text": "After the worktree to-do-287-ship-bug-from-zellizard-tracke-611b merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). Its two CHANGELOG bullets sit under Unreleased: whole-or-nothing worktree removal, skip already-merged trees, auto merge gives up on unreadable trees.",
    "at": 1796591531170,
@@ -765,7 +753,8 @@
   "36b8d1f6": 1796555000116,
   "af3e6c8c": 1796555069250,
   "63b13f75": 1796563166319,
-  "51d03654": 1796563338793
+  "51d03654": 1796563338793,
+  "22b1d8ec": 1796592354984
  },
  "order": {
   "ids": [
@@ -783,6 +772,17 @@
  "seq": 287,
  "streak": 130,
  "ticked": [
+  {
+   "id": "22b1d8ec",
+   "text": "Ship bug (from Zellizard-Tracker chat seems-to-be-an-issue-1986, 2026-12-06): after the Nov 25 merge of automated-buy-bot-notifications-134f (backup in Zellizard .git/switchboard-merged/automated-buy-bot-notifications-134f-1795654793906), Ship left the worktree in place with 54 tracked files deleted (incl .gitignore, package.json) and stale copies of 12 files. Auto merge then looped on it every few seconds ('Reading automated-buy-bot-notifications-134f', 29901 files because node_modules were no longer ignored). A merge would have deleted package.json and reverted newer drops code in main. Fix: after a merge, remove the worktree fully or not at all; skip a tree whose base merge is already in switchboard-merged; stop retrying a tree that fails to read.",
+   "from": "b6319146-06a9-4810-ac76-0b59316d8d1f",
+   "name": "Seems to be an issue",
+   "short": "Ship bug (from Zellizard-Tracker chat...",
+   "run": 287,
+   "auto": true,
+   "at": 1796592354984,
+   "by": "e2b95814-0518-4b6d-b564-1fa6f417e72b"
+  },
   {
    "id": "51d03654",
    "text": "After the worktree make-sure-switchboard-is-set-d8e4 merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, CHANGELOG, package, install; check the installed version and other chats' open releases first). CHANGELOG lines: headless claude -p runs (Learn, Discuss, quick asks, crowd-ab, self-improve) write the 5-minute cache; tool_on refuses Workflow unless the user asked for it; claude-seo starts off and SEO words turn it on; posthog MCP starts off; smart picks skip Switchboard's own Run indefinitely text; the Usage page says how many cache tokens Claude read for each one written. From chat make-sure-switchboard-is-set-d8e4.",
@@ -876,17 +876,6 @@
    "name": "To-do 276: Security review (automated, from fb0f merge fix-up ch",
    "short": "Security follow-up to the panel.secret split (chat...",
    "run": 280,
-   "auto": true
-  },
-  {
-   "id": "75d8c347",
-   "text": "Find why two merge fix-up chats started on one worktree failure: on 2026-12-05 chats d17aed and 5f6fdc both opened for i-want-to-update-switchboard-6f3d (merge note fixups n:1) and redid the same fix. Check fixUpMerges in extension/src/hub/actions.ts and the fixups counter in .git/switchboard-merge-note for a race between windows (filed by fix-up chat d17aed).",
-   "at": 1796500565211,
-   "by": "46786a51-6e32-4dd6-b3a1-2911b330606e",
-   "from": "404fd138-5adb-4853-be97-439c3623ddc0",
-   "name": "Fix merge conflicts and failing",
-   "short": "Find why two merge fix-up chats started on one worktree...",
-   "run": 279,
    "auto": true
   }
  ]
