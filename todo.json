@@ -37,10 +37,14 @@
   {
    "id": "e187e453",
    "text": "Proposed edit (from aar, clearcard merge clash fix record-payment-7452): in extension/src/hub/git.ts line 588 (the clash prompt), add a line after the 'Each file that clashes' bullet: \"- A file that merges clean but that a merged copy needs (it uses a symbol only that file adds): write its git merge-file result to both trees too, so main's checks stay green until the merge.\" Evidence: 2026-12-05 Fix main checks (half-merged main), 2026-12-06 bd13 clash 2 (tsc red on statement.balance), 2026-12-06 record-payment-7452 clash fix (cause of that red). Needs Kenneth's OK.",
-   "at": 1796551227561,
+   "at": 1796551255368,
    "from": "6a0edcd7-07c1-43c5-9926-82b02c8d3566",
    "name": "Switchboard could not merge this",
-   "short": "Proposed edit (from aar, clearcard merge clash fix..."
+   "short": "Proposed edit (from aar, clearcard merge clash fix...",
+   "chat": "71bb4099-f7a5-411d-b7ec-416f9b01a9c0",
+   "host": "62903adf5e340f87",
+   "run": 284,
+   "auto": true
   }
  ],
  "removed": {
@@ -763,7 +767,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 283,
+ "seq": 284,
  "streak": 130,
  "ticked": [
   {
