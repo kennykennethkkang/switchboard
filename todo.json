@@ -45,10 +45,14 @@
   {
    "id": "af3e6c8c",
    "text": "Proposed edit (from aar, make-sure-switchboard-is-set-d8e4): in claude-mods/kit/agents/qa-codex.md and kit/agents/engineer-codex.md, after the line starting \"Return Codex's final message as your Report, unchanged\", add: \"Your last message is the only one the lead receives: if a hook makes you continue after your Report, end with the full Report again, not a pointer to it.\" (the same sentence qa.md, engineer.md and designer.md already carry). Proof: report came back as a stub after a hook reprompt on 2026-11-22 (map art kits qa) and 2026-12-06 (qa-codex in chat 0b7b8435). Approve before applying; reinstall the kit after.",
-   "at": 1796554870567,
+   "at": 1796554881859,
    "from": "0b7b8435-4a8d-478a-8700-a6a3a569b88f",
    "name": "Make sure switchboard is set",
-   "short": "Proposed edit (from aar, make-sure-switchboard-is-set-d8e4):"
+   "short": "Proposed edit (from aar, make-sure-switchboard-is-set-d8e4):",
+   "chat": "2281ddf3-98bf-433f-985b-1afab64edffd",
+   "host": "62903adf5e340f87",
+   "run": 285,
+   "auto": true
   }
  ],
  "removed": {
@@ -772,7 +776,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 284,
+ "seq": 285,
  "streak": 130,
  "ticked": [
   {
