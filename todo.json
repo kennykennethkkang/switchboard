@@ -41,18 +41,6 @@
    "from": "0b7b8435-4a8d-478a-8700-a6a3a569b88f",
    "name": "Make sure switchboard is set",
    "short": "After the worktree make-sure-switchboard-is-set-d8e4..."
-  },
-  {
-   "id": "af3e6c8c",
-   "text": "Proposed edit (from aar, make-sure-switchboard-is-set-d8e4): in claude-mods/kit/agents/qa-codex.md and kit/agents/engineer-codex.md, after the line starting \"Return Codex's final message as your Report, unchanged\", add: \"Your last message is the only one the lead receives: if a hook makes you continue after your Report, end with the full Report again, not a pointer to it.\" (the same sentence qa.md, engineer.md and designer.md already carry). Proof: report came back as a stub after a hook reprompt on 2026-11-22 (map art kits qa) and 2026-12-06 (qa-codex in chat 0b7b8435). Approve before applying; reinstall the kit after.",
-   "at": 1796554881859,
-   "chat": "2281ddf3-98bf-433f-985b-1afab64edffd",
-   "host": "62903adf5e340f87",
-   "from": "0b7b8435-4a8d-478a-8700-a6a3a569b88f",
-   "name": "Make sure switchboard is set",
-   "short": "Proposed edit (from aar, make-sure-switchboard-is-set-d8e4):",
-   "run": 285,
-   "auto": true
   }
  ],
  "removed": {
@@ -762,7 +750,8 @@
   "6e30801a": 1796502592401,
   "83f6d8f1": 1796549408969,
   "e187e453": 1796552217049,
-  "36b8d1f6": 1796555000116
+  "36b8d1f6": 1796555000116,
+  "af3e6c8c": 1796555069250
  },
  "order": {
   "ids": [
@@ -779,7 +768,29 @@
  },
  "seq": 285,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "63b13f75",
+   "text": "Make sure switchboard is set up properly. Is the read tokens supposed to be higher than the write tokens? How do we save on token burn? Is there anything else to improve the efficiency but also not",
+   "at": 1796554994713,
+   "from": "0b7b8435-4a8d-478a-8700-a6a3a569b88f",
+   "name": "Make sure switchboard is set",
+   "why": "missed",
+   "short": "Make sure switchboard is set up properly."
+  }
+ ],
  "ticked": [
+  {
+   "id": "af3e6c8c",
+   "text": "Proposed edit (from aar, make-sure-switchboard-is-set-d8e4): in claude-mods/kit/agents/qa-codex.md and kit/agents/engineer-codex.md, after the line starting \"Return Codex's final message as your Report, unchanged\", add: \"Your last message is the only one the lead receives: if a hook makes you continue after your Report, end with the full Report again, not a pointer to it.\" (the same sentence qa.md, engineer.md and designer.md already carry). Proof: report came back as a stub after a hook reprompt on 2026-11-22 (map art kits qa) and 2026-12-06 (qa-codex in chat 0b7b8435). Approve before applying; reinstall the kit after.",
+   "from": "0b7b8435-4a8d-478a-8700-a6a3a569b88f",
+   "name": "Make sure switchboard is set",
+   "short": "Proposed edit (from aar, make-sure-switchboard-is-set-d8e4):",
+   "run": 285,
+   "auto": true,
+   "at": 1796555069250,
+   "by": "2281ddf3-98bf-433f-985b-1afab64edffd"
+  },
   {
    "id": "e187e453",
    "text": "Proposed edit (from aar, clearcard merge clash fix record-payment-7452): in extension/src/hub/git.ts line 588 (the clash prompt), add a line after the 'Each file that clashes' bullet: \"- A file that merges clean but that a merged copy needs (it uses a symbol only that file adds): write its git merge-file result to both trees too, so main's checks stay green until the merge.\" Evidence: 2026-12-05 Fix main checks (half-merged main), 2026-12-06 bd13 clash 2 (tsc red on statement.balance), 2026-12-06 record-payment-7452 clash fix (cause of that red). Needs Kenneth's OK.",
@@ -874,28 +885,6 @@
    "short": "Worktree merge:",
    "run": 278,
    "auto": true
-  },
-  {
-   "id": "73fff649",
-   "text": "Proposal from Learn (aar of clearcard chat 7d05979c), approve before applying: autopilot should hold a to-do whose text is gated on a Ship merge (\"once Ship has merged <tree>\", \"After the worktree <tree> merges\") while <tree> is still in that repo's /hub/state ship[].trees, and start it only once the tree is gone. Proof: clearcard to-do 24 (4275b39f) started while one-more-thing-to-add-9998 waited in its live merge chat, spent 29 min plus two 2 h asks and deployed nothing; Switchboard memory person-gated-todo-check-first lists 7+ gated pickups that only waited (b5d86ace, 01268261, 223199f2, e8494752, b7f9d3ef, 2dec93a2). Target: the autopilot to-do pickup in extension/src/hub (find where autopilot picks the next todo), add a test with a fake ship row.",
-   "at": 1796499546266,
-   "by": "46e2caae-8784-419d-876c-ddb9982d4c95",
-   "from": "10273d45-4bb4-4ab4-9ad1-98a2f806f894",
-   "short": "Proposal from Learn (aar of clearcard chat 7d05979c),...",
-   "run": 277,
-   "auto": true
   }
- ],
- "suggested": [
-  {
-   "id": "63b13f75",
-   "text": "Make sure switchboard is set up properly. Is the read tokens supposed to be higher than the write tokens? How do we save on token burn? Is there anything else to improve the efficiency but also not",
-   "at": 1796554994713,
-   "from": "0b7b8435-4a8d-478a-8700-a6a3a569b88f",
-   "name": "Make sure switchboard is set",
-   "why": "missed",
-   "short": "Make sure switchboard is set up properly."
-  }
- ],
- "cleared": 1
+ ]
 }
