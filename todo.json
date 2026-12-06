@@ -739,7 +739,8 @@
   "dbeaf03a": 1796501916077,
   "d6b64fab": 1796502231341,
   "98db1dbf": 1796502476839,
-  "6e30801a": 1796502592401
+  "6e30801a": 1796502592401,
+  "83f6d8f1": 1796549408969
  },
  "order": {
   "ids": [
@@ -757,6 +758,19 @@
  "seq": 283,
  "streak": 130,
  "ticked": [
+  {
+   "id": "83f6d8f1",
+   "text": "to-do 98db1dbf fixes `roles.test.ts:134` and `approve.test.ts:381`, which the rules trim broke. The VSIX gets the new agents at the next release.",
+   "from": "c9c8dace-9876-4e90-b066-63c4f9274f24",
+   "name": "To-do 281: Proposal from aar (chat 051e02db), approve before app",
+   "why": "later",
+   "short": "Fix roles.test.ts and approve.test.ts failures",
+   "at": 1796549408969,
+   "shipped": {
+    "sha": "f2e6343",
+    "subject": "Tests match the trimmed kit rules; session watcher test waits on the event"
+   }
+  },
   {
    "id": "6e30801a",
    "text": "Proposal from aar (chat 4809b8e3), approve before applying: in claude-mods kit/agents/qa-codex.md and kit/agents/engineer-codex.md, make the wrapper always write the brief it gets to /tmp/codex-brief-<random>.md and pass codex exec only \"Read <that path> and do the job it describes\", instead of pasting the brief into the Bash line. Guards refused pasted briefs three times (4da7282f git/delete words, 051e02db hub-git words, 4809b8e3 secret/token words). Test: launch qa-codex with a brief naming panel.secret and hub-git; it must run.",
@@ -852,28 +866,6 @@
    "short": "Security review (automated, from fb0f merge fix-up chat):",
    "run": 276,
    "auto": true
-  },
-  {
-   "id": "e72198a9",
-   "text": "Propose a trim of the global rules (claude-mods kit/rules.md, installed as ~/.claude/CLAUDE.md, about 19k chars, 15% of every main chat's first call). Snapshot rules.md first, draft exact cuts that keep every rule's action, A/B the trimmed copy on real-size headless chats (method and data: vault wiki token-savers, raw/fixed-prompt-2026-12-04/ab.mjs and tasks.json), then ask Kenneth to approve before --rules-only. From To-do 273.",
-   "at": 1796492156554,
-   "by": "85b164ad-8495-4ee2-b164-3c226e37b172",
-   "from": "ad93d604-d4dd-4ad8-bdab-9d95d915dd7c",
-   "name": "To-do 273: Trim Switchboard's fixed prompt, about 40% of all inp",
-   "short": "Propose a trim of the global rules (claude-mods...",
-   "run": 275,
-   "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "83f6d8f1",
-   "text": "to-do 98db1dbf fixes `roles.test.ts:134` and `approve.test.ts:381`, which the rules trim broke. The VSIX gets the new agents at the next release.",
-   "at": 1796517587905,
-   "from": "c9c8dace-9876-4e90-b066-63c4f9274f24",
-   "name": "To-do 281: Proposal from aar (chat 051e02db), approve before app",
-   "why": "later",
-   "short": "Fix roles.test.ts and approve.test.ts failures"
   }
  ]
 }
