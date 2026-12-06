@@ -553,13 +553,13 @@ const extrasInv: Installed[] = [
 
 test('extras: built-ins start off and servers on, the settings file turns off what is off', () => {
   const d = defaultProfile(extrasInv)
-  assert.deepEqual(d.extras, { Artifact: false, Workflow: false, 'mcp:posthog': true, 'mcp:cloudflare': true, 'mcp:claude.ai Claude Docs': false })
+  assert.deepEqual(d.extras, { Artifact: false, Workflow: false, 'mcp:posthog': false, 'mcp:cloudflare': true, 'mcp:claude.ai Claude Docs': false })
   const s = profileSettings({ ...d, extras: { ...d.extras, 'mcp:posthog': false, 'mcp:claude.ai Claude Docs': false } }) as Record<string, any>
   assert.deepEqual(s.env, { CLAUDE_CODE_DISABLE_ARTIFACT: '1' })
   assert.deepEqual(s.permissions.deny, ['Workflow', 'mcp__claude_ai_Claude_Docs'])
   assert.ok(s.permissions.defaultMode)
   assert.deepEqual(s.deniedMcpServers, [{ serverName: 'posthog' }])
-  const on = profileSettings({ ...d, extras: { ...d.extras, Artifact: true, Workflow: true } }) as Record<string, any>
+  const on = profileSettings({ ...d, extras: { ...d.extras, Artifact: true, Workflow: true, 'mcp:posthog': true } }) as Record<string, any>
   assert.deepEqual([on.env.CLAUDE_CODE_DISABLE_ARTIFACT, on.permissions.deny, on.deniedMcpServers], ['0', ['mcp__claude_ai_Claude_Docs'], undefined])
   // A profile from before extras leaves every one of them alone.
   const old = profileSettings({ plugins: {}, skills: {} }) as Record<string, any>
@@ -577,7 +577,7 @@ test('extras: a settings file whose profile is unreadable keeps its deny rules u
   fs.writeFileSync(path.join(dir, `${id}.json`), 'not json')
   resumeSettingsArg(id, dir)
   const s = JSON.parse(fs.readFileSync(file, 'utf8'))
-  assert.deepEqual([s.permissions.deny, s.deniedMcpServers, s.env.CLAUDE_CODE_DISABLE_ARTIFACT], [['Workflow', 'mcp__claude_ai_Claude_Docs'], undefined, '1'])
+  assert.deepEqual([s.permissions.deny, s.deniedMcpServers, s.env.CLAUDE_CODE_DISABLE_ARTIFACT], [['Workflow', 'mcp__claude_ai_Claude_Docs'], [{ serverName: 'posthog' }], '1'])
 })
 
 test('turnOn: extras by name, a plugin of the same name first, and what to do until the next start', () => {
@@ -586,7 +586,8 @@ test('turnOn: extras by name, a plugin of the same name first, and what to do un
   assert.equal(art.profile.extras!.Artifact, true)
   assert.equal(art.next, true)
   assert.match(art.use, /^run it headless, env -u CLAUDE_CODE_DISABLE_ARTIFACT CLAUDE_CODE_ARTIFACT=1 claude -p .* --allowedTools 'Artifact'/)
-  assert.equal(turnOn(d, extrasInv, 'Workflow')!.use, 'use Agent subagents')
+  assert.throws(() => turnOn(d, extrasInv, 'Workflow'), /only when Kenneth asks/)
+  assert.equal(turnOn({ ...d, extras: { ...d.extras, Workflow: true } }, extrasInv, 'Workflow')!.use, 'use Agent subagents')
   assert.match(turnOn(d, extrasInv, 'posthog')!.use, /--allowedTools 'mcp__posthog'$/)
   assert.equal(turnOn(d, extrasInv, 'cloudflare')!.next, undefined)
   assert.equal(turnOn(d, [...extrasInv, { kind: 'plugin', name: 'Artifact@user', enabled: true }], 'Artifact')!.next, undefined)

@@ -47,7 +47,7 @@ export const MIN_APPROVED = 30
 /** Passes per checklist item; pass holds repeated runs back to back, items long each. */
 const perItem = (j: Judged) => { const n = j.items || j.pass.length, c = new Array<number>(n).fill(0); j.pass.forEach((p, i) => { if (p) c[i % n]++ }); return c }
 
-/** Applied only when the candidate's held-out pass rate is higher, no judged item passed fewer times than on baseline, it has 30 approved results, and the source still matches baseline. */
+/** Applied only when the candidate's held-out pass rate is higher, no judged item lost passes beyond noise (2 fewer with 2+ runs, as in self-improve.mjs), it has 30 approved results, and the source still matches baseline. */
 export function betterOrNot(r: Results, baseline: string, source: string | undefined): { apply: boolean; why: string } {
   const no = (why: string) => ({ apply: false, why })
   const v = r.verdict
@@ -56,7 +56,7 @@ export function betterOrNot(r: Results, baseline: string, source: string | undef
   const side = (s: string) => new Map((r.judged ?? []).filter(j => j.side === s).map(j => [j.id, j]))
   const b = side('baseline'), c = side('candidate')
   if (!b.size || [...b.keys()].some(id => !c.has(id))) return no('candidate runs incomplete')
-  const fewer = (id: string, j: Judged) => { const k = perItem(c.get(id)!); return perItem(j).some((n, i) => n > (k[i] ?? 0)) }
+  const fewer = (id: string, j: Judged) => { const k = perItem(c.get(id)!), drop = Math.min(2, j.pass.length / (j.items || j.pass.length)); return perItem(j).some((n, i) => n - (k[i] ?? 0) >= drop) }
   const lost = [...new Set([...(v.regressed ?? []), ...[...b].filter(([id, j]) => fewer(id, j)).map(([id]) => id)])]
   if (lost.length) return no(`regressed on ${lost.join(', ')}`)
   const approved = [...c.values()].reduce((n, j) => n + j.pass.filter(Boolean).length, 0)
@@ -166,7 +166,8 @@ export type Runner = (args: string[], cwd: string) => Promise<number>
 const ENV_KEYS = ['HOME', 'PATH', 'USER', 'LOGNAME', 'SHELL', 'LANG', 'LC_ALL', 'TMPDIR', 'ANTHROPIC_API_KEY', 'CLAUDE_CODE_OAUTH_TOKEN', 'CLAUDE_CONFIG_DIR', 'CLAUDE_CODE_USE_BEDROCK', 'CLAUDE_CODE_USE_VERTEX', 'AWS_PROFILE', 'AWS_REGION']
 export const learnEnv = (env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv =>
   // CLAUDE_CODE_CHILD_SESSION keeps it out of the chat list; SWITCHBOARD_HEADLESS tells the hook script to tag its payloads so the hub drops them.
-  ({ ...Object.fromEntries(ENV_KEYS.filter(k => env[k] !== undefined).map(k => [k, env[k]])), CLAUDE_CODE_CHILD_SESSION: '1', SWITCHBOARD_HEADLESS: '1' })
+  // A run never idles an hour, so the 1h cache (2x input vs 1.25x) buys nothing.
+  ({ ...Object.fromEntries(ENV_KEYS.filter(k => env[k] !== undefined).map(k => [k, env[k]])), CLAUDE_CODE_CHILD_SESSION: '1', SWITCHBOARD_HEADLESS: '1', CLAUDE_CODE_PROMPT_CACHE_TTL: '5m' })
 const realRun: Runner = (args, cwd) => new Promise(done => {
   const call = cliCall(claudeBinary(), args)
   const c = spawn(call.cmd, call.args, { windowsVerbatimArguments: call.windowsVerbatimArguments, cwd, stdio: 'ignore', env: learnEnv() })

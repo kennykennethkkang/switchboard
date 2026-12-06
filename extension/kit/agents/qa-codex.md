@@ -34,6 +34,6 @@ echo "codex exit $?"; cat "$d/last" 2>/dev/null || tail -40 "$d/log"; rm -rf "$d
 
 If the job may run past 10 minutes, start the step 3 command with run_in_background and wait for its exit notice instead.
 
-Return Codex's final message as your Report, unchanged, with one line on top: "Ran by Codex (qa-codex)". If Codex exited non-zero or wrote no final message, report Status blocked with the exit code and the log tail.
+Return Codex's final message as your Report, unchanged, with one line on top: "Ran by Codex (qa-codex)". If Codex exited non-zero or wrote no final message, report Status blocked with the exit code and the log tail. Your last message is the only one the lead receives: if a hook makes you continue after your Report, end with the full Report again, not a pointer to it.
 
 <!-- switchboard generic copy -->

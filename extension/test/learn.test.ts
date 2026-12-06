@@ -73,7 +73,10 @@ describe('better or not', () => {
     // item 1 passed once on each side, in different runs: not a regression
     const moved = { ...won, judged: [...won.judged, row('c', 'baseline', [true, false, false, true], 2), row('c', 'candidate', [true, true, true, false], 2)] }
     assert.equal(betterOrNot(moved, 'x', 'x').apply, true)
-    const fewer = { ...won, judged: [...won.judged, row('c', 'baseline', [true, true, true, true], 2), row('c', 'candidate', [true, true, false, true], 2)] }
+    // one lost pass in two runs is judge noise
+    const flip = { ...won, judged: [...won.judged, row('c', 'baseline', [true, true, true, true], 2), row('c', 'candidate', [true, true, false, true], 2)] }
+    assert.equal(betterOrNot(flip, 'x', 'x').apply, true)
+    const fewer = { ...won, judged: [...won.judged, row('c', 'baseline', [true, true, true, true], 2), row('c', 'candidate', [false, true, false, true], 2)] }
     assert.match(betterOrNot(fewer, 'x', 'x').why, /regressed on c/)
   })
 
@@ -417,6 +420,6 @@ describe('headless runs', () => {
   })
   it('passes only an env allow list', () => {
     const env = learnEnv({ HOME: '/h', PATH: '/p', GITHUB_TOKEN: 'x', OPENROUTER_API_KEY: 'y' })
-    assert.deepEqual(env, { HOME: '/h', PATH: '/p', CLAUDE_CODE_CHILD_SESSION: '1', SWITCHBOARD_HEADLESS: '1' })
+    assert.deepEqual(env, { HOME: '/h', PATH: '/p', CLAUDE_CODE_CHILD_SESSION: '1', SWITCHBOARD_HEADLESS: '1', CLAUDE_CODE_PROMPT_CACHE_TTL: '5m' })
   })
 })

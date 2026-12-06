@@ -225,7 +225,7 @@ export const quickAskArgs = (prompt: string, model = 'haiku') => ['-p', '--no-se
 export function quickAsk(prompt: string, timeoutMs = ASK_TIMEOUT_MS, model = 'haiku'): Promise<string> {
   // CLAUDE_CODE_CHILD_SESSION keeps this throwaway call out of the chat list and /resume.
   const call = cliCall(claudeBinary(), quickAskArgs(prompt, model))
-  return new Promise((resolve, reject) => execFile(call.cmd, call.args, { windowsVerbatimArguments: call.windowsVerbatimArguments, timeout: timeoutMs, maxBuffer: 1 << 20, env: { ...process.env, CLAUDE_CODE_CHILD_SESSION: '1' } },
+  return new Promise((resolve, reject) => execFile(call.cmd, call.args, { windowsVerbatimArguments: call.windowsVerbatimArguments, timeout: timeoutMs, maxBuffer: 1 << 20, env: { ...process.env, CLAUDE_CODE_CHILD_SESSION: '1', CLAUDE_CODE_PROMPT_CACHE_TTL: '5m' } },
     (err, stdout) => (err ? reject(err) : resolve(stdout.trim()))))
 }
 

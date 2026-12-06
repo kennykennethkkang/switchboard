@@ -584,6 +584,7 @@ export const fixUpPrompt = (f: MergeFix) => f.wt === f.main ? [
   `Switchboard could not merge this worktree (${f.wt}) into ${f.into} in ${f.main}: ${f.why}.`,
   'Fix it so the next merge goes through:',
   `- Each file that clashes: write one copy that keeps both the main checkout's current changes and this worktree's, and save it to both ${f.main}/<file> and this worktree's <file>, byte for byte. The merge skips a file that already matches.`,
+  "- A file that merges clean but that a merged copy needs (it uses a symbol only that file adds): write its git merge-file result to both trees too, so main's checks stay green until the merge.",
   "- Checks that fail with this worktree merged: find the cause with main's current files and fix it in this worktree.",
   'Do not commit, push or remove the worktree, and leave the rest of the main checkout alone. Switchboard merges again when this chat ends.',
 ].join('\n')

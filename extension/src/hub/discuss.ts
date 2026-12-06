@@ -73,7 +73,7 @@ export const cliArgs = (ai: Ai): [string, string[]] => ai === 'codex'
 /** The real thing: the prompt on stdin, the reply on stdout. */
 export const runCli: Spawn = (ai, prompt, cwd) => new Promise((resolve, reject) => {
   const [cmd, args] = cliArgs(ai)
-  const child = nodeSpawn(cmd, args, { cwd, env: { ...process.env, CLAUDE_CODE_CHILD_SESSION: '1' }, stdio: ['pipe', 'pipe', 'pipe'] })
+  const child = nodeSpawn(cmd, args, { cwd, env: { ...process.env, CLAUDE_CODE_CHILD_SESSION: '1', CLAUDE_CODE_PROMPT_CACHE_TTL: '5m' }, stdio: ['pipe', 'pipe', 'pipe'] })
   let out = '', err = '', timedOut = false
   const timer = setTimeout(() => { timedOut = true; child.kill('SIGKILL') }, TURN_MS)
   child.stdout.on('data', d => { out += d })

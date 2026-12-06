@@ -60,7 +60,12 @@ test('decide needs 30 approved results by default', () => {
 test('repeated runs compare passes per item, not per slot', () => {
   // item 1 passed once on each side, in different runs
   assert.deepEqual(d({ t0: { pass: [1, 0, 0, 1], items: 2 } }, { t0: { pass: [1, 1, 1, 0], items: 2 } }).regressed, [])
-  assert.deepEqual(d({ t0: { pass: [1, 1, 1, 1], items: 2 } }, { t0: { pass: [1, 1, 0, 1], items: 2 } }).regressed, ['t0'])
+  // one lost pass in two runs is noise; losing it in both runs is a regression
+  assert.deepEqual(d({ t0: { pass: [1, 1, 1, 1], items: 2 } }, { t0: { pass: [1, 1, 0, 1], items: 2 } }).regressed, [])
+  assert.deepEqual(d({ t0: { pass: [1, 1, 1, 1], items: 2 } }, { t0: { pass: [0, 1, 0, 1], items: 2 } }).regressed, ['t0'])
+  // three runs still need a drop of 2
+  assert.deepEqual(d({ t0: { pass: [1, 1, 1], items: 1 } }, { t0: { pass: [1, 1, 0], items: 1 } }).regressed, [])
+  assert.deepEqual(d({ t0: { pass: [1, 1, 1], items: 1 } }, { t0: { pass: [1, 0, 0], items: 1 } }).regressed, ['t0'])
 })
 
 test('runsFor judges enough items that 80% passing reaches 30', () => {

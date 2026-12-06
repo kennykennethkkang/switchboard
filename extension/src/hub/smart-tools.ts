@@ -27,6 +27,7 @@ const DESIGN = /\b(ui|ux|(re)?design(er|ing)?|css|(re)?styl(e|es|ing)|layout|fro
 const PIXEL = /\b(pixel[- ]?art|sprites?|game juice)\b/i
 // Keyword rules for the rest: regex, then the short names (plugin before the @, or skill) it turns on.
 const RULES: Array<[RegExp, string, string[]]> = [
+  [/\b(seo|serp|search console|sitemaps?|schema markup|backlinks?|hreflang|core web vitals|ai overviews?|rich results?|bing webmaster)\b/i, 'SEO words', ['claude-seo']],
   [/\b(aws|lambda|s3|ec2|cloudformation|cdk|bedrock|dynamodb|cloudwatch|aws amplify)\b/i, 'AWS words', ['aws-core']],
   [/\b(bland|voice agents?|phone calls?|bland pathways?|conversational pathways?)\b/i, 'Bland words', ['bland']],
   [/\b(seo|marketing|copywriting|ad copy|ad creative|pricing page|cold email|email sequence|launch post|conversion rate|growth (hacking|marketing|loops?)|competitor (analysis|profiling|research)|onboarding emails?)\b/i, 'marketing words', ['marketing-skills']],
@@ -43,6 +44,8 @@ const RULES: Array<[RegExp, string, string[]]> = [
   [/(^|\s)\/feedback\b|\bfeedback (about|on|for|to) (claude code|anthropic)\b/i, 'feedback words', ['SendFeedback']],
   [/\b(an?|the|full|new) (google |claude )?doc(ument)?\b/i, 'document words', ['mcp:claude.ai Claude Docs', 'mcp:claude.ai Google Drive']],
 ]
+// Switchboard's own Run indefinitely text ("add components", "UI or UX") rides in the prompt; it is not the user's ask.
+const OWN_TEXT = /Run indefinitely is on[\s\S]*?`Run indefinitely: done`\.?/g
 const CODE_ON = /\bcode ?mode (on|enabled)\b/i
 const CODE_OFF = /\b(code ?mode (off|disabled)|without code ?mode|no code ?mode)\b/i
 const CHROME = /\b(claude[- ]in[- ]chrome|computer[- ]use|(signed|logged)[- ]in (chrome|browser|accounts?)|chrome profiles?|(control|drive) (my|the|kenneth'?s) (mac|screen|desktop)|(scroll|brows)\w* (through )?(my |kenneth'?s |his |her |their )?(instagram|tiktok|facebook|linkedin|twitter|x\.com|gmail|feed|reels|inbox))\b/i
@@ -77,6 +80,7 @@ export function indexPick(text: string, index: string, inv: Installed[]): string
 
 /** What a prompt or a role needs: the design set for design words or the designer role, then the keyword rules. */
 export function pickTools(text: string, role: string | undefined, inv: Installed[], index = ''): Pick[] {
+  text = text.replace(OWN_TEXT, '')
   const out = new Map<string, Pick>()
   const word = DESIGN.exec(text)?.[0]
   const design = role === 'designer' ? 'designer role' : word ? `design words: "${word.toLowerCase()}"` : ''

@@ -33,7 +33,7 @@ export const ALWAYS = ['superpowers', 'ponytail', 'code-review', 'context7']
 export const CLOSE_OUT = ['aar', 'humanizer']
 // Big niche bundles, off in a new chat so the rest of the skill listing keeps its descriptions.
 // Smart turns one on from its keywords (smart-tools.ts RULES), tool_on any time. Short name -> what it is for.
-export const GATED: Record<string, string> = { 'marketing-skills': 'SEO, copy, ads, pricing, launches', 'aws-core': 'AWS services', bland: 'voice agents and phone calls', founder: 'startup pricing, pitch decks, go-to-market, fundraising', playwright: 'browser automation over MCP, when agent-browser is not enough', auth0: 'adding Auth0 sign-in to an app' }
+export const GATED: Record<string, string> = { 'marketing-skills': 'SEO, copy, ads, pricing, launches', 'aws-core': 'AWS services', bland: 'voice agents and phone calls', founder: 'startup pricing, pitch decks, go-to-market, fundraising', playwright: 'browser automation over MCP, when agent-browser is not enough', auth0: 'adding Auth0 sign-in to an app', 'claude-seo': 'SEO audits, schema, sitemaps, AI search visibility' }
 // Claude Code drops skill descriptions past this share of context (default 0.01).
 export const LISTING = { skillListingBudgetFraction: 0.02 }
 const MCP = 'mcp:'
@@ -48,7 +48,8 @@ const plugins = (inv: Installed[]) => inv.filter(i => i.kind === 'plugin')
 // Archived skills cannot load anyway, so only ~/.claude/skills counts.
 const skills = (inv: Installed[]) => inv.filter(i => i.kind === 'skill' && i.enabled)
 const isExtra = (i: Installed) => i.kind === 'builtin' || i.kind === 'mcp'
-export const onDemandExtras = (claude = path.join(os.homedir(), '.claude')) => new Set(['mcp:scrapling', ...(fs.existsSync(path.join(claude, 'switchboard', 'full-prompt')) ? [] : ['mcp:claude.ai Claude Docs'])])
+// posthog: on in 310 of 437 chats in a week, called in one chat ever; its instructions alone are about 500 tokens a request.
+export const onDemandExtras = (claude = path.join(os.homedir(), '.claude')) => new Set(['mcp:scrapling', 'mcp:posthog', ...(fs.existsSync(path.join(claude, 'switchboard', 'full-prompt')) ? [] : ['mcp:claude.ai Claude Docs'])])
 const extraMap = (inv: Installed[], claude?: string) => {
   const xs = inv.filter(isExtra)
   const onDemand = onDemandExtras(claude)
@@ -351,6 +352,8 @@ function useNow(name: string): string {
 /** A plugin (id or short name, either with :skill or :command), a skill, a built-in tool or an MCP server by name, on in the profile, and the file to read to use it now (next: what to do until the next start). */
 export function turnOn(p: ChatProfile, inv: Installed[], name: string, cwd?: string): { profile: ChatProfile; use: string; next?: true } | undefined {
   const n = name.trim().replace(/^\//, '')
+  // A workflow fans out hundreds of agents (one chat: 410, $183); only Kenneth's words (smart select) or his toggle turn it on.
+  if (n === 'Workflow' && !p.extras?.Workflow) throw new Error('Workflow runs only when Kenneth asks for one in this chat. Use Agent subagents, or Jev for bulk per-item labels and checks.')
   const extra = (k: string) => inv.some(i => isExtra(i) && i.name === k) ? { profile: { ...p, extras: { ...p.extras, [k]: true } }, use: useNow(k), next: true as const } : undefined
   const exact = n.startsWith(MCP) ? extra(n) : undefined
   if (exact) return exact

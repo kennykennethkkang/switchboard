@@ -61,12 +61,14 @@ export function merge(judged) {
   return [...rows.values()]
 }
 
+// one run flipping is judge noise (the identical rules.md "regressed" in 91% of 90 run splits); with 2+ runs an item must drop by 2
+const dropOf = t => Math.min(2, t.pass.length / (t.items || t.pass.length))
 // side: { [taskId]: { pass: [bool], items, turns, cost } }; pass holds every run back to back, items long each
 export function decide(base, cand, margin = 0.1, minApproved = MIN_APPROVED) {
   const rate = s => { const all = Object.values(s).flatMap(t => t.pass); return all.length ? all.filter(Boolean).length / all.length : 0 }
   const sum = (s, k) => Object.values(s).reduce((a, t) => a + (t[k] || 0), 0)
   const rb = rate(base), rc = rate(cand)
-  const regressed = Object.keys(base).filter(id => cand[id] && perItem(base[id]).some((n, k) => n > (perItem(cand[id])[k] || 0)))
+  const regressed = Object.keys(base).filter(id => cand[id] && perItem(base[id]).some((n, k) => n - (perItem(cand[id])[k] || 0) >= dropOf(base[id])))
   const approved = Object.values(cand).flatMap(t => t.pass).filter(Boolean).length
   const out = { baseline: rb, candidate: rc, regressed, approved, baseCost: sum(base, 'cost'), candCost: sum(cand, 'cost'), baseTurns: sum(base, 'turns'), candTurns: sum(cand, 'turns') }
   if (Object.keys(cand).length < Object.keys(base).length) return { ...out, accept: false, why: 'candidate runs incomplete' }
@@ -95,7 +97,7 @@ function claude(args, cwd, budget, prompt) {
   if (fs.existsSync(KILL)) throw new Error(`kill switch ${KILL} is set`)
   if (spent >= budget) throw new Error(`budget $${budget} used`)
   return new Promise((res, rej) => {
-    const c = spawn('claude', ['-p', '--output-format', 'json', '--setting-sources', 'project', ...args], { cwd })
+    const c = spawn('claude', ['-p', '--output-format', 'json', '--setting-sources', 'project', ...args], { cwd, env: { ...process.env, CLAUDE_CODE_PROMPT_CACHE_TTL: '5m' } })
     let s = ''
     c.stdout.on('data', d => (s += d)); c.stderr.on('data', d => (s += d))
     c.stdin.end(prompt)
@@ -150,7 +152,7 @@ async function main() {
   if (a.candidate) cand = fs.readFileSync(a.candidate, 'utf8')
   else {
     // reflection: author sees target, lessons and dev tasks only, never held-out
-    const prompt = `You improve one instruction file for a Claude Code agent. Apply only lessons that fit this file.\n\nFILE (${path.basename(a.target)}):\n<file>\n${base}</file>\n\nLESSONS:\n${fs.readFileSync(a.lessons, 'utf8')}\n\nEXAMPLE TASKS (dev):\n${dev.map(t => '- ' + t.prompt).join('\n')}\n\nRules: change at most ${MAX_DIFF} lines; keep the --- frontmatter byte for byte; terse dev-note prose; no em dashes. Reply with the full revised file inside <file></file> and nothing else.`
+    const prompt = `You improve one instruction file for a Claude Code agent. Apply only lessons that fit this file.\n\nFILE (${path.basename(a.target)}):\n<file>\n${base}</file>\n\nLESSONS:\n${fs.readFileSync(a.lessons, 'utf8')}\n\nEXAMPLE TASKS (dev):\n${dev.map(t => '- ' + t.prompt).join('\n')}\n\nRules: change at most ${MAX_DIFF} lines; this file is always in context, so pay for added text by cutting as much (merge duplicates, drop words that change no behaviour), never a tool name, path, command, number or scope word; keep the --- frontmatter byte for byte; terse dev-note prose; no em dashes. Reply with the full revised file inside <file></file> and nothing else.`
     const j = await claude(['--model', a.authorModel || 'opus', '--max-turns', '1'], fs.mkdtempSync(path.join(os.tmpdir(), 'si-author-')), a.budget, prompt)
     const m = (j.result || '').match(/<file>\n?([\s\S]*?)<\/file>/)
     if (!m) throw new Error('reflection gave no <file> block')

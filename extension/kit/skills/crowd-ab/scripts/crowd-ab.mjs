@@ -287,7 +287,7 @@ async function runPanel(ps, texts, labels, goal, live = null) {
     const shown = p.order.map((o, j) => `${SLOTS[j]}: ${texts[o]}`).join('\n\n')
     const prompt = `Role-play this user: ${p.text}\nGoal: ${goal}\n\nOptions:\n${shown}\n\nReply with only JSON: {"pick":"${SLOTS.slice(0, texts.length).join('|')}|none","reason":"one of ${Object.keys(REASONS).join('|')}","why":"one short line"}`
     // a vote needs no tools, MCP or skills: about 0.8k tokens a call instead of 22k
-    const c = spawn('claude', ['-p', '--model', 'haiku', '--setting-sources', 'project', '--tools', '', '--strict-mcp-config', '--disable-slash-commands', '--system-prompt', VOTER, prompt], { cwd })
+    const c = spawn('claude', ['-p', '--model', 'haiku', '--setting-sources', 'project', '--tools', '', '--strict-mcp-config', '--disable-slash-commands', '--system-prompt', VOTER, prompt], { cwd, env: { ...process.env, CLAUDE_CODE_PROMPT_CACHE_TTL: '5m' } })
     let s = ''
     c.stdout.on('data', d => (s += d)); c.stderr.on('data', d => (s += d))
     c.on('close', () => res(s))

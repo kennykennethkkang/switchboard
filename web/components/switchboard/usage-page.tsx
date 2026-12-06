@@ -184,6 +184,7 @@ export function UsagePage({ hub, isDemo, meters, send, onOpen, live }: { hub: Hu
       <p className="us-say">
         {c.costUsd + x.costUsd > 0 && <>Claude's work is worth {usd(c.costUsd)} {PLAIN[range]}, Codex's {usd(x.costUsd)}. </>}
         {cw !== undefined && xw !== undefined && <>Claude has used {cw}% of its week, Codex {xw}%.{cw - xw > 25 && ' What Codex does not use is lost when its week resets.'}</>}
+        {c.cacheWrite > 0 && <> Claude read {Math.round(c.cacheRead / c.cacheWrite).toLocaleString('en-US')} cache tokens for each one it wrote. That is normal: each reply rereads the chat cheaply and writes only the new part.</>}
       </p>
       <div className="us-two">
         {([['claude', 'Claude', c], ['codex', 'Codex', x]] as const).map(([k, name, u]) => {

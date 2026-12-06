@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.21.241
+
+- Learn and self-improve count a checklist item as regressed only when it loses 2 passes over 2+ runs; one flipped run is judge noise
+- The self-improve writer pays for added text by cutting as much (from Google's Harness2)
+
+## 0.21.240
+
+- Headless claude -p runs (Learn, Discuss, quick asks, crowd-ab, self-improve) write the 5-minute cache
+- tool_on refuses Workflow unless the user asked for it
+- claude-seo starts off and SEO words turn it on
+- posthog MCP starts off
+- Smart picks skip Switchboard's own Run indefinitely text
+- The Usage page says how many cache tokens Claude read for each one written
+
+## 0.21.239
+
+- Merge fix-ups: the fix-up chat also writes a cleanly merging file to both trees when a merged clashing copy needs it, so main's checks stay green until the merge
+
 ## 0.21.238
 
 - Worktree merges no longer delete most of main when a worktree was left half removed: such a worktree is kept, and its removal no longer times out after 15 s

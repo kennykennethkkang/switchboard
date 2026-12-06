@@ -151,6 +151,27 @@ test('withGoal: a first message naming AWS starts the chat with aws-core on; a h
   for (const t of ['fix growth of the array', 'dedupe competitors in the engine', 'trace the code pathways', 'amplify the log signal']) assert.deepEqual(withGoal(d, t, inv), d, t)
 })
 
+test('pickTools: Switchboard\'s Run indefinitely text picks nothing, the user\'s own words still do', async () => {
+  // actions.ts needs vscode, so its text is read from the source.
+  const INDEFINITE_TEXT = /INDEFINITE_TEXT = '([^']+)'/.exec(fs.readFileSync(path.join(__dirname, '../src/hub/actions.ts'), 'utf8'))![1]
+  const { INDEFINITE_ROUND, goalRound } = await import('../src/hub/indefinite')
+  assert.match(INDEFINITE_TEXT, /add components/)
+  const inv: Installed[] = [{ kind: 'skill', name: 'apple-design', enabled: true }, { kind: 'plugin', name: 'aws-core@x', enabled: true }]
+  assert.deepEqual(pickTools(`Make sure the setup is right.\n\n${INDEFINITE_TEXT}`, undefined, inv), [])
+  assert.deepEqual(pickTools(INDEFINITE_ROUND, undefined, inv), [])
+  assert.deepEqual(pickTools(goalRound('/p/.switchboard/goals/x.md'), undefined, inv), [])
+  assert.deepEqual(pickTools(`${INDEFINITE_TEXT}\n\nRedesign the layout`, undefined, inv).map(p => p.name), ['apple-design'])
+})
+
+test('withGoal: claude-seo starts off and SEO words turn it on', () => {
+  const seo = [...inv, { kind: 'plugin', name: 'claude-seo@agricidaniel-claude-seo', enabled: true } as Installed]
+  const d = defaultProfile(seo)
+  assert.equal(d.plugins['claude-seo@agricidaniel-claude-seo'], false)
+  assert.equal(withGoal(d, 'On bing seo has no website logo when searched', seo).plugins['claude-seo@agricidaniel-claude-seo'], true)
+  assert.equal(withGoal(d, 'fix the sitemap and schema markup', seo).plugins['claude-seo@agricidaniel-claude-seo'], true)
+  assert.equal(withGoal(d, 'fix the flaky unit test', seo).plugins['claude-seo@agricidaniel-claude-seo'], false)
+})
+
 import { jevStart, readPrecedence, setPrecedence } from '../src/hub/smart-tools'
 import { toolsNote } from '../src/hub/tools'
 
@@ -269,9 +290,9 @@ test('jevStart: a built-in goes on only at 0.7, an MCP server off only under 0.3
   assert.deepEqual((await at({ Artifact: 0.1, 'mcp:posthog': 0.1 }, { Artifact: 'always', 'mcp:posthog': 'always', [DOCS]: 'never' })).profile.extras, { Artifact: true, Workflow: false, 'mcp:posthog': true, [DOCS]: false })
 })
 
-test('jevStart: Jev down keeps built-ins off and servers on, keywords still count', async () => {
+test('jevStart: Jev down keeps built-ins and on-demand servers off, keywords still count', async () => {
   const r = await jevStart(defaultProfile(xinv), 'run a workflow over the chats', xinv, {}, async () => undefined)
-  assert.deepEqual(r.profile.extras, { Artifact: false, Workflow: true, 'mcp:posthog': true, [DOCS]: false })
+  assert.deepEqual(r.profile.extras, { Artifact: false, Workflow: true, 'mcp:posthog': false, [DOCS]: false })
 })
 
 test('pickTools: built-ins and servers by their words, a server by its name, never by a word inside another', () => {
@@ -286,7 +307,7 @@ test('applyPicks: a built-in goes on in extras, and the rest of the profile ride
   const p: ChatProfile = { ...defaultProfile(xinv), indefinite: 5 }
   const r = applyPicks(p, xinv, pickTools('ultracode this', undefined, xinv), undefined, 1)
   assert.equal(r.profile.extras!.Workflow, true)
-  assert.equal(r.profile.extras!['mcp:posthog'], true)
+  assert.equal(r.profile.extras!['mcp:posthog'], false)
   assert.equal(r.profile.indefinite, 5)
   const back = applyPicks(r.profile, xinv, pickTools('publish it as an artifact', undefined, xinv), r.record, 2)
   assert.deepEqual([back.profile.extras!.Workflow, back.profile.extras!.Artifact], [false, true])
