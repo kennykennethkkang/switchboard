@@ -33,6 +33,14 @@
    "run": 253,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "22b1d8ec",
+   "text": "Ship bug (from Zellizard-Tracker chat seems-to-be-an-issue-1986, 2026-12-06): after the Nov 25 merge of automated-buy-bot-notifications-134f (backup in Zellizard .git/switchboard-merged/automated-buy-bot-notifications-134f-1795654793906), Ship left the worktree in place with 54 tracked files deleted (incl .gitignore, package.json) and stale copies of 12 files. Auto merge then looped on it every few seconds ('Reading automated-buy-bot-notifications-134f', 29901 files because node_modules were no longer ignored). A merge would have deleted package.json and reverted newer drops code in main. Fix: after a merge, remove the worktree fully or not at all; skip a tree whose base merge is already in switchboard-merged; stop retrying a tree that fails to read.",
+   "at": 1796590709610,
+   "from": "b6319146-06a9-4810-ac76-0b59316d8d1f",
+   "name": "Seems to be an issue",
+   "short": "Ship bug (from Zellizard-Tracker chat..."
   }
  ],
  "removed": {
@@ -766,13 +774,13 @@
   {
    "id": "51d03654",
    "text": "After the worktree make-sure-switchboard-is-set-d8e4 merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, CHANGELOG, package, install; check the installed version and other chats' open releases first). CHANGELOG lines: headless claude -p runs (Learn, Discuss, quick asks, crowd-ab, self-improve) write the 5-minute cache; tool_on refuses Workflow unless the user asked for it; claude-seo starts off and SEO words turn it on; posthog MCP starts off; smart picks skip Switchboard's own Run indefinitely text; the Usage page says how many cache tokens Claude read for each one written. From chat make-sure-switchboard-is-set-d8e4.",
+   "at": 1796563338793,
+   "by": "4729c3e3-25fb-4de5-a9aa-1184693ddcc5",
    "from": "0b7b8435-4a8d-478a-8700-a6a3a569b88f",
    "name": "Make sure switchboard is set",
    "short": "After the worktree make-sure-switchboard-is-set-d8e4...",
    "run": 286,
-   "auto": true,
-   "at": 1796563338793,
-   "by": "4729c3e3-25fb-4de5-a9aa-1184693ddcc5"
+   "auto": true
   },
   {
    "id": "af3e6c8c",
