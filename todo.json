@@ -33,6 +33,14 @@
    "run": 253,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "51d03654",
+   "text": "After the worktree make-sure-switchboard-is-set-d8e4 merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, CHANGELOG, package, install; check the installed version and other chats' open releases first). CHANGELOG lines: headless claude -p runs (Learn, Discuss, quick asks, crowd-ab, self-improve) write the 5-minute cache; tool_on refuses Workflow unless the user asked for it; claude-seo starts off and SEO words turn it on; posthog MCP starts off; smart picks skip Switchboard's own Run indefinitely text; the Usage page says how many cache tokens Claude read for each one written. From chat make-sure-switchboard-is-set-d8e4.",
+   "at": 1796554697125,
+   "from": "0b7b8435-4a8d-478a-8700-a6a3a569b88f",
+   "name": "Make sure switchboard is set",
+   "short": "After the worktree make-sure-switchboard-is-set-d8e4..."
   }
  ],
  "removed": {
@@ -762,13 +770,13 @@
   {
    "id": "e187e453",
    "text": "Proposed edit (from aar, clearcard merge clash fix record-payment-7452): in extension/src/hub/git.ts line 588 (the clash prompt), add a line after the 'Each file that clashes' bullet: \"- A file that merges clean but that a merged copy needs (it uses a symbol only that file adds): write its git merge-file result to both trees too, so main's checks stay green until the merge.\" Evidence: 2026-12-05 Fix main checks (half-merged main), 2026-12-06 bd13 clash 2 (tsc red on statement.balance), 2026-12-06 record-payment-7452 clash fix (cause of that red). Needs Kenneth's OK.",
+   "at": 1796552217049,
+   "by": "71bb4099-f7a5-411d-b7ec-416f9b01a9c0",
    "from": "6a0edcd7-07c1-43c5-9926-82b02c8d3566",
    "name": "Switchboard could not merge this",
    "short": "Proposed edit (from aar, clearcard merge clash fix...",
    "run": 284,
-   "auto": true,
-   "at": 1796552217049,
-   "by": "71bb4099-f7a5-411d-b7ec-416f9b01a9c0"
+   "auto": true
   },
   {
    "id": "83f6d8f1",
