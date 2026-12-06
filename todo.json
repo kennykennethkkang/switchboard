@@ -37,10 +37,14 @@
   {
    "id": "22b1d8ec",
    "text": "Ship bug (from Zellizard-Tracker chat seems-to-be-an-issue-1986, 2026-12-06): after the Nov 25 merge of automated-buy-bot-notifications-134f (backup in Zellizard .git/switchboard-merged/automated-buy-bot-notifications-134f-1795654793906), Ship left the worktree in place with 54 tracked files deleted (incl .gitignore, package.json) and stale copies of 12 files. Auto merge then looped on it every few seconds ('Reading automated-buy-bot-notifications-134f', 29901 files because node_modules were no longer ignored). A merge would have deleted package.json and reverted newer drops code in main. Fix: after a merge, remove the worktree fully or not at all; skip a tree whose base merge is already in switchboard-merged; stop retrying a tree that fails to read.",
-   "at": 1796590709610,
+   "at": 1796590727130,
    "from": "b6319146-06a9-4810-ac76-0b59316d8d1f",
    "name": "Seems to be an issue",
-   "short": "Ship bug (from Zellizard-Tracker chat..."
+   "short": "Ship bug (from Zellizard-Tracker chat...",
+   "chat": "e2b95814-0518-4b6d-b564-1fa6f417e72b",
+   "host": "62903adf5e340f87",
+   "run": 287,
+   "auto": true
   }
  ],
  "removed": {
@@ -768,7 +772,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 286,
+ "seq": 287,
  "streak": 130,
  "ticked": [
   {
