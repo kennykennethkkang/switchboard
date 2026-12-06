@@ -760,13 +760,13 @@
   {
    "id": "6e30801a",
    "text": "Proposal from aar (chat 4809b8e3), approve before applying: in claude-mods kit/agents/qa-codex.md and kit/agents/engineer-codex.md, make the wrapper always write the brief it gets to /tmp/codex-brief-<random>.md and pass codex exec only \"Read <that path> and do the job it describes\", instead of pasting the brief into the Bash line. Guards refused pasted briefs three times (4da7282f git/delete words, 051e02db hub-git words, 4809b8e3 secret/token words). Test: launch qa-codex with a brief naming panel.secret and hub-git; it must run.",
+   "at": 1796502592401,
+   "by": "0197902b-6310-4f71-968b-09a664cdd24d",
    "from": "4809b8e3-2926-4d48-9e08-b9c6b8a16cd8",
    "name": "To-do 280: Security follow-up to the panel.secret split (chat...",
    "short": "Proposal from aar (chat 4809b8e3), approve before applying:",
    "run": 283,
-   "auto": true,
-   "at": 1796502592401,
-   "by": "0197902b-6310-4f71-968b-09a664cdd24d"
+   "auto": true
   },
   {
    "id": "98db1dbf",
@@ -863,6 +863,17 @@
    "short": "Propose a trim of the global rules (claude-mods...",
    "run": 275,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "83f6d8f1",
+   "text": "to-do 98db1dbf fixes `roles.test.ts:134` and `approve.test.ts:381`, which the rules trim broke. The VSIX gets the new agents at the next release.",
+   "at": 1796517587905,
+   "from": "c9c8dace-9876-4e90-b066-63c4f9274f24",
+   "name": "To-do 281: Proposal from aar (chat 051e02db), approve before app",
+   "why": "later",
+   "short": "Fix roles.test.ts and approve.test.ts failures"
   }
  ]
 }
