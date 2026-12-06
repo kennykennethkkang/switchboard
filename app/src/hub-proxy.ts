@@ -358,6 +358,8 @@ export async function proxyHub(req: http.IncomingMessage, res: http.ServerRespon
   const files = await list()
   const folder = route === 'command' ? commandFolder(body) : undefined
   let win = pickWindow(files, workspace, undefined, folder)
+  // Browsers always send Origin on a POST and allowed() checked it; a curl without one is a chat, so it gets the hubToken and PANEL_ONLY refuses it.
+  // shortcut: a chat can still fake Origin; panel.secret is not a same-UID boundary (it can read the file too).
   if (!win) { res.writeHead(502).end(); return }
   const session = route === 'command' && !folder ? commandSession(body) : screenSession(route, u, body)
   if (session) {
@@ -373,7 +375,7 @@ export async function proxyHub(req: http.IncomingMessage, res: http.ServerRespon
   // Reads pass their own fields only, so a token the page put in the query never reaches the window.
   const fields = route === 'runs' ? ['session', 'role'] : route === 'flowmap' ? ['cwd'] : route === 'chat/outputs' ? ['session'] : route === 'chat/transcript' ? ['session', 'before'] : route === 'chat/shot' ? ['session', 'path'] : route === 'chat/screen' ? ['session', 'ansi'] : []
   const query = new URLSearchParams(fields.flatMap(k => { const v = u.searchParams.get(k); return v === null ? [] : [[k, v]] })).toString()
-  const up = http.request({ host: '127.0.0.1', port: win.port, method: req.method, path: `/hub/${route}${query ? `?${query}` : ''}`, headers: { 'Content-Type': 'application/json', 'X-Switchboard-Token': route === 'command' ? panel() : win.hubToken }, timeout: route === 'state' || route === 'voice' || route === 'chat/screen' ? 5000 : COMMAND_MS }, r => {
+  const up = http.request({ host: '127.0.0.1', port: win.port, method: req.method, path: `/hub/${route}${query ? `?${query}` : ''}`, headers: { 'Content-Type': 'application/json', 'X-Switchboard-Token': route === 'command' && req.headers.origin !== undefined ? panel() : win.hubToken }, timeout: route === 'state' || route === 'voice' || route === 'chat/screen' ? 5000 : COMMAND_MS }, r => {
     const head = { 'Content-Type': r.headers['content-type'] ?? 'text/plain', 'Cache-Control': 'no-store' }
     if (route !== 'state' || r.statusCode !== 200) { pipeUpstream(r, res, head); return }
     // The page polls state every 2s: a 304 when nothing changed, else gzip, since a full state runs to a few hundred KB.

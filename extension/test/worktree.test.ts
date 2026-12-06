@@ -392,6 +392,8 @@ describe('merge all worktrees', () => {
     assert.match(r.text, /race: it changed while merging, .*main changed v\.txt after the merge/)
     assert.equal(fs.readFileSync(path.join(main, 'v.txt'), 'utf8'), bumped)
     fs.writeFileSync(path.join(main, 'v.txt'), lines(3, 'main'))
+    // Windows has no exec bit, so a chmod is no change there.
+    if (process.platform === 'win32') return
     const race2 = add('race2')
     fs.writeFileSync(path.join(race2, 'v.txt'), lines(6, 'wt'))
     const r2 = await mergeWorktrees(main, () => false, async d => {
@@ -400,6 +402,15 @@ describe('merge all worktrees', () => {
     }, race2)
     assert.match(r2.text, /main changed v\.txt after the merge/)
     assert.equal(fs.statSync(path.join(main, 'v.txt')).mode & 0o777, 0o755)
+  })
+
+  it('keeps a half-removed worktree whose patch would delete most tracked files', async () => {
+    const half = add('half')
+    for (const f of sh(main, 'ls-files').split('\n')) fs.rmSync(path.join(half, f))
+    const r = await mergeWorktrees(main, () => false, pass, half)
+    assert.equal(r.ok, false)
+    assert.match(r.text, /Kept half: its patch deletes \d+ of \d+ tracked files/)
+    assert.ok(fs.existsSync(path.join(main, 'a.txt')) && fs.existsSync(half))
   })
 
   it('holds a lock another run touched recently, and counts a held Codex chat as live', async () => {

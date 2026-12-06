@@ -131,7 +131,7 @@ describe('blind qa', () => {
     assert.match(fs.readFileSync(path.join(kit, 'agents', 'qa.md'), 'utf8'), /not the engineer's claims/)
   })
   it('the lead keeps the engineer report out of the qa brief', () => {
-    assert.match(fs.readFileSync(path.join(kit, 'rules.md'), 'utf8'), /qa brief carries only the task, the acceptance checks and the diff or paths/)
+    assert.match(fs.readFileSync(path.join(kit, 'rules.md'), 'utf8'), /qa brief holds only the task, acceptance checks and diff or paths/)
   })
 })
 

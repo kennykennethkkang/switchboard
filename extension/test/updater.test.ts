@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { compareVersions, pickReleaseAssets, shouldPull } from '../src/hub/updater-pure'
+import { compareVersions, hasVersion, pickReleaseAssets, shouldPull } from '../src/hub/updater-pure'
 import { commandProblem } from '../src/hub/routes'
 
 test('hub update commands need no payload', () => {
@@ -29,4 +29,12 @@ test('shouldPull only permits a clean checkout on its default branch with upstre
   for (const change of [{ clean: false }, { onDefaultBranch: false }, { behind: false }, { isRepo: false }, { exists: false }]) {
     assert.equal(shouldPull({ ...base, ...change }), false)
   }
+})
+
+test('hasVersion finds a version only in this editor\'s extensions folder', () => {
+  const folders = ['kennykennethkkang.switchboard-0.21.202', 'kennykennethkkang.switchboard-0.21.203-darwin-arm64', '.obsolete']
+  assert.equal(hasVersion(folders, 'KennyKennethKKang.switchboard', '0.21.202'), true)
+  assert.equal(hasVersion(folders, 'kennykennethkkang.switchboard', '0.21.203'), true)
+  assert.equal(hasVersion(folders, 'kennykennethkkang.switchboard', '0.21.20'), false)
+  assert.equal(hasVersion(folders, 'kennykennethkkang.switchboard', '0.21.204'), false)
 })

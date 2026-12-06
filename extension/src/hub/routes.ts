@@ -275,7 +275,9 @@ export function commandProblem(c: unknown): string | undefined {
 
 // Kenneth's clicks only. Every chat's mods get the hubToken from the window files, so these take panel.secret (the app, another window).
 // hub-sweep-approve stays open: the ask server sends it, and Kenneth confirms it in a modal (sweep.ts confirmApprove).
-const PANEL_ONLY = new Set(['hub-git', 'hub-key-save', 'hub-key-test', 'hub-key-remove', 'hub-setting', 'hub-approve', 'hub-open-url', 'hub-device'])
+// hub-env-setup writes saved keys into a project's env file, hub-tool-add installs a repo, hub-auto-merge merges into main, hub-update-reload cuts off every chat.
+// hub-dev-start and hub-todo-run stay open: a chat can run a dev server or start a peer chat (todo_add) on its own.
+const PANEL_ONLY = new Set(['hub-git', 'hub-key-save', 'hub-key-test', 'hub-key-remove', 'hub-setting', 'hub-approve', 'hub-open-url', 'hub-device', 'hub-env-setup', 'hub-tool-add', 'hub-auto-merge', 'hub-update-reload'])
 
 // The header keeps the token out of URLs; ?token= stays for older windows and mods. A header, when sent, is the only one read.
 const tokenOf = (u: URL, header?: string) => header ?? u.searchParams.get('token')

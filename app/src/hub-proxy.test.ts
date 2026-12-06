@@ -630,6 +630,15 @@ describe('proxyHub to-do', () => {
     assert.deepEqual([evil, bare, hops.length], [403, 403, 0])
   })
 
+  it('adds the panel secret only for a page, not a loopback caller with no Origin', async () => {
+    const approve = JSON.stringify({ type: 'hub-update-reload' })
+    hops.length = 0; tokens.length = 0
+    const curl = await new Promise<number>(ok => http.request({ host: '127.0.0.1', port, method: 'POST', path: '/hub/command', headers: { Host: `127.0.0.1:${port}`, 'X-Switchboard': '1' } }, x => { x.resume(); ok(x.statusCode ?? 0) }).end(approve))
+    assert.equal(curl, 204)
+    assert.equal((await call(`127.0.0.1:${port}`, 'POST', '/hub/command', approve)).status, 204)
+    assert.deepEqual(tokens, ['tok', 'ptok'])
+  })
+
   it('refuses Mac-only commands from the phone with a short reason, and runs them from the Mac', async () => {
     const save = JSON.stringify({ type: 'hub-key-save', name: 'OPENAI_API_KEY', value: 'x' })
     const ship = JSON.stringify({ type: 'hub-git', sessionId: 'nobody', op: 'ship' })

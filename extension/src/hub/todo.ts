@@ -601,14 +601,14 @@ export function runOrder(todo: TodoItem[], ids: string[]): TodoItem[] {
  * resumed after a usage limit. A claim or a resume still in its grace counts as busy: that chat is not live yet.
  * failedAt: the last auto claim origin did not confirm (offline, rejected); nothing for SYNC_MS after it.
  */
-export function autoStartPlan(s: { on: boolean; pilot?: TodoPilot; folder?: string; todo: TodoItem[]; busy: boolean; live?: Set<string>; limited: boolean; memory?: { level: number; chats: number }; tried: Set<string>; now: number; resumed?: number; failedAt?: number }): { folder: string; items: TodoItem[] } | undefined {
+export function autoStartPlan(s: { on: boolean; pilot?: TodoPilot; folder?: string; todo: TodoItem[]; busy: boolean; live?: Set<string>; limited: boolean; memory?: { level: number; chats: number }; tried: Set<string>; now: number; resumed?: number; failedAt?: number; trees?: string[] }): { folder: string; items: TodoItem[] } | undefined {
   if (!(s.pilot?.on ?? s.on) || s.pilot?.paused || !s.folder || s.busy || s.limited) return undefined
   if (s.memory && ((s.memory.level === 2 && s.memory.chats >= 8) || (s.memory.level === 4 && s.memory.chats >= 4))) return undefined
   if (s.live && s.todo.some(x => x.chat && s.live!.has(x.chat))) return undefined
   if (s.resumed !== undefined && s.now - s.resumed <= START_GRACE_MS) return undefined
   if (s.failedAt !== undefined && s.now - s.failedAt < SYNC_MS) return undefined
   if (s.todo.some(x => x.chat && s.now - x.at <= START_GRACE_MS)) return undefined
-  const items = nextRun(s.todo, t => startable(t, s.now) && !s.tried.has(t.id))
+  const items = nextRun(s.todo, t => startable(t, s.now) && !s.tried.has(t.id) && !mergeGate(t.text, s.trees))
   return items && { folder: s.folder, items }
 }
 
@@ -617,7 +617,7 @@ export type TodoHold = { kind: 'waiting' | 'running' | 'limit' | 'sync' | 'pause
  * Why autoStartPlan holds the next item, as the to-do list says it: the same gates in the same order. label names a
  * chat or file a live chat waits on; resetAt: when the usage limit resets (epoch ms).
  */
-export function holdReason(s: { on: boolean; pilot?: TodoPilot; folder?: string; todo: TodoItem[]; limited: boolean; memory?: { level: number; chats: number }; resetAt?: number; live?: Set<string>; links?: Array<{ from: string; to: string[] }>; label?: (id: string) => string; open?: (id: string) => string | undefined; tried: Set<string>; now: number; resumed?: number; failedAt?: number }): TodoHold | undefined {
+export function holdReason(s: { on: boolean; pilot?: TodoPilot; folder?: string; todo: TodoItem[]; limited: boolean; memory?: { level: number; chats: number }; resetAt?: number; live?: Set<string>; links?: Array<{ from: string; to: string[] }>; label?: (id: string) => string; open?: (id: string) => string | undefined; tried: Set<string>; now: number; resumed?: number; failedAt?: number; trees?: string[] }): TodoHold | undefined {
   if (!(s.pilot?.on ?? s.on) || !s.folder || !nextRun(s.todo, t => startable(t, s.now) && !s.tried.has(t.id))) return undefined
   if (s.pilot?.paused) return { kind: 'paused', text: 'Next to-do waits: autopilot is paused' }
   if (s.limited) {
@@ -636,7 +636,22 @@ export function holdReason(s: { on: boolean; pilot?: TodoPilot; folder?: string;
   if (s.resumed !== undefined && s.now - s.resumed <= START_GRACE_MS) return { kind: 'running', text: 'Next to-do waits for a chat that is just starting' }
   if (s.failedAt !== undefined && s.now - s.failedAt < SYNC_MS) return { kind: 'sync', text: 'Next to-do waits: the last start failed, retrying' }
   if (s.todo.some(x => x.chat && s.now - x.at <= START_GRACE_MS)) return { kind: 'running', text: 'Next to-do waits for a chat that is just starting' }
-  return undefined
+  if (nextRun(s.todo, t => startable(t, s.now) && !s.tried.has(t.id) && !mergeGate(t.text, s.trees))) return undefined
+  const tree = s.todo.map(t => mergeGate(t.text, s.trees)).find(Boolean)
+  return tree ? { kind: 'waiting', text: `Next to-do waits for Ship to merge ${tree}` } : undefined
+}
+
+/**
+ * The worktree an item waits on ("once Ship has merged <tree>", "After the worktree <tree> merges") while Ship still
+ * lists it in trees; a chat picked up before the merge can only wait (To-do 24 in clearcard).
+ */
+export function mergeGate(text: string, trees: string[] = []): string | undefined {
+  return trees.find(n => {
+    const e = n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const at = `(?<![\\w-])${e}(?![\\w-])`
+    // "merges"/"merged" after the name, so "has merge conflicts" is not a gate
+    return new RegExp(`\\b(after|once|when)\\b[^.]*?(\\bmerged?\\b[^.]*${at}|${at}[^.]*\\bmerge[sd]\\b)`, 'i').test(text)
+  })
 }
 
 

@@ -382,12 +382,13 @@ describe('hub state and command routes', () => {
     const ran: string[] = []
     h.runner = c => { ran.push(c.type); return true }
     const post = (token: string, c: unknown) => (handleHub(h, 'POST', `/hub/command?token=${token}`, JSON.stringify(c)) as { status: number }).status
-    const panelOnly = [{ type: 'hub-approve', sessionId: 's1' }, { type: 'hub-open-url', url: 'https://example.com' }, { type: 'hub-git', path: '/p', op: 'push' }, { type: 'hub-device', id: 'd1', allow: true }]
+    const panelOnly = [{ type: 'hub-approve', sessionId: 's1' }, { type: 'hub-open-url', url: 'https://example.com' }, { type: 'hub-git', path: '/p', op: 'push' }, { type: 'hub-device', id: 'd1', allow: true },
+      { type: 'hub-env-setup', folder: '/p' }, { type: 'hub-tool-add', repo: 'a/b' }, { type: 'hub-auto-merge', repo: '/p', on: true }, { type: 'hub-update-reload' }]
     // Before the panel sets it, nothing passes as the panel.
-    assert.deepEqual(panelOnly.map(c => post(h.token, c)), [403, 403, 403, 403])
+    assert.deepEqual(panelOnly.map(c => post(h.token, c)), panelOnly.map(() => 403))
     assert.equal(post('', { type: 'hub-aws-check' }), 403)
     h.panelSecret = () => 'p'.repeat(64)
-    assert.deepEqual(panelOnly.map(c => post(h.token, c)), [403, 403, 403, 403])
+    assert.deepEqual(panelOnly.map(c => post(h.token, c)), panelOnly.map(() => 403))
     assert.deepEqual(ran, [])
     assert.equal(post(h.token, { type: 'hub-aws-check' }), 204)
     assert.equal(post('p'.repeat(64), { type: 'hub-open-url', url: 'https://example.com' }), 204)

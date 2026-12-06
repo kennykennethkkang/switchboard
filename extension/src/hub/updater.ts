@@ -6,7 +6,7 @@ import * as path from 'path'
 import { execFileSync } from 'child_process'
 import { createLogger } from '../logger'
 import { tryLock, writeJsonAtomic } from '../fs-utils'
-import { compareVersions, pickReleaseAssets, shouldPull } from './updater-pure'
+import { compareVersions, hasVersion, pickReleaseAssets, shouldPull } from './updater-pure'
 import { hub } from './hub-service'
 
 const log = createLogger('Updater')
@@ -100,6 +100,11 @@ function syncClaudeMods(): void {
 }
 
 // fromHub: the hub's own button asked; it shows the state and Reload itself, so no VS Code prompts.
+// The cache is shared by every editor on the device; a version counts as installed only if this editor's extensions folder has it.
+function inThisEditor(context: vscode.ExtensionContext, version: string): boolean {
+  try { return hasVersion(fs.readdirSync(path.dirname(context.extensionPath)), context.extension.id, version) } catch { return false }
+}
+
 async function check(context: vscode.ExtensionContext, manual: boolean, fromHub = false): Promise<void> {
   if (!manual && !contextVscode(context).workspace.getConfiguration('agentVisualizer').get('autoUpdate', true)) return
   const current = context.extension.packageJSON.version as string
@@ -108,7 +113,7 @@ async function check(context: vscode.ExtensionContext, manual: boolean, fromHub 
     // Another window is checking; an install it finished shows up in the cache.
     let installed: string | undefined
     try { installed = (JSON.parse(fs.readFileSync(CACHE, 'utf8')) as { installed?: string }).installed } catch {}
-    if (installed && compareVersions(installed, current) > 0) hub.set({ update: { current, latest: installed, state: 'installed', checkedAt: Date.now() } })
+    if (installed && compareVersions(installed, current) > 0 && inThisEditor(context, installed)) hub.set({ update: { current, latest: installed, state: 'installed', checkedAt: Date.now() } })
     else if (manual) hub.set({ update: { ...(hub.get().update ?? { current, state: 'idle' }), note: 'Another window is checking. Try again in a minute.' } })
     return
   }
@@ -118,7 +123,8 @@ async function check(context: vscode.ExtensionContext, manual: boolean, fromHub 
     const cache = (() => { try { return JSON.parse(fs.readFileSync(CACHE, 'utf8')) as { etag?: string; installed?: string } } catch { return {} as { etag?: string; installed?: string } } })()
     // installed: put in by this or another window; an older window only needs a reload
     const pending = cache.installed && compareVersions(cache.installed, current) > 0 ? cache.installed : undefined
-    const headers = cache.etag ? { 'If-None-Match': cache.etag } : undefined
+    // Installed by another editor only: fetch the release again so this one installs it too.
+    const headers = cache.etag && (!pending || inThisEditor(context, pending)) ? { 'If-None-Match': cache.etag } : undefined
     const response = await get(API, headers)
     if (response.status === 304) {
       if (pending) {
@@ -135,7 +141,7 @@ async function check(context: vscode.ExtensionContext, manual: boolean, fromHub 
     const release = await response.json() as Release
     const latest = release.tag_name.replace(/^v/, '')
     const newer = compareVersions(latest, current) > 0
-    if (newer && cache.installed !== latest) {
+    if (newer && !(cache.installed === latest && inThisEditor(context, latest))) {
       hub.set({ update: { current, latest, state: 'available' } })
       await installRelease(context, release)
     }

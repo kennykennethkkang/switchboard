@@ -18,3 +18,9 @@ export function pickReleaseAssets(assets: Array<{ name: string; browser_download
 export function shouldPull(state: { exists: boolean; isRepo: boolean; clean: boolean; onDefaultBranch: boolean; behind: boolean }): boolean {
   return state.exists && state.isRepo && state.clean && state.onDefaultBranch && state.behind
 }
+
+/** Extension folders are <id>-<version>, with a platform suffix on platform builds. */
+export function hasVersion(folders: string[], id: string, version: string): boolean {
+  const name = `${id.toLowerCase()}-${version}`
+  return folders.some(f => f.toLowerCase() === name || f.toLowerCase().startsWith(`${name}-`))
+}

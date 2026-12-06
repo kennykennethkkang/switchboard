@@ -110,8 +110,9 @@ it('stats only changed files between deep scans and finds watched appends', asyn
     fs.appendFileSync(file, line('assistant', 'resumed'))
     const now = new Date()
     fs.utimesSync(file, now, now)
-    await new Promise(resolve => setTimeout(resolve, 100))
     const sessions = (w as unknown as { sessions: Map<string, unknown> }).sessions
+    // fs.watch events lag under a loaded full run
+    for (const end = Date.now() + 5000; !sessions.has('resumed') && Date.now() < end;) await new Promise(resolve => setTimeout(resolve, 20))
     assert.ok(sessions.has('resumed'))
     const fallback = path.join(dir, 'fallback.jsonl')
     fs.writeFileSync(fallback, line('user', 'fallback'))

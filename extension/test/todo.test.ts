@@ -979,6 +979,12 @@ describe('holdReason', () => {
     assert.deepEqual(holdReason({ ...base, failedAt: now - 1000 }), { kind: 'sync', text: 'Next to-do waits: the last start failed, retrying' })
     assert.equal(holdReason({ ...base, failedAt: 0 }), undefined)
   })
+
+  it('names the worktree Ship has not merged yet', () => {
+    const todo = [item('a', { text: 'After the worktree ui-fix-5ddb merges into main: release' })]
+    assert.deepEqual(holdReason({ ...base, todo, trees: ['ui-fix-5ddb'] }), { kind: 'waiting', text: 'Next to-do waits for Ship to merge ui-fix-5ddb' })
+    assert.equal(holdReason({ ...base, todo, trees: [] }), undefined)
+  })
 })
 
 describe('dropped', () => {
@@ -1011,6 +1017,20 @@ describe('autoStartPlan', () => {
   it('skips hand steps, items already tried, and items whose prerequisite is the user\'s', () => {
     assert.deepEqual(ids(autoStartPlan({ ...base, todo: [item('y', { why: 'you' }), item('a'), item('b')], tried: new Set(['a']) })), ['b'])
     assert.equal(autoStartPlan({ ...base, todo: [item('a'), item('y', { why: 'you', before: 'a' })] }), undefined)
+  })
+
+  it('holds an item gated on a Ship merge while its worktree is still listed', () => {
+    const todo = [item('g', { text: 'Release once Ship has merged one-more-thing-9998.' }), item('w', { text: 'After the worktree ui-fix-5ddb merges into main, ship it' }), item('b')]
+    // fake ship rows: both trees still waiting
+    assert.deepEqual(ids(autoStartPlan({ ...base, todo, trees: ['one-more-thing-9998', 'ui-fix-5ddb'] })), ['b'])
+    assert.equal(autoStartPlan({ ...base, todo: todo.slice(0, 2), trees: ['one-more-thing-9998', 'ui-fix-5ddb'] }), undefined)
+    // tree gone: it starts
+    assert.deepEqual(ids(autoStartPlan({ ...base, todo, trees: ['ui-fix-5ddb'] })), ['g'])
+    // naming a tree without merge wording, or a merge of another tree, does not hold
+    assert.deepEqual(ids(autoStartPlan({ ...base, todo: [item('x', { text: 'Fix the test in ui-fix-5ddb' })], trees: ['ui-fix-5ddb'] })), ['x'])
+    assert.deepEqual(ids(autoStartPlan({ ...base, todo: [item('c', { text: 'Once the worktree ui-fix-5ddb has merge conflicts, resolve them' })], trees: ['ui-fix-5ddb'] })), ['c'])
+    assert.deepEqual(ids(autoStartPlan({ ...base, todo: [item('l', { text: 'After ui-fix-5ddb-2 merges, ship' })], trees: ['ui-fix-5ddb'] })), ['l'])
+    assert.equal(autoStartPlan({ ...base, todo: [item('s', { text: 'Release once Ship has merged fix[1]+(x).' })], trees: ['fix[1]+(x)'] }), undefined)
   })
 
   it('a second evaluation right after the claim starts nothing', () => {

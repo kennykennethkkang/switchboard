@@ -1,5 +1,5 @@
 {
-  "rulesVersion": "2026-12-04T08:59:44Z",
+  "rulesVersion": "2026-12-05T19:43:25Z",
   "generic": true,
   "history": {
     "Explore.md": [
@@ -95,11 +95,13 @@
     "engineer-codex.md": [
       "00fb5490c78f",
       "008aa73ea442",
-      "bd618ee463d6"
+      "bd618ee463d6",
+      "c8db2c1cd29e"
     ],
     "qa-codex.md": [
       "2f2f4485255e",
-      "acda6e3b6ced"
+      "acda6e3b6ced",
+      "171addad6986"
     ]
   }
 }

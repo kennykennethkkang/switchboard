@@ -226,6 +226,8 @@ export function codexPanel(d: {
       links: s.links, label: (id: string) => chats.find(c => c.sessionId === id)?.name ?? id.slice(0, 8),
       // A wait on a finished chat is dropped; a handoff is followed to the chat that took over.
       open: (id: string) => { const t = follow(s, id); return outcomeIn(s, t, now).finished ? undefined : t },
+      // Worktrees Ship has not merged yet, in any repo: an item may wait on another repo's tree.
+      trees: s.ship?.flatMap(r => r.trees.map(t => t.name)),
     }
   }
 

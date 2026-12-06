@@ -559,9 +559,11 @@ export function queueEnded(queue: Map<string, string>, wt: string, on = true, no
 /** Any window tried this worktree in the last 10 minutes. */
 export const triedLately = (wt: string, now = Date.now()) => {
   const n = mergeNote(mainOf(wt)), k = path.basename(wt), at = n?.tried?.[k] ?? 0
-  // A fix-up chat since the last try: merge again as soon as it ends.
-  return now - at < retryGap(n?.fails?.[k]) && !((n?.fixups?.[k]?.at ?? -1) >= at)
+  // A fix-up chat since the last try: merge again as soon as it ends. Not in its first minutes: other windows do not see it live yet and would merge again.
+  const fix = n?.fixups?.[k]?.at ?? -1
+  return now - at < retryGap(n?.fails?.[k]) && !(fix >= at && now - fix >= FIXUP_START_MS)
 }
+const FIXUP_START_MS = 2 * 60_000
 const FIXUPS = 2
 /** A kept worktree gets at most FIXUPS fix-up chats, counted across windows in the merge note. The main checkout (wt === main) gets one until its checks pass again. */
 export const fixUpDue = (wt: string) => (mergeNote(mainOf(wt))?.fixups?.[path.basename(wt)]?.n ?? 0) < (mainOf(wt) === wt ? 1 : FIXUPS)
@@ -881,6 +883,10 @@ export async function mergeWorktrees(root: string, live: (wt: string) => boolean
       if (!(await unlockStale(main, wt))) { kept.push(`${name}: a chat holds it`); continue }
       const p = await worktreePatch(main, wt)
       if (!p.ok) { kept.push(`${name}: ${why(p)}`); continue }
+      // A worktree remove cut off partway leaves it registered with most files gone; its patch would delete them from main.
+      const gone = (p.out.match(/^deleted file mode /gm) ?? []).length
+      const tracked = gone && (await git(main, ['ls-tree', '-r', '--name-only', '-z', p.base!])).out.split('\0').filter(Boolean).length
+      if (gone * 2 > tracked) { kept.push(`${name}: its patch deletes ${gone} of ${tracked} tracked files, so it looks half removed; check it by hand`); continue }
       const nested = await newGitlinks(main, p.out)
       if (nested.length) { kept.push(`${name}: holds a nested git repo (${nested.join(', ')}) that would be lost`); continue }
       const skip = sameInMain(main, wt, p.out)
@@ -931,7 +937,8 @@ export async function mergeWorktrees(root: string, live: (wt: string) => boolean
       }
       const branch = (await git(wt, ['rev-parse', '--abbrev-ref', 'HEAD'])).out.trim()
       // Forced: its work is in main and its ignored files are copied. The branch goes only if git sees it merged, so unmerged commits keep a ref.
-      const rm = await git(main, ['worktree', 'remove', '--force', wt])
+      // Long timeout: a kill mid delete (pnpm node_modules took over 15 s) leaves it registered and half removed.
+      const rm = await git(main, ['worktree', 'remove', '--force', wt], 10 * 60_000)
       if (rm.ok && branch && branch !== 'HEAD') await git(main, ['branch', '-d', branch])
       merged.push(rm.ok ? name : `${name} (folder stayed: ${why(rm)})`)
     }

@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.21.238
 
+- Worktree merges no longer delete most of main when a worktree was left half removed: such a worktree is kept, and its removal no longer times out after 15 s
+- Merge fix-ups: a kept worktree gets one fix-up chat per failed merge again. Other windows no longer merge it a second time while that chat is still starting, which opened a duplicate fix-up chat
 - Phone: the tab bar shows Now, Chats, Plan and Ship (Home, Chats, Research and Plan in Simple view) plus More, which lists the other pages with full names and counts and holds the Coder view switch
 - Phone: Simple Home shows 3 Needs you cards first, with Show all, then the ask box and setup
 - The Research finished notice hides after 10 s (it waits while you point at it or tab into it), sits under the page header on phones, and does not come back after View
@@ -15,6 +17,7 @@
 - Usage tables take keyboard focus, menus point aria-controls only at open panels, dimmed terminal text and light theme green chips pass contrast, and Plan key hints are 11px
 - Memory map numbers wrap on phones, project chips fade at the edge that scrolls, and phone pages leave room under the New chat button
 - Security: chats can no longer run Commit and Push, key, setting, Approve or open-link commands through the hub with the token their mods read. Those take a new ~/.claude/switchboard/panel.secret, which the app and other windows send
+- Updates reach other devices again: the release tests that hung on GitHub's runners (sign-in windows) and failed on Windows (short temp paths, exec bit) are fixed, so a push to main publishes a release. With VS Code and Cursor on one device, each editor now installs the update instead of only the first
 
 ## 0.21.237
 

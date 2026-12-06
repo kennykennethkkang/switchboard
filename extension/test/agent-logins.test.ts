@@ -1,5 +1,5 @@
 /** Agent access for saved web logins: judging a check page, status after a check, the chat note and the browser lookup. */
-import { describe, it } from 'node:test'
+import { after, before, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import * as fs from 'fs'
 import * as os from 'os'
@@ -104,13 +104,14 @@ describe('pages, paths and the chat note', () => {
     assert.equal(checkPage({ ...l, url: 'https://evilebay.com/' }), 'https://evilebay.com/')
   })
   it('keeps ids inside the profiles folder', () => {
-    assert.match(profileDir('ab/../c', '/r'), /^\/r\/ab____c-[0-9a-f]{8}$/)
+    assert.equal(path.dirname(profileDir('ab/../c', '/r')), path.join('/r'))
+    assert.match(path.basename(profileDir('ab/../c', '/r')), /^ab____c-[0-9a-f]{8}$/)
     assert.notEqual(profileDir('a.b', '/r'), profileDir('a_b', '/r'))
     assert.equal(profileDir('e1', '/r'), path.join('/r', 'e1'))
     assert.match(sessionOf('ab/../c'), /^sb-login-ab____c-[0-9a-f]{8}$/)
   })
   it('quotes the command for a shell', () => {
-    assert.equal(agentCommand({ ...l, agent: { check: "https://x.com/it's" } }, "/r o'k"), `agent-browser --session sb-login-ab-c --profile '/r o'\\''k/ab-c' --idle-timeout 10m open 'https://x.com/it'\\''s'`)
+    assert.equal(agentCommand({ ...l, agent: { check: "https://x.com/it's" } }, "/r o'k"), `agent-browser --session sb-login-ab-c --profile '${path.join("/r o'k", 'ab-c').replace(/'/g, "'\\''")}' --idle-timeout 10m open 'https://x.com/it'\\''s'`)
   })
   it('names every login with agent access and its state, skipping CLI tenants', () => {
     const apps: WebApp[] = [{ id: 'ebay', name: 'eBay', url: 'https://signin.ebay.com/', logins: [l, { ...l, id: 'b', label: 'Old', email: undefined, agent: { status: 'expired' } }, { id: 'c', label: 'Off', url: 'https://signin.ebay.com/' }] },
@@ -169,7 +170,13 @@ describe('probe', () => {
   })
 })
 
-describe('openAgentWindow', () => {
+// The window child is unref'd; a timer keeps the loop alive while a test waits on it.
+let keepAlive: ReturnType<typeof setInterval>
+const holdLoop = () => { before(() => { keepAlive = setInterval(() => {}, 1000) }); after(() => clearInterval(keepAlive)) }
+
+// Fake windows are sh scripts.
+describe('openAgentWindow', { skip: process.platform === 'win32' }, () => {
+  holdLoop()
   const fake = (body: string) => { const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'sb-win-')), 'chrome'); fs.writeFileSync(f, `#!/bin/sh\n${body}\n`, { mode: 0o755 }); return f }
   const ok = async () => ({ ok: true, out: '' })
   it('runs the check once the window closes, and refuses a second window meanwhile', async () => {
@@ -194,6 +201,7 @@ describe('openAgentWindow', () => {
 })
 
 describe('turning off while the window opens', () => {
+  holdLoop()
   it('stops the window from spawning and leaves no folder', async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-race-'))
     let release!: () => void
@@ -209,7 +217,8 @@ describe('turning off while the window opens', () => {
 })
 
 describe('dropProfile', () => {
-  it('makes the profile folder private', async () => {
+  holdLoop()
+  it('makes the profile folder private', { skip: process.platform === 'win32' }, async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-mode-'))
     await probe({ id: 'm1', label: 'm', url: 'https://x.com/', agent: {} }, async () => ({ ok: false, out: '✗ no' }), root)
     assert.equal(fs.statSync(path.join(root, 'm1')).mode & 0o777, 0o700)

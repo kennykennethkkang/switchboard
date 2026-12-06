@@ -14,7 +14,7 @@ describe('merge back uncommitted worktree work', () => {
   let tmp = '', main = ''
   const add = (slug: string) => { const w = path.join(main, '.claude', 'worktrees', slug); sh(main, 'worktree', 'add', '-q', '-b', `worktree-${slug}`, w); return w }
   before(() => {
-    tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'sb-mb-')))
+    tmp = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'sb-mb-')))
     main = path.join(tmp, 'repo')
     fs.mkdirSync(main)
     sh(main, 'init', '-q', '-b', 'main')
@@ -122,7 +122,9 @@ describe('merge back uncommitted worktree work', () => {
     assert.equal(fixUpDue(wt), true)
     // Same millisecond as the try still counts.
     noteFixUp(wt, tried)
-    assert.equal(triedLately(wt, tried + 1000), false)
+    // Not while the fix-up chat may still be starting, unseen by other windows.
+    assert.equal(triedLately(wt, tried + 1000), true)
+    assert.equal(triedLately(wt, tried + 2 * 60_000), false)
     assert.equal(fixUpDue(wt), true)
     noteFixUp(wt, tried + 2)
     assert.equal(fixUpDue(wt), false)

@@ -379,8 +379,8 @@ describe('strings the hub parses are in the kit rules', () => {
     assert.ok(rules.includes(`options exactly "${APPROVE_OPTIONS[0]}" and "${APPROVE_OPTIONS[1]}"`))
   })
   it('names the standup sections and the commit message headings', () => {
-    for (const s of ['For you', 'Commit message:', 'Commit message (<repo folder name>):']) assert.ok(rules.includes(s), s)
-    assert.match(rules, /standup: done, for you, left, risks/)
+    for (const s of ['For you', 'Commit message:', 'Commit message (<folder name exactly as on disk>):']) assert.ok(rules.includes(s), s)
+    assert.match(rules, /standup: done, for you, left, risks/i)
   })
 })
 
