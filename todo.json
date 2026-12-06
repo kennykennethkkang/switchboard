@@ -33,18 +33,6 @@
    "run": 253,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "51d03654",
-   "text": "After the worktree make-sure-switchboard-is-set-d8e4 merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, CHANGELOG, package, install; check the installed version and other chats' open releases first). CHANGELOG lines: headless claude -p runs (Learn, Discuss, quick asks, crowd-ab, self-improve) write the 5-minute cache; tool_on refuses Workflow unless the user asked for it; claude-seo starts off and SEO words turn it on; posthog MCP starts off; smart picks skip Switchboard's own Run indefinitely text; the Usage page says how many cache tokens Claude read for each one written. From chat make-sure-switchboard-is-set-d8e4.",
-   "at": 1796555234427,
-   "chat": "4729c3e3-25fb-4de5-a9aa-1184693ddcc5",
-   "host": "62903adf5e340f87",
-   "from": "0b7b8435-4a8d-478a-8700-a6a3a569b88f",
-   "name": "Make sure switchboard is set",
-   "short": "After the worktree make-sure-switchboard-is-set-d8e4...",
-   "run": 286,
-   "auto": true
   }
  ],
  "removed": {
@@ -756,7 +744,8 @@
   "e187e453": 1796552217049,
   "36b8d1f6": 1796555000116,
   "af3e6c8c": 1796555069250,
-  "63b13f75": 1796563166319
+  "63b13f75": 1796563166319,
+  "51d03654": 1796563338793
  },
  "order": {
   "ids": [
@@ -774,6 +763,17 @@
  "seq": 286,
  "streak": 130,
  "ticked": [
+  {
+   "id": "51d03654",
+   "text": "After the worktree make-sure-switchboard-is-set-d8e4 merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, CHANGELOG, package, install; check the installed version and other chats' open releases first). CHANGELOG lines: headless claude -p runs (Learn, Discuss, quick asks, crowd-ab, self-improve) write the 5-minute cache; tool_on refuses Workflow unless the user asked for it; claude-seo starts off and SEO words turn it on; posthog MCP starts off; smart picks skip Switchboard's own Run indefinitely text; the Usage page says how many cache tokens Claude read for each one written. From chat make-sure-switchboard-is-set-d8e4.",
+   "from": "0b7b8435-4a8d-478a-8700-a6a3a569b88f",
+   "name": "Make sure switchboard is set",
+   "short": "After the worktree make-sure-switchboard-is-set-d8e4...",
+   "run": 286,
+   "auto": true,
+   "at": 1796563338793,
+   "by": "4729c3e3-25fb-4de5-a9aa-1184693ddcc5"
+  },
   {
    "id": "af3e6c8c",
    "text": "Proposed edit (from aar, make-sure-switchboard-is-set-d8e4): in claude-mods/kit/agents/qa-codex.md and kit/agents/engineer-codex.md, after the line starting \"Return Codex's final message as your Report, unchanged\", add: \"Your last message is the only one the lead receives: if a hook makes you continue after your Report, end with the full Report again, not a pointer to it.\" (the same sentence qa.md, engineer.md and designer.md already carry). Proof: report came back as a stub after a hook reprompt on 2026-11-22 (map art kits qa) and 2026-12-06 (qa-codex in chat 0b7b8435). Approve before applying; reinstall the kit after.",
@@ -867,17 +867,6 @@
    "name": "Fix merge conflicts and failing",
    "short": "Find why two merge fix-up chats started on one worktree...",
    "run": 279,
-   "auto": true
-  },
-  {
-   "id": "4b396238",
-   "text": "Worktree merge: a half-removed worktree turns into a mass delete. Third time (2026-12-01 To-do 255, 2026-12-05 fb0f, 2026-12-05 to-do-273-69d0): after its work was already in main, app/, extension/, web/, LICENSE, CODE_OF_CONDUCT.md and pnpm-lock.yaml (1240 tracked files) vanished from the worktree while it stayed registered, so the next auto merge's patch deleted them from main and failed on extension/CHANGELOG.md. Find what deletes them (git worktree remove --force in mergeWorktrees, extension/src/hub/git.ts:934, failing partway is the main suspect) and make mergeWorktrees refuse or skip a worktree whose patch deletes most tracked files, with a test in extension/test/worktree.test.ts.",
-   "at": 1796499950574,
-   "by": "4bd0b3b6-92f3-4456-81ca-afc7a2d7a00f",
-   "from": "a23067ce-7f5f-483e-9d20-1e15681c9e6f",
-   "name": "Switchboard could not merge this",
-   "short": "Worktree merge:",
-   "run": 278,
    "auto": true
   }
  ]
