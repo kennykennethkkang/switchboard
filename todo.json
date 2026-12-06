@@ -37,10 +37,14 @@
   {
    "id": "51d03654",
    "text": "After the worktree make-sure-switchboard-is-set-d8e4 merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, CHANGELOG, package, install; check the installed version and other chats' open releases first). CHANGELOG lines: headless claude -p runs (Learn, Discuss, quick asks, crowd-ab, self-improve) write the 5-minute cache; tool_on refuses Workflow unless the user asked for it; claude-seo starts off and SEO words turn it on; posthog MCP starts off; smart picks skip Switchboard's own Run indefinitely text; the Usage page says how many cache tokens Claude read for each one written. From chat make-sure-switchboard-is-set-d8e4.",
-   "at": 1796554697125,
+   "at": 1796555234427,
    "from": "0b7b8435-4a8d-478a-8700-a6a3a569b88f",
    "name": "Make sure switchboard is set",
-   "short": "After the worktree make-sure-switchboard-is-set-d8e4..."
+   "short": "After the worktree make-sure-switchboard-is-set-d8e4...",
+   "chat": "4729c3e3-25fb-4de5-a9aa-1184693ddcc5",
+   "host": "62903adf5e340f87",
+   "run": 286,
+   "auto": true
   }
  ],
  "removed": {
@@ -766,30 +770,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 285,
+ "seq": 286,
  "streak": 130,
- "suggested": [
-  {
-   "id": "63b13f75",
-   "text": "Make sure switchboard is set up properly. Is the read tokens supposed to be higher than the write tokens? How do we save on token burn? Is there anything else to improve the efficiency but also not",
-   "at": 1796554994713,
-   "from": "0b7b8435-4a8d-478a-8700-a6a3a569b88f",
-   "name": "Make sure switchboard is set",
-   "why": "missed",
-   "short": "Make sure switchboard is set up properly."
-  }
- ],
  "ticked": [
   {
    "id": "af3e6c8c",
    "text": "Proposed edit (from aar, make-sure-switchboard-is-set-d8e4): in claude-mods/kit/agents/qa-codex.md and kit/agents/engineer-codex.md, after the line starting \"Return Codex's final message as your Report, unchanged\", add: \"Your last message is the only one the lead receives: if a hook makes you continue after your Report, end with the full Report again, not a pointer to it.\" (the same sentence qa.md, engineer.md and designer.md already carry). Proof: report came back as a stub after a hook reprompt on 2026-11-22 (map art kits qa) and 2026-12-06 (qa-codex in chat 0b7b8435). Approve before applying; reinstall the kit after.",
+   "at": 1796555069250,
+   "by": "2281ddf3-98bf-433f-985b-1afab64edffd",
    "from": "0b7b8435-4a8d-478a-8700-a6a3a569b88f",
    "name": "Make sure switchboard is set",
    "short": "Proposed edit (from aar, make-sure-switchboard-is-set-d8e4):",
    "run": 285,
-   "auto": true,
-   "at": 1796555069250,
-   "by": "2281ddf3-98bf-433f-985b-1afab64edffd"
+   "auto": true
   },
   {
    "id": "e187e453",
@@ -885,6 +878,17 @@
    "short": "Worktree merge:",
    "run": 278,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "63b13f75",
+   "text": "Make sure switchboard is set up properly. Is the read tokens supposed to be higher than the write tokens? How do we save on token burn? Is there anything else to improve the efficiency but also not",
+   "at": 1796554994713,
+   "from": "0b7b8435-4a8d-478a-8700-a6a3a569b88f",
+   "name": "Make sure switchboard is set",
+   "why": "missed",
+   "short": "Make sure switchboard is set up properly."
   }
  ]
 }
