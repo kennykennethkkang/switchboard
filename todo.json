@@ -33,18 +33,6 @@
    "run": 253,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "e187e453",
-   "text": "Proposed edit (from aar, clearcard merge clash fix record-payment-7452): in extension/src/hub/git.ts line 588 (the clash prompt), add a line after the 'Each file that clashes' bullet: \"- A file that merges clean but that a merged copy needs (it uses a symbol only that file adds): write its git merge-file result to both trees too, so main's checks stay green until the merge.\" Evidence: 2026-12-05 Fix main checks (half-merged main), 2026-12-06 bd13 clash 2 (tsc red on statement.balance), 2026-12-06 record-payment-7452 clash fix (cause of that red). Needs Kenneth's OK.",
-   "at": 1796551255368,
-   "from": "6a0edcd7-07c1-43c5-9926-82b02c8d3566",
-   "name": "Switchboard could not merge this",
-   "short": "Proposed edit (from aar, clearcard merge clash fix...",
-   "chat": "71bb4099-f7a5-411d-b7ec-416f9b01a9c0",
-   "host": "62903adf5e340f87",
-   "run": 284,
-   "auto": true
   }
  ],
  "removed": {
@@ -752,7 +740,8 @@
   "d6b64fab": 1796502231341,
   "98db1dbf": 1796502476839,
   "6e30801a": 1796502592401,
-  "83f6d8f1": 1796549408969
+  "83f6d8f1": 1796549408969,
+  "e187e453": 1796552217049
  },
  "order": {
   "ids": [
@@ -770,6 +759,17 @@
  "seq": 284,
  "streak": 130,
  "ticked": [
+  {
+   "id": "e187e453",
+   "text": "Proposed edit (from aar, clearcard merge clash fix record-payment-7452): in extension/src/hub/git.ts line 588 (the clash prompt), add a line after the 'Each file that clashes' bullet: \"- A file that merges clean but that a merged copy needs (it uses a symbol only that file adds): write its git merge-file result to both trees too, so main's checks stay green until the merge.\" Evidence: 2026-12-05 Fix main checks (half-merged main), 2026-12-06 bd13 clash 2 (tsc red on statement.balance), 2026-12-06 record-payment-7452 clash fix (cause of that red). Needs Kenneth's OK.",
+   "from": "6a0edcd7-07c1-43c5-9926-82b02c8d3566",
+   "name": "Switchboard could not merge this",
+   "short": "Proposed edit (from aar, clearcard merge clash fix...",
+   "run": 284,
+   "auto": true,
+   "at": 1796552217049,
+   "by": "71bb4099-f7a5-411d-b7ec-416f9b01a9c0"
+  },
   {
    "id": "83f6d8f1",
    "text": "to-do 98db1dbf fixes `roles.test.ts:134` and `approve.test.ts:381`, which the rules trim broke. The VSIX gets the new agents at the next release.",
@@ -862,17 +862,6 @@
    "from": "10273d45-4bb4-4ab4-9ad1-98a2f806f894",
    "short": "Proposal from Learn (aar of clearcard chat 7d05979c),...",
    "run": 277,
-   "auto": true
-  },
-  {
-   "id": "8f6288db",
-   "text": "Security review (automated, from fb0f merge fix-up chat): extension/src/hub/routes.ts POST /hub/command accepts the same token chats and mods get from the discovery file, so any chat can run panel-only commands (hub-git, hub-key-*, hub-setting, hub-approve, hub-open-url, hub-sweep-approve). Verify, then either split a panel/app token from the mod token or deny those command types for the mod token.",
-   "at": 1796494332318,
-   "by": "051e02db-7b0a-40a0-81c2-5dbf261d923d",
-   "from": "e5b58b53-77fe-4ac8-8921-783c386f6037",
-   "name": "Switchboard could not merge this",
-   "short": "Security review (automated, from fb0f merge fix-up chat):",
-   "run": 276,
    "auto": true
   }
  ]
