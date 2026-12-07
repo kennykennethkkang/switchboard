@@ -38,12 +38,20 @@
    "id": "7315040b",
    "text": "Switchboard bug (from Learn improve-system 2026-12-06): closingGate in extension/src/hub/approve.ts denies the Approve question when the aar ran in an earlier turn. It only looks after the last typed prompt, so \"Is this finished\", \"Approve\" or \"Is there anything else\" typed after the aar gets CLOSING_DENY again and again (48 denials in 21 chats, 2026-12-04 to 12-06; 4 to 7 per chat in eeb5bdd3, e1c9ad93, ebfd4553, 4627706a). Fix: let it through when an aar tool call comes after the last Edit/Write/MultiEdit/NotebookEdit anywhere in the read tail, not only in the current turn. Keep the \"turn began before the tail\" skip. Add tests in the approve test file: aar in turn 1, typed prompt, Approve in turn 2 with no edits since is allowed; an edit after the aar still denies. Then remove the \"Re-asking Approve after a typed prompt\" section from memory standup-before-approve.",
    "at": 1796625990984,
-   "from": "ee1e9d0e-e6c6-4b75-9706-6c66171f2e69",
-   "short": "Switchboard bug (from Learn improve-system 2026-12-06):",
    "chat": "fd822ebd-5b80-4e61-a65e-cef4631b833c",
    "host": "62903adf5e340f87",
+   "from": "ee1e9d0e-e6c6-4b75-9706-6c66171f2e69",
+   "short": "Switchboard bug (from Learn improve-system 2026-12-06):",
    "run": 290,
    "auto": true
+  },
+  {
+   "id": "a0b92d0b",
+   "text": "After the worktree to-do-290-switchboard-bug-from-learn-imp-d250 merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). CHANGELOG bullet: Approve question no longer denied when the aar ran in an earlier turn; an edit after the aar still denies, memory, vault and change note writes do not count (closingGate, extension/src/hub/approve.ts). From to-do 7315040b.",
+   "at": 1796626224143,
+   "from": "fd822ebd-5b80-4e61-a65e-cef4631b833c",
+   "name": "To-do 290: Switchboard bug (from Learn improve-system 2026-12-06",
+   "short": "After the worktree to-do-290-switchboard-bug-from-learn-i..."
   }
  ],
  "removed": {
