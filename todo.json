@@ -33,6 +33,13 @@
    "run": 253,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "7315040b",
+   "text": "Switchboard bug (from Learn improve-system 2026-12-06): closingGate in extension/src/hub/approve.ts denies the Approve question when the aar ran in an earlier turn. It only looks after the last typed prompt, so \"Is this finished\", \"Approve\" or \"Is there anything else\" typed after the aar gets CLOSING_DENY again and again (48 denials in 21 chats, 2026-12-04 to 12-06; 4 to 7 per chat in eeb5bdd3, e1c9ad93, ebfd4553, 4627706a). Fix: let it through when an aar tool call comes after the last Edit/Write/MultiEdit/NotebookEdit anywhere in the read tail, not only in the current turn. Keep the \"turn began before the tail\" skip. Add tests in the approve test file: aar in turn 1, typed prompt, Approve in turn 2 with no edits since is allowed; an edit after the aar still denies. Then remove the \"Re-asking Approve after a typed prompt\" section from memory standup-before-approve.",
+   "at": 1796625987635,
+   "from": "ee1e9d0e-e6c6-4b75-9706-6c66171f2e69",
+   "short": "Switchboard bug (from Learn improve-system 2026-12-06):"
   }
  ],
  "removed": {
@@ -770,13 +777,13 @@
   {
    "id": "8d815174",
    "text": "After the worktree optimize-switchboard-for-mobile-fe4b merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). CHANGELOG Unreleased holds its lines: in-app Terminal button, Answer in terminal, Plan long-word wrap.",
+   "at": 1796621523454,
+   "by": "12dcaed5-c649-4d28-a7bb-8b3fcaaadc89",
    "from": "9ea1a760-525c-46ee-a012-85b380e2ae2a",
    "name": "Optimize switchboard for mobile",
    "short": "After the worktree optimize-switchboard-for-mobile-fe4b...",
    "run": 289,
-   "auto": true,
-   "at": 1796621523454,
-   "by": "12dcaed5-c649-4d28-a7bb-8b3fcaaadc89"
+   "auto": true
   },
   {
    "id": "855a7437",
