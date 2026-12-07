@@ -33,6 +33,14 @@
    "run": 253,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "8d815174",
+   "text": "After the worktree optimize-switchboard-for-mobile-fe4b merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). CHANGELOG Unreleased holds its lines: in-app Terminal button, Answer in terminal, Plan long-word wrap.",
+   "at": 1796620543659,
+   "from": "9ea1a760-525c-46ee-a012-85b380e2ae2a",
+   "name": "Optimize switchboard for mobile",
+   "short": "After the worktree optimize-switchboard-for-mobile-fe4b..."
   }
  ],
  "removed": {
@@ -768,13 +776,13 @@
   {
    "id": "855a7437",
    "text": "After the worktree to-do-287-ship-bug-from-zellizard-tracke-611b merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). Its two CHANGELOG bullets sit under Unreleased: whole-or-nothing worktree removal, skip already-merged trees, auto merge gives up on unreadable trees.",
+   "at": 1796602781597,
+   "by": "62d34665-ffa4-42c0-af69-7306d349fec1",
    "from": "e2b95814-0518-4b6d-b564-1fa6f417e72b",
    "name": "To-do 287: Ship bug (from Zellizard-Tracker chat...",
    "short": "After the worktree to-do-287-ship-bug-from-zellizard-trac...",
    "run": 288,
-   "auto": true,
-   "at": 1796602781597,
-   "by": "62d34665-ffa4-42c0-af69-7306d349fec1"
+   "auto": true
   },
   {
    "id": "22b1d8ec",
