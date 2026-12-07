@@ -47,10 +47,14 @@
   {
    "id": "f585ebe2",
    "text": "Build the Load guard (crowd-ab winner from error-sweep chat 1447c5f1: Jev 4/4 orders 40/40, haiku panel 27/30). Headless claude -p runs (Learn, Discuss, quick asks, crowd-ab, self-improve, benches) start with no plugins or MCP servers unless the job asks for one; Switchboard watches load average and holds new heavy jobs (test loops, headless batches) while the Mac is overloaded, with a one-line 'held for load' notice that clears when load drops. Evidence: .switchboard/stages/2026-12-07-error-sweep-1447c5f1-c1d3-42b3-9035-911962df0b4e/01_evidence/output/summary.md and 06_abtest/output/crowd-ab.md.",
-   "at": 1796646536849,
+   "at": 1796646541692,
    "from": "1447c5f1-c1d3-42b3-9035-911962df0b4e",
    "name": "Seems to be a lot",
-   "short": "Build the Load guard (crowd-ab winner from error-sweep..."
+   "short": "Build the Load guard (crowd-ab winner from error-sweep...",
+   "chat": "bb1451ec-87c5-4e39-898a-3f700c38f7db",
+   "host": "62903adf5e340f87",
+   "run": 294,
+   "auto": true
   }
  ],
  "removed": {
@@ -785,7 +789,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 293,
+ "seq": 294,
  "streak": 130,
  "ticked": [
   {
