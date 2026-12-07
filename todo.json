@@ -47,10 +47,14 @@
   {
    "id": "a6f891d4",
    "text": "Usage-limit reset resumed 30 finished persona panel voter chats in Zellizard-Tracker (prompts start 'You are <name>, <age>...', each already answered with pick JSON), leaving them idle. Skip panel voter chats, or chats whose last reply is final, when resuming after a usage limit. From chat 'Why are there a ton' (4e47dc).",
-   "at": 1796681576335,
+   "at": 1796681594165,
    "from": "ff8c4876-0f4b-4660-bf89-1e830caf50f1",
    "name": "Why are there a ton",
-   "short": "Usage-limit reset resumed 30 finished persona panel..."
+   "short": "Usage-limit reset resumed 30 finished persona panel...",
+   "chat": "b204e585-bb06-409e-b37f-1902be5db65f",
+   "host": "62903adf5e340f87",
+   "run": 298,
+   "auto": true
   }
  ],
  "removed": {
@@ -789,7 +793,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 297,
+ "seq": 298,
  "streak": 130,
  "ticked": [
   {
