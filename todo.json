@@ -33,18 +33,6 @@
    "run": 253,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "8d815174",
-   "text": "After the worktree optimize-switchboard-for-mobile-fe4b merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). CHANGELOG Unreleased holds its lines: in-app Terminal button, Answer in terminal, Plan long-word wrap.",
-   "at": 1796621447615,
-   "from": "9ea1a760-525c-46ee-a012-85b380e2ae2a",
-   "name": "Optimize switchboard for mobile",
-   "short": "After the worktree optimize-switchboard-for-mobile-fe4b...",
-   "chat": "12dcaed5-c649-4d28-a7bb-8b3fcaaadc89",
-   "host": "62903adf5e340f87",
-   "run": 289,
-   "auto": true
   }
  ],
  "removed": {
@@ -760,7 +748,8 @@
   "51d03654": 1796563338793,
   "22b1d8ec": 1796592354984,
   "855a7437": 1796602781597,
-  "aa81ae22": 1796620897889
+  "aa81ae22": 1796620897889,
+  "8d815174": 1796621523454
  },
  "order": {
   "ids": [
@@ -778,6 +767,17 @@
  "seq": 289,
  "streak": 130,
  "ticked": [
+  {
+   "id": "8d815174",
+   "text": "After the worktree optimize-switchboard-for-mobile-fe4b merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). CHANGELOG Unreleased holds its lines: in-app Terminal button, Answer in terminal, Plan long-word wrap.",
+   "from": "9ea1a760-525c-46ee-a012-85b380e2ae2a",
+   "name": "Optimize switchboard for mobile",
+   "short": "After the worktree optimize-switchboard-for-mobile-fe4b...",
+   "run": 289,
+   "auto": true,
+   "at": 1796621523454,
+   "by": "12dcaed5-c649-4d28-a7bb-8b3fcaaadc89"
+  },
   {
    "id": "855a7437",
    "text": "After the worktree to-do-287-ship-bug-from-zellizard-tracke-611b merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). Its two CHANGELOG bullets sit under Unreleased: whole-or-nothing worktree removal, skip already-merged trees, auto merge gives up on unreadable trees.",
@@ -871,17 +871,6 @@
    "name": "To-do 278: Worktree merge",
    "short": "Release the worktree merge mass-delete fix (To-do 278,...",
    "run": 282,
-   "auto": true
-  },
-  {
-   "id": "dbeaf03a",
-   "text": "Proposal from aar (chat 051e02db), approve before applying: claude-mods kit/agents/qa-codex.md and kit/agents/engineer-codex.md paste the whole brief into one Bash line, so repo-rules and bash-approve judge the brief text and refuse the launch (4da7282f on 2026-11-25: git push and rm wording; 051e02db on 2026-12-05: a review brief naming hub-git and the hub command route). Change the run step in both files to: write the brief word for word to a mktemp file with the Write tool, then run codex exec with `- < <that file>` on stdin, so no brief text appears in the Bash command. Test by launching qa-codex with a brief that names hub-git.",
-   "at": 1796501916077,
-   "by": "c9c8dace-9876-4e90-b066-63c4f9274f24",
-   "from": "051e02db-7b0a-40a0-81c2-5dbf261d923d",
-   "name": "To-do 276: Security review (automated, from fb0f merge fix-up ch",
-   "short": "Proposal from aar (chat 051e02db), approve before applying:",
-   "run": 281,
    "auto": true
   }
  ]
