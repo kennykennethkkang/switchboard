@@ -41,6 +41,13 @@
    "from": "fd822ebd-5b80-4e61-a65e-cef4631b833c",
    "name": "To-do 290: Switchboard bug (from Learn improve-system 2026-12-06",
    "short": "After the worktree to-do-290-switchboard-bug-from-learn-i..."
+  },
+  {
+   "id": "c6915eac",
+   "text": "Approve before applying: kit rule from Learn AAR (clearcard chats 994898e4 on 2026-12-05 and 6b44bd92 on 2026-12-06, both hit it). Target: claude-mods/kit/rules.md, the code task order bullet (line 16, 'The gate is the repo's checks ... run by the lead'). Append this sentence: \"End a gate with one `echo <check>=$?` per check and nothing after; a trailing `grep -c` over a clean log prints 0, exits 1 and reads as a failed gate.\" Why: both chats ended the gate with `command grep -c \"error\" lint.log`, and done-check and the REPL reported a failure on an all-green gate. It happened again even with memory note gate-exit-codes-not-grep-count in place.",
+   "at": 1796627376483,
+   "from": "627ea852-d509-44ab-8e74-885e8753f331",
+   "short": "Approve before applying:"
   }
  ],
  "removed": {
@@ -780,11 +787,11 @@
   {
    "id": "458fbeb2",
    "text": "Memory consolidation: 10 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-07-9f7d8b8a.md, 2 adding claims with no source (marked unproven). Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
+   "at": 1796626721295,
+   "by": "c8b39c37-ffee-4135-a653-5134e960ef15",
    "short": "Memory consolidation:",
    "run": 291,
-   "auto": true,
-   "at": 1796626721295,
-   "by": "c8b39c37-ffee-4135-a653-5134e960ef15"
+   "auto": true
   },
   {
    "id": "7315040b",
