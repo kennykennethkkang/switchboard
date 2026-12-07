@@ -507,7 +507,7 @@ async function unlockStale(main: string, wt: string): Promise<boolean> {
 
 /**
  * Removes a worktree with no changes once its work is merged: its branch is in the main checkout's HEAD, or its PR is merged
- * on GitHub with that very head (a squash never makes an ancestor, so the branch goes with -D). Anything else stays. Never forced.
+ * on GitHub with that very head (a squash never makes an ancestor, so the branch goes with -D). Anything else stays.
  * Its gitignored files are copied to .git/switchboard-merged first; if that fails it stays.
  */
 export async function cleanWorktree(wt: string, pr: (main: string, branch: string, sha: string) => Promise<string | undefined> = prState): Promise<boolean> {
@@ -521,7 +521,7 @@ export async function cleanWorktree(wt: string, pr: (main: string, branch: strin
   if (!(await unlockStale(w.main, w.wt))) return false
   const kept = keptDir(w.main, w.wt)
   try { await saveIgnored(w.wt, path.join(kept, 'ignored')) } catch { fs.rmSync(kept, { recursive: true, force: true }); return false }
-  if (!(await git(w.main, ['worktree', 'remove', w.wt])).ok) { fs.rmSync(kept, { recursive: true, force: true }); return false }
+  if (!(await removeTree(w.main, w.wt)).ok) { fs.rmSync(kept, { recursive: true, force: true }); return false }
   await git(w.main, ['branch', ancestor ? '-d' : '-D', branch])
   return true
 }
@@ -556,9 +556,12 @@ export function queueEnded(queue: Map<string, string>, wt: string, on = true, no
   if (!on || [...queue.values()].some(c => { const q = worktreeFolder(c); return !!q && realOf(q) === realOf(wt) })) return
   if (!triedLately(wt, now)) queue.set(wt, wt)
 }
-/** Any window tried this worktree in the last 10 minutes. */
+/** Auto merge gave up on this very folder: a new worktree under the old name is made after the mark, so it starts fresh. */
+const gaveUpOn = (n: MergeNote | undefined, wt: string) => { try { return (n?.gaveUp?.[path.basename(wt)] ?? 0) > fs.statSync(wt).birthtimeMs } catch { return false } }
+/** Any window tried this worktree in the last 10 minutes, or auto merge gave up on it. */
 export const triedLately = (wt: string, now = Date.now()) => {
   const n = mergeNote(mainOf(wt)), k = path.basename(wt), at = n?.tried?.[k] ?? 0
+  if (gaveUpOn(n, wt)) return true
   // A fix-up chat since the last try: merge again as soon as it ends. Not in its first minutes: other windows do not see it live yet and would merge again.
   const fix = n?.fixups?.[k]?.at ?? -1
   return now - at < retryGap(n?.fails?.[k]) && !(fix >= at && now - fix >= FIXUP_START_MS)
@@ -811,19 +814,21 @@ export function setAutoMerge(main: string, on: boolean): void {
 }
 const noteFile = (main: string) => path.join(main, '.git', 'switchboard-merge-note')
 export type MergeNote = { text: string; ok: boolean; at: number; /** Worktree name to when it was last tried. */ tried?: Record<string, number>; /** Worktree name to how many tries in a row kept it. */ fails?: Record<string, number>
-  /** Worktree name to fix-up chats started for it, and when the last one started. */ fixups?: Record<string, { n: number; at: number }> }
+  /** Worktree name to fix-up chats started for it, and when the last one started. */ fixups?: Record<string, { n: number; at: number }>
+  /** Worktree name to when auto merge gave up on it (could not read it, half removed, merged before); only its own Merge tries again. */ gaveUp?: Record<string, number> }
 /** The last worktree merge in this repo, by any window. */
 export function mergeNote(main: string): MergeNote | undefined {
   try { const n = JSON.parse(fs.readFileSync(noteFile(main), 'utf8')) as MergeNote; return typeof n.text === 'string' && typeof n.at === 'number' ? n : undefined } catch { return undefined }
 }
-function noteMerge(main: string, r: GitResult, names: string[], failed: string[], mainOk = false, now = Date.now()): void {
+function noteMerge(main: string, r: GitResult, names: string[], failed: string[], stuck: string[] = [], mainOk = false, now = Date.now()): void {
   const n = mergeNote(main)
   const old = Object.entries(n?.tried ?? {}).filter(([k, at]) => now - at < retryGap(n?.fails?.[k]))
   const tried = Object.fromEntries([...old, ...names.map(k => [k, now] as const)])
   const fails = Object.fromEntries([...Object.entries(n?.fails ?? {}).filter(([k]) => k in tried && !names.includes(k)), ...failed.map(k => [k, (n?.fails?.[k] ?? 0) + 1] as const)])
   // A merged worktree is gone, so its fix-up count goes too.
   const fixups = Object.fromEntries(Object.entries(n?.fixups ?? {}).filter(([k]) => k === path.basename(main) ? !mainOk : !names.includes(k) || failed.includes(k)))
-  try { fs.writeFileSync(noteFile(main), JSON.stringify({ text: r.text, ok: r.ok, at: now, tried, ...(failed.length || Object.keys(fails).length ? { fails } : {}), ...(Object.keys(fixups).length ? { fixups } : {}) })) } catch { /* only the note is lost */ }
+  const gaveUp = Object.fromEntries([...Object.entries(n?.gaveUp ?? {}).filter(([k]) => !names.includes(k) && fs.existsSync(path.join(main, '.claude', 'worktrees', k))), ...stuck.map(k => [k, now] as const)])
+  try { fs.writeFileSync(noteFile(main), JSON.stringify({ text: r.text, ok: r.ok, at: now, tried, ...(failed.length || Object.keys(fails).length ? { fails } : {}), ...(Object.keys(fixups).length ? { fixups } : {}), ...(Object.keys(gaveUp).length ? { gaveUp } : {}) })) } catch { /* only the note is lost */ }
 }
 const stepFile = (main: string) => path.join(main, '.git', 'switchboard-merge-step')
 /** What a running merge in this repo is doing now, by any window. done: worktrees finished of total; tree: the one it is on. */
@@ -847,6 +852,62 @@ async function saveIgnored(wt: string, dir: string): Promise<void> {
   }
 }
 
+/** Why to keep a worktree merged before (a copy in .git/switchboard-merged made after its folder), if it was. */
+async function mergedBefore(main: string, wt: string): Promise<string | undefined> {
+  const name = path.basename(wt), at = (d: string) => Number(d.slice(name.length + 1).split('-')[0])
+  let copy: string | undefined
+  try {
+    const born = fs.statSync(wt).birthtimeMs
+    copy = fs.readdirSync(path.join(main, '.git', 'switchboard-merged')).find(d => d.startsWith(`${name}-`) && at(d) > born)
+  } catch { return undefined }
+  if (!copy) return undefined
+  // Its patch would carry the merged work again, so new files there are named for a hand fold, never removed.
+  // Deletions cannot be dated and a cut-off removal makes them too, so they never count as new work.
+  const st = await git(wt, ['status', '--porcelain', '-z', '-uall'])
+  const newer = st.out.split('\0').filter(Boolean).filter(e => { try { return fs.statSync(path.join(wt, e.slice(3))).mtimeMs > at(copy!) } catch { return false } }).length
+  return `already merged (.git/switchboard-merged/${copy}), ${newer ? `${plural(newer, 'file')} changed since: fold ${newer === 1 ? 'it' : 'them'} into main by hand` : 'remove its folder by hand'}`
+}
+
+const TRASH_KEEP_MS = 10 * 60_000
+/** git still has a record for the worktree this folder was (its .git file names an admin dir that exists). Any relative path is gone after a move, so only the id counts. */
+const stillListed = (main: string, dir: string) => {
+  try { return fs.existsSync(path.join(main, '.git', 'worktrees', path.basename(/^gitdir: (.*)$/m.exec(fs.readFileSync(path.join(dir, '.git'), 'utf8'))![1].trim()))) } catch { return false }
+}
+/**
+ * Removes a worktree whole or not at all: one rename moves the folder into .git/switchboard-trash, git drops its record, then the copy
+ * is deleted. A kill mid delete (the old 15 s timeout on node_modules) used to leave it registered and half empty. Callers check it
+ * is clean or saved first. force: skip git's submodule refusal (merge-all checks nested repos itself).
+ */
+export async function removeTree(main: string, wt: string, force = false): Promise<Ran> {
+  const bin = path.join(main, '.git', 'switchboard-trash'), to = path.join(bin, `${path.basename(wt)}-${Date.now()}`)
+  if (!force) {
+    // What git remove without --force refuses, since the move skips its checks: changed files, and submodules whose commits may live only in there.
+    // gitBuf: a big index passes git()'s 8 MB cap.
+    const [dir, stage, st] = await Promise.all([git(wt, ['rev-parse', '--absolute-git-dir']), gitBuf(['-C', wt, 'ls-files', '-s', '-z']), git(wt, ['status', '--porcelain', '--ignore-submodules=none'])])
+    const bad = [dir, st].find(r => !r.ok)
+    if (bad) return bad
+    if (stage.code) return { ok: false, out: '', err: 'could not list its files' }
+    // Like git: only a checked-out submodule counts.
+    const sub = stage.out.toString().split('\0').some(l => l.startsWith('160000 ') && fs.existsSync(path.join(wt, l.slice(l.indexOf('\t') + 1), '.git')))
+    if (fs.existsSync(path.join(dir.out.trim(), 'modules')) || sub) return { ok: false, out: '', err: 'working trees containing submodules cannot be moved or removed' }
+    if (st.out.trim()) return { ok: false, out: '', err: `${path.basename(wt)} has modified or untracked files` }
+  }
+  try {
+    fs.mkdirSync(bin, { recursive: true })
+    // Left by a kill mid delete: old enough that no window is between its rename and git, and git no longer knows it.
+    // One git still knows lost its way back (a failed move back, a kill before git): it stays for a person.
+    for (const old of fs.readdirSync(bin)) if (Date.now() - Number(/-(\d+)$/.exec(old)?.[1]) > TRASH_KEEP_MS && !stillListed(main, path.join(bin, old))) void fs.promises.rm(path.join(bin, old), { recursive: true, force: true }).catch(() => undefined)
+    fs.renameSync(wt, to)
+  } catch (err) { return { ok: false, out: '', err: (err as Error).message } }
+  const rm = await git(main, ['worktree', 'remove', '--force', wt])
+  if (!rm.ok) {
+    try { fs.renameSync(to, wt) } catch (err) { return { ...rm, err: `${why(rm)}, and moving it back failed (${(err as Error).message}): it is in ${to}` } }
+    return rm
+  }
+  await fs.promises.rm(to, { recursive: true, force: true }).catch(() => undefined)
+  return rm
+}
+
 /** The repo's Switchboard worktrees on disk, as real paths. */
 export const worktreesOf = async (main: string) => (await git(main, ['worktree', 'list', '--porcelain'])).out.split('\n\n').map(b => b.split('\n')[0].replace(/^worktree /, ''))
   .filter(w => WT_DIR.test(w) && fs.existsSync(w)).map(realOf)
@@ -860,8 +921,9 @@ export const worktreesOf = async (main: string) => (await git(main, ['worktree',
 export async function mergeWorktrees(root: string, live: (wt: string) => boolean, check: Check = repoChecks, only?: string): Promise<GitResult> {
   const main = (await worktreeOf(root))?.main ?? root
   const all = (await worktreesOf(main)).filter(w => !only || w === realOf(only))
-  const idle = all.filter(w => !live(w))
-  if (!idle.length) return no(all.length ? 'Every worktree still has a chat running in it' : 'No worktrees to merge')
+  const busy = all.filter(w => live(w)).length, note = mergeNote(main)
+  const idle = all.filter(w => !live(w) && (only || !gaveUpOn(note, w)))
+  if (!idle.length) return no(!all.length ? 'No worktrees to merge' : `Every worktree still has a chat running in it${busy < all.length ? ' or waits for its own Merge' : ''}`)
   const token = takeLock(main)
   if (!token) return no('A merge is already running for this repo')
   const into = await checkoutBranch(main) ?? 'the main checkout'
@@ -870,7 +932,7 @@ export async function mergeWorktrees(root: string, live: (wt: string) => boolean
     try { fs.writeFileSync(stepFile(main), JSON.stringify({ text, done, total: idle.length, ...(tree ? { tree } : {}), at: Date.now() })) } catch { /* only the progress line is lost */ }
   }
   let last: GitResult | undefined, mainOk = false
-  const merged: string[] = [], kept: string[] = [], fix: MergeFix[] = []
+  const merged: string[] = [], kept: string[] = [], fix: MergeFix[] = [], stuck: string[] = []
   try {
     // Main's checks run once, just before the first patch that applies, so a run where every worktree clashes costs only git.
     let first: { ok: boolean; text: string } | undefined
@@ -881,13 +943,16 @@ export async function mergeWorktrees(root: string, live: (wt: string) => boolean
     for (const [i, wt] of idle.entries()) {
       const name = path.basename(wt)
       step(`Reading ${name}`, i, name)
+      // Its work is already in main; a folder left behind would only take back what main changed since.
+      const was = await mergedBefore(main, wt)
+      if (was) { kept.push(`${name}: ${was}`); stuck.push(name); continue }
       if (!(await unlockStale(main, wt))) { kept.push(`${name}: a chat holds it`); continue }
       const p = await worktreePatch(main, wt)
-      if (!p.ok) { kept.push(`${name}: ${why(p)}`); continue }
+      if (!p.ok) { kept.push(`${name}: ${why(p)}`); stuck.push(name); continue }
       // A worktree remove cut off partway leaves it registered with most files gone; its patch would delete them from main.
       const gone = (p.out.match(/^deleted file mode /gm) ?? []).length
       const tracked = gone && (await git(main, ['ls-tree', '-r', '--name-only', '-z', p.base!])).out.split('\0').filter(Boolean).length
-      if (gone * 2 > tracked) { kept.push(`${name}: its patch deletes ${gone} of ${tracked} tracked files, so it looks half removed; check it by hand`); continue }
+      if (gone * 2 > tracked) { kept.push(`${name}: its patch deletes ${gone} of ${tracked} tracked files, so it looks half removed; check it by hand`); stuck.push(name); continue }
       const nested = await newGitlinks(main, p.out)
       if (nested.length) { kept.push(`${name}: holds a nested git repo (${nested.join(', ')}) that would be lost`); continue }
       const skip = sameInMain(main, wt, p.out)
@@ -938,17 +1003,17 @@ export async function mergeWorktrees(root: string, live: (wt: string) => boolean
       }
       const branch = (await git(wt, ['rev-parse', '--abbrev-ref', 'HEAD'])).out.trim()
       // Forced: its work is in main and its ignored files are copied. The branch goes only if git sees it merged, so unmerged commits keep a ref.
-      // Long timeout: a kill mid delete (pnpm node_modules took over 15 s) leaves it registered and half removed.
-      const rm = await git(main, ['worktree', 'remove', '--force', wt], 10 * 60_000)
+      const rm = await removeTree(main, wt, true)
       if (rm.ok && branch && branch !== 'HEAD') await git(main, ['branch', '-d', branch])
       merged.push(rm.ok ? name : `${name} (folder stayed: ${why(rm)})`)
     }
     const text = [merged.length ? `Merged ${merged.join(', ')} into ${into} as uncommitted changes${first ? `; ${first.text}` : ''}` : 'Nothing merged',
-      kept.length ? `Kept ${kept.join('; ')}` : '', idle.length < all.length ? `${plural(all.length - idle.length, 'worktree')} with a running chat left alone` : '']
+      kept.length ? `Kept ${kept.join('; ')}` : '', busy ? `${plural(busy, 'worktree')} with a running chat left alone` : '',
+      all.length - busy > idle.length ? `${plural(all.length - busy - idle.length, 'worktree')} that failed before left for its own Merge` : '']
     return last = { ok: merged.length > 0, text: text.filter(Boolean).join('. ') + '. Nothing was committed or pushed', ...(fix.length ? { fix } : {}) }
   } finally {
     const names = idle.map(w => path.basename(w))
-    if (last) noteMerge(main, last, names, names.filter(n => !merged.some(m => m === n || m.startsWith(`${n} (`))), mainOk)
+    if (last) noteMerge(main, last, names, names.filter(n => !merged.some(m => m === n || m.startsWith(`${n} (`))), stuck, mainOk)
     fs.rmSync(stepFile(main), { force: true })
     // One worktree's merge is not the quiet sweep.
     if (!only) try { fs.writeFileSync(ranFile(main), String(Date.now())) } catch { /* next run just repeats */ }
@@ -1306,9 +1371,9 @@ async function runOp(root: string, c: GitCmd, gh: string | undefined, inUse: boo
       try { await saveIgnored(w.wt, path.join(keptDir(w.main, w.wt), 'ignored')) } catch (err) {
         return { ok: true, text: `Merged ${s.branch} into ${head}, but the worktree stayed: could not copy its ignored files (${(err as Error).message})` }
       }
-      // Never forced: a worktree git will not remove stays, with the merge already done.
+      // A worktree that will not go stays, with the merge already done.
       await unlockStale(w.main, w.wt)
-      const rm = await git(w.main, ['worktree', 'remove', w.wt])
+      const rm = await removeTree(w.main, w.wt)
       if (!rm.ok) return { ok: true, text: `Merged ${s.branch} into ${head}, but the worktree stayed: ${why(rm)}` }
       await git(w.main, ['branch', '-d', s.branch])
       noteMerge(w.main, { ok: true, text: `Merged ${s.branch} into ${head}. Nothing was pushed` }, [path.basename(w.wt)], [])

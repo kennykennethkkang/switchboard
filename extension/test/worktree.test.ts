@@ -6,7 +6,7 @@ import * as os from 'os'
 import * as path from 'path'
 import { execFileSync } from 'child_process'
 import { newChatCommand, repoTop } from '../src/hub/projects'
-import { addWorktree, cleanWorktree, endedWorktrees, fixUpDue, fixUpPrompt, gitOp, liveIn, mergeDue, mergeNote, mergeWorktrees, noteFixUp, QUIET_MS, readRepo, sweepChats, worktreeDirs, type MergeClock } from '../src/hub/git'
+import { addWorktree, cleanWorktree, endedWorktrees, fixUpDue, fixUpPrompt, gitOp, liveIn, mergeDue, mergeNote, mergeWorktrees, noteFixUp, QUIET_MS, readRepo, removeTree, sweepChats, triedLately, worktreeDirs, type MergeClock } from '../src/hub/git'
 import { MAC_ONLY_GIT } from '../src/hub/types'
 import { excludeWorktrees } from '../src/hub/advanced'
 import { commandProblem } from '../src/hub/routes'
@@ -411,6 +411,68 @@ describe('merge all worktrees', () => {
     assert.equal(r.ok, false)
     assert.match(r.text, /Kept half: its patch deletes \d+ of \d+ tracked files/)
     assert.ok(fs.existsSync(path.join(main, 'a.txt')) && fs.existsSync(half))
+    // Auto merge gives up on it: no retry on a chat end or in a merge-all, only its own Merge.
+    assert.ok(mergeNote(main)?.gaveUp?.half)
+    assert.equal(triedLately(half), true)
+    const realHalf = fs.realpathSync.native(half)
+    assert.match((await mergeWorktrees(main, w => w !== realHalf, pass)).text, /^Every worktree still has a chat running in it or waits for its own Merge/)
+    // A new worktree under a name given up on before starts fresh.
+    const note = path.join(main, '.git', 'switchboard-merge-note')
+    fs.writeFileSync(note, JSON.stringify({ ...JSON.parse(fs.readFileSync(note, 'utf8')), gaveUp: { ...mergeNote(main)?.gaveUp, fresh: 1 } }))
+    assert.equal(triedLately(add('fresh')), false)
+    sh(main, 'worktree', 'remove', path.join(main, '.claude', 'worktrees', 'fresh'))
+  })
+
+  it('skips a worktree merged before whose folder is still there', async () => {
+    const done = add('done')
+    fs.writeFileSync(path.join(done, 'stale.txt'), 'old\n')
+    fs.mkdirSync(path.join(main, '.git', 'switchboard-merged', `done-${Date.now() + 60_000}`), { recursive: true })
+    const r = await mergeWorktrees(main, () => false, pass, done)
+    assert.match(r.text, /Kept done: already merged/)
+    assert.ok(!fs.existsSync(path.join(main, 'stale.txt')) && fs.existsSync(done))
+    assert.match(r.text, /remove its folder by hand/)
+    // The folder's own time (a delete at its top level moves it) is not a changed file.
+    const far = (Date.now() + 120_000) / 1000
+    fs.utimesSync(done, far, far)
+    assert.match((await mergeWorktrees(main, () => false, pass, done)).text, /remove its folder by hand/)
+    // New work there: still never applied again (its patch carries the old work too), and named for a hand fold.
+    fs.writeFileSync(path.join(done, 'later.txt'), 'l\n')
+    const later = (Date.now() + 120_000) / 1000
+    fs.utimesSync(path.join(done, 'later.txt'), later, later)
+    assert.match((await mergeWorktrees(main, () => false, pass, done)).text, /Kept done: already merged .*1 file changed since: fold it into main by hand/)
+    assert.ok(!fs.existsSync(path.join(main, 'later.txt')) && !fs.existsSync(path.join(main, 'stale.txt')) && fs.existsSync(done))
+    // A copy older than the folder is another worktree of that name: this one merges.
+    const again = add('again')
+    fs.writeFileSync(path.join(again, 'new2.txt'), 'n\n')
+    fs.mkdirSync(path.join(main, '.git', 'switchboard-merged', 'again-1'), { recursive: true })
+    assert.match((await mergeWorktrees(main, () => false, pass, again)).text, /Merged again/)
+    assert.ok(!fs.existsSync(again) && !sh(main, 'worktree', 'list').includes('again'))
+    fs.rmSync(path.join(main, 'new2.txt'))
+  })
+
+  it('removes a worktree in one move, or puts it back whole', async () => {
+    const trash = path.join(main, '.git', 'switchboard-trash')
+    // A copy a kill left half deleted goes on the next removal.
+    fs.mkdirSync(path.join(trash, 'old-1', 'node_modules'), { recursive: true })
+    // One git still lists (its move back failed) stays for a person.
+    fs.mkdirSync(path.join(trash, 'lost-1'))
+    fs.writeFileSync(path.join(trash, 'lost-1', '.git'), `gitdir: ${path.join(main, '.git', 'worktrees', 'done')}\n`)
+    const gone = add('gone')
+    assert.equal((await removeTree(main, gone)).ok, true)
+    assert.ok(!fs.existsSync(gone) && !sh(main, 'worktree', 'list').includes('gone'))
+    for (let i = 0; i < 50 && fs.readdirSync(trash).length > 1; i++) await new Promise(r => setTimeout(r, 100))
+    assert.deepEqual(fs.readdirSync(trash), ['lost-1'])
+    fs.rmSync(path.join(trash, 'lost-1'), { recursive: true })
+    const held = add('held')
+    fs.writeFileSync(path.join(held, 'w.txt'), 'w\n')
+    // Without force, a tree with changes stays, as git itself refuses.
+    assert.match((await removeTree(main, held)).err, /modified or untracked/)
+    sh(main, 'worktree', 'lock', held)
+    assert.equal((await removeTree(main, held, true)).ok, false)
+    assert.equal(fs.readFileSync(path.join(held, 'w.txt'), 'utf8'), 'w\n')
+    assert.ok(sh(main, 'worktree', 'list').includes('held'))
+    sh(main, 'worktree', 'unlock', held)
+    assert.deepEqual(fs.readdirSync(trash), [])
   })
 
   it('holds a lock another run touched recently, and counts a held Codex chat as live', async () => {

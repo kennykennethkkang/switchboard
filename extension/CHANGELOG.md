@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.21.242
+
+- Ship removes a merged worktree whole or not at all: the folder moves out in one rename before git drops it, so a cut-off delete no longer leaves a half-empty worktree that a later merge would use to delete main's files
+- Ship skips a worktree it already merged (a copy in .git/switchboard-merged newer than the folder), and auto merge stops retrying a worktree it could not read until its own Merge is pressed
+
 ## 0.21.241
 
 - Learn and self-improve count a checklist item as regressed only when it loses 2 passes over 2+ runs; one flipped run is judge noise
