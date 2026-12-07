@@ -43,6 +43,14 @@
    "run": 292,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "30df3e60",
+   "text": "After the worktree to-do-298-usage-limit-reset-resumed-30-f-f0f7 merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). Its CHANGELOG Unreleased line: usage-limit resume skips headless claude -p runs and finished chats (hub-service.ts startPause and hook, limit-pause.ts printRun).",
+   "at": 1796682279347,
+   "from": "b204e585-bb06-409e-b37f-1902be5db65f",
+   "name": "To-do 298: Usage-limit reset resumed 30 finished persona panel..",
+   "short": "After the worktree to-do-298-usage-limit-reset-resumed-30..."
   }
  ],
  "removed": {
@@ -788,13 +796,13 @@
   {
    "id": "a6f891d4",
    "text": "Usage-limit reset resumed 30 finished persona panel voter chats in Zellizard-Tracker (prompts start 'You are <name>, <age>...', each already answered with pick JSON), leaving them idle. Skip panel voter chats, or chats whose last reply is final, when resuming after a usage limit. From chat 'Why are there a ton' (4e47dc).",
+   "at": 1796682276311,
+   "by": "b204e585-bb06-409e-b37f-1902be5db65f",
    "from": "ff8c4876-0f4b-4660-bf89-1e830caf50f1",
    "name": "Why are there a ton",
    "short": "Usage-limit reset resumed 30 finished persona panel...",
    "run": 298,
-   "auto": true,
-   "at": 1796682276311,
-   "by": "b204e585-bb06-409e-b37f-1902be5db65f"
+   "auto": true
   },
   {
    "id": "2ab293ad",
