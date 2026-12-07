@@ -51,18 +51,6 @@
    "from": "bb1451ec-87c5-4e39-898a-3f700c38f7db",
    "name": "To-do 294: Build the Load guard (crowd-ab winner from error-swee",
    "short": "After the worktree to-do-294-build-the-load-guard-crowd-a..."
-  },
-  {
-   "id": "4d385a1b",
-   "text": "Add the load guard wait to crowd-ab: copy the loadOk() helper from claude-mods/kit/skills/self-improve/scripts/self-improve.mjs into claude-mods/kit/skills/crowd-ab/scripts/crowd-ab.mjs and await it before each panel batch spawn in runPanel. First check no other chat still has uncommitted edits in crowd-ab.mjs. From the load guard chat bb1451ec.",
-   "at": 1796648013010,
-   "from": "bb1451ec-87c5-4e39-898a-3f700c38f7db",
-   "name": "To-do 294: Build the Load guard (crowd-ab winner from error-swee",
-   "short": "Add the load guard wait to crowd-ab:",
-   "chat": "b224565f-f13f-4963-b3e0-cde959cb7854",
-   "host": "62903adf5e340f87",
-   "run": 295,
-   "auto": true
   }
  ],
  "removed": {
@@ -783,7 +771,8 @@
   "7315040b": 1796626473114,
   "458fbeb2": 1796626721295,
   "a0b92d0b": 1796632772995,
-  "f585ebe2": 1796647850100
+  "f585ebe2": 1796647850100,
+  "4d385a1b": 1796648184741
  },
  "order": {
   "ids": [
@@ -801,6 +790,17 @@
  "seq": 295,
  "streak": 130,
  "ticked": [
+  {
+   "id": "4d385a1b",
+   "text": "Add the load guard wait to crowd-ab: copy the loadOk() helper from claude-mods/kit/skills/self-improve/scripts/self-improve.mjs into claude-mods/kit/skills/crowd-ab/scripts/crowd-ab.mjs and await it before each panel batch spawn in runPanel. First check no other chat still has uncommitted edits in crowd-ab.mjs. From the load guard chat bb1451ec.",
+   "from": "bb1451ec-87c5-4e39-898a-3f700c38f7db",
+   "name": "To-do 294: Build the Load guard (crowd-ab winner from error-swee",
+   "short": "Add the load guard wait to crowd-ab:",
+   "run": 295,
+   "auto": true,
+   "at": 1796648184741,
+   "by": "b224565f-f13f-4963-b3e0-cde959cb7854"
+  },
   {
    "id": "f585ebe2",
    "text": "Build the Load guard (crowd-ab winner from error-sweep chat 1447c5f1: Jev 4/4 orders 40/40, haiku panel 27/30). Headless claude -p runs (Learn, Discuss, quick asks, crowd-ab, self-improve, benches) start with no plugins or MCP servers unless the job asks for one; Switchboard watches load average and holds new heavy jobs (test loops, headless batches) while the Mac is overloaded, with a one-line 'held for load' notice that clears when load drops. Evidence: .switchboard/stages/2026-12-07-error-sweep-1447c5f1-c1d3-42b3-9035-911962df0b4e/01_evidence/output/summary.md and 06_abtest/output/crowd-ab.md.",
@@ -895,17 +895,6 @@
    "name": "Make sure switchboard is set",
    "short": "Proposed edit (from aar, make-sure-switchboard-is-set-d8e4):",
    "run": 285,
-   "auto": true
-  },
-  {
-   "id": "e187e453",
-   "text": "Proposed edit (from aar, clearcard merge clash fix record-payment-7452): in extension/src/hub/git.ts line 588 (the clash prompt), add a line after the 'Each file that clashes' bullet: \"- A file that merges clean but that a merged copy needs (it uses a symbol only that file adds): write its git merge-file result to both trees too, so main's checks stay green until the merge.\" Evidence: 2026-12-05 Fix main checks (half-merged main), 2026-12-06 bd13 clash 2 (tsc red on statement.balance), 2026-12-06 record-payment-7452 clash fix (cause of that red). Needs Kenneth's OK.",
-   "at": 1796552217049,
-   "by": "71bb4099-f7a5-411d-b7ec-416f9b01a9c0",
-   "from": "6a0edcd7-07c1-43c5-9926-82b02c8d3566",
-   "name": "Switchboard could not merge this",
-   "short": "Proposed edit (from aar, clearcard merge clash fix...",
-   "run": 284,
    "auto": true
   }
  ]
