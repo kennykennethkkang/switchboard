@@ -51,6 +51,14 @@
    "from": "bb1451ec-87c5-4e39-898a-3f700c38f7db",
    "name": "To-do 294: Build the Load guard (crowd-ab winner from error-swee",
    "short": "After the worktree to-do-294-build-the-load-guard-crowd-a..."
+  },
+  {
+   "id": "4d385a1b",
+   "text": "Add the load guard wait to crowd-ab: copy the loadOk() helper from claude-mods/kit/skills/self-improve/scripts/self-improve.mjs into claude-mods/kit/skills/crowd-ab/scripts/crowd-ab.mjs and await it before each panel batch spawn in runPanel. First check no other chat still has uncommitted edits in crowd-ab.mjs. From the load guard chat bb1451ec.",
+   "at": 1796648002794,
+   "from": "bb1451ec-87c5-4e39-898a-3f700c38f7db",
+   "name": "To-do 294: Build the Load guard (crowd-ab winner from error-swee",
+   "short": "Add the load guard wait to crowd-ab:"
   }
  ],
  "removed": {
