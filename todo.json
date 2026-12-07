@@ -33,18 +33,6 @@
    "run": 253,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "855a7437",
-   "text": "After the worktree to-do-287-ship-bug-from-zellizard-tracke-611b merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). Its two CHANGELOG bullets sit under Unreleased: whole-or-nothing worktree removal, skip already-merged trees, auto merge gives up on unreadable trees.",
-   "at": 1796602730089,
-   "from": "e2b95814-0518-4b6d-b564-1fa6f417e72b",
-   "name": "To-do 287: Ship bug (from Zellizard-Tracker chat...",
-   "short": "After the worktree to-do-287-ship-bug-from-zellizard-trac...",
-   "chat": "62d34665-ffa4-42c0-af69-7306d349fec1",
-   "host": "62903adf5e340f87",
-   "run": 288,
-   "auto": true
   }
  ],
  "removed": {
@@ -758,7 +746,8 @@
   "af3e6c8c": 1796555069250,
   "63b13f75": 1796563166319,
   "51d03654": 1796563338793,
-  "22b1d8ec": 1796592354984
+  "22b1d8ec": 1796592354984,
+  "855a7437": 1796602781597
  },
  "order": {
   "ids": [
@@ -776,6 +765,17 @@
  "seq": 288,
  "streak": 130,
  "ticked": [
+  {
+   "id": "855a7437",
+   "text": "After the worktree to-do-287-ship-bug-from-zellizard-tracke-611b merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). Its two CHANGELOG bullets sit under Unreleased: whole-or-nothing worktree removal, skip already-merged trees, auto merge gives up on unreadable trees.",
+   "from": "e2b95814-0518-4b6d-b564-1fa6f417e72b",
+   "name": "To-do 287: Ship bug (from Zellizard-Tracker chat...",
+   "short": "After the worktree to-do-287-ship-bug-from-zellizard-trac...",
+   "run": 288,
+   "auto": true,
+   "at": 1796602781597,
+   "by": "62d34665-ffa4-42c0-af69-7306d349fec1"
+  },
   {
    "id": "22b1d8ec",
    "text": "Ship bug (from Zellizard-Tracker chat seems-to-be-an-issue-1986, 2026-12-06): after the Nov 25 merge of automated-buy-bot-notifications-134f (backup in Zellizard .git/switchboard-merged/automated-buy-bot-notifications-134f-1795654793906), Ship left the worktree in place with 54 tracked files deleted (incl .gitignore, package.json) and stale copies of 12 files. Auto merge then looped on it every few seconds ('Reading automated-buy-bot-notifications-134f', 29901 files because node_modules were no longer ignored). A merge would have deleted package.json and reverted newer drops code in main. Fix: after a merge, remove the worktree fully or not at all; skip a tree whose base merge is already in switchboard-merged; stop retrying a tree that fails to read.",
@@ -869,17 +869,6 @@
    "name": "To-do 276: Security review (automated, from fb0f merge fix-up ch",
    "short": "Proposal from aar (chat 051e02db), approve before applying:",
    "run": 281,
-   "auto": true
-  },
-  {
-   "id": "63ae7d8d",
-   "text": "Security follow-up to the panel.secret split (chat 051e02db): the app proxy on 127.0.0.1:3131 still runs any hub command for a loopback caller that sends the X-Switchboard: 1 header (app/src/hub-proxy.ts allowed, no Origin means no Origin check) and adds panel.secret itself, so a chat can still curl panel-only commands through it. Decide a fix (for example a per-page secret the app sets on its own page load, or a Sec-Fetch-Site/Origin requirement for commands) and test it in app/src/hub-proxy.test.ts. Also decide whether hub-dev-start, hub-todo-run, hub-env-setup, hub-tool-add, hub-auto-merge and hub-update-reload belong in routes.ts PANEL_ONLY.",
-   "at": 1796500994132,
-   "by": "4809b8e3-2926-4d48-9e08-b9c6b8a16cd8",
-   "from": "051e02db-7b0a-40a0-81c2-5dbf261d923d",
-   "name": "To-do 276: Security review (automated, from fb0f merge fix-up ch",
-   "short": "Security follow-up to the panel.secret split (chat...",
-   "run": 280,
    "auto": true
   }
  ]
