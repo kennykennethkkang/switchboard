@@ -43,18 +43,6 @@
    "run": 292,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "2ab293ad",
-   "text": "Ship's gate keeps the names of failing tests: repoChecks in extension/src/hub/git.ts returns only 'pnpm run test failed'; add the first few failing test names (from the node test runner's '✖' lines) to its text so a fix chat sees which test broke. Filed by chat d34a8d (Ship gate flake, 2026-12-07).",
-   "at": 1796652806113,
-   "from": "942e4c21-1fb9-4a28-ac0d-ec15f06d4b15",
-   "name": "Switchboard merges no worktree into",
-   "short": "Ship's gate keeps the names of failing tests:",
-   "chat": "11940444-1702-41ef-878c-beceeb1f9105",
-   "host": "62903adf5e340f87",
-   "run": 297,
-   "auto": true
   }
  ],
  "removed": {
@@ -777,7 +765,8 @@
   "a0b92d0b": 1796632772995,
   "f585ebe2": 1796647850100,
   "4d385a1b": 1796648184741,
-  "89b79ebc": 1796649953433
+  "89b79ebc": 1796649953433,
+  "2ab293ad": 1796652999893
  },
  "order": {
   "ids": [
@@ -795,6 +784,17 @@
  "seq": 297,
  "streak": 130,
  "ticked": [
+  {
+   "id": "2ab293ad",
+   "text": "Ship's gate keeps the names of failing tests: repoChecks in extension/src/hub/git.ts returns only 'pnpm run test failed'; add the first few failing test names (from the node test runner's '✖' lines) to its text so a fix chat sees which test broke. Filed by chat d34a8d (Ship gate flake, 2026-12-07).",
+   "from": "942e4c21-1fb9-4a28-ac0d-ec15f06d4b15",
+   "name": "Switchboard merges no worktree into",
+   "short": "Ship's gate keeps the names of failing tests:",
+   "run": 297,
+   "auto": true,
+   "at": 1796652999893,
+   "by": "11940444-1702-41ef-878c-beceeb1f9105"
+  },
   {
    "id": "89b79ebc",
    "text": "After the worktree to-do-294-build-the-load-guard-crowd-ab-5f44 merges into main (read Ship's merge.text in /hub/state, never poll main): release the Load guard (bump, package, install, swap the vsix in claude-mods/kit). Check load.ts and the 'held for load' line are in the installed dist. From chat bb1451ec.",
@@ -889,17 +889,6 @@
    "name": "Seems to be an issue",
    "short": "Ship bug (from Zellizard-Tracker chat...",
    "run": 287,
-   "auto": true
-  },
-  {
-   "id": "51d03654",
-   "text": "After the worktree make-sure-switchboard-is-set-d8e4 merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, CHANGELOG, package, install; check the installed version and other chats' open releases first). CHANGELOG lines: headless claude -p runs (Learn, Discuss, quick asks, crowd-ab, self-improve) write the 5-minute cache; tool_on refuses Workflow unless the user asked for it; claude-seo starts off and SEO words turn it on; posthog MCP starts off; smart picks skip Switchboard's own Run indefinitely text; the Usage page says how many cache tokens Claude read for each one written. From chat make-sure-switchboard-is-set-d8e4.",
-   "at": 1796563338793,
-   "by": "4729c3e3-25fb-4de5-a9aa-1184693ddcc5",
-   "from": "0b7b8435-4a8d-478a-8700-a6a3a569b88f",
-   "name": "Make sure switchboard is set",
-   "short": "After the worktree make-sure-switchboard-is-set-d8e4...",
-   "run": 286,
    "auto": true
   }
  ]
