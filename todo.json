@@ -47,10 +47,14 @@
   {
    "id": "2ab293ad",
    "text": "Ship's gate keeps the names of failing tests: repoChecks in extension/src/hub/git.ts returns only 'pnpm run test failed'; add the first few failing test names (from the node test runner's '✖' lines) to its text so a fix chat sees which test broke. Filed by chat d34a8d (Ship gate flake, 2026-12-07).",
-   "at": 1796652803813,
+   "at": 1796652806113,
    "from": "942e4c21-1fb9-4a28-ac0d-ec15f06d4b15",
    "name": "Switchboard merges no worktree into",
-   "short": "Ship's gate keeps the names of failing tests:"
+   "short": "Ship's gate keeps the names of failing tests:",
+   "chat": "11940444-1702-41ef-878c-beceeb1f9105",
+   "host": "62903adf5e340f87",
+   "run": 297,
+   "auto": true
   }
  ],
  "removed": {
@@ -788,7 +792,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 296,
+ "seq": 297,
  "streak": 130,
  "ticked": [
   {
