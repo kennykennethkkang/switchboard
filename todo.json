@@ -43,6 +43,14 @@
    "run": 292,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "2ab293ad",
+   "text": "Ship's gate keeps the names of failing tests: repoChecks in extension/src/hub/git.ts returns only 'pnpm run test failed'; add the first few failing test names (from the node test runner's '✖' lines) to its text so a fix chat sees which test broke. Filed by chat d34a8d (Ship gate flake, 2026-12-07).",
+   "at": 1796652803813,
+   "from": "942e4c21-1fb9-4a28-ac0d-ec15f06d4b15",
+   "name": "Switchboard merges no worktree into",
+   "short": "Ship's gate keeps the names of failing tests:"
   }
  ],
  "removed": {
@@ -786,13 +794,13 @@
   {
    "id": "89b79ebc",
    "text": "After the worktree to-do-294-build-the-load-guard-crowd-ab-5f44 merges into main (read Ship's merge.text in /hub/state, never poll main): release the Load guard (bump, package, install, swap the vsix in claude-mods/kit). Check load.ts and the 'held for load' line are in the installed dist. From chat bb1451ec.",
+   "at": 1796649953433,
+   "by": "eed27db6-b0f7-4e72-b0d5-807a09b48a34",
    "from": "bb1451ec-87c5-4e39-898a-3f700c38f7db",
    "name": "To-do 294: Build the Load guard (crowd-ab winner from error-swee",
    "short": "After the worktree to-do-294-build-the-load-guard-crowd-a...",
    "run": 296,
-   "auto": true,
-   "at": 1796649953433,
-   "by": "eed27db6-b0f7-4e72-b0d5-807a09b48a34"
+   "auto": true
   },
   {
    "id": "4d385a1b",
