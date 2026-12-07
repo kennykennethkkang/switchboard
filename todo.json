@@ -43,6 +43,14 @@
    "run": 292,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "a6f891d4",
+   "text": "Usage-limit reset resumed 30 finished persona panel voter chats in Zellizard-Tracker (prompts start 'You are <name>, <age>...', each already answered with pick JSON), leaving them idle. Skip panel voter chats, or chats whose last reply is final, when resuming after a usage limit. From chat 'Why are there a ton' (4e47dc).",
+   "at": 1796681576335,
+   "from": "ff8c4876-0f4b-4660-bf89-1e830caf50f1",
+   "name": "Why are there a ton",
+   "short": "Usage-limit reset resumed 30 finished persona panel..."
   }
  ],
  "removed": {
@@ -787,13 +795,13 @@
   {
    "id": "2ab293ad",
    "text": "Ship's gate keeps the names of failing tests: repoChecks in extension/src/hub/git.ts returns only 'pnpm run test failed'; add the first few failing test names (from the node test runner's '✖' lines) to its text so a fix chat sees which test broke. Filed by chat d34a8d (Ship gate flake, 2026-12-07).",
+   "at": 1796652999893,
+   "by": "11940444-1702-41ef-878c-beceeb1f9105",
    "from": "942e4c21-1fb9-4a28-ac0d-ec15f06d4b15",
    "name": "Switchboard merges no worktree into",
    "short": "Ship's gate keeps the names of failing tests:",
    "run": 297,
-   "auto": true,
-   "at": 1796652999893,
-   "by": "11940444-1702-41ef-878c-beceeb1f9105"
+   "auto": true
   },
   {
    "id": "89b79ebc",
