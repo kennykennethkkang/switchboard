@@ -37,10 +37,14 @@
   {
    "id": "a0b92d0b",
    "text": "After the worktree to-do-290-switchboard-bug-from-learn-imp-d250 merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). CHANGELOG bullet: Approve question no longer denied when the aar ran in an earlier turn; an edit after the aar still denies, memory, vault and change note writes do not count (closingGate, extension/src/hub/approve.ts). From to-do 7315040b.",
-   "at": 1796626224143,
+   "at": 1796632578286,
    "from": "fd822ebd-5b80-4e61-a65e-cef4631b833c",
    "name": "To-do 290: Switchboard bug (from Learn improve-system 2026-12-06",
-   "short": "After the worktree to-do-290-switchboard-bug-from-learn-i..."
+   "short": "After the worktree to-do-290-switchboard-bug-from-learn-i...",
+   "chat": "00ed9500-7e48-4806-bb6e-cfcca1b0c4d4",
+   "host": "62903adf5e340f87",
+   "run": 293,
+   "auto": true
   },
   {
    "id": "c6915eac",
@@ -784,7 +788,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 292,
+ "seq": 293,
  "streak": 130,
  "ticked": [
   {
