@@ -35,17 +35,6 @@
    "stopped": true
   },
   {
-   "id": "7315040b",
-   "text": "Switchboard bug (from Learn improve-system 2026-12-06): closingGate in extension/src/hub/approve.ts denies the Approve question when the aar ran in an earlier turn. It only looks after the last typed prompt, so \"Is this finished\", \"Approve\" or \"Is there anything else\" typed after the aar gets CLOSING_DENY again and again (48 denials in 21 chats, 2026-12-04 to 12-06; 4 to 7 per chat in eeb5bdd3, e1c9ad93, ebfd4553, 4627706a). Fix: let it through when an aar tool call comes after the last Edit/Write/MultiEdit/NotebookEdit anywhere in the read tail, not only in the current turn. Keep the \"turn began before the tail\" skip. Add tests in the approve test file: aar in turn 1, typed prompt, Approve in turn 2 with no edits since is allowed; an edit after the aar still denies. Then remove the \"Re-asking Approve after a typed prompt\" section from memory standup-before-approve.",
-   "at": 1796625990984,
-   "chat": "fd822ebd-5b80-4e61-a65e-cef4631b833c",
-   "host": "62903adf5e340f87",
-   "from": "ee1e9d0e-e6c6-4b75-9706-6c66171f2e69",
-   "short": "Switchboard bug (from Learn improve-system 2026-12-06):",
-   "run": 290,
-   "auto": true
-  },
-  {
    "id": "a0b92d0b",
    "text": "After the worktree to-do-290-switchboard-bug-from-learn-imp-d250 merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). CHANGELOG bullet: Approve question no longer denied when the aar ran in an earlier turn; an edit after the aar still denies, memory, vault and change note writes do not count (closingGate, extension/src/hub/approve.ts). From to-do 7315040b.",
    "at": 1796626224143,
@@ -774,7 +763,8 @@
   "22b1d8ec": 1796592354984,
   "855a7437": 1796602781597,
   "aa81ae22": 1796620897889,
-  "8d815174": 1796621523454
+  "8d815174": 1796621523454,
+  "7315040b": 1796626473114
  },
  "order": {
   "ids": [
@@ -792,6 +782,16 @@
  "seq": 290,
  "streak": 130,
  "ticked": [
+  {
+   "id": "7315040b",
+   "text": "Switchboard bug (from Learn improve-system 2026-12-06): closingGate in extension/src/hub/approve.ts denies the Approve question when the aar ran in an earlier turn. It only looks after the last typed prompt, so \"Is this finished\", \"Approve\" or \"Is there anything else\" typed after the aar gets CLOSING_DENY again and again (48 denials in 21 chats, 2026-12-04 to 12-06; 4 to 7 per chat in eeb5bdd3, e1c9ad93, ebfd4553, 4627706a). Fix: let it through when an aar tool call comes after the last Edit/Write/MultiEdit/NotebookEdit anywhere in the read tail, not only in the current turn. Keep the \"turn began before the tail\" skip. Add tests in the approve test file: aar in turn 1, typed prompt, Approve in turn 2 with no edits since is allowed; an edit after the aar still denies. Then remove the \"Re-asking Approve after a typed prompt\" section from memory standup-before-approve.",
+   "from": "ee1e9d0e-e6c6-4b75-9706-6c66171f2e69",
+   "short": "Switchboard bug (from Learn improve-system 2026-12-06):",
+   "run": 290,
+   "auto": true,
+   "at": 1796626473114,
+   "by": "fd822ebd-5b80-4e61-a65e-cef4631b833c"
+  },
   {
    "id": "8d815174",
    "text": "After the worktree optimize-switchboard-for-mobile-fe4b merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). CHANGELOG Unreleased holds its lines: in-app Terminal button, Answer in terminal, Plan long-word wrap.",
@@ -886,17 +886,6 @@
    "from": "c9c8dace-9876-4e90-b066-63c4f9274f24",
    "name": "To-do 281: Proposal from aar (chat 051e02db), approve before app",
    "short": "Fix two Switchboard tests broken by the kit/rules.md..."
-  },
-  {
-   "id": "d6b64fab",
-   "text": "Release the worktree merge mass-delete fix (To-do 278, worktree to-do-278-worktree-merge-c6c5): once Ship's merge.text says it merged, bump main's patch version, add the CHANGELOG line 'Worktree merges no longer delete most of main when a worktree was left half removed: such a worktree is kept, and its removal no longer times out after 15 s', package and install. Main is at 0.21.237, the worktree at 0.21.227, so it cannot release from the worktree.",
-   "at": 1796502231341,
-   "by": "20cc2acd-acb3-46b2-aae2-94e73aed93aa",
-   "from": "4bd0b3b6-92f3-4456-81ca-afc7a2d7a00f",
-   "name": "To-do 278: Worktree merge",
-   "short": "Release the worktree merge mass-delete fix (To-do 278,...",
-   "run": 282,
-   "auto": true
   }
  ]
 }
