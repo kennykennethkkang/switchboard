@@ -52,6 +52,12 @@
    "from": "fd822ebd-5b80-4e61-a65e-cef4631b833c",
    "name": "To-do 290: Switchboard bug (from Learn improve-system 2026-12-06",
    "short": "After the worktree to-do-290-switchboard-bug-from-learn-i..."
+  },
+  {
+   "id": "458fbeb2",
+   "text": "Memory consolidation: 10 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-07-9f7d8b8a.md, 2 adding claims with no source (marked unproven). Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
+   "at": 1796626392393,
+   "short": "Memory consolidation:"
   }
  ],
  "removed": {
