@@ -45,13 +45,12 @@
   {
    "id": "c6915eac",
    "text": "Approve before applying: kit rule from Learn AAR (clearcard chats 994898e4 on 2026-12-05 and 6b44bd92 on 2026-12-06, both hit it). Target: claude-mods/kit/rules.md, the code task order bullet (line 16, 'The gate is the repo's checks ... run by the lead'). Append this sentence: \"End a gate with one `echo <check>=$?` per check and nothing after; a trailing `grep -c` over a clean log prints 0, exits 1 and reads as a failed gate.\" Why: both chats ended the gate with `command grep -c \"error\" lint.log`, and done-check and the REPL reported a failure on an all-green gate. It happened again even with memory note gate-exit-codes-not-grep-count in place.",
-   "at": 1796627386875,
+   "at": 1796627514163,
    "from": "627ea852-d509-44ab-8e74-885e8753f331",
    "short": "Approve before applying:",
-   "chat": "def5635a-d52d-4660-9e84-780434755e9d",
-   "host": "62903adf5e340f87",
    "run": 292,
-   "auto": true
+   "auto": true,
+   "stopped": true
   }
  ],
  "removed": {
