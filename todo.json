@@ -43,18 +43,6 @@
    "run": 292,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "89b79ebc",
-   "text": "After the worktree to-do-294-build-the-load-guard-crowd-ab-5f44 merges into main (read Ship's merge.text in /hub/state, never poll main): release the Load guard (bump, package, install, swap the vsix in claude-mods/kit). Check load.ts and the 'held for load' line are in the installed dist. From chat bb1451ec.",
-   "at": 1796649830315,
-   "from": "bb1451ec-87c5-4e39-898a-3f700c38f7db",
-   "name": "To-do 294: Build the Load guard (crowd-ab winner from error-swee",
-   "short": "After the worktree to-do-294-build-the-load-guard-crowd-a...",
-   "chat": "eed27db6-b0f7-4e72-b0d5-807a09b48a34",
-   "host": "62903adf5e340f87",
-   "run": 296,
-   "auto": true
   }
  ],
  "removed": {
@@ -776,7 +764,8 @@
   "458fbeb2": 1796626721295,
   "a0b92d0b": 1796632772995,
   "f585ebe2": 1796647850100,
-  "4d385a1b": 1796648184741
+  "4d385a1b": 1796648184741,
+  "89b79ebc": 1796649953433
  },
  "order": {
   "ids": [
@@ -794,6 +783,17 @@
  "seq": 296,
  "streak": 130,
  "ticked": [
+  {
+   "id": "89b79ebc",
+   "text": "After the worktree to-do-294-build-the-load-guard-crowd-ab-5f44 merges into main (read Ship's merge.text in /hub/state, never poll main): release the Load guard (bump, package, install, swap the vsix in claude-mods/kit). Check load.ts and the 'held for load' line are in the installed dist. From chat bb1451ec.",
+   "from": "bb1451ec-87c5-4e39-898a-3f700c38f7db",
+   "name": "To-do 294: Build the Load guard (crowd-ab winner from error-swee",
+   "short": "After the worktree to-do-294-build-the-load-guard-crowd-a...",
+   "run": 296,
+   "auto": true,
+   "at": 1796649953433,
+   "by": "eed27db6-b0f7-4e72-b0d5-807a09b48a34"
+  },
   {
    "id": "4d385a1b",
    "text": "Add the load guard wait to crowd-ab: copy the loadOk() helper from claude-mods/kit/skills/self-improve/scripts/self-improve.mjs into claude-mods/kit/skills/crowd-ab/scripts/crowd-ab.mjs and await it before each panel batch spawn in runPanel. First check no other chat still has uncommitted edits in crowd-ab.mjs. From the load guard chat bb1451ec.",
@@ -888,17 +888,6 @@
    "name": "Make sure switchboard is set",
    "short": "After the worktree make-sure-switchboard-is-set-d8e4...",
    "run": 286,
-   "auto": true
-  },
-  {
-   "id": "af3e6c8c",
-   "text": "Proposed edit (from aar, make-sure-switchboard-is-set-d8e4): in claude-mods/kit/agents/qa-codex.md and kit/agents/engineer-codex.md, after the line starting \"Return Codex's final message as your Report, unchanged\", add: \"Your last message is the only one the lead receives: if a hook makes you continue after your Report, end with the full Report again, not a pointer to it.\" (the same sentence qa.md, engineer.md and designer.md already carry). Proof: report came back as a stub after a hook reprompt on 2026-11-22 (map art kits qa) and 2026-12-06 (qa-codex in chat 0b7b8435). Approve before applying; reinstall the kit after.",
-   "at": 1796555069250,
-   "by": "2281ddf3-98bf-433f-985b-1afab64edffd",
-   "from": "0b7b8435-4a8d-478a-8700-a6a3a569b88f",
-   "name": "Make sure switchboard is set",
-   "short": "Proposed edit (from aar, make-sure-switchboard-is-set-d8e4):",
-   "run": 285,
    "auto": true
   }
  ]
