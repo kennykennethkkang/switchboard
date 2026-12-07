@@ -37,10 +37,14 @@
   {
    "id": "8d815174",
    "text": "After the worktree optimize-switchboard-for-mobile-fe4b merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). CHANGELOG Unreleased holds its lines: in-app Terminal button, Answer in terminal, Plan long-word wrap.",
-   "at": 1796620543659,
+   "at": 1796621447615,
    "from": "9ea1a760-525c-46ee-a012-85b380e2ae2a",
    "name": "Optimize switchboard for mobile",
-   "short": "After the worktree optimize-switchboard-for-mobile-fe4b..."
+   "short": "After the worktree optimize-switchboard-for-mobile-fe4b...",
+   "chat": "12dcaed5-c649-4d28-a7bb-8b3fcaaadc89",
+   "host": "62903adf5e340f87",
+   "run": 289,
+   "auto": true
   }
  ],
  "removed": {
@@ -771,7 +775,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 288,
+ "seq": 289,
  "streak": 130,
  "ticked": [
   {
@@ -880,6 +884,5 @@
    "run": 281,
    "auto": true
   }
- ],
- "cleared": 1
+ ]
 }
