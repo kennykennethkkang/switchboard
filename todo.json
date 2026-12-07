@@ -63,10 +63,14 @@
   {
    "id": "d9f67239",
    "text": "Ship's merge check says 'pnpm run test failed' with no test names when a check hits the 10 min CHECK_MS cap (extension/src/hub/git.ts repoChecks: exec puts 'pnpm timed out' in err, the text drops it). to-do-298-usage-limit-reset-resumed-30-f-f0f7 was kept twice this way at load 115-157 on 8 cores, while its merged tree passes (typecheck 0, extension 2456 pass 0 fail; typecheck alone took about 8 min). Name the timeout in merge.text and do not count it as the worktree's fail or start a fix-up chat for it; retry when load drops (load.ts overloaded).",
-   "at": 1796684944834,
+   "at": 1796685815452,
    "from": "854d4d91-7701-427f-9645-b6507b3aea6d",
    "name": "Switchboard could not merge this",
-   "short": "Ship's merge check says 'pnpm run test failed' with no..."
+   "short": "Ship's merge check says 'pnpm run test failed' with no...",
+   "chat": "f13b98c1-cc94-450c-958b-8d562b87b110",
+   "host": "62903adf5e340f87",
+   "run": 299,
+   "auto": true
   }
  ],
  "removed": {
@@ -807,7 +811,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 298,
+ "seq": 299,
  "streak": 130,
  "ticked": [
   {
