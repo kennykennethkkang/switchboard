@@ -43,6 +43,14 @@
    "run": 292,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "420899fb",
+   "text": "Compact the Switchboard memory index (~/.claude/projects/-Users-kennykennethkkang-Documents-GitHub-Switchboard/memory/MEMORY.md, 160 lines) to under 140 with the memory-fix skill: merge or archive stale entries, keep one line each, run memory-gold before and after. From chat Fix MiroFish A B testing.",
+   "at": 1796707160723,
+   "from": "dca23af1-6004-40d8-a4e4-6c997b4e5656",
+   "name": "Fix MiroFish A B testing",
+   "short": "Compact the Switchboard memory index..."
   }
  ],
  "removed": {
@@ -793,13 +801,13 @@
   {
    "id": "a8c2a2be",
    "text": "Release the merge check timeout fix (code already in main: extension/src/hub/git.ts and hub-panel-codex.ts; its test merges from worktree to-do-299-ship-s-merge-check-says-pnpm-r-e890). CHANGELOG line: \"A merge check that hits the 10 min cap says it timed out in the merge text, counts no fail and starts no fix-up chat; auto merges wait while the Mac is overloaded.\" Then bump, package, install (from chat to-do-299).",
+   "at": 1796698715455,
+   "by": "fd2c2440-2d3f-45dc-8cbd-ef1af1c8e25f",
    "from": "f13b98c1-cc94-450c-958b-8d562b87b110",
    "name": "To-do 299: Ship's merge check says 'pnpm run test failed' with n",
    "short": "Release the merge check timeout fix (code already in main:",
    "run": 302,
-   "auto": true,
-   "at": 1796698715455,
-   "by": "fd2c2440-2d3f-45dc-8cbd-ef1af1c8e25f"
+   "auto": true
   },
   {
    "id": "c7842d6b",
