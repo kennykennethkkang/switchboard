@@ -47,10 +47,14 @@
   {
    "id": "a8c2a2be",
    "text": "Release the merge check timeout fix (code already in main: extension/src/hub/git.ts and hub-panel-codex.ts; its test merges from worktree to-do-299-ship-s-merge-check-says-pnpm-r-e890). CHANGELOG line: \"A merge check that hits the 10 min cap says it timed out in the merge text, counts no fail and starts no fix-up chat; auto merges wait while the Mac is overloaded.\" Then bump, package, install (from chat to-do-299).",
-   "at": 1796687100815,
+   "at": 1796698673848,
    "from": "f13b98c1-cc94-450c-958b-8d562b87b110",
    "name": "To-do 299: Ship's merge check says 'pnpm run test failed' with n",
-   "short": "Release the merge check timeout fix (code already in main:"
+   "short": "Release the merge check timeout fix (code already in main:",
+   "chat": "fd2c2440-2d3f-45dc-8cbd-ef1af1c8e25f",
+   "host": "62903adf5e340f87",
+   "run": 302,
+   "auto": true
   }
  ],
  "removed": {
@@ -794,19 +798,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 301,
+ "seq": 302,
  "streak": 130,
  "ticked": [
   {
    "id": "c7842d6b",
    "text": "After the worktree couple-of-issues-with-switchboard-7b9e merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). It fixes the usage meter stuck on 'Limit reached' until tomorrow 1:40 PM, so check the meter reads the real 5h % after the windows reload, and that limits.json 'out.resetsAt' is in the past. Also check the Zellizard-Tracker window's /hub/state tools.chats drops from ~590 entries to the live chats. From chat 'Couple of issues with switchboard'.",
+   "at": 1796698668898,
+   "by": "01503caf-c8bf-4837-920f-4892f7e9d226",
    "from": "54cc0023-9ea0-4183-b7b7-79249ba00421",
    "name": "Couple of issues with switchboard",
    "short": "After the worktree couple-of-issues-with-switchboard-7b9e...",
    "run": 301,
-   "auto": true,
-   "at": 1796698668898,
-   "by": "01503caf-c8bf-4837-920f-4892f7e9d226"
+   "auto": true
   },
   {
    "id": "30df3e60",
