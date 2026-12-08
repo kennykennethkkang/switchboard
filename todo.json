@@ -45,18 +45,6 @@
    "stopped": true
   },
   {
-   "id": "30df3e60",
-   "text": "After the worktree to-do-298-usage-limit-reset-resumed-30-f-f0f7 merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). Its CHANGELOG Unreleased line: usage-limit resume skips headless claude -p runs and finished chats (hub-service.ts startPause and hook, limit-pause.ts printRun).",
-   "at": 1796688471104,
-   "from": "b204e585-bb06-409e-b37f-1902be5db65f",
-   "name": "To-do 298: Usage-limit reset resumed 30 finished persona panel..",
-   "short": "After the worktree to-do-298-usage-limit-reset-resumed-30...",
-   "chat": "ed69b77c-2601-4c3c-be72-365a76f01759",
-   "host": "62903adf5e340f87",
-   "run": 300,
-   "auto": true
-  },
-  {
    "id": "c7842d6b",
    "text": "After the worktree couple-of-issues-with-switchboard-7b9e merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). It fixes the usage meter stuck on 'Limit reached' until tomorrow 1:40 PM, so check the meter reads the real 5h % after the windows reload, and that limits.json 'out.resetsAt' is in the past. Also check the Zellizard-Tracker window's /hub/state tools.chats drops from ~590 entries to the live chats. From chat 'Couple of issues with switchboard'.",
    "at": 1796683191659,
@@ -797,7 +785,8 @@
   "2ab293ad": 1796652999893,
   "a6f891d4": 1796682276311,
   "0c01a9c1": 1796682585835,
-  "d9f67239": 1796687101559
+  "d9f67239": 1796687101559,
+  "30df3e60": 1796697674958
  },
  "order": {
   "ids": [
@@ -815,6 +804,17 @@
  "seq": 300,
  "streak": 130,
  "ticked": [
+  {
+   "id": "30df3e60",
+   "text": "After the worktree to-do-298-usage-limit-reset-resumed-30-f-f0f7 merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). Its CHANGELOG Unreleased line: usage-limit resume skips headless claude -p runs and finished chats (hub-service.ts startPause and hook, limit-pause.ts printRun).",
+   "from": "b204e585-bb06-409e-b37f-1902be5db65f",
+   "name": "To-do 298: Usage-limit reset resumed 30 finished persona panel..",
+   "short": "After the worktree to-do-298-usage-limit-reset-resumed-30...",
+   "run": 300,
+   "auto": true,
+   "at": 1796697674958,
+   "by": "ed69b77c-2601-4c3c-be72-365a76f01759"
+  },
   {
    "id": "d9f67239",
    "text": "Ship's merge check says 'pnpm run test failed' with no test names when a check hits the 10 min CHECK_MS cap (extension/src/hub/git.ts repoChecks: exec puts 'pnpm timed out' in err, the text drops it). to-do-298-usage-limit-reset-resumed-30-f-f0f7 was kept twice this way at load 115-157 on 8 cores, while its merged tree passes (typecheck 0, extension 2456 pass 0 fail; typecheck alone took about 8 min). Name the timeout in merge.text and do not count it as the worktree's fail or start a fix-up chat for it; retry when load drops (load.ts overloaded).",
@@ -909,17 +909,6 @@
    "from": "ee1e9d0e-e6c6-4b75-9706-6c66171f2e69",
    "short": "Switchboard bug (from Learn improve-system 2026-12-06):",
    "run": 290,
-   "auto": true
-  },
-  {
-   "id": "8d815174",
-   "text": "After the worktree optimize-switchboard-for-mobile-fe4b merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). CHANGELOG Unreleased holds its lines: in-app Terminal button, Answer in terminal, Plan long-word wrap.",
-   "at": 1796621523454,
-   "by": "12dcaed5-c649-4d28-a7bb-8b3fcaaadc89",
-   "from": "9ea1a760-525c-46ee-a012-85b380e2ae2a",
-   "name": "Optimize switchboard for mobile",
-   "short": "After the worktree optimize-switchboard-for-mobile-fe4b...",
-   "run": 289,
    "auto": true
   }
  ]
