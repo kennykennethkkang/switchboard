@@ -47,10 +47,14 @@
   {
    "id": "78905ebf",
    "text": "Auto resume toggle in Switchboard: a setting the user can switch on so a chat cut off by the 5-hour usage limit (even at 100%) resumes on its own when the limit resets, every time. Include resuming the subagents the limit cut off (SendMessage to each agent id) and rerunning failed workflow agents. (asked in the Zellizard chat \"Lets do a full ui\", 2026-12-08)",
-   "at": 1796734876503,
+   "at": 1796734954673,
    "from": "7d22d149-a9c3-44b5-84ae-bda5413be4bf",
    "name": "Lets do a full ui",
-   "short": "Auto resume toggle in Switchboard:"
+   "short": "Auto resume toggle in Switchboard:",
+   "chat": "e5967ad1-5ff4-42bc-b163-766d2cbbeea5",
+   "host": "62903adf5e340f87",
+   "run": 305,
+   "auto": true
   }
  ],
  "removed": {
@@ -797,19 +801,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 304,
+ "seq": 305,
  "streak": 130,
  "ticked": [
   {
    "id": "92ebe880",
    "text": "After the worktree fix-vs-code-cwd-deleted-error-2ac5 merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, CHANGELOG Unreleased lines under the new version, package, install). It holds the new-worktree merge guard (liveIn startingTree in git.ts) and the up-arrow history seed (prompt-history.ts).",
+   "at": 1796734952813,
+   "by": "332a7334-a220-4830-b2c3-2d78ea485455",
    "from": "882a652e-b432-44fd-986a-1b537d7805fb",
    "name": "Fix VS Code cwd-deleted error",
    "short": "After the worktree fix-vs-code-cwd-deleted-error-2ac5...",
    "run": 304,
-   "auto": true,
-   "at": 1796734952813,
-   "by": "332a7334-a220-4830-b2c3-2d78ea485455"
+   "auto": true
   },
   {
    "id": "420899fb",
