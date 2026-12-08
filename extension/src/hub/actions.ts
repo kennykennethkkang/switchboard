@@ -28,6 +28,7 @@ import { awsBinary, browserEnv, chromeCall, chromeChoice, deleteAwsProfile, logi
 import { SHELL, ask, shellQuote, chainBase, codexArgs, scriptBody, scriptLine, chainVersion, freshPrompt, inWorkspace, labelNote, newChatCommand, nextChainName, projectName, repoTop, stillRunning, ultracodeFlags } from './projects'
 import { insideCwd, libraryInventory, projectInventory, safeFile } from './local'
 import { addWorktree, fixUpDue, fixUpPrompt, noteFixUp, type GitResult } from './git'
+import { seedHistory } from './prompt-history'
 import { CONTAINER_SETTINGS, DATA, containerPrefix, defaultConfigFile, hasOwnConfig } from './devcontainer'
 import { saveGroup } from './split'
 import { matchCodexStarts, recordArchive, recordChain, type CodexStart } from './chains'
@@ -265,6 +266,8 @@ export async function newChat(folder: string, text: string | undefined, remote: 
     const made = await addWorktree(top, worktreeName(title))
     if (!made.ok) return made.error
     cwd = made.dir
+    // A container chat keeps its own history in DATA.
+    if (!run?.container) { try { seedHistory(where, cwd) } catch { /* the up arrow just starts empty */ } }
   }
   // A picked chat always has an id, so the log row and a later handoff can find it.
   // A container chat too: its pid is not on the Mac, so only the id ties it to its terminal.

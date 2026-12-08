@@ -10,7 +10,12 @@ key: GEMINI_API_KEY from the environment, else the one Switchboard saved; sent a
 models: GEMINI_IMAGE_MODEL (gemini-nano-banana-2.1), GEMINI_MODEL (gemini-3.8-flash)
 exit 0 ok, 1 config or API error, 2 bad arguments
 """
-import argparse, base64, functools, json, mimetypes, os, re, subprocess, sys, time, urllib.error, urllib.request
+import argparse, base64, functools, json, mimetypes, os, re, socket, subprocess, sys, time, urllib.error, urllib.request
+
+# IPv4 first: where IPv6 resolves but does not route (phone hotspot, 2026-12-07), urllib waits the
+# full timeout on each IPv6 address before it tries IPv4
+_gai = socket.getaddrinfo
+socket.getaddrinfo = lambda *a, **k: sorted(_gai(*a, **k), key=lambda i: i[0] != socket.AF_INET)
 
 BASE = os.environ.get("GEMINI_BASE_URL", "https://generativelanguage.googleapis.com").rstrip("/")
 IMAGE_MODEL = os.environ.get("GEMINI_IMAGE_MODEL", "gemini-nano-banana-2.1")

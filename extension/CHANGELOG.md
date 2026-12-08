@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.21.248
+
+- New worktree chats no longer stop with "The current directory no longer exists": an auto merge could remove a worktree made seconds earlier, before its claude showed up live. Worktrees under 5 minutes old now count as in use (extension/src/hub/git.ts)
+- A new worktree chat's up arrow starts with the last 5 prompts sent in that window's project, instead of none (extension/src/hub/prompt-history.ts)
+- Kit: a twin rule (a to-do chat runs ListAgents first; of two chats on one task only one builds), and the gemini skill tries IPv4 first so calls no longer stall on networks where IPv6 does not route
+
 ## 0.21.247
 
 - The usage meter no longer reads "Limit reached" for a day after a 5-hour limit message arrives past its reset: a stale "resets 1:40pm" was read as tomorrow at 1:40pm. A window reload also fixes a limits.json saved that way

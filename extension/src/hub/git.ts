@@ -526,9 +526,14 @@ export async function cleanWorktree(wt: string, pr: (main: string, branch: strin
   return true
 }
 
-/** True for a worktree folder (real path) that a live chat runs in. held: counts a chat the live flag misses (a Codex terminal still open). */
+// A new chat's worktree exists seconds before its claude shows up live; a merge then would pull the folder out from under it.
+const STARTING_MS = 5 * 60_000
+/** True while a worktree is younger than STARTING_MS (git writes its .git file once, at add). */
+export const startingTree = (wt: string, now = Date.now()) => { try { return now - fs.statSync(path.join(wt, '.git')).mtimeMs < STARTING_MS } catch { return false } }
+
+/** True for a worktree folder (real path) that a live chat runs in, or one just made for a chat still starting. held: counts a chat the live flag misses (a Codex terminal still open). */
 export const liveIn = (chats: { live: boolean; cwd: string; sessionId?: string }[], held: (sessionId: string) => boolean = () => false) => (wt: string) =>
-  chats.some(c => { if (!c.live && !(c.sessionId && held(c.sessionId))) return false; const d = realOf(c.cwd); return d === wt || d.startsWith(wt + path.sep) })
+  startingTree(wt) || chats.some(c => { if (!c.live && !(c.sessionId && held(c.sessionId))) return false; const d = realOf(c.cwd); return d === wt || d.startsWith(wt + path.sep) })
 
 /** Worktree chats (sessionId to cwd) that merge back once the chat ends: queued by Approve, or by Merge into main while the chat runs. A reload drops it; Merge all picks those up. */
 export const mergeOnEnd = new Map<string, string>()
@@ -568,8 +573,12 @@ export const triedLately = (wt: string, now = Date.now()) => {
 }
 const FIXUP_START_MS = 2 * 60_000
 const FIXUPS = 2
-/** A kept worktree gets at most FIXUPS fix-up chats, counted across windows in the merge note. The main checkout (wt === main) gets one until its checks pass again. */
-export const fixUpDue = (wt: string) => (mergeNote(mainOf(wt))?.fixups?.[path.basename(wt)]?.n ?? 0) < (mainOf(wt) === wt ? 1 : FIXUPS)
+/** A kept worktree gets at most FIXUPS fix-up chats, counted across windows in the merge note. The main checkout (wt === main) gets one until its checks pass again.
+ * None while the last one is in its first minutes: another window's merge can clash again before it sees that chat live. */
+export const fixUpDue = (wt: string, now = Date.now()) => {
+  const f = mergeNote(mainOf(wt))?.fixups?.[path.basename(wt)]
+  return (f?.n ?? 0) < (mainOf(wt) === wt ? 1 : FIXUPS) && !(f && now - f.at < FIXUP_START_MS)
+}
 export function noteFixUp(wt: string, now = Date.now()): void {
   const main = mainOf(wt), k = path.basename(wt), n = mergeNote(main) ?? { text: '', ok: false, at: now }
   const fixups = { ...n.fixups, [k]: { n: (n.fixups?.[k]?.n ?? 0) + 1, at: now } }

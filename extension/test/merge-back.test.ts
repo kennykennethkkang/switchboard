@@ -125,9 +125,11 @@ describe('merge back uncommitted worktree work', () => {
     // Not while the fix-up chat may still be starting, unseen by other windows.
     assert.equal(triedLately(wt, tried + 1000), true)
     assert.equal(triedLately(wt, tried + 2 * 60_000), false)
-    assert.equal(fixUpDue(wt), true)
+    // A second clash right after (another window's merge) starts no twin chat.
+    assert.equal(fixUpDue(wt, tried + 1000), false)
+    assert.equal(fixUpDue(wt, tried + 2 * 60_000), true)
     noteFixUp(wt, tried + 2)
-    assert.equal(fixUpDue(wt), false)
+    assert.equal(fixUpDue(wt, tried + 10 * 60_000), false)
     assert.deepEqual(mergeNote(main)!.fixups, { clash: { n: 2, at: tried + 2 } })
   })
 

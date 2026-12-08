@@ -496,6 +496,10 @@ describe('merge all worktrees', () => {
     fs.rmSync(path.join(main, '.git', 'switchboard-merge.lock'))
     const wt = path.join(main, '.claude', 'worktrees', 'late')
     const realWt = fs.realpathSync.native(wt)
+    // Just made: its chat may still be starting, so it counts as live with no chat at all.
+    assert.equal(liveIn([])(realWt), true)
+    const old = (Date.now() - 6 * 60_000) / 1000
+    fs.utimesSync(path.join(wt, '.git'), old, old)
     assert.equal(liveIn([{ live: false, cwd: wt, sessionId: 'c' }], id => id === 'c')(realWt), true)
     assert.equal(liveIn([{ live: false, cwd: wt, sessionId: 'c' }])(realWt), false)
   })
