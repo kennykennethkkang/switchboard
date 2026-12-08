@@ -56,7 +56,7 @@ const SECTIONS = ['Chats', 'Models', 'Accounts', 'Integrations', 'Installed'] as
 export type Section = typeof SECTIONS[number]
 // Simple view: these sections and rows only; Coder view shows them all.
 const SIMPLE_SECTIONS: readonly Section[] = ['Chats', 'Accounts']
-const SIMPLE_ROWS = ['Your name', 'Continue at usage limit', 'Pause near the limit', 'Phone mode', 'Updates']
+const SIMPLE_ROWS = ['Your name', 'Continue at usage limit', 'Auto resume after usage limit', 'Pause near the limit', 'Phone mode', 'Updates']
 // Simple view names; Coder view keeps the section names.
 const SIMPLE_NAMES: Partial<Record<Section, string>> = { Chats: 'General', Accounts: 'Sign-ins', Installed: 'About' }
 // group: rows the panel sets apart under their own heading.
@@ -178,8 +178,10 @@ export function Gear({ hub, send, problem, start = 'Chats', folder }: { hub: Hub
         onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} /> },
     { section: 'Chats', label: 'Hide done chats', hint: 'A done chat that is no longer running leaves the list once quiet this long; running and idle chats always stay. Find still has it.',
       control: <Pick label="Hide done chats" options={IDLE} value={sb.idleMinutes === null ? 'never' : String(sb.idleMinutes)} onChange={v => own('idleMinutes', v === 'never' ? null : Number(v))} /> },
-    { section: 'Chats', label: 'Continue at usage limit', hint: 'Claude Code\'s own setting: a chat that hits a limit goes on by itself when it resets. Off, Switchboard sends the continue message instead. Either way the chat comes back.',
+    { section: 'Chats', label: 'Continue at usage limit', hint: 'Claude Code\'s own setting: a chat that hits a limit goes on by itself when it resets. Off, Auto resume after usage limit sends the continue message instead.',
       control: <Switch label="Continue at usage limit" on={hub.keep.autoContinue} onChange={next => set('autoContinueAtUsageLimit', next)} /> },
+    { section: 'Chats', label: 'Auto resume after usage limit', hint: 'A chat the limit cut off, even at 100%, resumes a minute after it resets, every time. Its cut-off subagents are resumed by id and its workflows rerun from their saved runs. Off, only Claude Code\'s own Continue at usage limit brings the chat back, and subagents stay stopped. A pause set by Pause near the limit always resumes.',
+      control: <Switch label="Auto resume after usage limit" on={sb.autoResume !== false} onChange={next => own('autoResume', next)} /> },
     { section: 'Chats', label: 'Pause near the limit', hint: 'When the 5-hour or weekly limit reaches this %, every chat is told to stop and wait; Switchboard resumes them in order a minute after it resets. Applies to the 5-hour and weekly limits alike. Terminals stay open.',
       control: <span style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>
         <Switch label="Pause near the limit" on={sb.pauseAt !== null} onChange={next => own('pauseAt', pauseValue(next, lastPause))} />

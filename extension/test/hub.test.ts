@@ -10,7 +10,7 @@ import assert from 'node:assert/strict'
 import * as os from 'node:os'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import { CONTINUE, HubService, continueText } from '../src/hub/hub-service'
+import { CONTINUE, HubService, PAUSE_CONTINUE, continueText, pauseText } from '../src/hub/hub-service'
 import { commandProblem, handleHub as route, handleHubRequest, type HubReply } from '../src/hub/routes'
 import { board, suggest } from '../src/hub/brain'
 
@@ -771,6 +771,34 @@ describe('usage limit retry', () => {
     h.hook(hit, 0)
     h.hook({ session_id: 's1', cwd: '/r', hook_event_name: 'UserPromptSubmit' }, 1)
     assert.equal(texts(h, 60 * 60_000).length, 1)
+  })
+
+  it('Auto resume off queues no continue; a pause it set still resumes', () => {
+    const h = new HubService()
+    const s = h.get()
+    h.set({ controls: { ...s.controls, switchboard: { ...s.controls.switchboard, autoResume: false } } })
+    h.hook(hit, 0)
+    assert.deepEqual(texts(h, 60 * 60_000), [])
+    assert.ok(!h.retrying())
+  })
+
+  it('names workflow agents apart: they rerun through Workflow resumeFromRunId, not SendMessage', () => {
+    const t = continueText([{ id: 'a1', type: 'engineer' }, { id: 'w1', type: 'workflow-subagent' }])
+    assert.match(t, /Subagents cut off by the limit: a1 \(engineer\)\. .*SendMessage/)
+    assert.match(t, /Workflow agents cut off by the limit: w1\. .*resumeFromRunId/)
+    assert.doesNotMatch(t.split('Workflow agents')[0], /w1/)
+    assert.doesNotMatch(continueText([{ id: 'w1', type: 'workflow-subagent' }]), /Subagents cut off/)
+    assert.match(PAUSE_CONTINUE, /Workflow runs cut off with resumeFromRunId/)
+    assert.doesNotMatch(pauseText([{ id: 'w1', type: 'workflow-subagent' }]), /SendMessage to|with SendMessage/)
+    assert.match(pauseText([{ id: 'w1', type: 'workflow-subagent' }]), /^Usage limit reset\. Continue where you stopped\. Workflow agents cut off/)
+  })
+
+  it('Auto resume off still resumes a chat that hits the limit during a pause', () => {
+    const h = new HubService()
+    const s = h.get()
+    h.set({ controls: { ...s.controls, switchboard: { ...s.controls.switchboard, autoResume: false } }, pause: { kind: 'five_hour', percent: 99, resumeAt: 60_000, chats: [] } })
+    h.hook(hit, 0)
+    assert.ok(h.retrying())
   })
 
   const kept = (file: string) => { const h = new HubService(); h.keepRetries(file); return h }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.21.249
+
+- Settings > Chats has an Auto resume after usage limit switch (on by default). On, a chat the limit cut off resumes a minute after the reset, every time; off, Switchboard queues no continue and the chat note says so. A pause set by Pause near the limit always resumes
+- The resume prompt names cut-off workflow agents apart from other subagents: SendMessage cannot reach them, so it asks the lead to rerun each Workflow with resumeFromRunId, which replays finished steps and reruns the cut-off and failed agents
+
 ## 0.21.248
 
 - New worktree chats no longer stop with "The current directory no longer exists": an auto merge could remove a worktree made seconds earlier, before its claude showed up live. Worktrees under 5 minutes old now count as in use (extension/src/hub/git.ts)

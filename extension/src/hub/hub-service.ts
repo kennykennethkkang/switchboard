@@ -107,11 +107,17 @@ const tailOf = (file: unknown): string => {
 const QUITS = new Set(['clear', 'logout', 'prompt_input_exit'])
 export const CONTINUE = 'Switchboard: the usage limit reset. Continue where you left off; if you need the user, ask with AskUserQuestion.'
 type CutAgent = { id: string; type?: string }
-export const PAUSE_CONTINUE = 'Usage limit reset. Continue where you stopped; resume any subagents cut off with SendMessage.'
-const agentsNote = (agents: CutAgent[]) =>
-  `Subagents cut off by the limit: ${agents.map(a => a.type ? `${a.id} (${a.type})` : a.id).join(', ')}. Before starting new work, resume each with SendMessage to its agent id; it keeps its full history.`
+export const PAUSE_CONTINUE = 'Usage limit reset. Continue where you stopped; resume any subagents cut off with SendMessage and any Workflow runs cut off with resumeFromRunId.'
+// Workflow agents take no SendMessage; the Workflow run resumes them.
+const agentsNote = (agents: CutAgent[]) => {
+  const wf = agents.filter(a => a.type === 'workflow-subagent'), plain = agents.filter(a => a.type !== 'workflow-subagent')
+  return [
+    plain.length ? `Subagents cut off by the limit: ${plain.map(a => a.type ? `${a.id} (${a.type})` : a.id).join(', ')}. Before starting new work, resume each with SendMessage to its agent id; it keeps its full history.` : '',
+    wf.length ? `Workflow agents cut off by the limit: ${wf.map(a => a.id).join(', ')}. SendMessage cannot reach them: rerun each Workflow that was running, and any whose agents failed on the limit, with the same script and args and resumeFromRunId set to its run id; finished steps replay from cache.` : '',
+  ].filter(Boolean).join(' ')
+}
 /** The prompt after a pause near the limit, naming any subagents it cut off. */
-export const pauseText = (agents?: CutAgent[]) => agents?.length ? `${PAUSE_CONTINUE} ${agentsNote(agents)}` : PAUSE_CONTINUE
+export const pauseText = (agents?: CutAgent[]) => agents?.length ? `Usage limit reset. Continue where you stopped. ${agentsNote(agents)}` : PAUSE_CONTINUE
 /** The continue prompt, naming any subagents the limit cut off. */
 export const continueText = (agents?: CutAgent[]) => agents?.length ? `${CONTINUE} ${agentsNote(agents)}` : CONTINUE
 // Subagents still running when the lead hit the limit; StopFailure keeps their roles active.
@@ -127,7 +133,7 @@ export const emptyHub = (): HubState => ({
   projects: [],
   controls: {
     claude: { tui: 'default', statusLine: false, push: false, needInput: false },
-    switchboard: { hooks: false, statusBar: true, idleMinutes: 15, brief: true, askBrain: true, syncRules: true, accessNote: true, autoStart: true, autoFix: true, name: '', pauseAt: 99 },
+    switchboard: { hooks: false, statusBar: true, idleMinutes: 15, brief: true, askBrain: true, syncRules: true, accessNote: true, autoStart: true, autoFix: true, autoResume: true, name: '', pauseAt: 99 },
     statusLineReady: false,
   },
   chats: [], rcServers: [], ais: [], starred: [], progress: [], archive: [],
@@ -566,11 +572,11 @@ export class HubService {
     // Only the owning window retries, or each window would send it. A limited chat that ends keeps it (goneDue resumes it),
     // unless cleared or logged out: that process goes on under a new id.
     if (payload.hook_event_name === 'StopFailure' && next?.limited && LIMITS.has(next.limited.error)) this.limitHit(`${str(payload.last_assistant_message) ?? ''} ${str(payload.error_details) ?? ''}`, now)
-    if (payload.hook_event_name === 'StopFailure' && next?.limited && LIMITS.has(next.limited.error)) { if (!mirror && !printOnly()) { this.retries.set(id, { due: this.resetAt(now), cwd: payload.cwd, ...cutAgents(next) }); this.saveRetries() } }
+    if (payload.hook_event_name === 'StopFailure' && next?.limited && LIMITS.has(next.limited.error)) { if (!mirror && !printOnly() && (this.resumeOn() || this.state.pause)) { this.retries.set(id, { due: this.resetAt(now), cwd: payload.cwd, ...cutAgents(next) }); this.saveRetries() } }
     else if (!next?.limited && (payload.hook_event_name !== 'SessionEnd' || payload.reason === 'clear' || payload.reason === 'logout') && this.retries.delete(id)) this.saveRetries()
     // Claude Code can exit at the limit with no StopFailure: an end whose transcript stops on the limit error queues it too.
     // A closed tab or /exit is the user's.
-    if (payload.hook_event_name === 'SessionEnd' && !mirror && !this.retries.has(id) && !this.handedOff.has(id) && !QUITS.has(String(payload.reason)) && (this.state.pause || this.outNow(now)) && endedOnLimit(tailOf(payload.transcript_path)) && !printOnly()) {
+    if (payload.hook_event_name === 'SessionEnd' && !mirror && !this.retries.has(id) && !this.handedOff.has(id) && !QUITS.has(String(payload.reason)) && (this.state.pause || (this.resumeOn() && this.outNow(now))) && endedOnLimit(tailOf(payload.transcript_path)) && !printOnly()) {
       const pause = this.state.pause
       this.retries.set(id, { due: pause?.resumeAt ?? this.resetAt(now), cwd: payload.cwd, ...cutAgents(was), ...(pause ? { paused: true, at: now } : {}) })
       this.saveRetries()
@@ -664,6 +670,11 @@ export class HubService {
     const was = this.state.limitsKept
     this.state = { ...this.state, limitsKept: { at: now, windows: was?.windows ?? [], out: { ...(resetsAt ? { resetsAt } : {}), text: text.trim().slice(0, 200) } } }
     this.saveLimits()
+  }
+
+  /** Auto resume: a chat the limit cut off gets its continue at the reset; a pause Switchboard set resumes either way. */
+  private resumeOn(): boolean {
+    return this.state.controls.switchboard.autoResume !== false
   }
 
   /** A minute past the latest reset of a used-up limit, else RETRY_MS from now. */

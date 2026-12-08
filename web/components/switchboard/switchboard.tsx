@@ -392,7 +392,7 @@ export function Switchboard() {
         onAnswer={(askId, choice) => send({ type: 'hub-answer', sessionId: current.chat.sessionId, askId, choice })} onCopy={copy}
         block={approveBlock(current.progress)} approve={current.progress?.state === 'done' ? approveBar(current.chat.sessionId) : undefined}
         check={current.progress?.state === 'needs-you' ? hub.doneChecks?.[current.chat.sessionId] : undefined}
-        limits={hub.live.flatMap(l => l.limits)} autoContinue={hub.keep.autoContinue}
+        limits={hub.live.flatMap(l => l.limits)} autoContinue={hub.keep.autoContinue} autoResume={hub.controls.switchboard.autoResume !== false}
         onSend={text => send(boxNote(current.chat) ? { type: 'hub-new-chat', path: current.chat.cwd, text, remote: false } : { type: 'hub-send', sessionId: current.chat.sessionId, text })} />
     : <section style={{ padding: 20, color: 'var(--hub-ash)' }}>No chat open. Pick one from the list, or press New chat to start one.</section>
   // The newest chat in the shown folder that finished: its commit message and test run go on the Ship card.

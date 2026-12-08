@@ -46,6 +46,7 @@ test('limitLine: the used-up limit\'s reset and who continues', () => {
   assert.equal(limitLine(limits, false, now), 'Resets 2:30 PM. Auto-continue is off; Switchboard sends it again a minute after.')
   assert.equal(limitLine([{ kind: 'seven_day', percentUsed: 100, resetsAt: at(9, 31) }], true, now), 'Resets Sat 9:30 AM. Auto-continue is on, so Claude Code picks it up then.')
   assert.equal(limitLine([{ kind: 'five_hour', percentUsed: 100, resetsAt: String(new Date(2026, 9, 29, 14, 30).getTime() / 1000) }], true, now), 'Resets 2:30 PM. Auto-continue is on, so Claude Code picks it up then.')
+  assert.equal(limitLine(limits, false, now, false), 'Resets 2:30 PM. Auto resume is off; send the chat a message after the reset to go on.')
   assert.equal(limitLine([], false, now), 'Auto-continue is off; Switchboard sends it again a minute after the reset.')
 })
 
