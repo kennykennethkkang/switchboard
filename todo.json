@@ -47,10 +47,14 @@
   {
    "id": "c7842d6b",
    "text": "After the worktree couple-of-issues-with-switchboard-7b9e merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). It fixes the usage meter stuck on 'Limit reached' until tomorrow 1:40 PM, so check the meter reads the real 5h % after the windows reload, and that limits.json 'out.resetsAt' is in the past. Also check the Zellizard-Tracker window's /hub/state tools.chats drops from ~590 entries to the live chats. From chat 'Couple of issues with switchboard'.",
-   "at": 1796683191659,
+   "at": 1796697683805,
    "from": "54cc0023-9ea0-4183-b7b7-79249ba00421",
    "name": "Couple of issues with switchboard",
-   "short": "After the worktree couple-of-issues-with-switchboard-7b9e..."
+   "short": "After the worktree couple-of-issues-with-switchboard-7b9e...",
+   "chat": "01503caf-c8bf-4837-920f-4892f7e9d226",
+   "host": "62903adf5e340f87",
+   "run": 301,
+   "auto": true
   },
   {
    "id": "a8c2a2be",
@@ -801,19 +805,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 300,
+ "seq": 301,
  "streak": 130,
  "ticked": [
   {
    "id": "30df3e60",
    "text": "After the worktree to-do-298-usage-limit-reset-resumed-30-f-f0f7 merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). Its CHANGELOG Unreleased line: usage-limit resume skips headless claude -p runs and finished chats (hub-service.ts startPause and hook, limit-pause.ts printRun).",
+   "at": 1796697674958,
+   "by": "ed69b77c-2601-4c3c-be72-365a76f01759",
    "from": "b204e585-bb06-409e-b37f-1902be5db65f",
    "name": "To-do 298: Usage-limit reset resumed 30 finished persona panel..",
    "short": "After the worktree to-do-298-usage-limit-reset-resumed-30...",
    "run": 300,
-   "auto": true,
-   "at": 1796697674958,
-   "by": "ed69b77c-2601-4c3c-be72-365a76f01759"
+   "auto": true
   },
   {
    "id": "d9f67239",
