@@ -45,18 +45,6 @@
    "stopped": true
   },
   {
-   "id": "78905ebf",
-   "text": "Auto resume toggle in Switchboard: a setting the user can switch on so a chat cut off by the 5-hour usage limit (even at 100%) resumes on its own when the limit resets, every time. Include resuming the subagents the limit cut off (SendMessage to each agent id) and rerunning failed workflow agents. (asked in the Zellizard chat \"Lets do a full ui\", 2026-12-08)",
-   "at": 1796734954673,
-   "chat": "e5967ad1-5ff4-42bc-b163-766d2cbbeea5",
-   "host": "62903adf5e340f87",
-   "from": "7d22d149-a9c3-44b5-84ae-bda5413be4bf",
-   "name": "Lets do a full ui",
-   "short": "Auto resume toggle in Switchboard:",
-   "run": 305,
-   "auto": true
-  },
-  {
    "id": "12805a83",
    "text": "After the worktree to-do-305-auto-resume-toggle-in-switchbo-4e80 merges into main (read Ship's merge.text in /hub/state, never poll main): release the Auto resume after usage limit switch and the workflow resume note (bump, package, install), then check Settings > Chats shows the switch on the live hub.",
    "at": 1796735460831,
@@ -794,7 +782,8 @@
   "c7842d6b": 1796698668898,
   "a8c2a2be": 1796698715455,
   "420899fb": 1796707291526,
-  "92ebe880": 1796734952813
+  "92ebe880": 1796734952813,
+  "78905ebf": 1796736243107
  },
  "order": {
   "ids": [
@@ -812,6 +801,17 @@
  "seq": 305,
  "streak": 130,
  "ticked": [
+  {
+   "id": "78905ebf",
+   "text": "Auto resume toggle in Switchboard: a setting the user can switch on so a chat cut off by the 5-hour usage limit (even at 100%) resumes on its own when the limit resets, every time. Include resuming the subagents the limit cut off (SendMessage to each agent id) and rerunning failed workflow agents. (asked in the Zellizard chat \"Lets do a full ui\", 2026-12-08)",
+   "from": "7d22d149-a9c3-44b5-84ae-bda5413be4bf",
+   "name": "Lets do a full ui",
+   "short": "Auto resume toggle in Switchboard:",
+   "run": 305,
+   "auto": true,
+   "at": 1796736243107,
+   "by": "e5967ad1-5ff4-42bc-b163-766d2cbbeea5"
+  },
   {
    "id": "92ebe880",
    "text": "After the worktree fix-vs-code-cwd-deleted-error-2ac5 merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, CHANGELOG Unreleased lines under the new version, package, install). It holds the new-worktree merge guard (liveIn startingTree in git.ts) and the up-arrow history seed (prompt-history.ts).",
@@ -909,17 +909,6 @@
    "name": "To-do 294: Build the Load guard (crowd-ab winner from error-swee",
    "short": "After the worktree to-do-294-build-the-load-guard-crowd-a...",
    "run": 296,
-   "auto": true
-  },
-  {
-   "id": "4d385a1b",
-   "text": "Add the load guard wait to crowd-ab: copy the loadOk() helper from claude-mods/kit/skills/self-improve/scripts/self-improve.mjs into claude-mods/kit/skills/crowd-ab/scripts/crowd-ab.mjs and await it before each panel batch spawn in runPanel. First check no other chat still has uncommitted edits in crowd-ab.mjs. From the load guard chat bb1451ec.",
-   "at": 1796648184741,
-   "by": "b224565f-f13f-4963-b3e0-cde959cb7854",
-   "from": "bb1451ec-87c5-4e39-898a-3f700c38f7db",
-   "name": "To-do 294: Build the Load guard (crowd-ab winner from error-swee",
-   "short": "Add the load guard wait to crowd-ab:",
-   "run": 295,
    "auto": true
   }
  ]
