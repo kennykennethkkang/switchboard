@@ -43,18 +43,6 @@
    "run": 292,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "a8c2a2be",
-   "text": "Release the merge check timeout fix (code already in main: extension/src/hub/git.ts and hub-panel-codex.ts; its test merges from worktree to-do-299-ship-s-merge-check-says-pnpm-r-e890). CHANGELOG line: \"A merge check that hits the 10 min cap says it timed out in the merge text, counts no fail and starts no fix-up chat; auto merges wait while the Mac is overloaded.\" Then bump, package, install (from chat to-do-299).",
-   "at": 1796698673848,
-   "from": "f13b98c1-cc94-450c-958b-8d562b87b110",
-   "name": "To-do 299: Ship's merge check says 'pnpm run test failed' with n",
-   "short": "Release the merge check timeout fix (code already in main:",
-   "chat": "fd2c2440-2d3f-45dc-8cbd-ef1af1c8e25f",
-   "host": "62903adf5e340f87",
-   "run": 302,
-   "auto": true
   }
  ],
  "removed": {
@@ -783,7 +771,8 @@
   "0c01a9c1": 1796682585835,
   "d9f67239": 1796687101559,
   "30df3e60": 1796697674958,
-  "c7842d6b": 1796698668898
+  "c7842d6b": 1796698668898,
+  "a8c2a2be": 1796698715455
  },
  "order": {
   "ids": [
@@ -801,6 +790,17 @@
  "seq": 302,
  "streak": 130,
  "ticked": [
+  {
+   "id": "a8c2a2be",
+   "text": "Release the merge check timeout fix (code already in main: extension/src/hub/git.ts and hub-panel-codex.ts; its test merges from worktree to-do-299-ship-s-merge-check-says-pnpm-r-e890). CHANGELOG line: \"A merge check that hits the 10 min cap says it timed out in the merge text, counts no fail and starts no fix-up chat; auto merges wait while the Mac is overloaded.\" Then bump, package, install (from chat to-do-299).",
+   "from": "f13b98c1-cc94-450c-958b-8d562b87b110",
+   "name": "To-do 299: Ship's merge check says 'pnpm run test failed' with n",
+   "short": "Release the merge check timeout fix (code already in main:",
+   "run": 302,
+   "auto": true,
+   "at": 1796698715455,
+   "by": "fd2c2440-2d3f-45dc-8cbd-ef1af1c8e25f"
+  },
   {
    "id": "c7842d6b",
    "text": "After the worktree couple-of-issues-with-switchboard-7b9e merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). It fixes the usage meter stuck on 'Limit reached' until tomorrow 1:40 PM, so check the meter reads the real 5h % after the windows reload, and that limits.json 'out.resetsAt' is in the past. Also check the Zellizard-Tracker window's /hub/state tools.chats drops from ~590 entries to the live chats. From chat 'Couple of issues with switchboard'.",
@@ -898,15 +898,6 @@
    "name": "To-do 290: Switchboard bug (from Learn improve-system 2026-12-06",
    "short": "After the worktree to-do-290-switchboard-bug-from-learn-i...",
    "run": 293,
-   "auto": true
-  },
-  {
-   "id": "458fbeb2",
-   "text": "Memory consolidation: 10 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-07-9f7d8b8a.md, 2 adding claims with no source (marked unproven). Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
-   "at": 1796626721295,
-   "by": "c8b39c37-ffee-4135-a653-5134e960ef15",
-   "short": "Memory consolidation:",
-   "run": 291,
    "auto": true
   }
  ]
