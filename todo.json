@@ -48,13 +48,21 @@
    "id": "78905ebf",
    "text": "Auto resume toggle in Switchboard: a setting the user can switch on so a chat cut off by the 5-hour usage limit (even at 100%) resumes on its own when the limit resets, every time. Include resuming the subagents the limit cut off (SendMessage to each agent id) and rerunning failed workflow agents. (asked in the Zellizard chat \"Lets do a full ui\", 2026-12-08)",
    "at": 1796734954673,
+   "chat": "e5967ad1-5ff4-42bc-b163-766d2cbbeea5",
+   "host": "62903adf5e340f87",
    "from": "7d22d149-a9c3-44b5-84ae-bda5413be4bf",
    "name": "Lets do a full ui",
    "short": "Auto resume toggle in Switchboard:",
-   "chat": "e5967ad1-5ff4-42bc-b163-766d2cbbeea5",
-   "host": "62903adf5e340f87",
    "run": 305,
    "auto": true
+  },
+  {
+   "id": "12805a83",
+   "text": "After the worktree to-do-305-auto-resume-toggle-in-switchbo-4e80 merges into main (read Ship's merge.text in /hub/state, never poll main): release the Auto resume after usage limit switch and the workflow resume note (bump, package, install), then check Settings > Chats shows the switch on the live hub.",
+   "at": 1796735460831,
+   "from": "e5967ad1-5ff4-42bc-b163-766d2cbbeea5",
+   "name": "To-do 305: Auto resume toggle in Switchboard",
+   "short": "After the worktree to-do-305-auto-resume-toggle-in-switch..."
   }
  ],
  "removed": {
