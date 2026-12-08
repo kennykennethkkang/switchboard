@@ -45,18 +45,6 @@
    "stopped": true
   },
   {
-   "id": "92ebe880",
-   "text": "After the worktree fix-vs-code-cwd-deleted-error-2ac5 merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, CHANGELOG Unreleased lines under the new version, package, install). It holds the new-worktree merge guard (liveIn startingTree in git.ts) and the up-arrow history seed (prompt-history.ts).",
-   "at": 1796727841441,
-   "chat": "332a7334-a220-4830-b2c3-2d78ea485455",
-   "host": "62903adf5e340f87",
-   "from": "882a652e-b432-44fd-986a-1b537d7805fb",
-   "name": "Fix VS Code cwd-deleted error",
-   "short": "After the worktree fix-vs-code-cwd-deleted-error-2ac5...",
-   "run": 304,
-   "auto": true
-  },
-  {
    "id": "78905ebf",
    "text": "Auto resume toggle in Switchboard: a setting the user can switch on so a chat cut off by the 5-hour usage limit (even at 100%) resumes on its own when the limit resets, every time. Include resuming the subagents the limit cut off (SendMessage to each agent id) and rerunning failed workflow agents. (asked in the Zellizard chat \"Lets do a full ui\", 2026-12-08)",
    "at": 1796734876503,
@@ -793,7 +781,8 @@
   "30df3e60": 1796697674958,
   "c7842d6b": 1796698668898,
   "a8c2a2be": 1796698715455,
-  "420899fb": 1796707291526
+  "420899fb": 1796707291526,
+  "92ebe880": 1796734952813
  },
  "order": {
   "ids": [
@@ -811,6 +800,17 @@
  "seq": 304,
  "streak": 130,
  "ticked": [
+  {
+   "id": "92ebe880",
+   "text": "After the worktree fix-vs-code-cwd-deleted-error-2ac5 merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, CHANGELOG Unreleased lines under the new version, package, install). It holds the new-worktree merge guard (liveIn startingTree in git.ts) and the up-arrow history seed (prompt-history.ts).",
+   "from": "882a652e-b432-44fd-986a-1b537d7805fb",
+   "name": "Fix VS Code cwd-deleted error",
+   "short": "After the worktree fix-vs-code-cwd-deleted-error-2ac5...",
+   "run": 304,
+   "auto": true,
+   "at": 1796734952813,
+   "by": "332a7334-a220-4830-b2c3-2d78ea485455"
+  },
   {
    "id": "420899fb",
    "text": "Compact the Switchboard memory index (~/.claude/projects/-Users-kennykennethkkang-Documents-GitHub-Switchboard/memory/MEMORY.md, 160 lines) to under 140 with the memory-fix skill: merge or archive stale entries, keep one line each, run memory-gold before and after. From chat Fix MiroFish A B testing.",
@@ -908,17 +908,6 @@
    "name": "To-do 294: Build the Load guard (crowd-ab winner from error-swee",
    "short": "Add the load guard wait to crowd-ab:",
    "run": 295,
-   "auto": true
-  },
-  {
-   "id": "f585ebe2",
-   "text": "Build the Load guard (crowd-ab winner from error-sweep chat 1447c5f1: Jev 4/4 orders 40/40, haiku panel 27/30). Headless claude -p runs (Learn, Discuss, quick asks, crowd-ab, self-improve, benches) start with no plugins or MCP servers unless the job asks for one; Switchboard watches load average and holds new heavy jobs (test loops, headless batches) while the Mac is overloaded, with a one-line 'held for load' notice that clears when load drops. Evidence: .switchboard/stages/2026-12-07-error-sweep-1447c5f1-c1d3-42b3-9035-911962df0b4e/01_evidence/output/summary.md and 06_abtest/output/crowd-ab.md.",
-   "at": 1796647850100,
-   "by": "bb1451ec-87c5-4e39-898a-3f700c38f7db",
-   "from": "1447c5f1-c1d3-42b3-9035-911962df0b4e",
-   "name": "Seems to be a lot",
-   "short": "Build the Load guard (crowd-ab winner from error-sweep...",
-   "run": 294,
    "auto": true
   }
  ]
