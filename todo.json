@@ -47,10 +47,14 @@
   {
    "id": "92ebe880",
    "text": "After the worktree fix-vs-code-cwd-deleted-error-2ac5 merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, CHANGELOG Unreleased lines under the new version, package, install). It holds the new-worktree merge guard (liveIn startingTree in git.ts) and the up-arrow history seed (prompt-history.ts).",
-   "at": 1796721681613,
+   "at": 1796727841441,
    "from": "882a652e-b432-44fd-986a-1b537d7805fb",
    "name": "Fix VS Code cwd-deleted error",
-   "short": "After the worktree fix-vs-code-cwd-deleted-error-2ac5..."
+   "short": "After the worktree fix-vs-code-cwd-deleted-error-2ac5...",
+   "chat": "332a7334-a220-4830-b2c3-2d78ea485455",
+   "host": "62903adf5e340f87",
+   "run": 304,
+   "auto": true
   }
  ],
  "removed": {
@@ -796,7 +800,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 303,
+ "seq": 304,
  "streak": 130,
  "ticked": [
   {
