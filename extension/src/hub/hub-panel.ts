@@ -14,7 +14,7 @@ import { readSpend, setSpend } from './spend'
 import { applyPatch, codeModeOn, controlPatch, readControls } from './controls'
 import type { ChatRow, DeviceAsk, GitOp, JarvisReply, RepoView, SwitchboardKey, WindowColor } from './types'
 import { SHADES, titleBar, titleBarColors, windowColors } from './colors'
-import { FLAGGED, PROFILES, cleanName, readProfiles, withLibrary } from './tools'
+import { FLAGGED, PROFILES, cleanName, onlyKept, readProfiles, withLibrary } from './tools'
 import { globalOff, readPrecedence, readSmart, setPrecedence, watchTools } from './smart-tools'
 import { connections, ensureWeb, gitState, keepWebRetrying, installed, libraryInventory, listServers, newestPlan, phoneUrls, projectFolders, readChanges, readListeners, run, syncLibrary, webUrl } from './local'
 import { kitDir } from '../constants'
@@ -65,7 +65,8 @@ import { forgetAccessNote, syncAccessNote } from './access-note'
 import { Posters, tickWork } from './posters'
 import { fieldsJson } from './state-json'
 import { deleteProfile, recordPick, saveProfile } from './test-lab'
-import { readRuns, startRun, stopRun } from './test-run'
+import { readRuns, runMissing, startRun, stopRun } from './test-run'
+import { holdForLoad } from './load'
 import { kitHash, rulesState, syncRules, type SyncResult } from './rules'
 import { applyAgentBrowsers, NOTICE_KINDS, NOTICE_SPOTS, noticeSpot, type NoticeSpot } from './background'
 import { CLI_APPS, mergeTenants, readTenants } from './cli-logins'
@@ -326,7 +327,9 @@ export function startHub(context: vscode.ExtensionContext): void {
     const s = hub.get()
     const ids = [...s.chats, ...s.starred].filter(c => (c.ai ?? 'claude') === 'claude').map(c => c.sessionId)
     const chats = Object.fromEntries(Object.entries(readProfiles(ids)).map(([id, p]) => [id, withLibrary(p, lib)]))
-    hub.set({ installed: inv, tools: { flagged: FLAGGED, pick: s.tools?.pick ?? null, chats: { ...s.tools?.chats, ...chats }, smart: { ...s.tools?.smart, ...readSmart(ids) }, globalOff: globalOff(), precedence: readPrecedence() }, sweep: sweepState(), spend: readSpend() })
+    // Rows, plus sessions still in progress or live (a fresh chat before its row); ended claude -p runs drop out.
+    const keep = new Set([...ids, ...s.progress.map(p => p.sessionId), ...s.live.map(l => l.sessionId)])
+    hub.set({ installed: inv, tools: { flagged: FLAGGED, pick: s.tools?.pick ?? null, chats: { ...onlyKept(s.tools?.chats, keep), ...chats }, smart: { ...onlyKept(s.tools?.smart, keep), ...readSmart(ids) }, globalOff: globalOff(), precedence: readPrecedence() }, sweep: sweepState(), spend: readSpend() })
   })
   const refreshInstalled = addRefresher(async () => {
     hub.set({ connections: await connections(REPO_ROOTS) })
@@ -1254,7 +1257,12 @@ export function handleHubMessage(m: WebviewToExtensionMessage): boolean | string
       try { hub.set({ testLab: recordPick(m.run, m.picked) }); return true } catch (err) { return refuse((err as Error).message) }
     case 'hub-test-run':
       if (m.tool === 'crowd' && m.options.length < 2) return refuse('A crowd test needs 2 to 4 options.')
-      try { startRun(m, keyEnv(keyStore(), process.env)); hub.set({ testRuns: readRuns() }); return true } catch (err) { return refuse((err as Error).message) }
+      {
+        const missing = runMissing(m.tool)
+        if (missing) return refuse(missing)
+        const start = () => { startRun(m, keyEnv(keyStore(), process.env)); hub.set({ testRuns: readRuns() }) }
+        try { if (!holdForLoad('Test run', () => { try { start() } catch (err) { log.warn('Held test run failed:', err) } })) start(); return true } catch (err) { return refuse((err as Error).message) }
+      }
     case 'hub-test-stop':
       try { stopRun(m.id); hub.set({ testRuns: readRuns() }); return true } catch (err) { return refuse((err as Error).message) }
     case 'hub-research-dismiss':

@@ -92,12 +92,22 @@ export function loadTasks(target) {
 }
 
 let spent = 0
+// Load guard: hold new claude runs while the Mac is overloaded (1-minute load over 2x cores).
+async function loadOk() {
+  let told = false
+  while (os.loadavg()[0] > os.cpus().length * 2) {
+    if (!told) { console.error(`held for load (${os.loadavg()[0].toFixed(0)} on ${os.cpus().length} cores)`); told = true }
+    await new Promise(r => setTimeout(r, 15e3))
+  }
+  if (told) console.error('load dropped, going on')
+}
 // prompt goes on stdin: variadic flags like --disallowedTools would swallow a trailing arg
-function claude(args, cwd, budget, prompt) {
+async function claude(args, cwd, budget, prompt) {
+  await loadOk()
   if (fs.existsSync(KILL)) throw new Error(`kill switch ${KILL} is set`)
   if (spent >= budget) throw new Error(`budget $${budget} used`)
   return new Promise((res, rej) => {
-    const c = spawn('claude', ['-p', '--output-format', 'json', '--setting-sources', 'project', ...args], { cwd, env: { ...process.env, CLAUDE_CODE_PROMPT_CACHE_TTL: '5m' } })
+    const c = spawn('claude', ['-p', '--output-format', 'json', '--setting-sources', 'project', '--strict-mcp-config', ...args], { cwd, env: { ...process.env, CLAUDE_CODE_PROMPT_CACHE_TTL: '5m' } })
     let s = ''
     c.stdout.on('data', d => (s += d)); c.stderr.on('data', d => (s += d))
     c.stdin.end(prompt)

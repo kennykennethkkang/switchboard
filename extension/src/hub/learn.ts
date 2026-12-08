@@ -14,6 +14,7 @@ import { createLogger } from '../logger'
 import { transcriptFile } from './chat-view'
 import { slugOf } from './flowmap'
 import { hub, resetMs } from './hub-service'
+import { holdForLoad } from './load'
 import { probeMemory } from './probe'
 import { projectName, repoTop } from './projects'
 import { saveSnapshot } from './snapshots'
@@ -168,8 +169,18 @@ export const learnEnv = (env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEn
   // CLAUDE_CODE_CHILD_SESSION keeps it out of the chat list; SWITCHBOARD_HEADLESS tells the hook script to tag its payloads so the hub drops them.
   // A run never idles an hour, so the 1h cache (2x input vs 1.25x) buys nothing.
   ({ ...Object.fromEntries(ENV_KEYS.filter(k => env[k] !== undefined).map(k => [k, env[k]])), CLAUDE_CODE_CHILD_SESSION: '1', SWITCHBOARD_HEADLESS: '1', CLAUDE_CODE_PROMPT_CACHE_TTL: '5m' })
+// Learn uses only usage-meter (hub_recall), repo-rules (its write rules) and the switchboard MCP; every other plugin and MCP server stays off.
+const KEEP_PLUGINS = ['usage-meter@kenneth-mods', 'repo-rules@kenneth-mods']
+export function leanArgs(claude = path.join(os.homedir(), '.claude'), mcpFile = path.join(DIR, 'learn-mcp.json')): string[] {
+  const read = (f: string) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')) } catch { return {} } }
+  const off = Object.fromEntries(Object.keys(read(path.join(claude, 'settings.json')).enabledPlugins ?? {}).filter(k => !KEEP_PLUGINS.includes(k)).map(k => [k, false]))
+  const sb = read(path.join(path.dirname(claude), '.claude.json')).mcpServers?.switchboard
+  // a file, not argv: the server's config must not show in ps
+  if (sb) { fs.mkdirSync(path.dirname(mcpFile), { recursive: true }); fs.rmSync(mcpFile, { force: true }); fs.writeFileSync(mcpFile, JSON.stringify({ mcpServers: { switchboard: sb } }), { mode: 0o600 }) }
+  return ['--settings', JSON.stringify({ enabledPlugins: off }), '--strict-mcp-config', ...(sb ? ['--mcp-config', mcpFile] : [])]
+}
 const realRun: Runner = (args, cwd) => new Promise(done => {
-  const call = cliCall(claudeBinary(), args)
+  const call = cliCall(claudeBinary(), [...leanArgs(), ...args])
   const c = spawn(call.cmd, call.args, { windowsVerbatimArguments: call.windowsVerbatimArguments, cwd, stdio: 'ignore', env: learnEnv() })
   const t = setTimeout(() => c.kill(), RUN_MS)
   c.on('error', () => { clearTimeout(t); done(1) })
@@ -440,6 +451,7 @@ export async function learnTick(run: Runner = realRun, todo = (folder: string, t
   const due = improveDue(now, st.improveAt)
   if (!due && !queue.length) return
   if (updatePending()) return
+  if (holdForLoad('Learn')) return
   const release = tryLock(path.join(DIR, 'learn.lock'), RUN_MS + 5 * 60_000)
   if (!release) return
   busy = true

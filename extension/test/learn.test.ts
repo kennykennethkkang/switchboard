@@ -9,7 +9,10 @@ import * as path from 'path'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'child_process'
 import type { Runner } from '../src/hub/learn'
-import { aarWanted, addedClaims, applyRun, betterOrNot, checkProposals, consolidate, EVERY_MS, hashOf, improveDue, jobArgs, learnEnv, lineDiff, markUnproven, proposalCount, proposeRun, stageMemory, syncMemory, tooBig, usageOk } from '../src/hub/learn'
+
+// learnTick holds while this Mac is overloaded; spawned test scripts inherit this
+process.env.SWITCHBOARD_LOAD_GUARD = 'off'
+import { aarWanted, addedClaims, applyRun, betterOrNot, checkProposals, consolidate, EVERY_MS, hashOf, improveDue, jobArgs, leanArgs, learnEnv, lineDiff, markUnproven, proposalCount, proposeRun, stageMemory, syncMemory, tooBig, usageOk } from '../src/hub/learn'
 
 const row = (id: string, side: string, pass: boolean[], items?: number) => ({ id, side, pass, items })
 const yes = (n: number) => new Array<boolean>(n).fill(true)
@@ -422,4 +425,24 @@ describe('headless runs', () => {
     const env = learnEnv({ HOME: '/h', PATH: '/p', GITHUB_TOKEN: 'x', OPENROUTER_API_KEY: 'y' })
     assert.deepEqual(env, { HOME: '/h', PATH: '/p', CLAUDE_CODE_CHILD_SESSION: '1', SWITCHBOARD_HEADLESS: '1', CLAUDE_CODE_PROMPT_CACHE_TTL: '5m' })
   })
+})
+
+it('leanArgs turns off every plugin but the kept ones and passes only the switchboard MCP, by file', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'lean-'))
+  const claude = path.join(home, '.claude'), mcp = path.join(home, 'out', 'mcp.json')
+  fs.mkdirSync(claude)
+  fs.writeFileSync(path.join(claude, 'settings.json'), JSON.stringify({ enabledPlugins: { 'aws-core@x': true, 'usage-meter@kenneth-mods': true, 'repo-rules@kenneth-mods': true } }))
+  fs.writeFileSync(path.join(home, '.claude.json'), JSON.stringify({ mcpServers: { switchboard: { command: 'node', args: ['s.js'] }, composio: { url: 'u' } } }))
+  const a = leanArgs(claude, mcp)
+  assert.deepEqual(JSON.parse(a[a.indexOf('--settings') + 1]), { enabledPlugins: { 'aws-core@x': false } })
+  assert.ok(a.includes('--strict-mcp-config'))
+  assert.equal(a[a.indexOf('--mcp-config') + 1], mcp)
+  assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(mcp, 'utf8')).mcpServers), ['switchboard'])
+  assert.equal(fs.statSync(mcp).mode & 0o777, 0o600)
+  fs.chmodSync(mcp, 0o644)
+  leanArgs(claude, mcp)
+  assert.equal(fs.statSync(mcp).mode & 0o777, 0o600)
+  fs.rmSync(path.join(home, '.claude.json'))
+  assert.ok(!leanArgs(claude, mcp).includes('--mcp-config'))
+  fs.rmSync(home, { recursive: true, force: true })
 })

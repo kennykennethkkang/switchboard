@@ -5,7 +5,7 @@
 import '../../extension/test/temp-home'
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { allowed, codeLogin, macOnly, hostOk, lanNames, macNames, macNamesRead, commandSession, deniedAs, deviceAsks, editorOf, forwardedIp, lanCookie, lanFor, lanGate, lanSetCookie, commandFolder, liveToken, phoneCode, phoneSecret, pickWindow, proxyHub, signInPage, tailscaleName, tailscaleProblem, uaSummary, waitPage } from './hub-proxy'
+import { allowed, codeLogin, macOnly, hostOk, lanNames, macNames, macNamesRead, commandSession, deniedAs, deviceAsks, editorOf, forwardedIp, lanCookie, lanFor, lanGate, lanSetCookie, commandFolder, liveToken, phoneCode, phoneSecret, pickWindow, pipeUpstream, proxyHub, signInPage, tailscaleName, tailscaleProblem, uaSummary, waitPage } from './hub-proxy'
 import { MAC_ONLY_GIT } from '../../web/lib/hub-types'
 import * as crypto from 'crypto'
 import * as fs from 'fs'
@@ -17,6 +17,23 @@ import * as zlib from 'zlib'
 import { macNamesOf, phoneServeArgs } from '../../extension/src/hub/lan'
 
 const w = (workspace: string, mtimeMs: number, port = 1) => ({ port, hubToken: 't', workspace, mtimeMs })
+
+describe('pipeUpstream', () => {
+  it('does not pipe to a response whose client socket is already destroyed', () => {
+    let resumed = false
+    const upstream = { resume: () => { resumed = true } } as unknown as http.IncomingMessage
+    const response = {
+      destroyed: false,
+      writableEnded: false,
+      headersSent: false,
+      socket: { destroyed: true },
+      writeHead: () => { throw new Error('response is gone') },
+    } as unknown as http.ServerResponse
+
+    assert.doesNotThrow(() => pipeUpstream(upstream, response, {}))
+    assert.equal(resumed, true)
+  })
+})
 
 describe('pickWindow', () => {
   it('takes the window open on the workspace, else the newest', () => {

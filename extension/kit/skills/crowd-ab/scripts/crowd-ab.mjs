@@ -225,12 +225,19 @@ function liveWrite(live, row) {
 
 const VOTER = 'Answer as the user described in the message. Reply with only the JSON it asks for.'
 const JEV = path.join(os.homedir(), '.claude/skills/claude-x-jev/scripts/jev.py')
+const JEV_KEY = path.join(os.homedir(), '.claude/switchboard/keys/OPENROUTER_API_KEY')
 export function pythonRun(args, options, run = spawnSync, platform = process.platform) {
   if (platform !== 'win32') return run('python3', args, options)
   const result = run('py', ['-3', ...args], options)
   return result.error?.code === 'ENOENT' ? run('python', args, options) : result
 }
-const jevUp = () => fs.existsSync(JEV) && pythonRun([JEV, 'status'], { encoding: 'utf8', timeout: 30000 }).status === 0
+export function jevUp(script = JEV, keyFile = JEV_KEY, envKey = process.env.OPENROUTER_API_KEY, run = spawnSync, platform = process.platform) {
+  if (!fs.existsSync(script)) return false
+  if (envKey?.trim()) return true
+  try { if (fs.readFileSync(keyFile, 'utf8').trim()) return true } catch {}
+  if (platform !== 'darwin') return false
+  try { return run('security', ['find-generic-password', '-s', 'switchboard', '-a', 'OPENROUTER_API_KEY'], { stdio: 'ignore', timeout: 15000 }).status === 0 } catch { return false }
+}
 
 // Jev's choice over shown options is ~99% "first" (2026-11 run), so each option is rated alone:
 // one item per persona per option, no position to be biased by.
@@ -281,6 +288,18 @@ function runJev(ps, texts, labels, call, goal, dir, tag) {
   return { votes: votesFromRatings(rows, texts.length), cost, errors: rows.filter(x => x._error).length }
 }
 
+// wait out a busy machine before spawning more claude -p voters, at most budget.ms per run:
+// with several chats open the load can sit at 40-100 and an uncapped wait idled runs for 20 min
+export async function loadOk(budget, load = () => os.loadavg()[0], cores = os.cpus().length, step = 15e3) {
+  let told = false
+  while (budget.ms > 0 && load() > cores * 2) {
+    if (!told) { console.error(`held for load (${load().toFixed(0)} on ${cores} cores)`); told = true }
+    await new Promise(r => setTimeout(r, Math.min(step, budget.ms)))
+    budget.ms -= step
+  }
+  if (told) console.error(budget.ms > 0 ? 'load dropped, going on' : 'load still high, wait cap reached, going on')
+}
+
 async function runPanel(ps, texts, labels, goal, live = null) {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'crowd-ab-'))
   const one = p => new Promise(res => {
@@ -292,8 +311,9 @@ async function runPanel(ps, texts, labels, goal, live = null) {
     c.stdout.on('data', d => (s += d)); c.stderr.on('data', d => (s += d))
     c.on('close', () => res(s))
   })
-  const votes = []
+  const votes = [], budget = { ms: 120e3 }
   for (let i = 0; i < ps.length; i += 4) {
+    await loadOk(budget)
     const outs = await Promise.all(ps.slice(i, i + 4).map(one))
     if (outs.some(o => /hit your/i.test(o))) { console.error('usage limit hit, stopping panel'); break }
     outs.forEach((o, j) => {
@@ -317,6 +337,7 @@ async function main() {
   if (a.plan) { printPlan(a.project, a.kind); return }
   const { profile } = lab(a.project)
   const usePanel = a.panel || !jevUp()
+  const panelSize = profile?.crowd?.panelSize ?? 30
   if (profile?.crowd) {
     // personas and cap size the Jev crowd; the panel has its own size
     if (usePanel) a.n ??= profile.crowd.panelSize
@@ -330,11 +351,13 @@ async function main() {
   const dir = a.out || fs.mkdtempSync(path.join(os.tmpdir(), 'crowd-ab-run-'))
   fs.mkdirSync(dir, { recursive: true })
   const call = `${Date.now()}-${process.pid}`
-  const n = a.n ?? (usePanel ? 30 : 1000)
+  const requestedN = a.n ?? (usePanel ? panelSize : 1000)
+  const n = usePanel && !a.panel ? Math.min(requestedN, panelSize) : requestedN
   a.cap ??= 1
   const ps = personas(n, a.seed, texts.length, a.device, a.balanced)
   if (usePanel) {
-    console.log(`Jev ${a.panel ? 'skipped' : 'unavailable'}: haiku panel of ${n} via claude -p (subscription usage, no $ cost).`)
+    const capNote = n < requestedN ? ` (capped from ${requestedN})` : ''
+    console.log(`Jev ${a.panel ? 'skipped' : 'unavailable'}: haiku panel of ${n}${capNote} via claude -p (subscription usage, no $ cost). A winner needs Jev too.`)
     if (a.dryRun) return
     const votes = await runPanel(ps, texts, labels, a.goal, liveStart(n, call))
     fs.writeFileSync(path.join(dir, 'votes.json'), JSON.stringify(votes, null, 1))
@@ -361,4 +384,5 @@ async function main() {
   appendRun({ id: call, at: Date.now(), tool: 'jev', project: a.project, kind: a.kind, goal: a.goal, labels, winner: result.winner == null ? undefined : labels[result.winner], ...(Number.isFinite(result.headToHead.rate) && result.headToHead.rate >= 0 && result.headToHead.rate <= 1 ? { rate: result.headToHead.rate } : {}), n: result.n, cost: pilot.cost + rest.cost })
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main().catch(e => { console.error(e.message); process.exit(1) })
+// realpath both sides: /tmp is /private/tmp on macOS, and a symlinked copy never matched
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url))) main().catch(e => { console.error(e.message); process.exit(1) })

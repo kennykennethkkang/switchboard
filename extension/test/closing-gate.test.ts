@@ -43,9 +43,18 @@ describe('closingGate', () => {
   it('allows a write to the wiki aar page', () => {
     assert.equal(gate([prompt('fix it'), edit, result(), use('Edit', { file_path: '/v/wiki/aar-switchboard.md' }), result(), say(STANDUP)]), undefined)
   })
-  it('counts only what came after the last typed prompt', () => {
+  it('allows an aar from an earlier turn with no edits since', () => {
     const old = [prompt('fix it'), edit, result(), use('Skill', { skill: 'aar' }), result(), say(STANDUP)]
-    assert.equal(gate([...old, prompt('one more thing'), say('Done.')]), CLOSING_DENY)
+    assert.equal(gate([...old, prompt('Approve'), say('Asking.')]), undefined)
+  })
+  it('denies when an edit came after the aar', () => {
+    const old = [prompt('fix it'), edit, result(), use('Skill', { skill: 'aar' }), result(), say(STANDUP)]
+    assert.equal(gate([...old, prompt('one more thing'), edit, result(), say('Done.')]), CLOSING_DENY)
+    assert.equal(gate([prompt('fix it'), use('Skill', { skill: 'aar' }), result(), edit, result(), say(STANDUP)]), CLOSING_DENY)
+  })
+  it('ignores the memory, vault and change note writes after the aar', () => {
+    const notes = ['/u/.claude/projects/-p/memory/x.md', '/u/Documents/vault/wiki/log.md', '/p/.switchboard/changes/2026-12-06-x.md'].map(file_path => use('Write', { file_path }))
+    assert.equal(gate([prompt('fix it'), edit, result(), use('Skill', { skill: 'aar' }), result(), ...notes, prompt('Approve'), say('Asking.')]), undefined)
   })
   it('does not treat tool results or task notices as a prompt', () => {
     assert.equal(gate([prompt('fix it'), edit, use('Skill', { skill: 'aar' }), result(), { type: 'user', message: { content: '<task-notification>qa done</task-notification>' } }, say(STANDUP)]), undefined)

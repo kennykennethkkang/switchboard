@@ -75,5 +75,6 @@ describe('discuss cli argv', () => {
   it('gives Claude read tools only', () => {
     const [, args] = cliArgs('claude')
     assert.equal(args[args.indexOf('--tools') + 1], 'Read,Grep,Glob')
+    assert.ok(args.includes('--strict-mcp-config') && args[args.indexOf('--setting-sources') + 1] === 'project')
   })
 })

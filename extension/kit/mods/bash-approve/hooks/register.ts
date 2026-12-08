@@ -60,7 +60,7 @@ function wideDelete(command: string, w: Where) {
       && args.filter(x => !/^[-/]/.test(x)).some(x => isProtected(x, at))) return true
     const fi = t.indexOf('find')
     if (fi >= 0 && (t.includes('-delete') || /-exec(dir)?\s+(\S*\/)?rm\b/.test(seg))) {
-      const roots = []
+      const roots: string[] = []
       for (const x of t.slice(fi + 1)) { if (/^[-(!]/.test(x)) break; roots.push(x) }
       if ((roots.length ? roots : ['.']).some(x => isProtected(x, at))) return true
     }

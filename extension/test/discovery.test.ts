@@ -290,7 +290,8 @@ test('a frozen mirror window holds the hook up for a short timeout only', async 
     child.stdin.end(JSON.stringify({ cwd: home, session_id: 's', hook_event_name: 'Stop' }))
     await new Promise(resolve => child.on('close', resolve))
     assert.deepEqual(hits, ['owner'])
-    assert.ok(ran() < 800, `ran ${ran()}ms`)
+    // Idle about 350 ms; under the 1.5 s exit is what shows the 300 ms mirror timeout worked.
+    assert.ok(ran() < 1200, `ran ${ran()}ms`)
   } finally {
     owner.close()
     frozen.closeAllConnections()

@@ -30,8 +30,12 @@ export function tailOf(text: string, n = TAIL): string[] {
   return text.split('\n').map(l => l.split('\r').filter(Boolean).pop() ?? '').map(l => redact(l.replace(/\x1b\[[0-9;]*[A-Za-z]/g, '')).replace(/\bAIza[\w-]{30,}/g, '[removed]').trimEnd()).filter(Boolean).slice(-n)
 }
 
+/** Why a run cannot start, checked before a load hold so a held run never fails unseen. */
+export const runMissing = (tool: RunAsk['tool']) => tool === 'crowd' ? (fs.existsSync(CROWD) ? undefined : 'crowd-ab is not installed: run Set up first.') : (fs.existsSync(PILOT) ? undefined : 'MiroFish is not set up: sb-pilot.py is missing.')
+
 export function startRun(ask: RunAsk, env: Record<string, string> = {}, root = LIVE, now = Date.now()): string {
-  if (ask.tool === 'crowd' ? !fs.existsSync(CROWD) : !fs.existsSync(PILOT)) throw new Error(ask.tool === 'crowd' ? 'crowd-ab is not installed: run Set up first.' : 'MiroFish is not set up: sb-pilot.py is missing.')
+  const missing = runMissing(ask.tool)
+  if (missing) throw new Error(missing)
   const id = `${ask.tool}-${now.toString(36)}`, dir = path.join(root, id)
   fs.mkdirSync(dir, { recursive: true })
   const files = ask.options.map((o, i) => {

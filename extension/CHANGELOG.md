@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.21.247
+
+- The usage meter no longer reads "Limit reached" for a day after a 5-hour limit message arrives past its reset: a stale "resets 1:40pm" was read as tomorrow at 1:40pm. A window reload also fixes a limits.json saved that way
+- Tool profiles of ended `claude -p` runs (panel voters, benches) drop out of hub state; one window had piled up 582 of them (8.9 MB sent on every update)
+- Ship's merge check names a timed-out check ("pnpm run test timed out after 10 min") instead of a bare "failed", keeps the worktree to try again when the Mac is less busy, and holds a merge while load is high
+
+## 0.21.246
+
+- Load guard: while the 1-minute load is over twice the core count, Learn runs, Live test runs and self-improve or model-bench claude calls wait, and the hub shows one "held for load" line until load drops
+- Headless runs start lean: Learn keeps only usage-meter, repo-rules and the switchboard MCP; Discuss, self-improve and the model-bench judge load no user plugins or MCP servers
+- crowd-ab waits out the same load guard before it starts claude -p voters
+
+## 0.21.245
+
+- The browser app no longer crashes with ERR_STREAM_UNABLE_TO_PIPE when a page closes in the middle of a request (app/src/hub-proxy.ts)
+- A plugin made only of tool servers that need an unset key, such as github without GITHUB_PERSONAL_ACCESS_TOKEN, starts off in new chats, so chats no longer open with "failed to connect" (extension/src/hub/tools.ts)
+- done-check 0.1.16: writes to a scratch folder kept in a shell variable ($(mktemp -d), /tmp) no longer hold the chat for checks; heredoc text and quoted words no longer count as cp or mv writes
+- crowd-ab: without a Jev key the haiku fallback panel is capped at 30, not 1000, and says a winner still needs Jev; a blank key file counts as no key
+- Mods type-check on their own, so the Problems panel no longer fills with missing engine types; Tailwind at-rules in globals.css are no longer flagged
+
+## 0.21.244
+
+- The Approve question is no longer denied when the aar ran in an earlier turn; an edit after the aar still denies it, but memory, vault and change note writes do not count (closingGate, extension/src/hub/approve.ts)
+
+## 0.21.243
+
+- A chat's Terminal button in the app and on the phone opens its live terminal in Switchboard; the old button that raises it on the Mac reads On Mac, and Screen and outputs reads Outputs
+- Answer in terminal opens that live terminal too, so a phone can answer without the Mac
+- Plan on a phone no longer scrolls sideways when an Up next line holds a long word
+## Unreleased
+
+- Load guard: while the 1-minute load is over twice the core count, Learn runs, Live test runs and self-improve or model-bench claude calls wait, and the hub shows one "held for load" line until load drops
+- Headless runs start lean: Learn keeps only usage-meter, repo-rules and the switchboard MCP; Discuss, self-improve and the model-bench judge load no user plugins or MCP servers
+- After a usage limit, Switchboard no longer resumes headless claude -p runs (crowd-ab panel voters, benches) as idle terminal chats, and the pause skips chats that had already finished their reply
+## Unreleased
+
+- The usage meter no longer reads "Limit reached" for a day after a 5-hour limit message arrives past its reset: a stale "resets 1:40pm" was read as tomorrow at 1:40pm. A window reload also fixes a limits.json saved that way
+- Tool profiles of ended `claude -p` runs (panel voters, benches) drop out of hub state; one window had piled up 582 of them (8.9 MB sent on every update)
+
 ## 0.21.242
 
 - Ship removes a merged worktree whole or not at all: the folder moves out in one rename before git drops it, so a cut-off delete no longer leaves a half-empty worktree that a later merge would use to delete main's files

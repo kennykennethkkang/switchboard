@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { wilson, aggregate, decode, personas, report, votesFromRatings, parseDevice, pythonRun } from './crowd-ab.mjs'
+import { wilson, aggregate, decode, personas, report, votesFromRatings, parseDevice, pythonRun, jevUp, loadOk } from './crowd-ab.mjs'
 
 const v = (pick, n, seg = { age: '25-34', device: 'phone' }, reason = 'clearer') => Array.from({ length: n }, () => ({ pick, reason, seg }))
 
@@ -9,6 +9,22 @@ test('Windows Jev uses py -3 and falls back to python', () => {
   const run = (bin, args) => { calls.push([bin, args]); return bin === 'py' ? { error: { code: 'ENOENT' } } : { status: 0 } }
   assert.equal(pythonRun(['jev.py'], {}, run, 'win32').status, 0)
   assert.deepEqual(calls, [['py', ['-3', 'jev.py']], ['python', ['jev.py']]])
+})
+
+test('Jev readiness checks credentials without running a live status call', async () => {
+  const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path')
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'jev-ready-'))
+  const script = path.join(dir, 'jev.py'), keyFile = path.join(dir, 'key')
+  fs.writeFileSync(script, '')
+  fs.writeFileSync(keyFile, 'present')
+  const calls = []
+  assert.equal(jevUp(script, keyFile, '', (...args) => { calls.push(args); return { status: 0 } }, 'darwin'), true)
+  assert.deepEqual(calls, [])
+  fs.writeFileSync(keyFile, '  \n')
+  assert.equal(jevUp(script, keyFile, '', () => ({ status: 1 }), 'darwin'), false)
+  assert.equal(jevUp(script, path.join(dir, 'missing'), ' ', (...args) => { calls.push(args); return { status: 0 } }, 'darwin'), true)
+  assert.deepEqual(calls[0].slice(0, 2), ['security', ['find-generic-password', '-s', 'switchboard', '-a', 'OPENROUTER_API_KEY']])
+  fs.rmSync(dir, { recursive: true, force: true })
 })
 
 test('reads project and wildcard profiles and appends pick rows', async () => {
@@ -124,6 +140,42 @@ test('--panel takes the profile panelSize, not the Jev persona count', async () 
   const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path'), { spawnSync } = await import('node:child_process')
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lab-panel-'))
   fs.writeFileSync(path.join(dir, 'profiles.json'), JSON.stringify({ profiles: [{ project: 'App', crowd: { personas: 1000, panelSize: 30, cap: 5 } }] }))
-  const r = spawnSync(process.execPath, [new URL('./crowd-ab.mjs', import.meta.url).pathname, '--goal', 'x', '--option', 'a', '--option', 'b', '--panel', '--project', 'App', '--dry-run'], { encoding: 'utf8', env: { ...process.env, SB_TESTING_DIR: dir } })
-  assert.match(r.stdout, /haiku panel of 30 /)
+  const r = spawnSync(process.execPath, [new URL('./crowd-ab.mjs', import.meta.url).pathname, '--goal', 'x', '--option', 'a', '--option', 'b', '--panel', '--n', '44', '--project', 'App', '--dry-run'], { encoding: 'utf8', env: { ...process.env, SB_TESTING_DIR: dir } })
+  assert.match(r.stdout, /haiku panel of 44 /)
+})
+
+test('Jev fallback caps an explicit panel count and tells how to confirm a winner', async () => {
+  const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path'), { spawnSync } = await import('node:child_process')
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'lab-fallback-'))
+  const dir = path.join(home, 'testing')
+  fs.mkdirSync(dir, { recursive: true })
+  fs.writeFileSync(path.join(dir, 'profiles.json'), JSON.stringify({ profiles: [{ project: 'App', crowd: { panelSize: 12 } }] }))
+  const r = spawnSync(process.execPath, [new URL('./crowd-ab.mjs', import.meta.url).pathname, '--goal', 'x', '--option', 'a', '--option', 'b', '--n', '1000', '--project', 'App', '--dry-run'], { encoding: 'utf8', env: { ...process.env, HOME: home, SB_TESTING_DIR: dir, OPENROUTER_API_KEY: '' } })
+  assert.equal(r.status, 0, r.stderr)
+  assert.match(r.stdout, /haiku panel of 12 \(capped from 1000\)/)
+  assert.match(r.stdout, /A winner needs Jev too/)
+  const fallback = spawnSync(process.execPath, [new URL('./crowd-ab.mjs', import.meta.url).pathname, '--goal', 'x', '--option', 'a', '--option', 'b', '--n', '1000', '--project', 'Other', '--dry-run'], { encoding: 'utf8', env: { ...process.env, HOME: home, SB_TESTING_DIR: dir, OPENROUTER_API_KEY: '' } })
+  assert.equal(fallback.status, 0, fallback.stderr)
+  assert.match(fallback.stdout, /haiku panel of 30 \(capped from 1000\)/)
+  fs.rmSync(home, { recursive: true, force: true })
+})
+
+test('runs when called through a symlinked path', async () => {
+  const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path'), { spawnSync } = await import('node:child_process')
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'crowd-link-'))
+  const link = path.join(dir, 'crowd-ab.mjs')
+  fs.symlinkSync(new URL('./crowd-ab.mjs', import.meta.url).pathname, link)
+  const r = spawnSync(process.execPath, [link, '--goal', 'x', '--option', 'a', '--option', 'b', '--panel', '--dry-run'], { encoding: 'utf8', env: { ...process.env, SB_TESTING_DIR: dir } })
+  assert.match(r.stdout, /haiku panel of/)
+  fs.rmSync(dir, { recursive: true, force: true })
+})
+
+test('load wait stops at its budget and then stops waiting', async () => {
+  const budget = { ms: 20 }
+  let checks = 0
+  await loadOk(budget, () => (checks++, 99), 1, 5)
+  assert.ok(budget.ms <= 0)
+  const before = checks
+  await loadOk(budget, () => (checks++, 99), 1, 5)
+  assert.ok(checks - before <= 1)
 })

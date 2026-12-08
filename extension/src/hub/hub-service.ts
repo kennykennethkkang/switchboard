@@ -14,7 +14,7 @@ import * as path from 'path'
 import { TypedEventEmitter } from '../typed-event-emitter'
 import { addAsk, dropAsk, dropHeld, finishedJobs, LIMITS, settle, step, TOOLS_MAX } from './progress'
 import { chainVersion } from './projects'
-import { endedOnLimit, limitReset, pauseDue, resumeOrder } from './limit-pause'
+import { endedOnLimit, limitReset, pauseDue, printRun, resumeOrder } from './limit-pause'
 import { phonePause } from './phone'
 import { fixDue, snoozed, waitsOnUser, type OwnedStuck } from './stuck'
 import { FLAGGED } from './tools'
@@ -297,7 +297,10 @@ export class HubService {
     this.approveLog = path.join(path.dirname(file), 'approve.log')
     try {
       const k = JSON.parse(fs.readFileSync(this.limitsFile, 'utf8')) as { at?: unknown; windows?: unknown; out?: KeptLimits['out']; pause?: LimitPause }
-      if (typeof k.at === 'number') this.state = { ...this.state, limitsKept: { at: k.at, windows: limitsOf(k.windows), ...(k.out ? { out: k.out } : {}) } }
+      // Re-read the reset from the message: an older build rolled a stale 5h reset a day ahead. The earlier time wins.
+      const told = k.out && typeof k.at === 'number' && typeof k.out.text === 'string' ? limitReset(k.out.text, k.at) : undefined
+      const out = k.out && told !== undefined ? { ...k.out, resetsAt: Math.min(told, k.out.resetsAt ?? Infinity) } : k.out
+      if (typeof k.at === 'number') this.state = { ...this.state, limitsKept: { at: k.at, windows: limitsOf(k.windows), ...(out ? { out } : {}) } }
       if (k.pause && Array.isArray(k.pause.chats)) this.state = { ...this.state, pause: k.pause }
     } catch { /* none yet */ }
     this.syncOff()
@@ -388,8 +391,9 @@ export class HubService {
 
   private startPause(due: { kind: string; percent: number; resetsAt?: number }, now: number): void {
     const resumeAt = (due.resetsAt ?? now + RETRY_MS) + 60_000
-    // Every live chat this window owns; subagents run inside them and get named on resume.
-    const chats = this.state.chats.filter(c => c.live && c.ai !== 'codex' && this.owned.has(c.sessionId))
+    // Every live chat this window owns, but one whose last reply is final; subagents run inside them and get named on resume.
+    const busy = (id: string) => { const p = this.state.progress.find(x => x.sessionId === id); return !p || (p.state !== 'done' && p.state !== 'idle') || !!p.running?.length }
+    const chats = this.state.chats.filter(c => c.live && c.ai !== 'codex' && this.owned.has(c.sessionId) && busy(c.sessionId))
     for (const c of chats) this.retries.set(c.sessionId, { due: resumeAt, cwd: c.cwd, ...cutAgents(this.state.progress.find(p => p.sessionId === c.sessionId)), paused: true, at: now })
     this.saveRetries()
     this.state = { ...this.state, pause: { kind: due.kind, percent: Math.floor(due.percent), resumeAt, chats: chats.map(c => ({ sessionId: c.sessionId, ...(c.name ? { name: c.name } : {}) })) } }
@@ -557,14 +561,16 @@ export class HubService {
     if (payload.hook_event_name === 'PreToolUse' && payload.tool_name === 'Bash' && String(input?.command ?? '').includes('jev.py')) this.jevAsked.set(id, now)
     const next = step(was, this.withEnded(payload, was), now)
     const rest = this.state.progress.filter(p => p.sessionId !== id)
+    // A `claude -p` run (panel voters, benches) is no chat row: resuming it would leave an idle terminal. A phone chat is a row.
+    const printOnly = () => !this.state.chats.some(c => c.sessionId === id) && printRun(tailOf(payload.transcript_path))
     // Only the owning window retries, or each window would send it. A limited chat that ends keeps it (goneDue resumes it),
     // unless cleared or logged out: that process goes on under a new id.
     if (payload.hook_event_name === 'StopFailure' && next?.limited && LIMITS.has(next.limited.error)) this.limitHit(`${str(payload.last_assistant_message) ?? ''} ${str(payload.error_details) ?? ''}`, now)
-    if (payload.hook_event_name === 'StopFailure' && next?.limited && LIMITS.has(next.limited.error)) { if (!mirror) { this.retries.set(id, { due: this.resetAt(now), cwd: payload.cwd, ...cutAgents(next) }); this.saveRetries() } }
+    if (payload.hook_event_name === 'StopFailure' && next?.limited && LIMITS.has(next.limited.error)) { if (!mirror && !printOnly()) { this.retries.set(id, { due: this.resetAt(now), cwd: payload.cwd, ...cutAgents(next) }); this.saveRetries() } }
     else if (!next?.limited && (payload.hook_event_name !== 'SessionEnd' || payload.reason === 'clear' || payload.reason === 'logout') && this.retries.delete(id)) this.saveRetries()
     // Claude Code can exit at the limit with no StopFailure: an end whose transcript stops on the limit error queues it too.
     // A closed tab or /exit is the user's.
-    if (payload.hook_event_name === 'SessionEnd' && !mirror && !this.retries.has(id) && !this.handedOff.has(id) && !QUITS.has(String(payload.reason)) && (this.state.pause || this.outNow(now)) && endedOnLimit(tailOf(payload.transcript_path))) {
+    if (payload.hook_event_name === 'SessionEnd' && !mirror && !this.retries.has(id) && !this.handedOff.has(id) && !QUITS.has(String(payload.reason)) && (this.state.pause || this.outNow(now)) && endedOnLimit(tailOf(payload.transcript_path)) && !printOnly()) {
       const pause = this.state.pause
       this.retries.set(id, { due: pause?.resumeAt ?? this.resetAt(now), cwd: payload.cwd, ...cutAgents(was), ...(pause ? { paused: true, at: now } : {}) })
       this.saveRetries()

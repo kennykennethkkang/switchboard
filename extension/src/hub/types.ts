@@ -212,6 +212,8 @@ export type HubState = {
   progress: ChatProgress[]
   /** The newest Learn automatically run (improve-system or an aar), for the home screen. */
   learn?: LearnRun
+  /** One line while a heavy job waits for the Mac's load to drop (load.ts). */
+  loadHeld?: string
   learnReady?: LearnReady[]
   /** Files Kenneth attached, by project (the uploads folder's name for it); an older extension sends none. */
   uploads?: Uploads

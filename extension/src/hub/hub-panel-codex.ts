@@ -20,6 +20,7 @@ import { readGroups } from './split'
 import { sweepContainers } from './devcontainer'
 import { autoMergeOn, cleanWorktree, endedMerges, endedWorktrees, gitOp, liveIn, mainOf, mergeDue, mergeOnEnd, queueEnded, sweepChats, triedLately, worktreeDirs, type MergeClock } from './git'
 import { learnTick, usageOk } from './learn'
+import { holdForLoad, releaseHeld } from './load'
 import { rememberChats } from './reap'
 import { codeTask } from './smart-pick'
 import { autoStartPlan, changeTodo, claimTodo, holdReason, holdShown, START_GRACE_MS, clearGoneChats, loadTodos, runLabel, runMessage, projectOf, startTodo } from './todo'
@@ -69,6 +70,8 @@ export function codexPanel(d: {
     for (const [id, wt] of endedMerges(mergeOnEnd, liveIn(chats, codexTied))) {
       // Another window may have tried it while this one waited on the lock.
       if (id === wt && (triedLately(wt) || !auto || !autoMergeOn(mainOf(wt)))) continue
+      // Its checks would hit CHECK_MS under this load and keep a good worktree.
+      if (holdForLoad(`Merge of ${path.basename(wt)}`, () => mergeOnEnd.set(id, wt))) continue
       // Auto merge (keyed by folder) always lands uncommitted; Approve and the button take Merge back.
       void gitOp(id === wt ? mainOf(wt) : wt, id === wt ? { op: 'merge-all', only: wt, confirmed: true } : { op: 'merge-back', confirmed: true }, undefined, false, w => liveIn(hub.get().chats, codexTied)(w))
         .then(m => {
@@ -245,6 +248,7 @@ export function codexPanel(d: {
     const pressure = await readMemoryPressure()
     const live = (id: string) => s.chats.some(c => c.sessionId === id && c.live)
     hub.pauseTick()
+    releaseHeld()
     void learnTick()
     for (const r of hub.goneDue(live)) {
       resumed.set(r.sessionId, { at: Date.now(), folder: projectOf(r.cwd) })

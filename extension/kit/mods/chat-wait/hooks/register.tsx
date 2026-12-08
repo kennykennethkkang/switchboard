@@ -184,7 +184,7 @@ async function home($: EngineInterface) {
 async function readState($: EngineInterface): Promise<HubState | undefined> {
   const t = await home($)
   if (!t) return undefined
-  const got = await bounded($, $.http.fetch(`http://127.0.0.1:${t.port}/hub/state?fields=${FIELDS}`, { headers: { 'X-Switchboard-Token': t.token } }))
+  const got: { ok: boolean; text: string } | undefined = await bounded($, $.http.fetch(`http://127.0.0.1:${t.port}/hub/state?fields=${FIELDS}`, { headers: { 'X-Switchboard-Token': t.token } }))
   if (!got?.ok) { cache.foundAt = -Infinity; return undefined }
   try { return JSON.parse(got.text) as HubState } catch { return undefined }
 }

@@ -31,6 +31,8 @@ export function limitReset(text: string, now = Date.now()): number | undefined {
   // Already past: tomorrow, or next year for a dated one.
   let at = instants(wallAt).find(x => x > now)
   while (at === undefined) { wallAt = mon ? Date.UTC(new Date(wallAt).getUTCFullYear() + 1, month, Number(day), hour, Number(mm)) : wallAt + 86_400_000; at = instants(wallAt).find(x => x > now) }
+  // A 5h reset is never more than 5h off: past that, the message is stale (read after its reset) and the limit is over.
+  if (!mon && /5-hour/i.test(text) && at - now > 5 * 3_600_000) return Math.min(at - 86_400_000, now)
   return at
 }
 
@@ -48,6 +50,9 @@ export function pauseDue(windows: Limit[], pct: number | null | undefined, reset
 /** Resume order: chats holding subagents first (their agents wait on them), then the order they were queued. */
 export const resumeOrder = <T extends { at: number; agents?: unknown[] }>(q: T[]): T[] =>
   [...q].sort((a, b) => Number(!!b.agents?.length) - Number(!!a.agents?.length) || a.at - b.at)
+
+/** Whether a transcript tail's newest entrypoint is sdk-cli: a `claude -p` run (or Remote Control) whose caller already has the error, not a chat to resume. */
+export const printRun = (tail: string): boolean => tail.match(/"entrypoint":"[^"]*"/g)?.at(-1) === '"entrypoint":"sdk-cli"'
 
 /** Whether a transcript's last assistant entry is Claude Code's usage limit error: the chat stopped on the limit, not by hand. */
 export function endedOnLimit(tail: string): boolean {

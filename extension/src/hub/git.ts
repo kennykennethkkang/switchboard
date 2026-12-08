@@ -29,7 +29,7 @@ const ENV = gitEnv(process.env)
 const LIT = '--literal-pathspecs'
 const FORCE = /^(--force(-with-lease|-if-includes)?(=.*)?|-[a-zA-Z]*f[a-zA-Z]*|\+.*)$/
 
-type Ran = { ok: boolean; out: string; err: string }
+type Ran = { ok: boolean; out: string; err: string; timedOut?: boolean }
 type Runner = typeof execFile
 let runner: Runner = execFile
 export const setGitRunner = (next?: Runner) => { runner = next ?? execFile }
@@ -43,7 +43,7 @@ function exec(file: string, args: string[], timeoutMs: number, cwd?: string, inp
   const call = cliCall(file, args)
   return new Promise(resolve => {
     const c = runner(call.cmd, call.args, { windowsVerbatimArguments: call.windowsVerbatimArguments, cwd, timeout: timeoutMs, maxBuffer: 8 << 20, windowsHide: true, env: ENV }, (err, out, e) =>
-      resolve({ ok: !err, out: String(out), err: err?.killed ? `${path.basename(file)} timed out` : String(e) || err?.message || '' }))
+      resolve({ ok: !err, out: String(out), err: err?.killed ? `${path.basename(file)} timed out` : String(e) || err?.message || '', ...(err?.killed ? { timedOut: true } : {}) }))
     if (input !== undefined) { c.stdin?.on('error', () => {}); c.stdin?.end(input) }
   })
 }
@@ -594,7 +594,11 @@ export const fixUpPrompt = (f: MergeFix) => f.wt === f.main ? [
 /** 10 minutes, doubled for each try in a row that kept the worktree, up to 160. */
 const retryGap = (fails = 0) => RETRY_MS * 2 ** Math.min(Math.max(fails - 1, 0), 4)
 
-export type Check = (dir: string) => Promise<{ ok: boolean; text: string }>
+/** timedOut: hit CHECK_MS, which a busy Mac does to a good tree, so it is no fault of the worktree's. */
+export type Check = (dir: string) => Promise<{ ok: boolean; text: string; timedOut?: boolean }>
+/** The first n failing test names from node --test output; its "failing tests:" summary lists leaves only, so read from there when present. */
+export const failedTests = (out: string, n = 3) =>
+  [...new Set([...out.split('✖ failing tests:').at(-1)!.matchAll(/^\s*✖ (.+?)(?: \([\d.]+m?s\))?$/gm)].map(m => m[1]))].slice(0, n)
 const CHECK_MS = 10 * 60_000
 
 /** The repo's own checks: the root package.json's typecheck and test scripts, run with the lockfile's package manager. No package.json: nothing to run. */
@@ -606,7 +610,8 @@ export const repoChecks: Check = async dir => {
   const run = ['typecheck', 'test'].filter(s => scripts[s])
   for (const s of run) {
     const r = await exec(bin, ['run', s], CHECK_MS, dir)
-    if (!r.ok) return { ok: false, text: `${pm} run ${s} failed` }
+    if (r.timedOut) return { ok: false, timedOut: true, text: `${pm} run ${s} timed out after ${CHECK_MS / 60_000} min` }
+    if (!r.ok) { const names = failedTests(r.out + r.err); return { ok: false, text: `${pm} run ${s} failed${names.length ? ` (${names.join(', ')})` : ''}` } }
   }
   return { ok: true, text: run.length ? `${run.join(' and ')} passed` : 'no checks found' }
 }
@@ -820,11 +825,12 @@ export type MergeNote = { text: string; ok: boolean; at: number; /** Worktree na
 export function mergeNote(main: string): MergeNote | undefined {
   try { const n = JSON.parse(fs.readFileSync(noteFile(main), 'utf8')) as MergeNote; return typeof n.text === 'string' && typeof n.at === 'number' ? n : undefined } catch { return undefined }
 }
-function noteMerge(main: string, r: GitResult, names: string[], failed: string[], stuck: string[] = [], mainOk = false, now = Date.now()): void {
+/** slow: checks timed out; not a fail, so its retry gap and fix-ups stay as they were. */
+function noteMerge(main: string, r: GitResult, names: string[], failed: string[], stuck: string[] = [], mainOk = false, slow: string[] = [], now = Date.now()): void {
   const n = mergeNote(main)
   const old = Object.entries(n?.tried ?? {}).filter(([k, at]) => now - at < retryGap(n?.fails?.[k]))
   const tried = Object.fromEntries([...old, ...names.map(k => [k, now] as const)])
-  const fails = Object.fromEntries([...Object.entries(n?.fails ?? {}).filter(([k]) => k in tried && !names.includes(k)), ...failed.map(k => [k, (n?.fails?.[k] ?? 0) + 1] as const)])
+  const fails = Object.fromEntries([...Object.entries(n?.fails ?? {}).filter(([k]) => k in tried && (!names.includes(k) || slow.includes(k))), ...failed.filter(k => !slow.includes(k)).map(k => [k, (n?.fails?.[k] ?? 0) + 1] as const)])
   // A merged worktree is gone, so its fix-up count goes too.
   const fixups = Object.fromEntries(Object.entries(n?.fixups ?? {}).filter(([k]) => k === path.basename(main) ? !mainOk : !names.includes(k) || failed.includes(k)))
   const gaveUp = Object.fromEntries([...Object.entries(n?.gaveUp ?? {}).filter(([k]) => !names.includes(k) && fs.existsSync(path.join(main, '.claude', 'worktrees', k))), ...stuck.map(k => [k, now] as const)])
@@ -932,10 +938,10 @@ export async function mergeWorktrees(root: string, live: (wt: string) => boolean
     try { fs.writeFileSync(stepFile(main), JSON.stringify({ text, done, total: idle.length, ...(tree ? { tree } : {}), at: Date.now() })) } catch { /* only the progress line is lost */ }
   }
   let last: GitResult | undefined, mainOk = false
-  const merged: string[] = [], kept: string[] = [], fix: MergeFix[] = [], stuck: string[] = []
+  const merged: string[] = [], kept: string[] = [], fix: MergeFix[] = [], stuck: string[] = [], slow: string[] = []
   try {
     // Main's checks run once, just before the first patch that applies, so a run where every worktree clashes costs only git.
-    let first: { ok: boolean; text: string } | undefined
+    let first: Awaited<ReturnType<Check>> | undefined
     const undo = async (name: string, rev: () => Promise<Ran>, why1: string) => {
       const back = await rev()
       kept.push(back.ok ? `${name}: ${why1}, undone` : `${name}: ${why1}, and undoing it failed (${why(back)}); check main`)
@@ -970,6 +976,7 @@ export async function mergeWorktrees(root: string, live: (wt: string) => boolean
         if (!first) {
           step(`Running the checks on ${into} before merging`, i, name)
           first = await check(main)
+          if (first.timedOut) { slow.push(...idle.slice(i).map(w => path.basename(w))); return last = { ...no(`Checks on ${into} timed out (${first.text}), so nothing was merged; it tries again when the Mac is less busy`), ...(fix.length ? { fix } : {}) } }
           if (!first.ok) return last = { ...no(`Checks already fail in the main checkout (${first.text}), so nothing was merged`), fix: [...fix, { wt: main, main, into, why: `its own checks fail (${first.text})` }] }
           mainOk = true
         }
@@ -983,6 +990,7 @@ export async function mergeWorktrees(root: string, live: (wt: string) => boolean
         step(`Running the checks with ${name} merged`, i, name)
         const c = await check(main)
         touchLock(main)
+        if (c.timedOut) { await undo(name, rev, `${c.text} (the Mac was busy; it tries again later)`); slow.push(name); continue }
         if (!c.ok) { await undo(name, rev, c.text); fix.push({ wt, main, into, why: `with it merged, ${c.text}` }); continue }
       }
       // Anything written there while the checks ran would go with the folder.
@@ -1013,7 +1021,7 @@ export async function mergeWorktrees(root: string, live: (wt: string) => boolean
     return last = { ok: merged.length > 0, text: text.filter(Boolean).join('. ') + '. Nothing was committed or pushed', ...(fix.length ? { fix } : {}) }
   } finally {
     const names = idle.map(w => path.basename(w))
-    if (last) noteMerge(main, last, names, names.filter(n => !merged.some(m => m === n || m.startsWith(`${n} (`))), stuck, mainOk)
+    if (last) noteMerge(main, last, names, names.filter(n => !merged.some(m => m === n || m.startsWith(`${n} (`))), stuck, mainOk, slow)
     fs.rmSync(stepFile(main), { force: true })
     // One worktree's merge is not the quiet sweep.
     if (!only) try { fs.writeFileSync(ranFile(main), String(Date.now())) } catch { /* next run just repeats */ }

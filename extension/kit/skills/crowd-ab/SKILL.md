@@ -41,7 +41,7 @@ What it does, so you do not redo it by hand:
 - Jev: rates each option alone per persona (5 level appeal score plus the main reason from a fixed list: clearer, faster, trust, looks, accessible, familiar, none), one call per persona per option. The persona's pick is the higher score; scores within 0.15 of a level count as no preference. Never ask Jev to pick between options shown side by side: in a 1000 persona test it chose whichever was shown first 99.4% of the time. Jev returns labels only, never prose, so reasons are categories.
 - Haiku panel: shows all options in a shuffled order per persona so position bias cancels, and reports how often the option shown first won (near 50% for two options means no bias; far off means the panel is reading position, not content).
 - Prints a cost estimate, runs a 10 persona pilot, extrapolates the real cost and stops if it is over `--cap` (default $1).
-- Fallback when Jev is missing or `jev.py status` fails (or `--panel`): 30 personas via `claude -p --model haiku`, 4 at a time, with a one-line free text reason each. Stops on "hit your" usage limits.
+- Fallback when Jev or its OpenRouter key is missing (or `--panel`): 30 personas via `claude -p --model haiku`, 4 at a time, with a one-line free text reason each. A fallback without `--panel` caps `--n` at the profile's `panelSize`, or 30 when unset. Stops on "hit your" usage limits. A winner needs Jev too: follow Deciding a winner.
 - Live in Switchboard: every rating (Jev) or pick (haiku panel) lands in `~/.claude/switchboard/jev/<run>.jsonl`, and the Plan tab's Crowd A/B card shows the running vote share and the newest ratings as they come in.
 
 ## Deciding a winner

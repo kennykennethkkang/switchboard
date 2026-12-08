@@ -11,5 +11,6 @@
         "**/.hg/**",
         "**/.svn/**",
         "**/kit/mods/**"
-    ]
+    ],
+    "css.lint.unknownAtRules": "ignore"
 }

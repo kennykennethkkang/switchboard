@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { endedOnLimit, limitReset, pauseDue, resumeOrder } from '../src/hub/limit-pause'
+import { endedOnLimit, limitReset, pauseDue, printRun, resumeOrder } from '../src/hub/limit-pause'
 
 const resetMs = (v = '') => Date.parse(v)
 
@@ -14,6 +14,16 @@ describe('limitReset', () => {
   it('rolls a time already past over to the next day', () => {
     assert.equal(limitReset('resets 7pm (America/Los_Angeles)', now), Date.UTC(2026, 10, 9, 3, 0))
     assert.equal(limitReset('resets 12am (America/Los_Angeles)', now), Date.UTC(2026, 10, 8, 8, 0))
+  })
+  it('a 5-hour reset already past is stale, not tomorrow', () => {
+    // Read at 8pm: 7pm was the 5h reset an hour ago, so the limit is over.
+    assert.ok(limitReset("You've hit your 5-hour limit · resets 7pm (America/Los_Angeles)", now)! <= now)
+    assert.equal(limitReset("You've hit your 5-hour limit · resets 11:50pm (America/Los_Angeles)", now), Date.UTC(2026, 10, 8, 7, 50))
+    // 1am is 5h ahead at 8pm: still the next day's reset.
+    assert.equal(limitReset("You've hit your 5-hour limit · resets 1am (America/Los_Angeles)", now), Date.UTC(2026, 10, 8, 9, 0))
+    // Fall-back night is 25h long: still not in the future.
+    const fb = Date.UTC(2026, 10, 1, 7, 45)
+    assert.ok(limitReset("You've hit your 5-hour limit · resets 12:30am (America/Los_Angeles)", fb)! <= fb)
   })
   it('reads a dated weekly reset', () => {
     assert.equal(limitReset("You've hit your weekly limit · resets Nov 10, 9am (America/Los_Angeles)", now), Date.UTC(2026, 10, 10, 17, 0))
@@ -52,6 +62,16 @@ describe('resumeOrder', () => {
   it('chats holding subagents first, then queue order', () => {
     const q = [{ id: 'a', at: 3 }, { id: 'b', at: 1 }, { id: 'c', at: 5, agents: [{}] }, { id: 'd', at: 2, agents: [{}] }]
     assert.deepEqual(resumeOrder(q).map(x => x.id), ['d', 'c', 'b', 'a'])
+  })
+})
+
+describe('printRun', () => {
+  it('true only when the newest entrypoint is sdk-cli', () => {
+    const j = (...e: string[]) => e.map(x => JSON.stringify({ type: 'user', entrypoint: x })).join('\n')
+    assert.equal(printRun(j('sdk-cli')), true)
+    assert.equal(printRun(j('sdk-cli', 'cli')), false)
+    assert.equal(printRun(j('cli', 'sdk-cli')), true)
+    assert.equal(printRun(''), false)
   })
 })
 

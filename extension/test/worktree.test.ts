@@ -6,7 +6,7 @@ import * as os from 'os'
 import * as path from 'path'
 import { execFileSync } from 'child_process'
 import { newChatCommand, repoTop } from '../src/hub/projects'
-import { addWorktree, cleanWorktree, endedWorktrees, fixUpDue, fixUpPrompt, gitOp, liveIn, mergeDue, mergeNote, mergeWorktrees, noteFixUp, QUIET_MS, readRepo, removeTree, sweepChats, triedLately, worktreeDirs, type MergeClock } from '../src/hub/git'
+import { addWorktree, cleanWorktree, endedWorktrees, failedTests, fixUpDue, fixUpPrompt, gitOp, liveIn, mergeDue, mergeNote, mergeWorktrees, noteFixUp, QUIET_MS, readRepo, removeTree, sweepChats, triedLately, worktreeDirs, type MergeClock } from '../src/hub/git'
 import { MAC_ONLY_GIT } from '../src/hub/types'
 import { excludeWorktrees } from '../src/hub/advanced'
 import { commandProblem } from '../src/hub/routes'
@@ -357,6 +357,21 @@ describe('merge all worktrees', () => {
     assert.equal(fixUpDue(main), false)
   })
 
+  it('names a check timeout, counts no fail and starts no fix-up chat', async () => {
+    const slow = add('slow')
+    fs.writeFileSync(path.join(slow, 'slow.txt'), 's\n')
+    const timeout = { ok: false, timedOut: true, text: 'pnpm run test timed out after 10 min' }
+    const r = await mergeWorktrees(main, () => false, async d => fs.existsSync(path.join(d, 'slow.txt')) ? timeout : { ok: true, text: 'ok' }, slow)
+    assert.match(r.text, /Kept slow: pnpm run test timed out after 10 min \(the Mac was busy; it tries again later\), undone/)
+    assert.equal(r.fix, undefined)
+    assert.equal(mergeNote(main)?.fails?.slow, undefined)
+    assert.ok(!fs.existsSync(path.join(main, 'slow.txt')) && fs.existsSync(slow))
+    const onMain = await mergeWorktrees(main, () => false, async () => timeout, slow)
+    assert.match(onMain.text, /^Checks on \S+ timed out \(pnpm run test timed out after 10 min\), so nothing was merged/)
+    assert.equal(onMain.fix, undefined)
+    assert.equal(mergeNote(main)?.fails?.slow, undefined)
+  })
+
   it('keeps a worktree written to while its checks run, and copies ignored files of merged ones', async () => {
     const late = add('late'), ign = add('ign')
     fs.writeFileSync(path.join(late, 'l.txt'), 'l\n')
@@ -503,5 +518,16 @@ describe('merge all worktrees', () => {
     ran = 5
     assert.deepEqual(mergeDue(m2, [], ['/r'], 2 * QUIET_MS, dirs, () => ran), [])
     assert.deepEqual(mergeDue(m2, [], ['/r'], 3 * QUIET_MS, () => [], () => 0), [])
+  })
+})
+
+describe('failedTests', () => {
+  it('names leaf tests from the failing tests summary, deduped', () => {
+    const out = '  ✖ breaks here (0.8ms)\n✖ outer (1.7ms)\n✖ top fail (0.4ms)\nℹ fail 2\n\n✖ failing tests:\n\ntest at a.test.mjs:2:60\n✖ breaks here (0.8ms)\n  AssertionError\n\ntest at a.test.mjs:3:1\n✖ top fail (0.4ms)\n'
+    assert.deepEqual(failedTests(out), ['breaks here', 'top fail'])
+  })
+  it('falls back to every ✖ line, first three, and none from tsc output', () => {
+    assert.deepEqual(failedTests('✖ a (1ms)\n✖ b (2s)\n✖ c\n✖ d (1ms)\n'), ['a', 'b', 'c'])
+    assert.deepEqual(failedTests('src/x.ts(3,1): error TS2304'), [])
   })
 })

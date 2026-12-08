@@ -58,6 +58,51 @@ const extraMap = (inv: Installed[], claude?: string) => {
 const isLib = (i: Installed) => i.source === 'library'
 const allAssets = (inv: Installed[]) => inv.filter(i => i.kind === 'asset' && i.path)
 const library = (inv: Installed[]) => allAssets(inv).filter(isLib)
+const readJson = (file: string): Record<string, unknown> | undefined => {
+  try { return JSON.parse(fs.readFileSync(file, 'utf8')) } catch { return undefined }
+}
+const list = (dir: string) => { try { return fs.readdirSync(dir) } catch { return [] as string[] } }
+const mcpOnlyNeedsMissingEnv = (plugin: Installed): boolean => {
+  if (!plugin.path) return false
+  const root = plugin.path
+  const manifest = readJson(path.join(root, '.claude-plugin', 'plugin.json')) ?? {}
+  if ((plugin.skills?.length ?? 0) || ['skills', 'commands', 'agents', 'hooks', 'output-styles'].some(d => list(path.join(root, d)).length)) return false
+  if (['skills', 'commands', 'agents', 'hooks', 'outputStyles'].some(k => {
+    const v = manifest[k]
+    return Array.isArray(v) ? v.length > 0 : !!v && (typeof v !== 'object' || Object.keys(v as object).length > 0)
+  })) return false
+  const declared = manifest.mcpServers
+  const files = [path.join(root, '.mcp.json'), ...(Array.isArray(declared) ? declared : typeof declared === 'string' ? [declared] : []).map(f => path.resolve(root, f as string))]
+  const servers: unknown[] = []
+  for (const d of Array.isArray(declared) ? declared : [declared]) {
+    if (d && typeof d === 'object' && !Array.isArray(d)) {
+      const map = (d as Record<string, unknown>).mcpServers ?? d
+      if (map && typeof map === 'object' && !Array.isArray(map)) servers.push(...Object.values(map as Record<string, unknown>))
+    }
+  }
+  for (const file of files) {
+    const config = readJson(file)
+    const map = config?.mcpServers ?? config
+    if (map && typeof map === 'object' && !Array.isArray(map)) servers.push(...Object.values(map as Record<string, unknown>))
+  }
+  if (!servers.length) return false
+  const missing = (server: unknown): boolean => {
+    const refs: string[] = []
+    const walk = (value: unknown, relevant = false) => {
+      if (typeof value === 'string') {
+        if (relevant) {
+          for (const match of value.matchAll(/\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-[^}]*)?\}/g)) {
+            if (!match[0].includes(':-')) refs.push(match[1])
+          }
+        }
+      } else if (Array.isArray(value)) value.forEach(v => walk(v, relevant))
+      else if (value && typeof value === 'object') Object.entries(value).forEach(([k, v]) => walk(v, relevant || ['url', 'headers', 'env', 'args'].includes(k)))
+    }
+    walk(server)
+    return refs.some(name => !process.env[name])
+  }
+  return servers.every(missing)
+}
 // Only a chat with design references or the library gets an assets map.
 const assetMap = (inv: Installed[], on: (a: Installed) => boolean) => {
   const as = allAssets(inv)
@@ -71,7 +116,7 @@ const heldNames = (inv: Installed[]) => new Set(inv.filter(i => i.held).map(i =>
 export function defaultProfile(inv: Installed[], claude?: string): ChatProfile {
   const held = heldNames(inv)
   return {
-    plugins: Object.fromEntries(plugins(inv).map(p => [p.name, !held.has(p.name) && fix(p.name, !Object.hasOwn(GATED, short(p.name)))])),
+    plugins: Object.fromEntries(plugins(inv).map(p => [p.name, !held.has(p.name) && !mcpOnlyNeedsMissingEnv(p) && fix(p.name, !Object.hasOwn(GATED, short(p.name)))])),
     skills: Object.fromEntries(skills(inv).map(s => [s.name, !held.has(s.name) && !FLAGGED.includes(s.name)])),
     ...assetMap(inv, a => !isLib(a)),
     ...extraMap(inv, claude),
@@ -287,6 +332,9 @@ export function handoffSettings(from: string, to: string, p: ChatProfile | undef
 }
 
 /** Saved profiles by session id; ids without one are left out. */
+/** The entries of a per-session map whose session is still kept; headless runs would pile up there for the window's life. */
+export const onlyKept = <T>(m: Record<string, T> | undefined, keep: Set<string>): Record<string, T> => Object.fromEntries(Object.entries(m ?? {}).filter(([id]) => keep.has(id)))
+
 export function readProfiles(ids: string[], dir = PROFILES): Record<string, ChatProfile> {
   const out: Record<string, ChatProfile> = {}
   for (const id of new Set(ids)) {

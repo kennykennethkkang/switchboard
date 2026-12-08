@@ -5,7 +5,7 @@ import * as os from 'os'
 import * as path from 'path'
 import type { Installed } from '../src/hub/types'
 import { ask, askMode } from '../src/hub/projects'
-import { FLAGGED, clearIndefinite, isNoCodeMode, indefiniteOn, syncIndefinite, chatSettings, cleanName, handoffSettings, isNoRemote, nameNote, cleanProfile, defaultProfile as makeDefaultProfile, startProfile, profileSettings as makeProfileSettings, onDemandExtras, readProfiles, resumeSettingsArg, saveProfile, toolsNote, turnOn, uiSdkNote, withLibrary, TOOLS_NOTE } from '../src/hub/tools'
+import { FLAGGED, clearIndefinite, isNoCodeMode, indefiniteOn, syncIndefinite, chatSettings, cleanName, handoffSettings, isNoRemote, nameNote, cleanProfile, defaultProfile as makeDefaultProfile, startProfile, profileSettings as makeProfileSettings, onDemandExtras, readProfiles, resumeSettingsArg, saveProfile, toolsNote, turnOn, uiSdkNote, withLibrary, TOOLS_NOTE, onlyKept } from '../src/hub/tools'
 
 askMode.file = path.join(os.tmpdir(), `ask-mode-${process.pid}.json`)
 const testClaude = path.join(os.tmpdir(), `tools-claude-${process.pid}`)
@@ -57,6 +57,35 @@ test('defaultProfile: everything on but the second security-guidance, whose hook
   assert.equal(d.plugins['security-guidance@claude-code-plugins'], false)
   assert.ok(Object.entries(d.plugins).every(([k, on]) => on || FLAGGED.includes(k)))
   assert.ok(Object.values(d.skills).every(Boolean))
+})
+
+test('defaultProfile: plugins with only MCP servers requiring missing env vars start off', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'missing-plugin-env-'))
+  const onlyMcp = path.join(dir, 'only-mcp'), withSkill = path.join(dir, 'with-skill')
+  const variable = 'SWITCHBOARD_TEST_MISSING_PLUGIN_TOKEN'
+  const old = process.env[variable]
+  delete process.env[variable]
+  try {
+    for (const root of [onlyMcp, withSkill]) {
+      fs.mkdirSync(root, { recursive: true })
+      fs.writeFileSync(path.join(root, '.mcp.json'), JSON.stringify({ mcpServers: { example: { headers: { Authorization: 'Bearer ${' + variable + '}' } } } }))
+    }
+    fs.mkdirSync(path.join(withSkill, 'skills', 'useful'), { recursive: true })
+    fs.writeFileSync(path.join(withSkill, 'skills', 'useful', 'SKILL.md'), '')
+    const plugins: Installed[] = [
+      { kind: 'plugin', name: 'only-mcp@tests', enabled: true, path: onlyMcp },
+      { kind: 'plugin', name: 'with-skill@tests', enabled: true, path: withSkill, skills: ['useful'] },
+    ]
+    assert.equal(defaultProfile(plugins).plugins['only-mcp@tests'], false)
+    assert.equal(defaultProfile(plugins).plugins['with-skill@tests'], true)
+    assert.equal(turnOn(defaultProfile(plugins), plugins, 'only-mcp')?.profile.plugins['only-mcp@tests'], true)
+    process.env[variable] = 'present'
+    assert.equal(defaultProfile(plugins).plugins['only-mcp@tests'], true)
+  } finally {
+    if (old === undefined) delete process.env[variable]
+    else process.env[variable] = old
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
 })
 
 test('flagged: a hand toggle and tool_on still turn it on', () => {
@@ -623,4 +652,9 @@ test('no Code Mode: env 0 in the file and inline, kept on resume and handoff, be
   const f2 = chatSettings(plain, p, false, dir)
   assert.equal(isNoCodeMode(plain, dir), false)
   assert.deepEqual(JSON.parse(fs.readFileSync(f2, 'utf8')).env, { CLAUDE_CODE_DISABLE_ARTIFACT: '1' })
+})
+
+test('onlyKept drops entries for sessions that are gone', () => {
+  assert.deepEqual(onlyKept({ a: 1, voter: 2, b: 3 }, new Set(['a', 'b'])), { a: 1, b: 3 })
+  assert.deepEqual(onlyKept(undefined, new Set(['a'])), {})
 })

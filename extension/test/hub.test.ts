@@ -964,6 +964,28 @@ describe('usage limit pause', () => {
     assert.equal(h.get().pause, undefined)
   })
 
+  it('skips a chat whose last reply is final', () => {
+    const { h, feed } = setup()
+    h.hook({ session_id: 'b', cwd: '/u/w', hook_event_name: 'UserPromptSubmit', prompt: 'x' }, 6)
+    h.hook({ session_id: 'b', cwd: '/u/w', hook_event_name: 'Stop', last_assistant_message: 'All done.' }, 7)
+    assert.ok(['done', 'idle'].includes(h.get().progress.find(p => p.sessionId === 'b')!.state))
+    feed(99)
+    assert.ok(!h.get().pause?.chats.some(c => c.sessionId === 'b'))
+    assert.ok(h.get().pause?.chats.some(c => c.sessionId === 'c'), 'a chat with a running subagent still pauses')
+  })
+
+  it('never queues a claude -p run that hits the limit', () => {
+    const { h, dir } = setup()
+    const tx = path.join(dir, 'voter.jsonl')
+    fs.writeFileSync(tx, [{ type: 'user', entrypoint: 'sdk-cli' }, { type: 'assistant', entrypoint: 'sdk-cli', isApiErrorMessage: true, error: 'rate_limit' }].map(x => JSON.stringify(x)).join('\n') + '\n')
+    h.hook({ session_id: 'v', cwd: '/u/w', hook_event_name: 'StopFailure', error: 'rate_limit', last_assistant_message: "You've hit your 5-hour limit", transcript_path: tx }, now)
+    h.hook({ session_id: 'v', cwd: '/u/w', hook_event_name: 'SessionEnd', reason: 'other', transcript_path: tx }, now + 1)
+    assert.ok(!h.retryIds().includes('v'))
+    // A phone chat is a chat row: it still resumes.
+    h.hook({ session_id: 'a', cwd: '/u/w', hook_event_name: 'StopFailure', error: 'rate_limit', last_assistant_message: "You've hit your 5-hour limit", transcript_path: tx }, now + 2)
+    assert.ok(h.retryIds().includes('a'))
+  })
+
   it('resumes subagent holders first, then in queue order, with the pause prompt', () => {
     const { h, feed } = setup()
     feed(99)
@@ -1041,6 +1063,15 @@ describe('usage limit pause', () => {
     assert.equal(file.pauseOff, reset + 60_000)
     assert.equal(file.paused, undefined)
     assert.equal(file.pause, undefined)
+  })
+
+  it('a kept 5h limit read after its reset loads as over', () => {
+    const { dir } = setup()
+    // Saved by an older build: "resets 3am" read at 4am rolled to the next day.
+    fs.writeFileSync(path.join(dir, 'limits.json'), JSON.stringify({ at: now, windows: [], out: { resetsAt: now + 23 * 3_600_000, text: "You've hit your 5-hour limit · resets 3am (America/Los_Angeles)" } }))
+    const again = new HubService()
+    again.keepRetries(path.join(dir, 'retries-x.json'))
+    assert.ok(again.get().limitsKept!.out!.resetsAt! <= now)
   })
 
   it('codex limits never pause or get kept', () => {

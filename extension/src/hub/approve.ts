@@ -163,6 +163,12 @@ function readTail(file: string): Entry[] {
 
 const aarRan = (b: Block) => b.type === 'tool_use' && ((b.name === 'Skill' && /(^|:)aar$/.test(String((b.input as { skill?: unknown })?.skill ?? '')))
   || /aar\/SKILL\.md|wiki\/aar-[\w.-]+\.md/.test(JSON.stringify(b.input ?? '')))
+// Close-out writes after the aar (memory notes, vault, change note) are not work edits.
+const NOTE_PATH = /\/\.claude\/projects\/[^/]+\/memory\/|\/Documents\/vault\/|\/\.switchboard\/changes\//
+const workEdit = (b: Block) => {
+  const i = b.input as { file_path?: unknown; notebook_path?: unknown } | undefined
+  return b.type === 'tool_use' && EDITS.has(String(b.name)) && !NOTE_PATH.test(String(i?.file_path ?? i?.notebook_path ?? ''))
+}
 
 function asksClosing(input: unknown): boolean {
   const qs = (input as { questions?: unknown } | undefined)?.questions
@@ -208,7 +214,9 @@ export function closingGate(payload: { hook_event_name?: string; tool_name?: str
   entries.forEach((e, i) => { if (realPrompt(e)) start = i + 1 })
   // The turn began before the tail: the aar may sit outside it, so do not guess.
   if (!start) return undefined
-  const turn = entries.slice(start).filter(e => e.type === 'assistant').flatMap(blocks)
+  // An aar in an earlier turn counts while no work edit came after it: Kenneth may type "Approve" after the standup.
+  let aar = -1, last = -1
+  entries.filter(e => e.type === 'assistant').flatMap(blocks).forEach((b, i) => { if (aarRan(b)) aar = i; else if (workEdit(b)) last = i })
   // No standup text check: the transcript drops some assistant text blocks (the standup right before the question among them), so it would deny forever.
-  return turn.some(aarRan) ? undefined : CLOSING_DENY
+  return aar > last ? undefined : CLOSING_DENY
 }

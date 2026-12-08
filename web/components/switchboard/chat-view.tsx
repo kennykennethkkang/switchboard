@@ -14,7 +14,7 @@ import { demoScreen, demoType, NO_TYPING } from '@/lib/screen-demo'
 import { vscodeBridge } from '@/lib/vscode-bridge'
 import './chat-view.css'
 
-type Props = { sessionId: string; name: string; cwd?: string; model?: string; costUsd?: number; state?: ChatState; demo?: HubState; onClose: () => void; onCopy: (text: string) => Promise<boolean> }
+type Props = { sessionId: string; name: string; cwd?: string; model?: string; costUsd?: number; state?: ChatState; tab?: Tab; demo?: HubState; onClose: () => void; onCopy: (text: string) => Promise<boolean> }
 type Tab = 'outputs' | 'transcript' | 'screen'
 // xterm only loads once a Screen tab opens.
 const ScreenXterm = lazy(() => import('./screen-xterm'))
@@ -317,11 +317,11 @@ function ScreenTab({ sessionId, demo, copy }: { sessionId: string; demo?: HubSta
   )
 }
 
-export function ChatView({ sessionId, name, cwd, model, costUsd, state, demo: demoNow, onClose, onCopy }: Props) {
+export function ChatView({ sessionId, name, cwd, model, costUsd, state, tab: openOn, demo: demoNow, onClose, onCopy }: Props) {
   // The demo hub changes every tick; the view reads the one it opened with.
   const [demo] = useState(demoNow)
   const box = useRef<HTMLDialogElement>(null), body = useRef<HTMLDivElement>(null)
-  const [tab, setTab] = useState<Tab>(vscodeBridge?.isVSCode ? 'outputs' : initialChatTab(state))
+  const [tab, setTab] = useState<Tab>(openOn ?? (vscodeBridge?.isVSCode ? 'outputs' : initialChatTab(state)))
   const [o, setO] = useState<ChatOutputs | null | string>()
   const [said, setSaid] = useFlash<string | undefined>(undefined, 1600)
   useDialog(box, d => d.querySelector<HTMLElement>('#cv-title')?.focus())

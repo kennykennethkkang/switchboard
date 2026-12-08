@@ -21,7 +21,7 @@ export function TodayCard({ today, tasks, next, trend }: { today: Today; tasks?:
   const toggle = () => setOpen(o => { try { localStorage.setItem(KEY, o ? '0' : '1') } catch {} return !o })
   const head = { display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '2px 12px', margin: 0, font: '600 14px/1.4 var(--hub-sans)', color: 'var(--hub-ink)' } as const
   return (
-    <section aria-label="Today" className="hub-today" style={panel}>
+    <section aria-label="Today" className="hub-today" style={{ ...panel, overflowWrap: 'anywhere' }}>
       <h2 style={{ ...head, margin: 0 }}>
         {rail ? <span>Today</span> : <button type="button" aria-expanded={open} className="hub-link" onClick={toggle} style={{ font: 'inherit', color: 'inherit', padding: '4px 0', minHeight: 32 }}>{open ? '▾' : '▸'} Today</button>}
         {!open && <span style={{ font: '400 13px/1.4 var(--hub-sans)', color: 'var(--hub-mute)' }}>{todayLine(today, needs.length)}</span>}

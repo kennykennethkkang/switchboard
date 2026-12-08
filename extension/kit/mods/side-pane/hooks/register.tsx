@@ -30,7 +30,7 @@ let lastHadAgents = false
 let polling = false
 
 export function needsSnapUpdate(previous: Snap, next: Snap, now: number) {
-  const before = { ...previous }, after = { ...next }
+  const before: Partial<Snap> = { ...previous }, after: Partial<Snap> = { ...next }
   delete before.at
   delete after.at
   return JSON.stringify(before) !== JSON.stringify(after) || next.agents.length > 0 || now - previous.at >= SNAP_REFRESH_MS

@@ -49,7 +49,18 @@ const save = () => fs.writeFileSync(RESULTS, JSON.stringify(results, null, 1))
 export const runEnv = (extra = {}, from = process.env) => ({ ...Object.fromEntries(Object.entries(from).filter(([k]) =>
   /^(ANTHROPIC|CLAUDE|OPENAI|CODEX)_/.test(k) || !/(SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|_KEY$|^AWS_)/i.test(k))), ...extra })
 
-function claude(args, cwd, ms = 20 * 60e3, input, env) {
+// Load guard: hold new claude runs while the Mac is overloaded (1-minute load over 2x cores).
+async function loadOk() {
+  let told = false
+  while (os.loadavg()[0] > os.cpus().length * 2) {
+    if (!told) { console.error(`held for load (${os.loadavg()[0].toFixed(0)} on ${os.cpus().length} cores)`); told = true }
+    await new Promise(r => setTimeout(r, 15e3))
+  }
+  if (told) console.error('load dropped, going on')
+}
+
+async function claude(args, cwd, ms = 20 * 60e3, input, env) {
+  await loadOk()
   return new Promise(res => {
     const p = spawn('claude', args, { cwd, detached: !!input, env: runEnv(env), stdio: [input ? 'pipe' : 'ignore', 'pipe', 'pipe'] })
     if (input) p.stdin.end(input)
@@ -146,7 +157,7 @@ async function scoreQa(task, text, runDir) {
   let judgeCost = 0, last = ''
   for (let tryNo = 0; tryNo < 3; tryNo++) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mb-judge-'))
-    const d = await claude(['-p', '--setting-sources', 'project', '--model', review ? 'sonnet' : 'opus', '--effort', 'low', '--output-format', 'json', '--tools', ''], dir, 150e3, prompt,
+    const d = await claude(['-p', '--setting-sources', 'project', '--strict-mcp-config', '--model', review ? 'sonnet' : 'opus', '--effort', 'low', '--output-format', 'json', '--tools', ''], dir, 150e3, prompt,
       // default effort let Opus think 4+ min counting words on d1/g1 (silent socket); low answers in ~6s, same verdicts
       { CLAUDE_CODE_MAX_RETRIES: '2' })
     fs.rmSync(dir, { recursive: true, force: true })

@@ -68,7 +68,7 @@ export async function discuss(input: DiscussInput, run: Spawn): Promise<DiscussR
 /** Both sides read-only: Codex in its read-only sandbox, Claude with read tools only. */
 export const cliArgs = (ai: Ai): [string, string[]] => ai === 'codex'
   ? ['codex', ['exec', '--sandbox', 'read-only', '--skip-git-repo-check', '-']]
-  : [claudeBinary(), ['-p', '--no-session-persistence', '--tools', 'Read,Grep,Glob']]
+  : [claudeBinary(), ['-p', '--no-session-persistence', '--setting-sources', 'project', '--strict-mcp-config', '--tools', 'Read,Grep,Glob']]
 
 /** The real thing: the prompt on stdin, the reply on stdout. */
 export const runCli: Spawn = (ai, prompt, cwd) => new Promise((resolve, reject) => {

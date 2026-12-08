@@ -51,7 +51,7 @@ export async function saveFeed($: EngineInterface) {
     tasks: [...feed.tasks], ask: feed.ask, requests: feed.requests.slice(-REQUESTS_KEPT), errors: feed.errors,
     shells: [...feed.shells.values()], results: feed.results, stopped: feed.stopped, summary: feed.summary, pausing: feed.pausing, at: await $.clock.now(),
   }
-  await $.store.set('feeds', Object.fromEntries(Object.entries({ ...all, [id]: mine }).sort((a, b) => b[1].at - a[1].at).slice(0, FEEDS_KEPT)))
+  await $.store.set('feeds', Object.fromEntries(Object.entries({ ...all, [id]: mine } as Record<string, Kept>).sort((a, b) => b[1].at - a[1].at).slice(0, FEEDS_KEPT)))
 }
 // After the handoff: running work finishes here, new work starts in the next chat.
 

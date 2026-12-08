@@ -25,10 +25,10 @@ const CLIP_MAX = 5 * 1024 * 1024
 // A tool pick or a sync with origin runs well past 5 s; the panel never times them out, so the app waits too.
 const COMMAND_MS = 120_000
 
-function pipeUpstream(r: http.IncomingMessage, res: http.ServerResponse, headers: http.OutgoingHttpHeaders): void {
-  if (res.destroyed || res.writableEnded || res.headersSent) { r.resume(); return }
+export function pipeUpstream(r: http.IncomingMessage, res: http.ServerResponse, headers: http.OutgoingHttpHeaders): void {
+  if (res.destroyed || res.socket?.destroyed || res.writableEnded || res.headersSent) { r.resume(); return }
   res.writeHead(r.statusCode ?? 502, headers)
-  pipeline(r, res, err => { if (err && !res.destroyed) res.destroy() })
+  try { pipeline(r, res, err => { if (err && !res.destroyed) res.destroy() }) } catch { r.resume() }
 }
 
 // EPERM: the process exists but belongs to someone else.

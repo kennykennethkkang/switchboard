@@ -811,6 +811,7 @@ button.hub-done:active > span { transform: scale(0.9); }
 
 /* Usage pause banner: frosted while held (matches the Board's frozen pause), green for 4 s once it lifts. */
 .hub-pause { --c: var(--hub-blue); --frost: color-mix(in srgb, var(--hub-blue) 30%, #fff); position: relative; isolation: isolate; overflow: hidden; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 16px; border-bottom: 1px solid color-mix(in srgb, var(--c) 35%, var(--hub-hair)); background: color-mix(in srgb, var(--c) 8%, var(--hub-surface)); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--frost) 45%, transparent); min-width: 0; }
+.hub-load-held { margin: 0; padding: 6px 16px; border-bottom: 1px solid var(--hub-hair); color: var(--hub-mute); font-size: 13px; }
 @starting-style { .hub-pause { opacity: 0; transform: translateY(-4px); } }
 .hub-pause { transition-property: background-color, border-color, opacity, transform; transition-duration: 240ms; transition-timing-function: var(--hub-ease-out); }
 /* Frost gathers at the edges like a cold window; the middle stays clear for the text. */

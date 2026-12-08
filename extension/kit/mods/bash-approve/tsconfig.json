@@ -1,3 +1,22 @@
 {
-  "extends": "./.claude-plugin/types/tsconfig.json"
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "commonjs",
+    "jsx": "preserve",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "types": [],
+    "lib": [
+      "ES2022",
+      "DOM"
+    ],
+    "noImplicitAny": false,
+    "strictNullChecks": true
+  },
+  "include": [
+    "hooks/**/*.ts",
+    "hooks/**/*.tsx",
+    "types/**/*.d.ts"
+  ]
 }

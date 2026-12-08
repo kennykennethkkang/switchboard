@@ -63,13 +63,51 @@ function trailingArgs(cmd: string): string[] {
   return w.slice(i + 2, end < 0 ? undefined : end)
 }
 
+// Segments split on unquoted ; | && || and newlines, quotes kept.
+function segments(command: string): string[] {
+  const out: string[] = []
+  let seg = '', quote = '', escaped = false
+  for (let k = 0; k < command.length; k++) {
+    const c = command[k]
+    if (escaped) escaped = false
+    else if (c === '\\' && quote !== "'") escaped = true
+    else if (quote) { if (c === quote) quote = '' }
+    else if (c === '"' || c === "'") quote = c
+    else if (c === ';' || c === '|' || c === '\n' || (c === '&' && command[k + 1] === '&')) {
+      out.push(seg)
+      seg = ''
+      if ((c === '|' || c === '&') && command[k + 1] === c) k++
+      continue
+    }
+    seg += c
+  }
+  out.push(seg)
+  return out
+}
+
+// quoted: the word had quote marks, so it is text, not a command name.
+function shellWords(command: string): { word: string, quoted: boolean }[] {
+  const words: { word: string, quoted: boolean }[] = []
+  let word = '', quote = '', escaped = false, quoted = false
+  for (const c of command) {
+    if (escaped) { word += c; escaped = false }
+    else if (c === '\\' && quote !== "'") escaped = true
+    else if (quote) { if (c === quote) quote = ''; else word += c }
+    else if (c === '"' || c === "'") { quote = c; quoted = true }
+    else if (/\s/.test(c)) { if (word) words.push({ word, quoted }); word = ''; quoted = false }
+    else word += c
+  }
+  if (word) words.push({ word, quoted })
+  return words
+}
+
 /** Targets of a shell command that writes files; an empty string marks a write whose target is unknown. */
 export function bashWrites(cmd: string): string[] {
   const t: string[] = []
   const whole = cmd
   // Heredoc bodies and quoted strings hold text, not redirects; a quoted redirect target survives.
-  cmd = cmd.replace(/<<-?\s*(['"]?)(\w+)\1([^\n]*)\n[\s\S]*?\n[ \t]*\2[ \t]*(?=\n|$)/g, '$3')
-    .replace(/(>>?[ \t]*)?("[^"]*"|'[^']*')/g, (m, pre) => pre ? m : '""')
+  const shell = cmd.replace(/<<-?\s*(['"]?)(\w+)\1([^\n]*)\n[\s\S]*?\n[ \t]*\2[ \t]*(?=\n|$)/g, '$3')
+  cmd = shell.replace(/(>>?[ \t]*)?("[^"]*"|'[^']*')/g, (m, pre) => pre ? m : '""')
   for (const m of cmd.matchAll(/(?:^|[^\d&>=<-])(?:\d?>>?|&>>?)[ \t]*(?!&)(?:"([^"]*)"|'([^']*)'|([^\s;|&<>()]+))/g)) t.push(m[1] ?? m[2] ?? m[3] ?? '')
   for (const m of cmd.matchAll(/\btee\s+(?:-\w+\s+)*([^\s;|&]+)/g)) t.push(m[1])
   for (const m of whole.matchAll(/^\*\*\* (?:Add|Update|Delete|Move to) File: (.+)$/gm)) t.push(m[1].trim())
@@ -87,19 +125,47 @@ export function bashWrites(cmd: string): string[] {
     ]
     for (const re of calls) for (const m of whole.matchAll(new RegExp(re, 'g'))) t.push(m[1] || m[2] || (m[3] ? args[Number(m[3]) - 1] : '') || '')
   }
-  for (const seg of cmd.split(/&&|\|\||[;|\n]/)) {
-    const w = seg.trim().split(/\s+/)
-    const i = w.findIndex(x => /^(cp|mv|sed|perl)$/.test(x))
+  for (const seg of segments(shell)) {
+    const w = shellWords(seg.trim())
+    const i = w.findIndex(x => !x.quoted && /^(cp|mv|sed|perl)$/.test(x.word))
     if (i < 0) continue
-    const inplace = /^(sed|perl)$/.test(w[i]) ? w.slice(i + 1).some(x => /^-[a-zA-Z]*i/.test(x) || x.startsWith('--in-place')) : true
-    if (inplace && w.length > i + 2) t.push(w[w.length - 1])
+    const inplace = /^(sed|perl)$/.test(w[i].word) ? w.slice(i + 1).some(x => /^-[a-zA-Z]*i/.test(x.word) || x.word.startsWith('--in-place')) : true
+    if (inplace && w.length > i + 2) t.push(w[w.length - 1].word)
   }
   return t.filter(x => x !== '/dev/null')
 }
 
 const isEdit = (name: string, input: Record<string, unknown> | undefined, cwd: string) => {
   if (EDITS.has(name)) return repoPath(String(input?.file_path ?? input?.notebook_path ?? input?.path ?? ''), cwd) || !(input?.file_path ?? input?.notebook_path ?? input?.path)
-  if (name === 'Bash') return bashWrites(String(input?.command ?? '')).some(x => x === '' || repoPath(x, cwd))
+  if (name === 'Bash') {
+    const command = String(input?.command ?? '')
+    // Each assignment's position and whether it points at scratch space; the latest one before a use wins.
+    const assigns = new Map<string, [number, boolean][]>()
+    const tempAt = (name: string, at: number) => assigns.get(name)?.filter(([pos]) => pos < at).at(-1)?.[1] ?? false
+    const tempRoot = (value: string) => /^\/(?:private\/)?tmp(?:\/|$)|^\/var\/folders(?:\/|$)|^\$\{?TMPDIR\}?(?:\/|$)/.test(value)
+    for (const m of command.matchAll(/(?:^|[;\s])([A-Za-z_]\w*)=(\$\([^)]*\)|"[^"]*"|'[^']*'|[^\s;&|]+)/g)) {
+      const value = (m[2] ?? '').replace(/^['"]|['"]$/g, '')
+      const before = m.index ?? 0
+      const mktemp = value.match(/^\$\(\s*mktemp\b([\s\S]*)\)$/)
+      const args = mktemp?.[1].match(/"[^"]*"|'[^']*'|\S+/g) ?? []
+      let template = ''
+      for (let i = 0; i < args.length; i++) {
+        if (args[i] === '-p') { template = args[++i] ?? ''; break }
+        if (args[i] === '-t') { template = `$TMPDIR/${args[++i] ?? ''}`; break }
+        if (args[i].startsWith('-')) continue
+        template = args[i]
+        break
+      }
+      const lead = value.match(/^\$\{?([A-Za-z_]\w*)\}?(?:\/|$)/)
+      const temp = mktemp ? !template || tempRoot(template.replace(/^['"]|['"]$/g, '')) : tempRoot(value) || (!!lead && tempAt(lead[1], before))
+      assigns.set(m[1], [...(assigns.get(m[1]) ?? []), [before, temp]])
+    }
+    const tempPath = (target: string) => {
+      const at = command.indexOf(target)
+      return target.replace(/\$\{?([A-Za-z_]\w*)\}?/g, (v, name: string) => tempAt(name, at) ? '/tmp' : v)
+    }
+    return bashWrites(command).some(x => x === '' || repoPath(tempPath(x), cwd))
+  }
   return false
 }
 // ponytail: word match on the command, so `cat test.txt` counts as a check. Tighten if it lets real misses through.

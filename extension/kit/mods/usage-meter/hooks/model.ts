@@ -18,7 +18,7 @@ export async function agentModel($: EngineInterface, role: string) {
   const st = await $.fs.stat(path).catch(() => undefined)
   if (!st) return undefined
   const hit = agentCache.get(path)
-  if (hit?.mtimeMs === st.mtimeMs) return hit.model
+  if (hit && hit.mtimeMs === st.mtimeMs) return hit.model
   const model = agentFileModel(String(await $.fs.read(path).catch(() => '')))
   agentCache.set(path, { mtimeMs: st.mtimeMs, model })
   return model
