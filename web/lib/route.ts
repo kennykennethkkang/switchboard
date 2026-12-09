@@ -24,7 +24,7 @@ export const pageBlurb = (p: Page) => isMap(p) ? 'How chats, code and memory con
   live: 'Tests as they run, step by step, and their results; Smart select tuning and test setup.',
   ship: 'Pick a repo or worktree to commit, push or merge, chat or no chat.',
   settings: 'Sign-ins, limits, updates and how Switchboard behaves.',
-  research: 'Finished research reports, newest first.',
+  research: 'Reports as they are written, and finished ones, newest first.',
   workbench: 'Research turned into changes on this Mac, with a log and Undo.',
   usage: 'What Claude and Codex used, what it would cost, and how much of each plan is left.',
   lab: 'How each project is tested, the test to run for a change, and what past tests taught.',

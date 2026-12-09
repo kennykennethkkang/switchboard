@@ -36,7 +36,7 @@ For deep, each subagent brief carries: its sub-question, the source rules below,
 8. **Cross-check.** Every key claim (one the answer depends on) needs two independent sources, or one primary. Where sources disagree, keep both rows, mark `conflict`, and say which you trust and why.
 9. **Verify citations.** Before writing, re-open every URL you will cite (WebFetch) and confirm the quote is on the page and says what the claim says. Any number someone will budget or decide on is re-checked against the page itself. Fix or drop any row that fails. Mark rows `checked`.
 10. **Label.** Every claim in the report is verified (you read it on the page this run; it carries the citation) or inferred (your reasoning, AI summaries, memory, or a page you could not open; it carries `(inferred: <why>)`). An unlabelled claim is not allowed; unmarked means verified, so mark every inferred one.
-11. **Outline, then write** the report from the ledger only. No claim enters the report without a row.
+11. **Outline, then write** the report from the ledger only. No claim enters the report without a row. At every level, Quick included, keep the draft at `~/Documents/Research/.drafts/${CLAUDE_SESSION_ID}.md` while you write, so Switchboard shows the report as it is written: write the outline (the report's headings) to that file first, then fill one section per edit as each is done (Write and Edit tools, or write() and edit() in a Code Mode REPL script); by the time you reply, the file holds the whole report. Then send the whole report as your reply, as usual; Switchboard saves the reply and removes the draft. Skip the draft in Codex, where the id above is not filled in.
 12. **Save** to the vault (below) when the topic is worth more than a line.
 
 ## Claim ledger

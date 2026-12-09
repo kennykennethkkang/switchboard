@@ -430,6 +430,7 @@ function baseHub(now: number): HubState {
       { pid: 6, sessionId: 'd-almost', takes: true, name: 'Finished receipt', cwd: '/Users/k/GitHub/switchboard', link: '', live: true, why: [], group: 'g-demo' },
       { pid: 5, sessionId: 'd-wrap', takes: true, name: 'Accurate Done state', cwd: '/Users/k/GitHub/switchboard', link: '', live: true, why: [], group: 'g-demo' },
       { pid: 4, sessionId: 'd-idle', name: 'Kit cleanup', cwd: '/Users/k/GitHub/claude-mods', link: '', live: true, why: [] },
+      { pid: 10, sessionId: 'd-research', takes: true, name: 'Sync to-do across Macs', cwd: '/Users/k/Documents/Research', link: '', live: true, why: [] },
     ],
     // Armasu has Jev set up with the AI-tell check off; switchboard has none, so its card offers Set up Jev.
     jevProjects: {
@@ -509,6 +510,7 @@ function baseHub(now: number): HubState {
     firstRun: { github: true, claude: true, project: true, chat: false, approved: false },
     researchOffers: [{ sessionId: 'd-ask', score: 0.82, reason: 'Picker copy leans on claims about what shoppers prefer; a research run can check them', at: now - 3 * 60e3 }],
     research: demoResearch(now),
+    researchDrafts: [{ sessionId: 'd-research', text: demoDraft(now, now).text, at: now }],
     researchFolders: demoResearchFolders(),
     sourceChecks: demoSourceChecks(now),
     // The hung test run that started this check: a subagent's pnpm test, two hours on one core.
@@ -590,6 +592,9 @@ function baseHub(now: number): HubState {
         roles: [], tasks: [{ id: '1', subject: 'Fix the login redirect on its own branch', status: 'in_progress' }],
         compacted: { at: now - 6 * 60e3, trigger: 'auto' }, denied: { at: now - 3 * 60e3, tool: 'Bash', target: 'rm -rf node_modules', reason: 'outside the task' },
         rules: ['.claude/rules.md', 'kit/rules.md', 'Armasu/CLAUDE.md'] },
+      { sessionId: 'd-research', cwd: '/Users/k/Documents/Research', state: 'working', startedAt: now - 6 * 60e3, at: now, asked: [`Standard level: ${DRAFT_Q}`],
+        roles: [{ id: 'rs1', role: 'researcher', state: 'active', startedAt: now - 5 * 60e3 }], tasks: [{ id: '1', subject: 'Read sources and write the report', status: 'in_progress' }],
+        tools: draftCalls(DRAFT_START, now) },
     ],
     ais: [
       { id: 'claude', name: 'Claude Code', installed: true, chats: 3 },
@@ -731,6 +736,41 @@ const DEMO_DRAFT = [
   '- Redirect test covers the Safari loop',
 ].join('\n')
 
+
+// The demo's research report being written: one piece lands every DRAFT_STEP_MS, then it starts over.
+const DRAFT_Q = 'Best way to sync a to-do list across Macs without running a server'
+const DRAFT_PIECES = [
+  '## Answer\nUse a git ref or a synced folder for the file, and merge by item id with tombstones, so two Macs never drop each other\'s edits [1].',
+  ' A CRDT library is more than this needs at a few hundred items [2].',
+  '\n## What the options cost\n- **Git ref**: free, works offline, needs a remote both Macs can push to [1].',
+  '\n- **iCloud Drive folder**: no setup, but conflicts land as duplicate files the app must read and merge itself [3].',
+  '\n- **CRDT (Automerge, Yjs)**: merges any edit cleanly; adds a dependency and a binary format [2].',
+  '\n## Merge rules that hold up\n1. Give every item a stable id when it is made.',
+  '\n2. Keep deletes as tombstones with a time, so a stale copy cannot bring an item back [4].',
+  '\n3. Newest change wins per field, not per file.',
+  '\n## Risks\n- Clock drift between Macs can flip which edit wins; a counter per device avoids it [4].',
+  '\n- Push races: retry a rejected push after a fresh fetch and merge.',
+  '\n## Sources\n- [1] Git internals: refs https://git-scm.com/book/en/v2/Git-Internals-Git-References\n- [2] Automerge docs https://automerge.org/docs/hello/\n- [3] iCloud Drive conflicts https://developer.apple.com/documentation/foundation/nsfileversion\n- [4] Tombstones in sync engines https://martin.kleppmann.com/2020/07/06/crdt-hard-parts-hydra.html',
+]
+const DRAFT_STEP_MS = 2400
+// Pieces showing when the demo loads, so the draft has a body at once.
+const DRAFT_START = 3
+let draftT0 = 0
+/** The draft at now: grows a piece per step, holds the whole for a while, then starts over. */
+export function demoDraft(now: number, t0 = draftT0 || now) {
+  const span = DRAFT_PIECES.length - DRAFT_START + 6
+  const k = Math.floor((now - t0) / DRAFT_STEP_MS) % span
+  const n = Math.min(DRAFT_PIECES.length, DRAFT_START + k)
+  return { n, text: DRAFT_PIECES.slice(0, n).join('') }
+}
+const DRAFT_CALLS: [string, string][] = [
+  ['WebSearch', 'sync todo list across devices without server'], ['WebFetch', 'git-scm.com/book/en/v2/Git-Internals-Git-References'],
+  ['WebSearch', 'crdt vs last write wins small lists'], ['WebFetch', 'automerge.org/docs/hello'],
+  ['WebFetch', 'developer.apple.com/documentation/foundation/nsfileversion'], ['WebSearch', 'tombstone deletes sync clock drift'],
+  ['WebFetch', 'martin.kleppmann.com/2020/07/06/crdt-hard-parts-hydra.html'],
+]
+const draftCalls = (n: number, now: number): ToolCall[] => DRAFT_CALLS.slice(0, Math.min(DRAFT_CALLS.length, n + 1)).map(([tool, target], i, a) => ({ tool, target, role: i % 2 ? 'researcher' : 'lead', at: now - (a.length - i) * 20e3 }))
+
 let shipMerge: { repo: string; names: string[]; at: number } | undefined
 const DEMO_STEP_MS = 3000
 /** The running demo merge's step, or its outcome once every step has run. */
@@ -787,6 +827,14 @@ export function demoTick(h: HubState, now: number): HubState {
       }
       return { ...r, asks, added, seen: added === r.added ? r.seen : false }
     }) }
+  }
+  if (h.researchDrafts?.some(d => d.sessionId === 'd-research')) {
+    if (!draftT0) draftT0 = now
+    const d = demoDraft(now)
+    if (h.researchDrafts.find(x => x.sessionId === 'd-research')!.text !== d.text) {
+      h = { ...h, researchDrafts: h.researchDrafts.map(x => (x.sessionId === 'd-research' ? { ...x, text: d.text, at: now } : x)),
+        progress: h.progress.map(p => (p.sessionId === 'd-research' ? { ...p, at: now, tools: draftCalls(d.n, now) } : p)) }
+    }
   }
   if (h.voice === 'listening' && now - listenAt > 3500) h = { ...h, voice: null, heard: { text: DEMO_HEARD, at: now } }
   if (h.repo?.draft?.busy && now - h.repo.draft.at >= 1500) h = { ...h, repo: { ...h.repo, draft: { text: DEMO_DRAFT, box: 'filled', at: now } } }

@@ -303,6 +303,8 @@ export type HubState = {
   researchOffers?: { sessionId: string; score: number; reason: string; at: number }[]
   /** Finished research runs, newest first, from ~/.claude/switchboard/research (research-library.ts); summary is the report's Answer line. */
   research?: { id: string; question: string; project?: string; chat: string; sessionId: string; at: number; sources: number; summary: string; seen: boolean; /** The folder it is filed in; unfiled without one. */ folder?: string; /** When Ask more last added to it, and how many times. */ added?: { at: number; n: number }; /** Ask more questions still being researched; sessionId once its chat has started. */ asks?: { question: string; at: number; sessionId?: string }[] }[]
+  /** Research reports being written now, newest first, from ~/.claude/switchboard/research/.drafts/<sessionId>.md (research-drafts.ts); text is the draft so far. An older extension sends none. */
+  researchDrafts?: { sessionId: string; text: string; at: number }[]
   /** Research folders in the order shown; auto files each new report by itself. busy while Smart organize thinks; undo is what its last run moved; problem says why it failed. */
   researchFolders?: { names: string[]; auto: boolean; busy?: boolean; undo?: { moved: number; at: number }; problem?: string }
   /** Workbench: this device in one line, the changes made outside projects, newest first, what reports suggest, and why the last Undo was refused. An older extension sends none. */

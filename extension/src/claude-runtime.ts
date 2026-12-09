@@ -49,7 +49,8 @@ import { ResearchCapture, captureSaved, type Captured } from './hub/research-cap
 import { LIBRARY, bindResearchAsk, readResearch, removeResearchAsk } from './hub/research-library'
 import { autoFileResearch, listFolders, researchState } from './hub/research-folders'
 import { researchTarget, stripResearchInstructions } from './hub/research-question'
-import { saveResearchMemory } from './hub/research'
+import { RESEARCH_ROOT, saveResearchMemory } from './hub/research'
+import { removeDraft } from './hub/research-drafts'
 import { quickAsk, redact } from './hub/brain'
 import type { AgentRuntime } from './session-runtime'
 
@@ -61,6 +62,7 @@ function keepResearch(c: Captured): void {
   try {
     const chat = hub.get().chats.find(x => x.sessionId === c.sessionId)?.name ?? 'chat'
     const { item, created } = captureSaved(c, { root: LIBRARY, projects: hub.get().projects.map(p => p.path), chat, scrub: redact })
+    removeDraft(path.join(RESEARCH_ROOT, '.drafts'), c.sessionId)
     if (!created || !item) return
     hub.set(researchState(LIBRARY))
     if (c.addsTo === item.id && item.project) {
@@ -155,7 +157,10 @@ export async function startClaudeRuntime(
         const prompt = String(payload.prompt ?? '')
         const target = researchTarget(prompt)
         if (target && typeof payload.session_id === 'string') bindResearchAsk(LIBRARY, payload.session_id, target, stripResearchInstructions(prompt.replace(/^\/(?:[\w-]+:)?deep-research\b\s*/, '')))
-      } else if (payload.hook_event_name === 'SessionEnd' && typeof payload.session_id === 'string') removeResearchAsk(LIBRARY, payload.session_id)
+      } else if (payload.hook_event_name === 'SessionEnd' && typeof payload.session_id === 'string') {
+        removeResearchAsk(LIBRARY, payload.session_id)
+        removeDraft(path.join(RESEARCH_ROOT, '.drafts'), payload.session_id)
+      }
       // Every window folds the hooks, mirror or not, so each sees the prompt and the Stop; the claim keeps the save to one window.
       const done = researchCapture.hook(payload)
       if (done) keepResearch(done)

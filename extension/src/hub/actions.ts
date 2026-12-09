@@ -16,6 +16,7 @@ import { logPick, readPick, type PickRow } from './picks'
 import { logDrafts, readLearned, readSettings, smartRun, type SmartDraft } from './smart-select'
 import { ensureResearchRoot, isResearch } from './research'
 import { stripResearchInstructions } from './research-question'
+import { RESEARCH_DONE } from './research-capture'
 import { ensureWorkbench, WORKBENCH_NOTE, WORKBENCH_ROOT } from './adjustments'
 import { presetFor } from './jev-project'
 import { AIS, chatTerminal, cliPath, codexFirst, codexPaste, codexReady, saveCodexOwn, shareKitWithHermes } from './ais'
@@ -98,7 +99,7 @@ const typed = (command: string) => {
   return scriptLine(file, SHELL)
 }
 /** A research chat's system note (research mode skips the finishing steps). */
-const RESEARCH_NOTE = 'Research chat: look things up and answer with sources; save findings to memory; no aar, standup, Commit message or Approve question unless you made a change with the adjust skill. End the report with an ## Actions section (deep-research skill, Report) when the findings make a change worth making; asked to make a change here, use the adjust skill and its End steps.'
+const RESEARCH_NOTE = `Research chat: look things up and answer with sources; save findings to memory; no aar, standup or Commit message unless you made a change with the adjust skill. End the report with an ## Actions section (deep-research skill, Report) when the findings make a change worth making; asked to make a change here, use the adjust skill and its End steps. Keep the deep-research live draft file filled section by section as you write (step 11). After each report, ask with AskUserQuestion: question "${RESEARCH_DONE}", options exactly "Approve" (closes this chat) and "Send back" (more questions: type them in Other). Answer each follow-up here, then ask again.`
 const rowName = (first: string) => first.replace(/\s+/g, ' ').trim().slice(0, 60)
 const waitForCodex = (terminal: vscode.Terminal, cwd: string, name: string | undefined, group?: string, title?: string, waitOn?: string[], pick?: PickRow) => {
   if (name) codexStarts.push({ key: Math.random().toString(36).slice(2), cwd, name, at: Date.now(), terminal, group, title, waitOn, pick })

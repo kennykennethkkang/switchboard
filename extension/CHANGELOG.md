@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.21.253
+
+- Saved research titles and the research tab header drop the Depth chip prefix ("Standard level: ")
+
+## 0.21.252
+
+- A research chat in Code Mode that writes its report only into the live draft still saves it: when the reply holds no report, the save reads that chat's draft (research-drafts.ts readDraft)
+
+## 0.21.251
+
+- A research report saves, and the Research done notice fires, as soon as the chat asks its closing question, not after you answer; a follow-up report after Send back saves at the next one. Only an AskUserQuestion (or a Code Mode script calling it) counts
+- Kit: deep-research keeps the live draft at every level, Quick included, and fills it before the reply; the research note asks for it too
+
+## 0.21.250
+
+- New chat opened on the Research page, or in the Research window, starts as research with no switch to flip. It opens as "New research" with Depth chips (Auto, Quick, Standard, Deep); the Research and Workbench switches stay to switch out
+- Research reports show on the Research page while they are written: the deep-research skill keeps its draft in ~/Documents/Research/.drafts/<chat id>.md, every window watches that folder (hub state researchDrafts), and a pinned Writing row types the draft out in the reader with what the chat is doing now. The saved report takes its place when the chat finishes; a draft goes when its report saves or its chat ends
+- Research chats now end by asking "Research is done. Ask more, or Approve this chat as finished?": Approve closes the chat like any other, Send back (or a typed question) keeps it going.- The map's Research island names a report being written
+- Kit: deep-research writes the live draft (step 11)
+
 ## 0.21.249
 
 - Settings > Chats has an Auto resume after usage limit switch (on by default). On, a chat the limit cut off resumes a minute after the reset, every time; off, Switchboard queues no continue and the chat note says so. A pause set by Pause near the limit always resumes

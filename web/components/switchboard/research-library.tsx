@@ -1,10 +1,12 @@
 'use client'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { HubState } from '@/lib/hub-types'
 import type { Page } from '@/lib/route'
 import type { HubCommand } from '@/lib/vscode-bridge'
 import { Chip, FolderActions, Ico, NewFolder, Note, OrganizeBar, Report, Row, useArrows, useDrop } from './research-parts'
 import { ALL, announced, baseName, filtered, folderOf, keyOf, names, pick, projectsOf, set, setSender, st, UNFILED, unseen, useLib, type St } from './research-state'
+import { liveDrafts } from '@/lib/research-draft'
+import { DraftReader, DraftRow } from './research-live'
 import './research-library.css'
 import './research-parts.css'
 
@@ -86,9 +88,21 @@ function RailItem({ id, name, count, fresh, on, onPick, real, s }: { id: string;
 }
 
 /** Folder rail, report list and reader, like a mail app. Narrow containers show one pane at a time. */
-export function ResearchLibrary({ onChat }: { onChat?: (sessionId: string) => void }) {
+export function ResearchLibrary({ onChat, hub }: { onChat?: (sessionId: string) => void; hub?: HubState }) {
   const s = useLib()
   const at = s.at
+  const drafts = useMemo(() => (hub ? liveDrafts(hub) : []), [hub])
+  // The newest draft is open until a report is picked (null); a picked draft stays open while it runs.
+  const [pinned, setPinned] = useState<string | null>()
+  const liveId = pinned === undefined ? drafts[0]?.sessionId : drafts.find(d => d.sessionId === pinned)?.sessionId
+  const live = drafts.find(d => d.sessionId === liveId)
+  const wasLive = useRef<string | undefined>(undefined)
+  useEffect(() => {
+    // A draft that just ended hands over to its saved report.
+    const ended = wasLive.current && !liveId ? s.items.find(r => r.sessionId === wasLive.current) : undefined
+    wasLive.current = liveId
+    if (ended) { setPinned(null); pick(ended.id) }
+  }, [liveId, s.items])
   const [step, setStep] = useState<'rail' | 'list' | 'reader'>('list')
   const [railRef, railKeys] = useArrows('.rl-rail-btn')
   const [listRef, listKeys] = useArrows('button.rl-row')
@@ -136,17 +150,21 @@ export function ResearchLibrary({ onChat }: { onChat?: (sessionId: string) => vo
           </label>
         </div>
         <Note s={s} />
-        <ul className="rl-list">{list.map(r => <Row key={r.id} r={r} s={s} showFolder={!flat && view === ALL} onPick={() => { listY.current = window.scrollY; pick(r.id); setStep('reader') }} />)}</ul>
-        {!list.length && <p className="rl-empty">{shown.length ? 'Nothing in this folder yet. Drag a report onto it or use Move.' : 'No research here yet. Ask a chat to research something and the report lands here.'}</p>}
+        <ul className="rl-list">
+          {drafts.map(d => <DraftRow key={d.sessionId} d={d} on={d.sessionId === liveId} onPick={() => { listY.current = window.scrollY; setPinned(d.sessionId); setStep('reader') }} />)}
+          {list.map(r => <Row key={r.id} r={r} s={s} current={live ? false : undefined} showFolder={!flat && view === ALL} onPick={() => { listY.current = window.scrollY; setPinned(null); pick(r.id); setStep('reader') }} />)}
+        </ul>
+        {!list.length && !drafts.length && <p className="rl-empty">{shown.length ? 'Nothing in this folder yet. Drag a report onto it or use Move.' : 'No research here yet. Ask a chat to research something and the report lands here.'}</p>}
       </div>
       <div className="rl-main" ref={main}>
-        {sel ? <Report key={sel.id} r={sel} onChat={onChat} onBack={() => setStep('list')} backLabel={title} siblings={list.map(r => r.id)} /> : <p className="rl-empty">Pick a report.</p>}
+        {live ? <DraftReader key={live.sessionId} d={live} onChat={onChat} onBack={() => setStep('list')} backLabel={title} />
+          : sel ? <Report key={sel.id} r={sel} onChat={onChat} onBack={() => setStep('list')} backLabel={title} siblings={list.map(r => r.id)} /> : <p className="rl-empty">Pick a report.</p>}
       </div>
     </div>
   )
 }
 
 /** The Research page, in the left rail (Coder and Simple views). */
-export function ResearchPage({ onChat }: { onChat?: (sessionId: string) => void }) {
-  return <div className="rl-page"><ResearchLibrary onChat={onChat} /></div>
+export function ResearchPage({ onChat, hub }: { onChat?: (sessionId: string) => void; hub?: HubState }) {
+  return <div className="rl-page"><ResearchLibrary onChat={onChat} hub={hub} /></div>
 }

@@ -20,6 +20,8 @@ import { autoLoop, codeTask, everyOf, everyText, scheduleText, statsOf, taskLabe
 import { EVERY_OPTIONS, LoopSeg, MODES, PROACTIVE_NOTE } from './chat-loop'
 import { Pick } from './gear'
 import { InfoTip } from './info-tip'
+import { withDepth, type Depth } from '@/lib/research-draft'
+import { DepthChips } from './research-live'
 
 /** Asks the editor to split one message into separate asks; resolves [text] on failure. */
 export type SplitAsks = (path: string, text: string) => Promise<string[]>
@@ -43,23 +45,26 @@ function Related({ text, chats, project, texts, onSend }: { text: string; chats:
     <button type="button" className="hub-btn" onClick={() => onSend(hit.sessionId)} title={`Send this to ${hit.name} instead of starting a new chat`}>Send there</button></p>
 }
 
-/** simple: Simple view, without Wait on, Pipeline, Own worktree and Tools (a code chat or busy project still gets its own worktree). */
-export function NewChat({ hub, send, upload, split, simple, onDone }: { hub: HubState; send: (c: HubCommand) => void; upload: Upload; split?: SplitAsks; simple?: boolean; onDone: () => void }) {
+/** simple: Simple view, without Wait on, Pipeline, Own worktree and Tools (a code chat or busy project still gets its own worktree). researchFirst: opened from the Research page or window, so Research starts on. */
+export function NewChat({ hub, send, upload, split, simple, researchFirst, onDone }: { hub: HubState; send: (c: HubCommand) => void; upload: Upload; split?: SplitAsks; simple?: boolean; researchFirst?: boolean; onDone: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const goalRef = useRef<HTMLTextAreaElement>(null)
   useDialog(dialogRef, dialog => {
     if (matchMedia('(pointer: fine)').matches) goalRef.current?.focus({ preventScroll: true })
     else dialog.focus({ preventScroll: true })
   })
-  const modal = (content: ReactNode) => <dialog ref={dialogRef} className="nc-dialog" tabIndex={-1} aria-label="New chat" onCancel={e => { e.preventDefault(); onDone() }}>{content}</dialog>
+  const modal = (content: ReactNode) => <dialog ref={dialogRef} className="nc-dialog" tabIndex={-1} aria-label={asForm ? 'New research' : 'New chat'} onCancel={e => { e.preventDefault(); onDone() }}>{content}</dialog>
   const open = hub.projects.find(p => p.isOpen) ?? hub.projects[0]
   const [path, setPath] = useState(open?.path ?? '')
   // Research: starts in ~/Documents/Research with the research note; path stays a listed project for the extension.
-  const [research, setResearch] = useState(false)
+  const [research, setResearch] = useState(!!researchFirst)
+  // Research gets its own form, with a depth that leads the message.
+  const [depth, setDepth] = useState<Depth>('auto')
   // New GitHub repo or Clone: the folder is made on Start, so Tools waits and files go under the open project.
   const making = path === NEW_REPO || path === CLONE_REPO
   // Workbench: the same folder's chat that changes things outside projects instead of looking them up.
   const [workbench, setWorkbench] = useState(false)
+  const asForm = research && !workbench
   const toResearch = (on: boolean, bench = false) => { setResearch(on); setWorkbench(on && bench); if (on && making) setPath(open?.path ?? '') }
   const [repoInput, setRepoInput] = useState('')
   const [priv, setPriv] = useState(true)
@@ -132,6 +137,7 @@ export function NewChat({ hub, send, upload, split, simple, onDone }: { hub: Hub
     // Seeded first: the extension adds the run to this chat's first prompt.
     if (slug && !group) send({ type: 'hub-pipeline-seed', slug, path, run: freshRun(slug) })
     if (run.mode === 'proactive') text = scheduleText(text)
+    if (asForm) text = withDepth(text, depth)
     send({ type: 'hub-new-chat', path: repo ? '' : path, text, ...(run.loopPick ? { loop: run.loopPick } : {}), ...(run.smartLoop ? { smartLoop: run.smartLoop } : {}), ...(repo ? { repo } : {}), remote: hub.rc.atStartup, ...(ai !== 'claude' ? { ai } : tools ? { tools } : {}), ...(waitOn.length ? { waitOn } : {}), ...(group ? { group } : {}), ...(ownOffer && own ? { worktree: true } : {}), ...(claudeHere && box ? { container: true } : {}), ...runFields(picks, ai), ...(research ? { research: true } : {}), ...(workbench ? { workbench: true } : {}) })
   }
   const finish = () => { clearText(); files.clear(); onDone() }
@@ -203,12 +209,13 @@ export function NewChat({ hub, send, upload, split, simple, onDone }: { hub: Hub
   )
   return modal(
     <form onSubmit={e => { e.preventDefault(); start() }} onKeyDown={e => { if (e.key === 'Escape') onDone() }} {...files.drop} style={{ display: 'grid', gap: 10, padding: 16, border: '1px solid var(--hub-hair)', background: 'var(--hub-elev)', ...dropStyle(files.over), borderRadius: 10 }}>
-      <label htmlFor="goal" style={{ fontWeight: 500, color: 'var(--hub-ink)' }}>What should this chat do?</label>
+      <label htmlFor="goal" style={{ fontWeight: 500, color: 'var(--hub-ink)' }}>{asForm ? 'What should it look into?' : 'What should this chat do?'}</label>
       <textarea id="goal" ref={goalRef} rows={3} value={text} onChange={e => setText(e.target.value)} onPaste={files.onPaste}
         onKeyDown={e => {
           if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); start() }
         }} style={{ font: 'inherit', padding: 10, borderRadius: 8, resize: 'vertical', background: 'var(--hub-canvas)', color: 'var(--hub-ink)', border: '1px solid var(--hub-hair)' }} />
       <AttachChips items={files.items} onRemove={files.remove} />
+      {asForm && <DepthChips value={depth} onChange={setDepth} />}
       {!making && goal && <Related text={text} chats={hub.chats} project={project} texts={texts} onSend={id => sendTo(id, msg)} />}
       {restored && over <= 0 && !files.busy && <p role="status" style={{ ...caps, textTransform: 'none' }}>Draft restored</p>}
       {loops && <div style={{ display: 'grid', gap: 8 }}>

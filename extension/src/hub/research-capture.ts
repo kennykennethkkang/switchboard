@@ -4,8 +4,10 @@
  * lead's reply at Stop (last_assistant_message, else the transcript's last assistant text).
  */
 import * as fs from 'fs'
+import * as path from 'path'
 import { askedText, RUN_PROMPT, stripWrapped } from './progress'
 import { isResearch, researchProject, RESEARCH_ROOT } from './research'
+import { readDraft } from './research-drafts'
 import { addToResearch, saveResearch, type ResearchItem } from './research-library'
 import { researchTarget, stripResearchInstructions } from './research-question'
 
@@ -17,6 +19,9 @@ type Run = { real: boolean; prompt?: string; args?: string; addsTo?: string }
 // Same rule as web/lib/research.ts (ANSWER_DONE and looksLikeAnswer): keep them in step.
 const ANSWER_DONE = /\*\*Answer:?\*\*|^#+\s*Sources\b/im
 export const looksLikeAnswer = (text: string) => ANSWER_DONE.test(text) || /^#+\s*(Findings|Answer)\b/im.test(text)
+
+// The research note's closing question (actions.ts): the report is done once it is asked, though the turn waits on Kenneth.
+export const RESEARCH_DONE = 'Research is done. Ask more, or Approve this chat as finished?'
 
 const TAIL = 1 << 20
 const WEB = new Set(['WebSearch', 'WebFetch'])
@@ -51,7 +56,7 @@ export class ResearchCapture {
   private addsTo = new Map<string, string>()
 
   /** The finished report this payload ends, or undefined. */
-  hook(p: Payload, reply: (file: unknown) => string = transcriptReply): Captured | undefined {
+  hook(p: Payload, reply: (file: unknown) => string = transcriptReply, draft: (sessionId: string) => string = id => readDraft(path.join(RESEARCH_ROOT, '.drafts'), id)?.text ?? ''): Captured | undefined {
     const id = typeof p.session_id === 'string' ? p.session_id : undefined
     if (!id) return undefined
     const event = p.hook_event_name
@@ -89,11 +94,17 @@ export class ResearchCapture {
       if (WEB.has(String(p.tool_name)) && isResearch(p.cwd)) run.real = true
     } else if (event === 'SubagentStart' && RESEARCHER(p.agent_type)) {
       run.real = true
-    } else if (event === 'Stop') {
+    }
+    // AskUserQuestion, or a Code Mode REPL script that calls it.
+    const closing = event === 'PreToolUse' && (p.tool_name === 'AskUserQuestion' || (p.tool_name === 'REPL' && String((p.tool_input as Payload | undefined)?.code ?? '').includes('AskUserQuestion('))) && JSON.stringify(p.tool_input ?? {}).includes(RESEARCH_DONE)
+    if (event === 'Stop' || closing) {
       if (!run.real) return undefined
-      const last = typeof p.last_assistant_message === 'string' ? p.last_assistant_message : reply(p.transcript_path)
+      let last = typeof p.last_assistant_message === 'string' ? p.last_assistant_message : reply(p.transcript_path)
+      // A Code Mode chat can write the report only into its live draft, never as reply text.
+      if (!looksLikeAnswer(last)) { const d = draft(id); if (looksLikeAnswer(d)) last = d }
       if (!looksLikeAnswer(last)) { this.runs.set(id, run); return undefined }
-      this.runs.delete(id)
+      // After the closing question the run goes on: Send back can bring a follow-up report. saveResearch skips a report it already holds.
+      if (event === 'Stop') this.runs.delete(id); else this.runs.set(id, run)
       return { sessionId: id, question: run.args ?? run.prompt ?? 'Research run', answer: last, cwd: typeof p.cwd === 'string' ? p.cwd : undefined, ...(run.addsTo ? { addsTo: run.addsTo } : {}) }
     }
     this.runs.set(id, run)

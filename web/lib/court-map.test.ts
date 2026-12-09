@@ -579,6 +579,12 @@ test('the Research island counts source checks and names the one still running',
   assert.deepEqual([r.runs, r.shipped, r.task], [2, 1, 'Source check: q b'])
 })
 
+test('the Research island names a report being written over the source checks', () => {
+  const src = { id: 'a', question: 'q a', at: NOW, done: false, sources: [] }
+  const c = buildCourt(hub({ chats: [chat('w')], sourceChecks: [src], researchDrafts: [{ sessionId: 'w', text: '## Answer\nSo far', at: NOW }] }))
+  assert.equal(c.nodes.find(n => n.id === 'ai:research')!.task, 'Writing: w')
+})
+
 test('the Research island names the change being made, else how many are suggested', () => {
   const act = (key: string, state: 'new' | 'applied') => ({ key, area: 'dev' as const, ask: false, title: key, detail: '', cites: [], state })
   const adjust = (changes: unknown[]) => ({ device: '', changes, suggestions: [{ report: 'general/a.md', question: 'q', at: NOW, actions: [act('a', 'new'), act('b', 'applied')] }] }) as HubState['adjust']

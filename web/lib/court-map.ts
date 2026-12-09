@@ -9,6 +9,7 @@ import type { MemoryGraph } from './memory-graph'
 import { limitTag } from './budget-ui'
 import { chatSmart } from './smart'
 import { chatRun, raiseLine, raisesFor, stageView } from './stages-ui'
+import { liveDrafts } from './research-draft'
 import { armoryList, gardenList, keyList, mapList, memoryTally, studyList, todoList, towerList, uploadList, uploadSummary, type Item } from './court-places'
 
 export type CourtState = Shown
@@ -123,6 +124,9 @@ export function buildCourt(h: HubState, stage?: { w: number; h: number }, mem?: 
       const running = checks.find(r => !r.done)
       Object.assign(n, { runs: checks.length, shipped: checks.filter(r => r.done).length, task: running ? `Source check: ${running.question}` : undefined })
     }
+    // A report being written shows over the source checks.
+    const writing = ai === 'research' ? liveDrafts(h)[0] : undefined
+    if (writing) n.task = `Writing: ${writing.title}`
     // And the Workbench: a change being made now, else how many reports suggest.
     if (ai === 'research' && h.adjust && !n.task) {
       const open = h.adjust.changes.find(c => c.status === 'open'), waiting = h.adjust.suggestions.reduce((t, s) => t + s.actions.filter(x => x.state === 'new').length, 0)

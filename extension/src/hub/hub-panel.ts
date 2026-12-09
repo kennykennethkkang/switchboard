@@ -40,6 +40,7 @@ import { newestNotes, readStarred, starredRows, toggleStar, writeStarred } from 
 import { rcTargets, readChats } from './sessions'
 import { ask, crossNote, mergeProjects, projectName, repoPlan, repoTop, type RepoAsk } from './projects'
 import { RESEARCH_ROOT, dismissOffer, isResearch } from './research'
+import { listDrafts, pruneDrafts } from './research-drafts'
 import { LIBRARY, addResearchAsk, cancelResearchAsk, deleteResearch, listResearch, markSeen } from './research-library'
 import { addFolder, beginOrganizeResearch, deleteFolder, FAILED_ORGANIZE, finishOrganizeResearch, moveResearch, organizePrompt, organizeResearch, parseOrganizeReply, researchState, renameFolder, setAutoResearch, undoOrganize } from './research-folders'
 import { openResearch } from './research-window'
@@ -231,6 +232,30 @@ export function refreshWeb(): void {
 
 export function startHub(context: vscode.ExtensionContext): void {
   S = newPanelState()
+  const draftsDir = path.join(RESEARCH_ROOT, '.drafts')
+  try { fs.mkdirSync(draftsDir, { recursive: true }) } catch (err) { log.warn('Research drafts folder failed:', err) }
+  const refreshDrafts = () => hub.set({ researchDrafts: listDrafts(draftsDir) })
+  const prune = () => { pruneDrafts(draftsDir); refreshDrafts() }
+  const debounce = (fileTimer?: NodeJS.Timeout) => {
+    if (fileTimer) clearTimeout(fileTimer)
+    return setTimeout(refreshDrafts, 300)
+  }
+  let draftTimer: NodeJS.Timeout | undefined
+  let draftPoll: NodeJS.Timeout | undefined
+  let draftWatcher: fs.FSWatcher | undefined
+  const pollDrafts = () => { if (!draftPoll) draftPoll = setInterval(refreshDrafts, 30_000) }
+  try {
+    draftWatcher = fs.watch(draftsDir, () => { draftTimer = debounce(draftTimer) })
+    draftWatcher.on('error', () => { draftWatcher?.close(); draftWatcher = undefined; pollDrafts() })
+  } catch { pollDrafts() }
+  prune()
+  const pruneTimer = setInterval(prune, 60 * 60_000)
+  context.subscriptions.push({ dispose: () => {
+    draftWatcher?.close()
+    if (draftTimer) clearTimeout(draftTimer)
+    if (draftPoll) clearInterval(draftPoll)
+    clearInterval(pruneTimer)
+  } })
   editor.name = shortEditor(vscode.env.appName)
   hub.set({ editor: editor.name })
   hub.startMirofish(toEnglish)

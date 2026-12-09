@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import * as fs from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
-import { ResearchCapture, captureSaved, looksLikeAnswer, transcriptReply } from '../src/hub/research-capture'
+import { RESEARCH_DONE, ResearchCapture, captureSaved, looksLikeAnswer, transcriptReply } from '../src/hub/research-capture'
 import { listResearch } from '../src/hub/research-library'
 
 const dirs: string[] = []
@@ -21,6 +21,44 @@ describe('ResearchCapture', () => {
     c.hook({ session_id: sid, hook_event_name: 'PreToolUse', tool_name: 'Skill', tool_input: { skill: 'deep-research', args: 'Which solid electrolyte wins?' }, cwd: '/p/cell-lab' })
     const done = c.hook({ session_id: sid, hook_event_name: 'Stop', cwd: '/p/cell-lab', last_assistant_message: REPORT, stop_hook_active: false })
     assert.deepEqual(done, { sessionId: sid, question: 'Which solid electrolyte wins?', answer: REPORT, cwd: '/p/cell-lab' })
+  })
+
+  it('the closing question ends the run, so the report saves before Kenneth answers', () => {
+    const c = new ResearchCapture()
+    c.hook({ session_id: 'ask', hook_event_name: 'UserPromptSubmit', prompt: '/deep-research Which solid electrolyte wins?' })
+    const reply = () => REPORT
+    const ask = { questions: [{ question: RESEARCH_DONE, options: [{ label: 'Approve' }, { label: 'Send back' }] }] }
+    assert.equal(c.hook({ session_id: 'ask', hook_event_name: 'PreToolUse', tool_name: 'AskUserQuestion', tool_input: { questions: [{ question: 'Which region?' }] } }, reply), undefined)
+    const done = c.hook({ session_id: 'ask', hook_event_name: 'PreToolUse', tool_name: 'AskUserQuestion', tool_input: ask }, reply)
+    assert.equal(done?.answer, REPORT)
+    // Send back: the follow-up report is captured at the next closing question.
+    const more = REPORT.replace('Sulfides lead', 'Oxides lead')
+    assert.equal(c.hook({ session_id: 'ask', hook_event_name: 'PreToolUse', tool_name: 'AskUserQuestion', tool_input: ask }, () => more)?.answer, more)
+    // Only an ask counts: a shell command or a REPL comment quoting the question does not.
+    c.hook({ session_id: 'cm', hook_event_name: 'UserPromptSubmit', prompt: '/deep-research Comment?' })
+    assert.equal(c.hook({ session_id: 'cm', hook_event_name: 'PreToolUse', tool_name: 'REPL', tool_input: { code: `// ${RESEARCH_DONE}` } }, reply), undefined)
+    c.hook({ session_id: 'sh', hook_event_name: 'UserPromptSubmit', prompt: '/deep-research Shell?' })
+    assert.equal(c.hook({ session_id: 'sh', hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: `echo "${RESEARCH_DONE}"` } }, reply), undefined)
+    // Code Mode asks from a REPL script.
+    c.hook({ session_id: 'repl', hook_event_name: 'UserPromptSubmit', prompt: '/deep-research Another?' })
+    assert.equal(c.hook({ session_id: 'repl', hook_event_name: 'PreToolUse', tool_name: 'REPL', tool_input: { code: `tools.AskUserQuestion({ questions: [{ question: "${RESEARCH_DONE}" }] })` } }, reply)?.answer, REPORT)
+  })
+
+  it('takes the live draft when the reply holds no report (Code Mode writes it only there)', () => {
+    const c = new ResearchCapture()
+    c.hook({ session_id: 'cmode', hook_event_name: 'UserPromptSubmit', prompt: '/deep-research Which solid electrolyte wins?' })
+    const ask = { code: `write(d, rep); tools.AskUserQuestion({ questions: [{ question: "${RESEARCH_DONE}" }] })` }
+    const done = c.hook({ session_id: 'cmode', hook_event_name: 'PreToolUse', tool_name: 'REPL', tool_input: ask }, () => 'Need one more page.', id => id === 'cmode' ? REPORT : '')
+    assert.equal(done?.answer, REPORT)
+    // No report anywhere: nothing saved.
+    c.hook({ session_id: 'none', hook_event_name: 'UserPromptSubmit', prompt: '/deep-research Nothing?' })
+    assert.equal(c.hook({ session_id: 'none', hook_event_name: 'Stop', last_assistant_message: 'Still looking.' }, () => '', () => '## Outline only'), undefined)
+  })
+
+  it('drops the Depth chip prefix from the saved question', () => {
+    const c = new ResearchCapture()
+    c.hook({ session_id: 'lvl', hook_event_name: 'UserPromptSubmit', prompt: '/deep-research Standard level: Which solid electrolyte wins?' })
+    assert.equal(c.hook({ session_id: 'lvl', hook_event_name: 'Stop', last_assistant_message: REPORT })?.question, 'Which solid electrolyte wins?')
   })
 
   it('keeps the Ask more id while capturing only its question', () => {

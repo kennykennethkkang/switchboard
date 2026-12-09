@@ -64,6 +64,7 @@ import { follows } from '@/lib/open-chat'
 import { ResearchOffers, ResearchTracker } from './research-offer'
 import { ResearchPanel } from './research-panel'
 import { ResearchPage, ResearchSignal } from './research-library'
+import { startsAsResearch } from '@/lib/research-draft'
 import { Workbench, WorkbenchSignal } from './workbench'
 import { useShortcuts } from '@/hooks/use-shortcuts'
 // Its own chunk with three in it, loaded on the first open.
@@ -345,7 +346,7 @@ export function Switchboard() {
     onAnswer={(sessionId, askId, choice) => send({ type: 'hub-answer', sessionId, askId, choice })} />
   // Split check: the editor answers, from VS Code or the phone; the demo fakes one.
   const split = isDemo ? (_: string, t: string) => new Promise<string[]>(r => setTimeout(() => r(demoSplit(t)), 600)) : vscodeBridge ? vscodeBridge.split.bind(vscodeBridge) : undefined
-  const newChat = <NewChat key={panel} hub={hub} send={send} upload={upload} split={split} simple={!coder} onDone={() => setPanel('none')} />
+  const newChat = <NewChat key={panel} hub={hub} send={send} upload={upload} split={split} simple={!coder} researchFirst={startsAsResearch(view, hub.thisWindow ?? hub.projects.find(p => p.isOpen)?.path)} onDone={() => setPanel('none')} />
   const gear = <Gear key={gearAt.n} hub={hub} send={send} start={gearAt.at} problem={problem} folder={todoAt} />
   const filter = (projectChips.length > 1 || projects.length > 0) && <ProjectFilter projects={projectChips} picked={projects} tint={projectTint} busy={name => cards.filter(c => isBusy(chatShown(c.progress, hub.stuck, c.chat.sessionId)) && projectName(c.chat) === name).length} onChange={pickProjects} />
   useEffect(() => {
@@ -448,7 +449,7 @@ export function Switchboard() {
     settings: gear,
     // #lab links from before Lab moved into Live open Live's Setup tab
     lab: <LivePage smart={hub.smart} mirofish={hub.mirofish} localModels={hub.localModels} crowd={hub.crowdAb} reports={hub.mirofishReports} sourceChecks={hub.sourceChecks} lab={hub.testLab} projects={hub.projects} testRuns={hub.testRuns} tab="setup" controls={hub.controls.switchboard} send={send} />,
-    research: <ResearchPage onChat={openChat} />,
+    research: <ResearchPage onChat={openChat} hub={hub} />,
     workbench: <Workbench onChat={openChat} />,
     usage: <UsagePage hub={hub} isDemo={isDemo} meters={meters} send={send} onOpen={openChat} live={id => cards.some(c => c.chat.sessionId === id)} />,
   }

@@ -185,11 +185,12 @@ export const useArrows = (sel: string) => {
   }] as const
 }
 
-export function Row({ r, s, onPick, showFolder }: { r: ResearchItem; s: St; onPick: () => void; showFolder?: boolean }) {
+/** current: false while a live draft is open instead. */
+export function Row({ r, s, onPick, showFolder, current }: { r: ResearchItem; s: St; onPick: () => void; showFolder?: boolean; current?: false }) {
   const f = folderOf(s, r)
   return (
     <li className="rl-li-row" draggable onDragStart={e => { e.dataTransfer.setData('text/plain', r.id); e.dataTransfer.effectAllowed = 'move'; set({ drag: r.id }) }} onDragEnd={() => set({ drag: undefined })} data-dragging={s.drag === r.id || undefined}>
-      <button type="button" className="rl-row" aria-current={r.id === s.sel ? 'true' : undefined} onClick={onPick}>
+      <button type="button" className="rl-row" aria-current={current !== false && r.id === s.sel ? 'true' : undefined} onClick={onPick}>
         {unseen(s, r) && <span className="rl-new"><span className="sr-only">New: </span></span>}
         <span className="rl-row-q">{r.question}</span>
         <span className="rl-row-meta">
@@ -266,6 +267,20 @@ const split = (text: string): Section[] => {
 
 type Added = { id: string; date: string; q: string; text: string }
 
+/** Report markdown as headings, list items and paragraphs with cited links. Saved reports and live drafts share it. */
+export function Prose({ blocks, cites }: { blocks: ReturnType<typeof answerBlocks>; cites: Record<number, string> }) {
+  const line = (s: string) => inline(s).map((p, i) =>
+    p.t === 'b' ? <strong key={i}>{p.s}</strong>
+      : p.t === 'code' ? <code key={i}>{p.s}</code>
+        : p.t === 'link' ? <a key={i} href={p.href} target="_blank" rel="noreferrer">{p.s}</a>
+          : p.t === 'cite' ? (cites[p.n] ? <a key={i} className="rl-cite" href={cites[p.n]} target="_blank" rel="noreferrer" aria-label={`Source ${p.n}`}>{p.n}</a> : <sup key={i}>{p.n}</sup>)
+            : <span key={i}>{p.s}</span>)
+  return <>{blocks.filter(b => !(b.type === 'h' && /^answer$/i.test(b.text))).map((b, i) => b.type === 'h'
+    ? <h3 key={i}>{line(b.text)}</h3>
+    : b.type === 'li' ? <p key={i} className="rl-li" data-n={b.n || undefined}><span aria-hidden>{b.n ? `${b.n}` : ''}</span><span>{line(b.text)}</span></p>
+      : <p key={i}>{line(b.text)}</p>)}</>
+}
+
 /** One report. siblings are the ids in the list it was opened from, so Delete can move to the next one. */
 export function Report({ r, onBack, onChat, backLabel, siblings }: { r: ResearchItem; onBack?: () => void; onChat?: (sessionId: string) => void; backLabel: string; siblings: string[] }) {
   const [body, setBody] = useState<string>()
@@ -285,16 +300,7 @@ export function Report({ r, onBack, onChat, backLabel, siblings }: { r: Research
   const blocks = useMemo(() => answerBlocks(withoutActions(main).replace(/^\**confidence:?\**.*$/gim, '')), [main])
   const cites = useMemo(() => citations(text), [text])
   const srcs = useMemo(() => srcText.split('\n').flatMap(sourceRow), [srcText])
-  const line = (s: string) => inline(s).map((p, i) =>
-    p.t === 'b' ? <strong key={i}>{p.s}</strong>
-      : p.t === 'code' ? <code key={i}>{p.s}</code>
-        : p.t === 'link' ? <a key={i} href={p.href} target="_blank" rel="noreferrer">{p.s}</a>
-          : p.t === 'cite' ? (cites[p.n] ? <a key={i} className="rl-cite" href={cites[p.n]} target="_blank" rel="noreferrer" aria-label={`Source ${p.n}`}>{p.n}</a> : <sup key={i}>{p.n}</sup>)
-            : <span key={i}>{p.s}</span>)
-  const render = (bs: ReturnType<typeof answerBlocks>) => bs.filter(b => !(b.type === 'h' && /^answer$/i.test(b.text))).map((b, i) => b.type === 'h'
-    ? <h3 key={i}>{line(b.text)}</h3>
-    : b.type === 'li' ? <p key={i} className="rl-li" data-n={b.n || undefined}><span aria-hidden>{b.n ? `${b.n}` : ''}</span><span>{line(b.text)}</span></p>
-      : <p key={i}>{line(b.text)}</p>)
+  const render = (bs: ReturnType<typeof answerBlocks>) => <Prose blocks={bs} cites={cites} />
   const remove = () => {
     command({ type: 'hub-research-delete', id: r.id })
     const i = siblings.indexOf(r.id)
