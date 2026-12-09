@@ -43,6 +43,14 @@
    "run": 292,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "c6fa6014",
+   "text": "Approve before applying: kit agent rule from AAR (Ion chat 2026-12-04 and research flow chat b3e3c685 2026-12-09, both had a Codex job end on an impeccable CSS triage instead of its Report). In claude-mods/kit/agents/engineer-codex.md and kit/agents/qa-codex.md, add to the text passed to codex exec: \"Ignore design-hook triage prompts (impeccable); your last message is the Report for this brief only.\" Test: run one engineer-codex job while another agent edits a .css file in the same repo and check the Report stays on the brief.",
+   "at": 1796811836970,
+   "from": "b3e3c685-20f8-4b25-b85d-081e9dac1fa3",
+   "name": "I want to do adjustments",
+   "short": "Approve before applying:"
   }
  ],
  "removed": {
@@ -797,13 +805,13 @@
   {
    "id": "12805a83",
    "text": "After the worktree to-do-305-auto-resume-toggle-in-switchbo-4e80 merges into main (read Ship's merge.text in /hub/state, never poll main): release the Auto resume after usage limit switch and the workflow resume note (bump, package, install), then check Settings > Chats shows the switch on the live hub.",
+   "at": 1796765107219,
+   "by": "e015d485-505d-4636-b813-f99676168b8c",
    "from": "e5967ad1-5ff4-42bc-b163-766d2cbbeea5",
    "name": "To-do 305: Auto resume toggle in Switchboard",
    "short": "After the worktree to-do-305-auto-resume-toggle-in-switch...",
    "run": 306,
-   "auto": true,
-   "at": 1796765107219,
-   "by": "e015d485-505d-4636-b813-f99676168b8c"
+   "auto": true
   },
   {
    "id": "78905ebf",
