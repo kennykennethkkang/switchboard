@@ -798,13 +798,13 @@
   {
    "id": "c6fa6014",
    "text": "Approve before applying: kit agent rule from AAR (Ion chat 2026-12-04 and research flow chat b3e3c685 2026-12-09, both had a Codex job end on an impeccable CSS triage instead of its Report). In claude-mods/kit/agents/engineer-codex.md and kit/agents/qa-codex.md, add to the text passed to codex exec: \"Ignore design-hook triage prompts (impeccable); your last message is the Report for this brief only.\" Test: run one engineer-codex job while another agent edits a .css file in the same repo and check the Report stays on the brief.",
+   "at": 1796812955875,
+   "by": "a6a451a6-e92a-4263-9e8d-bd3db5cfedde",
    "from": "b3e3c685-20f8-4b25-b85d-081e9dac1fa3",
    "name": "I want to do adjustments",
    "short": "Approve before applying:",
    "run": 307,
-   "auto": true,
-   "at": 1796812955875,
-   "by": "a6a451a6-e92a-4263-9e8d-bd3db5cfedde"
+   "auto": true
   },
   {
    "id": "12805a83",
@@ -904,6 +904,17 @@
    "short": "Usage-limit reset resumed 30 finished persona panel...",
    "run": 298,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "86fbfc53",
+   "text": "Switchboard's own copies in `extension/kit/agents` get the new line at the next extension build.",
+   "at": 1796814293806,
+   "from": "a6a451a6-e92a-4263-9e8d-bd3db5cfedde",
+   "name": "To-do 307: Approve before applying",
+   "why": "later",
+   "short": "Rebuild extension to update Switchboard agent copies"
   }
  ]
 }
