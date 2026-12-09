@@ -47,10 +47,14 @@
   {
    "id": "c6fa6014",
    "text": "Approve before applying: kit agent rule from AAR (Ion chat 2026-12-04 and research flow chat b3e3c685 2026-12-09, both had a Codex job end on an impeccable CSS triage instead of its Report). In claude-mods/kit/agents/engineer-codex.md and kit/agents/qa-codex.md, add to the text passed to codex exec: \"Ignore design-hook triage prompts (impeccable); your last message is the Report for this brief only.\" Test: run one engineer-codex job while another agent edits a .css file in the same repo and check the Report stays on the brief.",
-   "at": 1796811836970,
+   "at": 1796811843668,
    "from": "b3e3c685-20f8-4b25-b85d-081e9dac1fa3",
    "name": "I want to do adjustments",
-   "short": "Approve before applying:"
+   "short": "Approve before applying:",
+   "chat": "a6a451a6-e92a-4263-9e8d-bd3db5cfedde",
+   "host": "62903adf5e340f87",
+   "run": 307,
+   "auto": true
   }
  ],
  "removed": {
@@ -799,7 +803,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 306,
+ "seq": 307,
  "streak": 130,
  "ticked": [
   {
