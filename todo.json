@@ -43,18 +43,6 @@
    "run": 292,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "c6fa6014",
-   "text": "Approve before applying: kit agent rule from AAR (Ion chat 2026-12-04 and research flow chat b3e3c685 2026-12-09, both had a Codex job end on an impeccable CSS triage instead of its Report). In claude-mods/kit/agents/engineer-codex.md and kit/agents/qa-codex.md, add to the text passed to codex exec: \"Ignore design-hook triage prompts (impeccable); your last message is the Report for this brief only.\" Test: run one engineer-codex job while another agent edits a .css file in the same repo and check the Report stays on the brief.",
-   "at": 1796811843668,
-   "from": "b3e3c685-20f8-4b25-b85d-081e9dac1fa3",
-   "name": "I want to do adjustments",
-   "short": "Approve before applying:",
-   "chat": "a6a451a6-e92a-4263-9e8d-bd3db5cfedde",
-   "host": "62903adf5e340f87",
-   "run": 307,
-   "auto": true
   }
  ],
  "removed": {
@@ -788,7 +776,8 @@
   "420899fb": 1796707291526,
   "92ebe880": 1796734952813,
   "78905ebf": 1796736243107,
-  "12805a83": 1796765107219
+  "12805a83": 1796765107219,
+  "c6fa6014": 1796812955875
  },
  "order": {
   "ids": [
@@ -806,6 +795,17 @@
  "seq": 307,
  "streak": 130,
  "ticked": [
+  {
+   "id": "c6fa6014",
+   "text": "Approve before applying: kit agent rule from AAR (Ion chat 2026-12-04 and research flow chat b3e3c685 2026-12-09, both had a Codex job end on an impeccable CSS triage instead of its Report). In claude-mods/kit/agents/engineer-codex.md and kit/agents/qa-codex.md, add to the text passed to codex exec: \"Ignore design-hook triage prompts (impeccable); your last message is the Report for this brief only.\" Test: run one engineer-codex job while another agent edits a .css file in the same repo and check the Report stays on the brief.",
+   "from": "b3e3c685-20f8-4b25-b85d-081e9dac1fa3",
+   "name": "I want to do adjustments",
+   "short": "Approve before applying:",
+   "run": 307,
+   "auto": true,
+   "at": 1796812955875,
+   "by": "a6a451a6-e92a-4263-9e8d-bd3db5cfedde"
+  },
   {
    "id": "12805a83",
    "text": "After the worktree to-do-305-auto-resume-toggle-in-switchbo-4e80 merges into main (read Ship's merge.text in /hub/state, never poll main): release the Auto resume after usage limit switch and the workflow resume note (bump, package, install), then check Settings > Chats shows the switch on the live hub.",
@@ -903,17 +903,6 @@
    "name": "Why are there a ton",
    "short": "Usage-limit reset resumed 30 finished persona panel...",
    "run": 298,
-   "auto": true
-  },
-  {
-   "id": "2ab293ad",
-   "text": "Ship's gate keeps the names of failing tests: repoChecks in extension/src/hub/git.ts returns only 'pnpm run test failed'; add the first few failing test names (from the node test runner's '✖' lines) to its text so a fix chat sees which test broke. Filed by chat d34a8d (Ship gate flake, 2026-12-07).",
-   "at": 1796652999893,
-   "by": "11940444-1702-41ef-878c-beceeb1f9105",
-   "from": "942e4c21-1fb9-4a28-ac0d-ec15f06d4b15",
-   "name": "Switchboard merges no worktree into",
-   "short": "Ship's gate keeps the names of failing tests:",
-   "run": 297,
    "auto": true
   }
  ]
