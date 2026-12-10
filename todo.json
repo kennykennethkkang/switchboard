@@ -43,16 +43,6 @@
    "run": 292,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "db2b6b56",
-   "text": "Memory consolidation: 10 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-10-dcdb9cb7.md, 5 adding claims with no source (marked unproven). Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
-   "at": 1796929111130,
-   "short": "Memory consolidation:",
-   "chat": "2ff6f0cd-14f8-45aa-bcd0-683f1937dc07",
-   "host": "62903adf5e340f87",
-   "run": 309,
-   "auto": true
   }
  ],
  "removed": {
@@ -789,7 +779,8 @@
   "12805a83": 1796765107219,
   "c6fa6014": 1796812955875,
   "398e47f5": 1796880463233,
-  "532450ca": 1796880628905
+  "532450ca": 1796880628905,
+  "db2b6b56": 1796929222884
  },
  "order": {
   "ids": [
@@ -806,7 +797,27 @@
  },
  "seq": 309,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "86fbfc53",
+   "text": "Switchboard's own copies in `extension/kit/agents` get the new line at the next extension build.",
+   "at": 1796814293806,
+   "from": "a6a451a6-e92a-4263-9e8d-bd3db5cfedde",
+   "name": "To-do 307: Approve before applying",
+   "why": "later",
+   "short": "Rebuild extension to update Switchboard agent copies"
+  }
+ ],
  "ticked": [
+  {
+   "id": "db2b6b56",
+   "text": "Memory consolidation: 10 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-10-dcdb9cb7.md, 5 adding claims with no source (marked unproven). Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
+   "short": "Memory consolidation:",
+   "run": 309,
+   "auto": true,
+   "at": 1796929222884,
+   "by": "2ff6f0cd-14f8-45aa-bcd0-683f1937dc07"
+  },
   {
    "id": "532450ca",
    "text": "bash-approve: add a narrow hard deny for git discards (git reset --hard, git checkout -- . / git checkout ., git clean -f, git restore . ) when run in a main checkout; worktrees under .claude/worktrees, $TMPDIR, /tmp and /var/folders copies stay allowed. Edit ../claude-mods/bash-approve/hooks/register.ts HARD list and its tests, replay 7 days of real commands first (guard-rule-replay, /tmp/guard-replay pattern), security-reviewer pass, update rules.md 'always refuses' list and README, release. From chat 77add8a8 (reel toolkits head-to-head): the gstack careful replay found 0 real main-checkout runs a week, so the deny costs nothing; MiroFish persona raised it.",
@@ -905,28 +916,6 @@
    "short": "After the worktree to-do-298-usage-limit-reset-resumed-30...",
    "run": 300,
    "auto": true
-  },
-  {
-   "id": "d9f67239",
-   "text": "Ship's merge check says 'pnpm run test failed' with no test names when a check hits the 10 min CHECK_MS cap (extension/src/hub/git.ts repoChecks: exec puts 'pnpm timed out' in err, the text drops it). to-do-298-usage-limit-reset-resumed-30-f-f0f7 was kept twice this way at load 115-157 on 8 cores, while its merged tree passes (typecheck 0, extension 2456 pass 0 fail; typecheck alone took about 8 min). Name the timeout in merge.text and do not count it as the worktree's fail or start a fix-up chat for it; retry when load drops (load.ts overloaded).",
-   "at": 1796687101559,
-   "by": "f13b98c1-cc94-450c-958b-8d562b87b110",
-   "from": "854d4d91-7701-427f-9645-b6507b3aea6d",
-   "name": "Switchboard could not merge this",
-   "short": "Ship's merge check says 'pnpm run test failed' with no...",
-   "run": 299,
-   "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "86fbfc53",
-   "text": "Switchboard's own copies in `extension/kit/agents` get the new line at the next extension build.",
-   "at": 1796814293806,
-   "from": "a6a451a6-e92a-4263-9e8d-bd3db5cfedde",
-   "name": "To-do 307: Approve before applying",
-   "why": "later",
-   "short": "Rebuild extension to update Switchboard agent copies"
   }
  ]
 }
