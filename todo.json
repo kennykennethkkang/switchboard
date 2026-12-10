@@ -43,6 +43,14 @@
    "run": 292,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "09dca053",
+   "text": "After the worktree adjust-switchboard-so-that-all-c82e merges into main (read Ship's merge.text in /hub/state, never poll main): release that round (bump, CHANGELOG, package, install). It holds terminal questions on cards (Code Mode, plan and folder trust from the screen, plain-text reply field), the Research library in ~/Documents/Research with a one-time copy, the 5/15/30/60 min research time budget, link checks, and phone layout fixes. From chat adjust-switchboard-so-that-all-c82e.",
+   "at": 1796940161632,
+   "from": "ee195dbe-5c18-4d9b-8158-01089b1d7a10",
+   "name": "Adjust switchboard so that all",
+   "short": "After the worktree adjust-switchboard-so-that-all-c82e..."
   }
  ],
  "removed": {
@@ -798,28 +806,17 @@
  },
  "seq": 310,
  "streak": 130,
- "suggested": [
-  {
-   "id": "86fbfc53",
-   "text": "Switchboard's own copies in `extension/kit/agents` get the new line at the next extension build.",
-   "at": 1796814293806,
-   "from": "a6a451a6-e92a-4263-9e8d-bd3db5cfedde",
-   "name": "To-do 307: Approve before applying",
-   "why": "later",
-   "short": "Rebuild extension to update Switchboard agent copies"
-  }
- ],
  "ticked": [
   {
    "id": "a3fe7798",
    "text": "Learn consolidation: claimSource in extension/src/hub/learn.ts matches the proposal's Folder line against memoryDirs() with a case-sensitive includes. The 2026-12-10 proposals wrote -GitHub-Switchboard while the disk name is -GitHub-switchboard, so the source text was empty and every Switchboard note got false 'Added claims' and status: unproven. Compare folders case-insensitively (or by fs.realpathSync.native) and add a test with a case-twin folder. Found in chat 2ff6f0cd (to-do db2b6b56).",
+   "at": 1796929431688,
+   "by": "556b1f30-9166-4837-a9c5-7e3c9d9796e7",
    "from": "2ff6f0cd-14f8-45aa-bcd0-683f1937dc07",
    "name": "To-do 309: Memory consolidation",
    "short": "Learn consolidation:",
    "run": 310,
-   "auto": true,
-   "at": 1796929431688,
-   "by": "556b1f30-9166-4837-a9c5-7e3c9d9796e7"
+   "auto": true
   },
   {
    "id": "db2b6b56",
@@ -917,6 +914,17 @@
    "short": "After the worktree couple-of-issues-with-switchboard-7b9e...",
    "run": 301,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "86fbfc53",
+   "text": "Switchboard's own copies in `extension/kit/agents` get the new line at the next extension build.",
+   "at": 1796814293806,
+   "from": "a6a451a6-e92a-4263-9e8d-bd3db5cfedde",
+   "name": "To-do 307: Approve before applying",
+   "why": "later",
+   "short": "Rebuild extension to update Switchboard agent copies"
   }
  ]
 }
