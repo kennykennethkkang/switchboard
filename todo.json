@@ -48,11 +48,11 @@
    "id": "532450ca",
    "text": "bash-approve: add a narrow hard deny for git discards (git reset --hard, git checkout -- . / git checkout ., git clean -f, git restore . ) when run in a main checkout; worktrees under .claude/worktrees, $TMPDIR, /tmp and /var/folders copies stay allowed. Edit ../claude-mods/bash-approve/hooks/register.ts HARD list and its tests, replay 7 days of real commands first (guard-rule-replay, /tmp/guard-replay pattern), security-reviewer pass, update rules.md 'always refuses' list and README, release. From chat 77add8a8 (reel toolkits head-to-head): the gstack careful replay found 0 real main-checkout runs a week, so the deny costs nothing; MiroFish persona raised it.",
    "at": 1796880272934,
+   "chat": "e10a2c5f-bdc6-4517-a141-7a365c36eec6",
+   "host": "62903adf5e340f87",
    "from": "77add8a8-9cba-49e7-8d61-1b5f96230986",
    "name": "Instagram Reel Switchboard Enhancement",
    "short": "bash-approve:",
-   "chat": "e10a2c5f-bdc6-4517-a141-7a365c36eec6",
-   "host": "62903adf5e340f87",
    "run": 308,
    "auto": true
   }
@@ -789,7 +789,8 @@
   "92ebe880": 1796734952813,
   "78905ebf": 1796736243107,
   "12805a83": 1796765107219,
-  "c6fa6014": 1796812955875
+  "c6fa6014": 1796812955875,
+  "398e47f5": 1796880463233
  },
  "order": {
   "ids": [
@@ -928,5 +929,6 @@
    "why": "later",
    "short": "Rebuild extension to update Switchboard agent copies"
   }
- ]
+ ],
+ "cleared": 1
 }
