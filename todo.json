@@ -47,10 +47,14 @@
   {
    "id": "532450ca",
    "text": "bash-approve: add a narrow hard deny for git discards (git reset --hard, git checkout -- . / git checkout ., git clean -f, git restore . ) when run in a main checkout; worktrees under .claude/worktrees, $TMPDIR, /tmp and /var/folders copies stay allowed. Edit ../claude-mods/bash-approve/hooks/register.ts HARD list and its tests, replay 7 days of real commands first (guard-rule-replay, /tmp/guard-replay pattern), security-reviewer pass, update rules.md 'always refuses' list and README, release. From chat 77add8a8 (reel toolkits head-to-head): the gstack careful replay found 0 real main-checkout runs a week, so the deny costs nothing; MiroFish persona raised it.",
-   "at": 1796880271227,
+   "at": 1796880272934,
    "from": "77add8a8-9cba-49e7-8d61-1b5f96230986",
    "name": "Instagram Reel Switchboard Enhancement",
-   "short": "bash-approve:"
+   "short": "bash-approve:",
+   "chat": "e10a2c5f-bdc6-4517-a141-7a365c36eec6",
+   "host": "62903adf5e340f87",
+   "run": 308,
+   "auto": true
   }
  ],
  "removed": {
@@ -800,7 +804,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 307,
+ "seq": 308,
  "streak": 130,
  "ticked": [
   {
