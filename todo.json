@@ -43,18 +43,6 @@
    "run": 292,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "a3fe7798",
-   "text": "Learn consolidation: claimSource in extension/src/hub/learn.ts matches the proposal's Folder line against memoryDirs() with a case-sensitive includes. The 2026-12-10 proposals wrote -GitHub-Switchboard while the disk name is -GitHub-switchboard, so the source text was empty and every Switchboard note got false 'Added claims' and status: unproven. Compare folders case-insensitively (or by fs.realpathSync.native) and add a test with a case-twin folder. Found in chat 2ff6f0cd (to-do db2b6b56).",
-   "at": 1796929276156,
-   "from": "2ff6f0cd-14f8-45aa-bcd0-683f1937dc07",
-   "name": "To-do 309: Memory consolidation",
-   "short": "Learn consolidation:",
-   "chat": "556b1f30-9166-4837-a9c5-7e3c9d9796e7",
-   "host": "62903adf5e340f87",
-   "run": 310,
-   "auto": true
   }
  ],
  "removed": {
@@ -792,7 +780,8 @@
   "c6fa6014": 1796812955875,
   "398e47f5": 1796880463233,
   "532450ca": 1796880628905,
-  "db2b6b56": 1796929222884
+  "db2b6b56": 1796929222884,
+  "a3fe7798": 1796929431688
  },
  "order": {
   "ids": [
@@ -809,7 +798,29 @@
  },
  "seq": 310,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "86fbfc53",
+   "text": "Switchboard's own copies in `extension/kit/agents` get the new line at the next extension build.",
+   "at": 1796814293806,
+   "from": "a6a451a6-e92a-4263-9e8d-bd3db5cfedde",
+   "name": "To-do 307: Approve before applying",
+   "why": "later",
+   "short": "Rebuild extension to update Switchboard agent copies"
+  }
+ ],
  "ticked": [
+  {
+   "id": "a3fe7798",
+   "text": "Learn consolidation: claimSource in extension/src/hub/learn.ts matches the proposal's Folder line against memoryDirs() with a case-sensitive includes. The 2026-12-10 proposals wrote -GitHub-Switchboard while the disk name is -GitHub-switchboard, so the source text was empty and every Switchboard note got false 'Added claims' and status: unproven. Compare folders case-insensitively (or by fs.realpathSync.native) and add a test with a case-twin folder. Found in chat 2ff6f0cd (to-do db2b6b56).",
+   "from": "2ff6f0cd-14f8-45aa-bcd0-683f1937dc07",
+   "name": "To-do 309: Memory consolidation",
+   "short": "Learn consolidation:",
+   "run": 310,
+   "auto": true,
+   "at": 1796929431688,
+   "by": "556b1f30-9166-4837-a9c5-7e3c9d9796e7"
+  },
   {
    "id": "db2b6b56",
    "text": "Memory consolidation: 10 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-10-dcdb9cb7.md, 5 adding claims with no source (marked unproven). Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
@@ -906,28 +917,6 @@
    "short": "After the worktree couple-of-issues-with-switchboard-7b9e...",
    "run": 301,
    "auto": true
-  },
-  {
-   "id": "30df3e60",
-   "text": "After the worktree to-do-298-usage-limit-reset-resumed-30-f-f0f7 merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). Its CHANGELOG Unreleased line: usage-limit resume skips headless claude -p runs and finished chats (hub-service.ts startPause and hook, limit-pause.ts printRun).",
-   "at": 1796697674958,
-   "by": "ed69b77c-2601-4c3c-be72-365a76f01759",
-   "from": "b204e585-bb06-409e-b37f-1902be5db65f",
-   "name": "To-do 298: Usage-limit reset resumed 30 finished persona panel..",
-   "short": "After the worktree to-do-298-usage-limit-reset-resumed-30...",
-   "run": 300,
-   "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "86fbfc53",
-   "text": "Switchboard's own copies in `extension/kit/agents` get the new line at the next extension build.",
-   "at": 1796814293806,
-   "from": "a6a451a6-e92a-4263-9e8d-bd3db5cfedde",
-   "name": "To-do 307: Approve before applying",
-   "why": "later",
-   "short": "Rebuild extension to update Switchboard agent copies"
   }
  ]
 }
