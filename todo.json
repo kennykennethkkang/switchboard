@@ -47,10 +47,14 @@
   {
    "id": "a3fe7798",
    "text": "Learn consolidation: claimSource in extension/src/hub/learn.ts matches the proposal's Folder line against memoryDirs() with a case-sensitive includes. The 2026-12-10 proposals wrote -GitHub-Switchboard while the disk name is -GitHub-switchboard, so the source text was empty and every Switchboard note got false 'Added claims' and status: unproven. Compare folders case-insensitively (or by fs.realpathSync.native) and add a test with a case-twin folder. Found in chat 2ff6f0cd (to-do db2b6b56).",
-   "at": 1796929267877,
+   "at": 1796929276156,
    "from": "2ff6f0cd-14f8-45aa-bcd0-683f1937dc07",
    "name": "To-do 309: Memory consolidation",
-   "short": "Learn consolidation:"
+   "short": "Learn consolidation:",
+   "chat": "556b1f30-9166-4837-a9c5-7e3c9d9796e7",
+   "host": "62903adf5e340f87",
+   "run": 310,
+   "auto": true
   }
  ],
  "removed": {
@@ -803,7 +807,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 309,
+ "seq": 310,
  "streak": 130,
  "ticked": [
   {
