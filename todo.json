@@ -43,6 +43,12 @@
    "run": 292,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "db2b6b56",
+   "text": "Memory consolidation: 10 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-10-dcdb9cb7.md, 5 adding claims with no source (marked unproven). Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
+   "at": 1796929087864,
+   "short": "Memory consolidation:"
   }
  ],
  "removed": {
@@ -796,28 +802,17 @@
  },
  "seq": 308,
  "streak": 130,
- "suggested": [
-  {
-   "id": "86fbfc53",
-   "text": "Switchboard's own copies in `extension/kit/agents` get the new line at the next extension build.",
-   "at": 1796814293806,
-   "from": "a6a451a6-e92a-4263-9e8d-bd3db5cfedde",
-   "name": "To-do 307: Approve before applying",
-   "why": "later",
-   "short": "Rebuild extension to update Switchboard agent copies"
-  }
- ],
  "ticked": [
   {
    "id": "532450ca",
    "text": "bash-approve: add a narrow hard deny for git discards (git reset --hard, git checkout -- . / git checkout ., git clean -f, git restore . ) when run in a main checkout; worktrees under .claude/worktrees, $TMPDIR, /tmp and /var/folders copies stay allowed. Edit ../claude-mods/bash-approve/hooks/register.ts HARD list and its tests, replay 7 days of real commands first (guard-rule-replay, /tmp/guard-replay pattern), security-reviewer pass, update rules.md 'always refuses' list and README, release. From chat 77add8a8 (reel toolkits head-to-head): the gstack careful replay found 0 real main-checkout runs a week, so the deny costs nothing; MiroFish persona raised it.",
+   "at": 1796880628905,
+   "by": "e10a2c5f-bdc6-4517-a141-7a365c36eec6",
    "from": "77add8a8-9cba-49e7-8d61-1b5f96230986",
    "name": "Instagram Reel Switchboard Enhancement",
    "short": "bash-approve:",
    "run": 308,
-   "auto": true,
-   "at": 1796880628905,
-   "by": "e10a2c5f-bdc6-4517-a141-7a365c36eec6"
+   "auto": true
   },
   {
    "id": "c6fa6014",
@@ -917,6 +912,17 @@
    "short": "Ship's merge check says 'pnpm run test failed' with no...",
    "run": 299,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "86fbfc53",
+   "text": "Switchboard's own copies in `extension/kit/agents` get the new line at the next extension build.",
+   "at": 1796814293806,
+   "from": "a6a451a6-e92a-4263-9e8d-bd3db5cfedde",
+   "name": "To-do 307: Approve before applying",
+   "why": "later",
+   "short": "Rebuild extension to update Switchboard agent copies"
   }
  ]
 }
