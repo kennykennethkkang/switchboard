@@ -346,7 +346,7 @@ export function Switchboard() {
     onAnswer={(sessionId, askId, choice) => send({ type: 'hub-answer', sessionId, askId, choice })} />
   // Split check: the editor answers, from VS Code or the phone; the demo fakes one.
   const split = isDemo ? (_: string, t: string) => new Promise<string[]>(r => setTimeout(() => r(demoSplit(t)), 600)) : vscodeBridge ? vscodeBridge.split.bind(vscodeBridge) : undefined
-  const newChat = <NewChat key={panel} hub={hub} send={send} upload={upload} split={split} simple={!coder} researchFirst={startsAsResearch(view, hub.thisWindow ?? hub.projects.find(p => p.isOpen)?.path)} onDone={() => setPanel('none')} />
+  const newChat = <NewChat key={panel} hub={hub} send={send} upload={upload} split={split} simple={!coder} researchFirst={startsAsResearch(view)} onDone={() => setPanel('none')} />
   const gear = <Gear key={gearAt.n} hub={hub} send={send} start={gearAt.at} problem={problem} folder={todoAt} />
   const filter = (projectChips.length > 1 || projects.length > 0) && <ProjectFilter projects={projectChips} picked={projects} tint={projectTint} busy={name => cards.filter(c => isBusy(chatShown(c.progress, hub.stuck, c.chat.sessionId)) && projectName(c.chat) === name).length} onChange={pickProjects} />
   useEffect(() => {

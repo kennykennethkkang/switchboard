@@ -223,6 +223,7 @@ Shipped with Switchboard:
 - Stripping invisible characters on commit is an idea from [watermarks-remover](https://github.com/guillaumemeyer/watermarks-remover) by Guillaume Meyer, MIT; no code is copied.
 - self-improve and Learn count a role or skill as a new version only after 30 approved held-out results, ChiefGyk3D's rule for the personas in [department-of-internal-arguments](https://github.com/ChiefGyk3D/department-of-internal-arguments), Apache 2.0; idea only, no code copied.
 - The local-draft skill follows the local-llm-routing pack in [department-of-internal-arguments](https://github.com/ChiefGyk3D/department-of-internal-arguments) by ChiefGyk3D, Apache 2.0 (local output is a draft checked against its source, echo and compare identifiers, quote then answer, output only what was asked); rewritten, no text copied.
+- The kit comment rule's keep list (license headers, public API docs, behavior an outside dependency forces, style-only lint suppressions) and its rename-instead-of-comment flag come from comment-sicko in [pstack](https://github.com/cursor/plugins/tree/main/pstack) by Lauren Tan, MIT. Idea only; picked over the old rule on a planted-comment test.
 
 Installed by Set up from their own repos (not bundled):
 

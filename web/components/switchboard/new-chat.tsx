@@ -45,7 +45,7 @@ function Related({ text, chats, project, texts, onSend }: { text: string; chats:
     <button type="button" className="hub-btn" onClick={() => onSend(hit.sessionId)} title={`Send this to ${hit.name} instead of starting a new chat`}>Send there</button></p>
 }
 
-/** simple: Simple view, without Wait on, Pipeline, Own worktree and Tools (a code chat or busy project still gets its own worktree). researchFirst: opened from the Research page or window, so Research starts on. */
+/** simple: Simple view, without Wait on, Pipeline, Own worktree and Tools (a code chat or busy project still gets its own worktree). researchFirst: opened from the Research page, so Research starts on. */
 export function NewChat({ hub, send, upload, split, simple, researchFirst, onDone }: { hub: HubState; send: (c: HubCommand) => void; upload: Upload; split?: SplitAsks; simple?: boolean; researchFirst?: boolean; onDone: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const goalRef = useRef<HTMLTextAreaElement>(null)

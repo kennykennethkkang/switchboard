@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 // Runs each role agent headless on each model over tasks with hidden scoring, then prints a table and a pick per role.
 // --codex gpt-6-luna@high,gpt-5.6-terra@medium runs engineer and qa through codex exec instead (arms show as codex:model@effort)
+// --agents <dir> reads role files from there instead of ~/.claude/agents, to bench role-file variants (use a separate --out per variant)
 // usage: bench.mjs [--models fable,opus,sonnet,haiku] [--efforts medium,xhigh] [--tasks t12,q3] [--roles engineer,qa,researcher] [--reps 1] [--jobs 2] [--out dir] [--report]
 import { CLAUDE_SANDBOX, codexArgs } from './sandbox.mjs'
 import { spawn, spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -29,8 +31,10 @@ function pythonRun(args, options) {
   return result.error?.code === 'ENOENT' ? spawnSync('python', args, options) : result
 }
 const OUT = path.resolve(arg('out', path.join(os.homedir(), '.claude', 'model-bench')))
-const AGENTS = path.join(os.homedir(), '.claude', 'agents')
+const AGENTS = path.resolve(arg('agents', path.join(os.homedir(), '.claude', 'agents')))
 const RESULTS = path.join(OUT, 'results.json')
+// run dirs live outside ~/.claude: Claude Code refuses Edit and Write there as sensitive files, so engineer runs scored 0
+const RUNS = path.join(os.tmpdir(), 'model-bench-runs', `${path.basename(OUT)}-${createHash('sha1').update(OUT).digest('hex').slice(0, 8)}`)
 const TOT = { t8: 8, t9: 7, t10: 7, t11: 8, t12: 23, t13: 17, p1: 80, p2: 55 }
 // project tasks run long: bigger budget and timeout
 const big = task => task.startsWith('p')
@@ -38,7 +42,8 @@ const total = task => TOT[task] ?? fs.readdirSync(path.join(TASKS, task, 'hidden
   .reduce((n, s) => n + (s.match(/^\s*(?:def test_|(?:test|it)\()/gm) || []).length, 0)
 const UNATTENDED = '\n\nYou are running unattended: nobody will answer questions, so decide and proceed. Work only inside the current directory. When finished, reply with a short summary.'
 
-fs.mkdirSync(path.join(OUT, 'runs'), { recursive: true })
+fs.mkdirSync(OUT, { recursive: true })
+fs.mkdirSync(RUNS, { recursive: true })
 const results = fs.existsSync(RESULTS) ? JSON.parse(fs.readFileSync(RESULTS, 'utf8')) : []
 const save = () => fs.writeFileSync(RESULTS, JSON.stringify(results, null, 1))
 
@@ -182,7 +187,7 @@ let stopped = false
 async function run({ role, model, task, rep }) {
   const id = `${role}-${model}-${task}-${rep}`
   if (stopped || results.some(r => r.id === id && !r.error)) return
-  const dir = path.join(OUT, 'runs', id)
+  const dir = path.join(RUNS, id)
   fs.rmSync(dir, { recursive: true, force: true })
   fs.cpSync(path.join(TASKS, task, 'ws'), dir, { recursive: true })
   fs.mkdirSync(path.join(dir, '.claude', 'agents'), { recursive: true })
@@ -247,7 +252,7 @@ if (process.argv.includes('--rescore')) {
     // agent-run errors stay for the next bench run to redo; a failed rejudge keeps the old score
     if (r.text === undefined) { console.log(`${r.id}: no saved reply, kept ${(r.score * 100).toFixed(0)}%`); continue }
     if (r.error && !r.error.startsWith('judge')) { console.log(`${r.id}: run failed, left for a rerun`); continue }
-    const s = await scoreQa(r.task, r.text, path.join(OUT, 'runs', r.id))
+    const s = await scoreQa(r.task, r.text, path.join(RUNS, r.id))
     if (s.error && !r.error) { console.log(`${r.id}: ${s.error}, kept ${(r.score * 100).toFixed(0)}%`); continue }
     Object.assign(r, s); if (!s.error) delete r.error
     save(); console.log(`${r.id}: rescored ${(r.score * 100).toFixed(0)}%`)

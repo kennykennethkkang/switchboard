@@ -11,12 +11,10 @@ test('withDepth prefixes all but Auto, withoutDepth undoes it', () => {
   assert.equal(withoutDepth('Deep level: Why?'), 'Why?')
 })
 
-test('startsAsResearch on the Research page or in the Research window', () => {
-  assert.equal(startsAsResearch('research', '/Users/k/GitHub/app'), true)
-  assert.equal(startsAsResearch('now', '/Users/k/Documents/Research'), true)
-  assert.equal(startsAsResearch('now', '/Users/k/Documents/Research/'), true)
-  assert.equal(startsAsResearch('now', '/Users/k/Documents/Research/old'), false)
-  assert.equal(startsAsResearch('now', undefined), false)
+test('startsAsResearch only on the Research page', () => {
+  assert.equal(startsAsResearch('research'), true)
+  assert.equal(startsAsResearch('now'), false)
+  assert.equal(startsAsResearch('ship'), false)
 })
 
 const chat = (sessionId: string, name: string) => ({ pid: 1, sessionId, name, cwd: '/Users/k/Documents/Research', link: '', live: true, why: [] })
@@ -43,7 +41,6 @@ test('sectionsOf counts headings', () => {
 })
 
 test('Windows Research paths and killed chats', () => {
-  assert.equal(startsAsResearch('now', 'C:\\Users\\k\\Documents\\Research'), true)
   const hub = {
     chats: [{ ...chat('dead', 'Killed'), live: false }],
     progress: [prog('dead', { state: 'idle' as const })],

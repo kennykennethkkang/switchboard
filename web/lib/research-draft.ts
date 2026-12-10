@@ -13,10 +13,8 @@ export type Depth = (typeof DEPTHS)[number][0]
 export const withDepth = (text: string, depth: Depth) => (depth === 'auto' ? text : `${depth[0].toUpperCase()}${depth.slice(1)} level: ${text}`)
 export const withoutDepth = (text: string) => text.replace(/^(quick|standard|deep) level:\s*/i, '')
 
-/** The Research window's folder. */
-export const isResearchPath = (path?: string) => !!path && /[\\/]Documents[\\/]Research[\\/]?$/i.test(path)
-/** New chat starts as research on the Research page and in the Research window. */
-export const startsAsResearch = (page: string, openPath?: string) => page === 'research' || isResearchPath(openPath)
+/** New chat starts as research only on the Research page. */
+export const startsAsResearch = (page: string) => page === 'research'
 
 export type LiveDraft = { sessionId: string; text: string; at: number; title: string; chat: string; now?: ResearchRow }
 

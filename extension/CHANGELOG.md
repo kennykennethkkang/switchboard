@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.21.255
+
+- Kit: the comment rule keeps license headers, public API docs, notes on behavior a dependency or platform forces, and style-only lint suppressions, and asks for a rename or reshape instead of a comment for a surprise in our own code. On a planted-comment test it deleted no good comments; the old rule deleted 3 in every run
+- Kit: model-bench takes `--agents <dir>` to compare role-file variants, and its run folders moved to the system temp dir: Claude Code refuses edits under ~/.claude, so Claude engineer runs there scored 0
+
+## 0.21.254
+
+- New chat starts as research only when opened on the Research tab. Opened anywhere else (another project's window, the Home page) it starts as a normal chat with the Research switch off
+- Kit: engineer-codex and qa-codex ignore design-hook triage prompts and end on the Report
+
 ## 0.21.253
 
 - Saved research titles and the research tab header drop the Depth chip prefix ("Standard level: ")
