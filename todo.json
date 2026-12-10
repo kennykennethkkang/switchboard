@@ -47,10 +47,14 @@
   {
    "id": "09dca053",
    "text": "After the worktree adjust-switchboard-so-that-all-c82e merges into main (read Ship's merge.text in /hub/state, never poll main): release that round (bump, CHANGELOG, package, install). It holds terminal questions on cards (Code Mode, plan and folder trust from the screen, plain-text reply field), the Research library in ~/Documents/Research with a one-time copy, the 5/15/30/60 min research time budget, link checks, and phone layout fixes. From chat adjust-switchboard-so-that-all-c82e.",
-   "at": 1796940161632,
+   "at": 1796945212441,
    "from": "ee195dbe-5c18-4d9b-8158-01089b1d7a10",
    "name": "Adjust switchboard so that all",
-   "short": "After the worktree adjust-switchboard-so-that-all-c82e..."
+   "short": "After the worktree adjust-switchboard-so-that-all-c82e...",
+   "chat": "f2e7021a-3c54-4730-9605-16f4c459d6c5",
+   "host": "62903adf5e340f87",
+   "run": 311,
+   "auto": true
   }
  ],
  "removed": {
@@ -804,7 +808,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 310,
+ "seq": 311,
  "streak": 130,
  "ticked": [
   {
