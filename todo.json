@@ -71,6 +71,14 @@
    "from": "7fd8a271-388c-404f-9bd2-ba5e3623d27b",
    "name": "Instagram reel switchboard integration",
    "short": "Phone (from chat 'Instagram reel switchboard..."
+  },
+  {
+   "id": "48fd7953",
+   "text": "Phone (from chat 'Instagram reel switchboard integration'): the 'Research finished' notice (.rl-toast-host in research-library.css) covers the last rows above the tab bar until closed. Make it auto-dismiss or leave room under it on touch phones. Coordinate with any running research chat that holds research files.",
+   "at": 1797020971192,
+   "from": "7fd8a271-388c-404f-9bd2-ba5e3623d27b",
+   "name": "Instagram reel switchboard integration",
+   "short": "Phone (from chat 'Instagram reel switchboard integration'):"
   }
  ],
  "removed": {
