@@ -64,19 +64,6 @@
    "stopped": true
   },
   {
-   "id": "86fbfc53-ok",
-   "text": "Switchboard's own copies in `extension/kit/agents` get the new line at the next extension build.",
-   "at": 1797025611293,
-   "from": "a6a451a6-e92a-4263-9e8d-bd3db5cfedde",
-   "name": "To-do 307: Approve before applying",
-   "why": "later",
-   "short": "Rebuild extension to update Switchboard agent copies",
-   "chat": "c6d8799e-3f0d-4955-9bfc-da20869442a2",
-   "host": "62903adf5e340f87",
-   "run": 318,
-   "auto": true
-  },
-  {
    "id": "0c96eb79-ok",
    "text": "Two windows on the same folder can each open a tab for one job.",
    "at": 1797021003028,
@@ -851,7 +838,8 @@
   "a7da43a7": 1797021269228,
   "f0d50456": 1797021585563,
   "4f676485": 1797022023081,
-  "fcc466ec": 1797023029495
+  "fcc466ec": 1797023029495,
+  "86fbfc53-ok": 1797025666442
  },
  "order": {
   "ids": [
@@ -869,6 +857,18 @@
  "seq": 318,
  "streak": 130,
  "ticked": [
+  {
+   "id": "86fbfc53-ok",
+   "text": "Switchboard's own copies in `extension/kit/agents` get the new line at the next extension build.",
+   "from": "a6a451a6-e92a-4263-9e8d-bd3db5cfedde",
+   "name": "To-do 307: Approve before applying",
+   "why": "later",
+   "short": "Rebuild extension to update Switchboard agent copies",
+   "run": 318,
+   "auto": true,
+   "at": 1797025666442,
+   "by": "c6d8799e-3f0d-4955-9bfc-da20869442a2"
+  },
   {
    "id": "fcc466ec",
    "text": "Set up only installs a third-party skill from extension/kit/setup.json when it is missing (lacking() in extension/src/hub/setup.ts), so installed copies go stale (seven were behind upstream on 2026-12-11). Add a refresh: compare the installed copy with the repo and update it only when every local file blob exists in upstream history (a local-only blob means a local edit, keep it). See memory mac-tool-updates. From chat \"Update Cloudflare security audit plugin\" (e2ffc0).",
@@ -962,17 +962,6 @@
    "by": "2ff6f0cd-14f8-45aa-bcd0-683f1937dc07",
    "short": "Memory consolidation:",
    "run": 309,
-   "auto": true
-  },
-  {
-   "id": "532450ca",
-   "text": "bash-approve: add a narrow hard deny for git discards (git reset --hard, git checkout -- . / git checkout ., git clean -f, git restore . ) when run in a main checkout; worktrees under .claude/worktrees, $TMPDIR, /tmp and /var/folders copies stay allowed. Edit ../claude-mods/bash-approve/hooks/register.ts HARD list and its tests, replay 7 days of real commands first (guard-rule-replay, /tmp/guard-replay pattern), security-reviewer pass, update rules.md 'always refuses' list and README, release. From chat 77add8a8 (reel toolkits head-to-head): the gstack careful replay found 0 real main-checkout runs a week, so the deny costs nothing; MiroFish persona raised it.",
-   "at": 1796880628905,
-   "by": "e10a2c5f-bdc6-4517-a141-7a365c36eec6",
-   "from": "77add8a8-9cba-49e7-8d61-1b5f96230986",
-   "name": "Instagram Reel Switchboard Enhancement",
-   "short": "bash-approve:",
-   "run": 308,
    "auto": true
   }
  ]
