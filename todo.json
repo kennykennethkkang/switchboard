@@ -102,6 +102,14 @@
    "name": "Can we fix up how",
    "why": "later",
    "short": "Mark failed Codex tool calls as failed"
+  },
+  {
+   "id": "1eb1b64f",
+   "text": "After Ship merges worktree to-do-314-phone-from-chat-instagram-reel-8c95 into main: release it (bump, package, install). CHANGELOG line: 'Settings and other selects are 44px tall on touch phones: WebKit kept them 26px under its native select style, so phones now draw the arrow themselves (web/app/globals.css).'",
+   "at": 1797021585701,
+   "from": "fdf92eb1-bf10-4d0e-865c-bb0457b8a7da",
+   "name": "To-do 314: Phone (from chat 'Instagram reel switchboard...",
+   "short": "After Ship merges worktree..."
   }
  ],
  "removed": {
@@ -871,13 +879,13 @@
   {
    "id": "f0d50456",
    "text": "Phone (from chat 'Instagram reel switchboard integration', worktree instagram-reel-switchboard-integration-5d22): Settings page native selects (.hub-settings select.hub-select, e.g. 'Hide done chats') render 26px tall in WebKit iPhone emulation even though three min-height 44px rules match them; find why (appearance? WebKit select sizing) and make them 44px on touch phones only. Check with node ~/.claude/bench-kit/webkit-phone/wk.mjs.",
+   "at": 1797021585563,
+   "by": "fdf92eb1-bf10-4d0e-865c-bb0457b8a7da",
    "from": "7fd8a271-388c-404f-9bd2-ba5e3623d27b",
    "name": "Instagram reel switchboard integration",
    "short": "Phone (from chat 'Instagram reel switchboard...",
    "run": 314,
-   "auto": true,
-   "at": 1797021585563,
-   "by": "fdf92eb1-bf10-4d0e-865c-bb0457b8a7da"
+   "auto": true
   },
   {
    "id": "a7da43a7",
