@@ -113,6 +113,15 @@
    "name": "Can we fix up how",
    "why": "later",
    "short": "Prevent duplicate job tabs across two windows"
+  },
+  {
+   "id": "b560d51f-ok",
+   "text": "Codex does not report failed tool calls, so a failed step is not marked as failed.",
+   "at": 1797021008937,
+   "from": "803a9e20-5a08-4d3e-936e-5660ab50bb6e",
+   "name": "Can we fix up how",
+   "why": "later",
+   "short": "Mark failed Codex tool calls as failed"
   }
  ],
  "removed": {
@@ -858,7 +867,8 @@
   "8542ca6c": 1797011919598,
   "8c1b5496": 1797011919745,
   "86fbfc53": 1797020998167,
-  "0c96eb79": 1797021003028
+  "0c96eb79": 1797021003028,
+  "b560d51f": 1797021008937
  },
  "order": {
   "ids": [
@@ -981,17 +991,6 @@
    "short": "After the worktree fix-vs-code-cwd-deleted-error-2ac5...",
    "run": 304,
    "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "b560d51f",
-   "text": "Codex does not report failed tool calls, so a failed step is not marked as failed.",
-   "at": 1797011495972,
-   "from": "803a9e20-5a08-4d3e-936e-5660ab50bb6e",
-   "name": "Can we fix up how",
-   "why": "later",
-   "short": "Mark failed Codex tool calls as failed"
   }
  ]
 }
