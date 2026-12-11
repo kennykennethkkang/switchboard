@@ -53,18 +53,6 @@
    "short": "After the worktree update-cloudflare-security-audit-plugi..."
   },
   {
-   "id": "f0d50456",
-   "text": "Phone (from chat 'Instagram reel switchboard integration', worktree instagram-reel-switchboard-integration-5d22): Settings page native selects (.hub-settings select.hub-select, e.g. 'Hide done chats') render 26px tall in WebKit iPhone emulation even though three min-height 44px rules match them; find why (appearance? WebKit select sizing) and make them 44px on touch phones only. Check with node ~/.claude/bench-kit/webkit-phone/wk.mjs.",
-   "at": 1797021282045,
-   "from": "7fd8a271-388c-404f-9bd2-ba5e3623d27b",
-   "name": "Instagram reel switchboard integration",
-   "short": "Phone (from chat 'Instagram reel switchboard...",
-   "chat": "fdf92eb1-bf10-4d0e-865c-bb0457b8a7da",
-   "host": "62903adf5e340f87",
-   "run": 314,
-   "auto": true
-  },
-  {
    "id": "48fd7953",
    "text": "Phone (from chat 'Instagram reel switchboard integration'): the 'Research finished' notice (.rl-toast-host in research-library.css) covers the last rows above the tab bar until closed. Make it auto-dismiss or leave room under it on touch phones. Coordinate with any running research chat that holds research files.",
    "at": 1797020971192,
@@ -861,7 +849,8 @@
   "86fbfc53": 1797020998167,
   "0c96eb79": 1797021003028,
   "b560d51f": 1797021008937,
-  "a7da43a7": 1797021269228
+  "a7da43a7": 1797021269228,
+  "f0d50456": 1797021585563
  },
  "order": {
   "ids": [
@@ -879,6 +868,17 @@
  "seq": 314,
  "streak": 130,
  "ticked": [
+  {
+   "id": "f0d50456",
+   "text": "Phone (from chat 'Instagram reel switchboard integration', worktree instagram-reel-switchboard-integration-5d22): Settings page native selects (.hub-settings select.hub-select, e.g. 'Hide done chats') render 26px tall in WebKit iPhone emulation even though three min-height 44px rules match them; find why (appearance? WebKit select sizing) and make them 44px on touch phones only. Check with node ~/.claude/bench-kit/webkit-phone/wk.mjs.",
+   "from": "7fd8a271-388c-404f-9bd2-ba5e3623d27b",
+   "name": "Instagram reel switchboard integration",
+   "short": "Phone (from chat 'Instagram reel switchboard...",
+   "run": 314,
+   "auto": true,
+   "at": 1797021585563,
+   "by": "fdf92eb1-bf10-4d0e-865c-bb0457b8a7da"
+  },
   {
    "id": "a7da43a7",
    "text": "After Ship merges worktree instagram-reel-switchboard-integration-5d22 into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). CHANGELOG lines: 'Phone: one-row header with a round New chat button, solid tab bar with badges on the icon corner, usage strip at the page end'; 'Phone: Chats shows the list or the open chat, Back closes the chat'; 'Phone: compact stat tiles on Plan, Ship, Live and Map; Plan tabs share the width; Ship files show name over folder; 16px fields so iOS does not zoom'. Change note: .switchboard/changes/2026-12-11-instagram-reel-phone-layout-5d22.md",
@@ -972,17 +972,6 @@
    "name": "To-do 305: Auto resume toggle in Switchboard",
    "short": "After the worktree to-do-305-auto-resume-toggle-in-switch...",
    "run": 306,
-   "auto": true
-  },
-  {
-   "id": "78905ebf",
-   "text": "Auto resume toggle in Switchboard: a setting the user can switch on so a chat cut off by the 5-hour usage limit (even at 100%) resumes on its own when the limit resets, every time. Include resuming the subagents the limit cut off (SendMessage to each agent id) and rerunning failed workflow agents. (asked in the Zellizard chat \"Lets do a full ui\", 2026-12-08)",
-   "at": 1796736243107,
-   "by": "e5967ad1-5ff4-42bc-b163-766d2cbbeea5",
-   "from": "7d22d149-a9c3-44b5-84ae-bda5413be4bf",
-   "name": "Lets do a full ui",
-   "short": "Auto resume toggle in Switchboard:",
-   "run": 305,
    "auto": true
   }
  ]
