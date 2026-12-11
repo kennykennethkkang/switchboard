@@ -43,6 +43,14 @@
    "run": 292,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "1f11aabb",
+   "text": "After the worktree update-cloudflare-security-audit-plugin-00a9 merges into main (read Ship's merge.text in /hub/state, never poll main): release Switchboard (bump, package, install). CHANGELOG bullet: \"Set up installs Cloudflare's security-audit skill (cloudflare/security-audit-skill, MIT) into ~/.claude/skills and ~/.agents/skills; credited in README, NOTICE and Credits.\" From chat \"Update Cloudflare security audit plugin\" (e2ffc0).",
+   "at": 1797019263177,
+   "from": "c5c1dd88-0427-48fe-9cb3-16fe06825cfc",
+   "name": "Update Cloudflare security audit plugin",
+   "short": "After the worktree update-cloudflare-security-audit-plugi..."
   }
  ],
  "removed": {
@@ -803,44 +811,15 @@
  },
  "seq": 312,
  "streak": 130,
- "suggested": [
-  {
-   "id": "86fbfc53",
-   "text": "Switchboard's own copies in `extension/kit/agents` get the new line at the next extension build.",
-   "at": 1796814293806,
-   "from": "a6a451a6-e92a-4263-9e8d-bd3db5cfedde",
-   "name": "To-do 307: Approve before applying",
-   "why": "later",
-   "short": "Rebuild extension to update Switchboard agent copies"
-  },
-  {
-   "id": "0c96eb79",
-   "text": "Two windows on the same folder can each open a tab for one job.",
-   "at": 1797011495972,
-   "from": "803a9e20-5a08-4d3e-936e-5660ab50bb6e",
-   "name": "Can we fix up how",
-   "why": "later",
-   "short": "Prevent duplicate job tabs across two windows"
-  },
-  {
-   "id": "b560d51f",
-   "text": "Codex does not report failed tool calls, so a failed step is not marked as failed.",
-   "at": 1797011495972,
-   "from": "803a9e20-5a08-4d3e-936e-5660ab50bb6e",
-   "name": "Can we fix up how",
-   "why": "later",
-   "short": "Mark failed Codex tool calls as failed"
-  }
- ],
  "ticked": [
   {
    "id": "8c1b5496",
    "text": "After the worktree can-we-fix-up-how-6bef merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). CHANGELOG lines: Codex jobs open a terminal tab with the brief, Codex's messages, commands with output and changed files, closing when the job ends; the Live role row and map desk of a Codex job show its current step; Codex chat permissions (Bypass, Ask, Auto) with Codex approval prompts as cards; a Codex chat started from Switchboard runs in a shell, so its Screen tab works on Mac and Linux.",
+   "at": 1797011919745,
+   "by": "19ada5c9-7e4a-4a53-809a-31b011e8817c",
    "from": "803a9e20-5a08-4d3e-936e-5660ab50bb6e",
    "name": "Can we fix up how",
-   "short": "After the worktree can-we-fix-up-how-6bef merges into...",
-   "at": 1797011919745,
-   "by": "19ada5c9-7e4a-4a53-809a-31b011e8817c"
+   "short": "After the worktree can-we-fix-up-how-6bef merges into..."
   },
   {
    "id": "8542ca6c",
@@ -938,6 +917,35 @@
    "short": "After the worktree fix-vs-code-cwd-deleted-error-2ac5...",
    "run": 304,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "86fbfc53",
+   "text": "Switchboard's own copies in `extension/kit/agents` get the new line at the next extension build.",
+   "at": 1796814293806,
+   "from": "a6a451a6-e92a-4263-9e8d-bd3db5cfedde",
+   "name": "To-do 307: Approve before applying",
+   "why": "later",
+   "short": "Rebuild extension to update Switchboard agent copies"
+  },
+  {
+   "id": "0c96eb79",
+   "text": "Two windows on the same folder can each open a tab for one job.",
+   "at": 1797011495972,
+   "from": "803a9e20-5a08-4d3e-936e-5660ab50bb6e",
+   "name": "Can we fix up how",
+   "why": "later",
+   "short": "Prevent duplicate job tabs across two windows"
+  },
+  {
+   "id": "b560d51f",
+   "text": "Codex does not report failed tool calls, so a failed step is not marked as failed.",
+   "at": 1797011495972,
+   "from": "803a9e20-5a08-4d3e-936e-5660ab50bb6e",
+   "name": "Can we fix up how",
+   "why": "later",
+   "short": "Mark failed Codex tool calls as failed"
   }
  ]
 }
