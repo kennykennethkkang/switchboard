@@ -66,11 +66,15 @@
   {
    "id": "0c96eb79-ok",
    "text": "Two windows on the same folder can each open a tab for one job.",
-   "at": 1797021003028,
+   "at": 1797029737549,
    "from": "803a9e20-5a08-4d3e-936e-5660ab50bb6e",
    "name": "Can we fix up how",
    "why": "later",
-   "short": "Prevent duplicate job tabs across two windows"
+   "short": "Prevent duplicate job tabs across two windows",
+   "chat": "9ebecc90-245d-4601-84cc-d4fd282ffc1a",
+   "host": "62903adf5e340f87",
+   "run": 319,
+   "auto": true
   },
   {
    "id": "b560d51f-ok",
@@ -854,20 +858,20 @@
   ],
   "at": 1795682858753
  },
- "seq": 318,
+ "seq": 319,
  "streak": 130,
  "ticked": [
   {
    "id": "86fbfc53-ok",
    "text": "Switchboard's own copies in `extension/kit/agents` get the new line at the next extension build.",
+   "at": 1797025666442,
+   "by": "c6d8799e-3f0d-4955-9bfc-da20869442a2",
    "from": "a6a451a6-e92a-4263-9e8d-bd3db5cfedde",
    "name": "To-do 307: Approve before applying",
    "why": "later",
    "short": "Rebuild extension to update Switchboard agent copies",
    "run": 318,
-   "auto": true,
-   "at": 1797025666442,
-   "by": "c6d8799e-3f0d-4955-9bfc-da20869442a2"
+   "auto": true
   },
   {
    "id": "fcc466ec",
