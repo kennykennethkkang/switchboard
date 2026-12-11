@@ -64,19 +64,6 @@
    "stopped": true
   },
   {
-   "id": "0c96eb79-ok",
-   "text": "Two windows on the same folder can each open a tab for one job.",
-   "at": 1797029737549,
-   "from": "803a9e20-5a08-4d3e-936e-5660ab50bb6e",
-   "name": "Can we fix up how",
-   "why": "later",
-   "short": "Prevent duplicate job tabs across two windows",
-   "chat": "9ebecc90-245d-4601-84cc-d4fd282ffc1a",
-   "host": "62903adf5e340f87",
-   "run": 319,
-   "auto": true
-  },
-  {
    "id": "b560d51f-ok",
    "text": "Codex does not report failed tool calls, so a failed step is not marked as failed.",
    "at": 1797021008937,
@@ -843,7 +830,8 @@
   "f0d50456": 1797021585563,
   "4f676485": 1797022023081,
   "fcc466ec": 1797023029495,
-  "86fbfc53-ok": 1797025666442
+  "86fbfc53-ok": 1797025666442,
+  "0c96eb79-ok": 1797030131042
  },
  "order": {
   "ids": [
@@ -861,6 +849,18 @@
  "seq": 319,
  "streak": 130,
  "ticked": [
+  {
+   "id": "0c96eb79-ok",
+   "text": "Two windows on the same folder can each open a tab for one job.",
+   "from": "803a9e20-5a08-4d3e-936e-5660ab50bb6e",
+   "name": "Can we fix up how",
+   "why": "later",
+   "short": "Prevent duplicate job tabs across two windows",
+   "run": 319,
+   "auto": true,
+   "at": 1797030131042,
+   "by": "9ebecc90-245d-4601-84cc-d4fd282ffc1a"
+  },
   {
    "id": "86fbfc53-ok",
    "text": "Switchboard's own copies in `extension/kit/agents` get the new line at the next extension build.",
@@ -957,15 +957,6 @@
    "name": "To-do 309: Memory consolidation",
    "short": "Learn consolidation:",
    "run": 310,
-   "auto": true
-  },
-  {
-   "id": "db2b6b56",
-   "text": "Memory consolidation: 10 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-10-dcdb9cb7.md, 5 adding claims with no source (marked unproven). Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
-   "at": 1796929222884,
-   "by": "2ff6f0cd-14f8-45aa-bcd0-683f1937dc07",
-   "short": "Memory consolidation:",
-   "run": 309,
    "auto": true
   }
  ]
