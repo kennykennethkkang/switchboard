@@ -43,14 +43,6 @@
    "run": 292,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "8c1b5496",
-   "text": "After the worktree can-we-fix-up-how-6bef merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). CHANGELOG lines: Codex jobs open a terminal tab with the brief, Codex's messages, commands with output and changed files, closing when the job ends; the Live role row and map desk of a Codex job show its current step; Codex chat permissions (Bypass, Ask, Auto) with Codex approval prompts as cards; a Codex chat started from Switchboard runs in a shell, so its Screen tab works on Mac and Linux.",
-   "at": 1796991226960,
-   "from": "803a9e20-5a08-4d3e-936e-5660ab50bb6e",
-   "name": "Can we fix up how",
-   "short": "After the worktree can-we-fix-up-how-6bef merges into..."
   }
  ],
  "removed": {
@@ -793,7 +785,8 @@
   "32449f90": 1796957354740,
   "09dca053": 1796957496082,
   "958e12c8": 1797011493837,
-  "8542ca6c": 1797011919598
+  "8542ca6c": 1797011919598,
+  "8c1b5496": 1797011919745
  },
  "order": {
   "ids": [
@@ -841,15 +834,24 @@
  ],
  "ticked": [
   {
+   "id": "8c1b5496",
+   "text": "After the worktree can-we-fix-up-how-6bef merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). CHANGELOG lines: Codex jobs open a terminal tab with the brief, Codex's messages, commands with output and changed files, closing when the job ends; the Live role row and map desk of a Codex job show its current step; Codex chat permissions (Bypass, Ask, Auto) with Codex approval prompts as cards; a Codex chat started from Switchboard runs in a shell, so its Screen tab works on Mac and Linux.",
+   "from": "803a9e20-5a08-4d3e-936e-5660ab50bb6e",
+   "name": "Can we fix up how",
+   "short": "After the worktree can-we-fix-up-how-6bef merges into...",
+   "at": 1797011919745,
+   "by": "19ada5c9-7e4a-4a53-809a-31b011e8817c"
+  },
+  {
    "id": "8542ca6c",
    "text": "After the worktree why-isn-t-the-pdfs-linked-605a merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, CHANGELOG bullet 'Research: PDFs a chat makes are pinned to their report and open from a button on it', package, install). Then open the Pokemon distribution rights report on the Research tab and check its two PDF buttons open in Preview.",
+   "at": 1797011919598,
+   "by": "19ada5c9-7e4a-4a53-809a-31b011e8817c",
    "from": "59cfd36c-660c-437b-9ba8-5f06231c203b",
    "name": "Why isn't the pdfs linked",
    "short": "After the worktree why-isn-t-the-pdfs-linked-605a merges...",
    "run": 312,
-   "auto": true,
-   "at": 1797011919598,
-   "by": "19ada5c9-7e4a-4a53-809a-31b011e8817c"
+   "auto": true
   },
   {
    "id": "09dca053",
@@ -935,17 +937,6 @@
    "name": "Fix VS Code cwd-deleted error",
    "short": "After the worktree fix-vs-code-cwd-deleted-error-2ac5...",
    "run": 304,
-   "auto": true
-  },
-  {
-   "id": "420899fb",
-   "text": "Compact the Switchboard memory index (~/.claude/projects/-Users-kennykennethkkang-Documents-GitHub-Switchboard/memory/MEMORY.md, 160 lines) to under 140 with the memory-fix skill: merge or archive stale entries, keep one line each, run memory-gold before and after. From chat Fix MiroFish A B testing.",
-   "at": 1796707291526,
-   "by": "9add7b60-ff50-4135-8049-2cd5a8812463",
-   "from": "dca23af1-6004-40d8-a4e4-6c997b4e5656",
-   "name": "Fix MiroFish A B testing",
-   "short": "Compact the Switchboard memory index...",
-   "run": 303,
    "auto": true
   }
  ]
