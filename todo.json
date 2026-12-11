@@ -47,10 +47,14 @@
   {
    "id": "1f11aabb",
    "text": "After the worktree update-cloudflare-security-audit-plugin-00a9 merges into main (read Ship's merge.text in /hub/state, never poll main): release Switchboard (bump, package, install). CHANGELOG bullet: \"Set up installs Cloudflare's security-audit skill (cloudflare/security-audit-skill, MIT) into ~/.claude/skills and ~/.agents/skills; credited in README, NOTICE and Credits.\" From chat \"Update Cloudflare security audit plugin\" (e2ffc0).",
-   "at": 1797019263177,
+   "at": 1797032026122,
    "from": "c5c1dd88-0427-48fe-9cb3-16fe06825cfc",
    "name": "Update Cloudflare security audit plugin",
-   "short": "After the worktree update-cloudflare-security-audit-plugi..."
+   "short": "After the worktree update-cloudflare-security-audit-plugi...",
+   "chat": "ee355770-7623-4d20-857a-53609d7f5b00",
+   "host": "62903adf5e340f87",
+   "run": 320,
+   "auto": true
   },
   {
    "id": "48fd7953",
@@ -846,20 +850,20 @@
   ],
   "at": 1795682858753
  },
- "seq": 319,
+ "seq": 320,
  "streak": 130,
  "ticked": [
   {
    "id": "0c96eb79-ok",
    "text": "Two windows on the same folder can each open a tab for one job.",
+   "at": 1797030131042,
+   "by": "9ebecc90-245d-4601-84cc-d4fd282ffc1a",
    "from": "803a9e20-5a08-4d3e-936e-5660ab50bb6e",
    "name": "Can we fix up how",
    "why": "later",
    "short": "Prevent duplicate job tabs across two windows",
    "run": 319,
-   "auto": true,
-   "at": 1797030131042,
-   "by": "9ebecc90-245d-4601-84cc-d4fd282ffc1a"
+   "auto": true
   },
   {
    "id": "86fbfc53-ok",
