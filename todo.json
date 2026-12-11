@@ -64,18 +64,6 @@
    "stopped": true
   },
   {
-   "id": "fcc466ec",
-   "text": "Set up only installs a third-party skill from extension/kit/setup.json when it is missing (lacking() in extension/src/hub/setup.ts), so installed copies go stale (seven were behind upstream on 2026-12-11). Add a refresh: compare the installed copy with the repo and update it only when every local file blob exists in upstream history (a local-only blob means a local edit, keep it). See memory mac-tool-updates. From chat \"Update Cloudflare security audit plugin\" (e2ffc0).",
-   "at": 1797022035919,
-   "from": "c5c1dd88-0427-48fe-9cb3-16fe06825cfc",
-   "name": "Update Cloudflare security audit plugin",
-   "short": "Set up only installs a third-party skill from...",
-   "chat": "2089d48b-cccf-4a37-83b1-dd9d4df4b65b",
-   "host": "62903adf5e340f87",
-   "run": 317,
-   "auto": true
-  },
-  {
    "id": "86fbfc53-ok",
    "text": "Switchboard's own copies in `extension/kit/agents` get the new line at the next extension build.",
    "at": 1797020998167,
@@ -858,7 +846,8 @@
   "b560d51f": 1797021008937,
   "a7da43a7": 1797021269228,
   "f0d50456": 1797021585563,
-  "4f676485": 1797022023081
+  "4f676485": 1797022023081,
+  "fcc466ec": 1797023029495
  },
  "order": {
   "ids": [
@@ -876,6 +865,17 @@
  "seq": 317,
  "streak": 130,
  "ticked": [
+  {
+   "id": "fcc466ec",
+   "text": "Set up only installs a third-party skill from extension/kit/setup.json when it is missing (lacking() in extension/src/hub/setup.ts), so installed copies go stale (seven were behind upstream on 2026-12-11). Add a refresh: compare the installed copy with the repo and update it only when every local file blob exists in upstream history (a local-only blob means a local edit, keep it). See memory mac-tool-updates. From chat \"Update Cloudflare security audit plugin\" (e2ffc0).",
+   "from": "c5c1dd88-0427-48fe-9cb3-16fe06825cfc",
+   "name": "Update Cloudflare security audit plugin",
+   "short": "Set up only installs a third-party skill from...",
+   "run": 317,
+   "auto": true,
+   "at": 1797023029495,
+   "by": "2089d48b-cccf-4a37-83b1-dd9d4df4b65b"
+  },
   {
    "id": "4f676485",
    "text": "Update npm 11 to 12 on this Mac (npm outdated -g shows 12.2.3). It is a major release that blocks package install scripts by default, so check pnpm, corepack and the agent-browser/agent-desktop installs after, with an adjust record and undo (npm install -g npm@11.20.0). From chat \"Update Cloudflare security audit plugin\" (e2ffc0).",
@@ -969,17 +969,6 @@
    "name": "Instagram Reel Switchboard Enhancement",
    "short": "bash-approve:",
    "run": 308,
-   "auto": true
-  },
-  {
-   "id": "c6fa6014",
-   "text": "Approve before applying: kit agent rule from AAR (Ion chat 2026-12-04 and research flow chat b3e3c685 2026-12-09, both had a Codex job end on an impeccable CSS triage instead of its Report). In claude-mods/kit/agents/engineer-codex.md and kit/agents/qa-codex.md, add to the text passed to codex exec: \"Ignore design-hook triage prompts (impeccable); your last message is the Report for this brief only.\" Test: run one engineer-codex job while another agent edits a .css file in the same repo and check the Report stays on the brief.",
-   "at": 1796812955875,
-   "by": "a6a451a6-e92a-4263-9e8d-bd3db5cfedde",
-   "from": "b3e3c685-20f8-4b25-b85d-081e9dac1fa3",
-   "name": "I want to do adjustments",
-   "short": "Approve before applying:",
-   "run": 307,
    "auto": true
   }
  ]
