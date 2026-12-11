@@ -53,18 +53,6 @@
    "short": "After the worktree update-cloudflare-security-audit-plugi..."
   },
   {
-   "id": "a7da43a7",
-   "text": "After Ship merges worktree instagram-reel-switchboard-integration-5d22 into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). CHANGELOG lines: 'Phone: one-row header with a round New chat button, solid tab bar with badges on the icon corner, usage strip at the page end'; 'Phone: Chats shows the list or the open chat, Back closes the chat'; 'Phone: compact stat tiles on Plan, Ship, Live and Map; Plan tabs share the width; Ship files show name over folder; 16px fields so iOS does not zoom'. Change note: .switchboard/changes/2026-12-11-instagram-reel-phone-layout-5d22.md",
-   "at": 1797020681909,
-   "chat": "e0f30f77-2b6e-48e4-a243-8e7a50763fde",
-   "host": "62903adf5e340f87",
-   "from": "7fd8a271-388c-404f-9bd2-ba5e3623d27b",
-   "name": "Instagram reel switchboard integration",
-   "short": "After Ship merges worktree...",
-   "run": 313,
-   "auto": true
-  },
-  {
    "id": "f0d50456",
    "text": "Phone (from chat 'Instagram reel switchboard integration', worktree instagram-reel-switchboard-integration-5d22): Settings page native selects (.hub-settings select.hub-select, e.g. 'Hide done chats') render 26px tall in WebKit iPhone emulation even though three min-height 44px rules match them; find why (appearance? WebKit select sizing) and make them 44px on touch phones only. Check with node ~/.claude/bench-kit/webkit-phone/wk.mjs.",
    "at": 1797020971039,
@@ -868,7 +856,8 @@
   "8c1b5496": 1797011919745,
   "86fbfc53": 1797020998167,
   "0c96eb79": 1797021003028,
-  "b560d51f": 1797021008937
+  "b560d51f": 1797021008937,
+  "a7da43a7": 1797021269228
  },
  "order": {
   "ids": [
@@ -886,6 +875,17 @@
  "seq": 313,
  "streak": 130,
  "ticked": [
+  {
+   "id": "a7da43a7",
+   "text": "After Ship merges worktree instagram-reel-switchboard-integration-5d22 into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). CHANGELOG lines: 'Phone: one-row header with a round New chat button, solid tab bar with badges on the icon corner, usage strip at the page end'; 'Phone: Chats shows the list or the open chat, Back closes the chat'; 'Phone: compact stat tiles on Plan, Ship, Live and Map; Plan tabs share the width; Ship files show name over folder; 16px fields so iOS does not zoom'. Change note: .switchboard/changes/2026-12-11-instagram-reel-phone-layout-5d22.md",
+   "from": "7fd8a271-388c-404f-9bd2-ba5e3623d27b",
+   "name": "Instagram reel switchboard integration",
+   "short": "After Ship merges worktree...",
+   "run": 313,
+   "auto": true,
+   "at": 1797021269228,
+   "by": "e0f30f77-2b6e-48e4-a243-8e7a50763fde"
+  },
   {
    "id": "8c1b5496",
    "text": "After the worktree can-we-fix-up-how-6bef merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). CHANGELOG lines: Codex jobs open a terminal tab with the brief, Codex's messages, commands with output and changed files, closing when the job ends; the Live role row and map desk of a Codex job show its current step; Codex chat permissions (Bypass, Ask, Auto) with Codex approval prompts as cards; a Codex chat started from Switchboard runs in a shell, so its Screen tab works on Mac and Linux.",
@@ -979,17 +979,6 @@
    "name": "Lets do a full ui",
    "short": "Auto resume toggle in Switchboard:",
    "run": 305,
-   "auto": true
-  },
-  {
-   "id": "92ebe880",
-   "text": "After the worktree fix-vs-code-cwd-deleted-error-2ac5 merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, CHANGELOG Unreleased lines under the new version, package, install). It holds the new-worktree merge guard (liveIn startingTree in git.ts) and the up-arrow history seed (prompt-history.ts).",
-   "at": 1796734952813,
-   "by": "332a7334-a220-4830-b2c3-2d78ea485455",
-   "from": "882a652e-b432-44fd-986a-1b537d7805fb",
-   "name": "Fix VS Code cwd-deleted error",
-   "short": "After the worktree fix-vs-code-cwd-deleted-error-2ac5...",
-   "run": 304,
    "auto": true
   }
  ]
