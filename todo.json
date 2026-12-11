@@ -104,6 +104,15 @@
    "name": "To-do 307: Approve before applying",
    "why": "later",
    "short": "Rebuild extension to update Switchboard agent copies"
+  },
+  {
+   "id": "0c96eb79-ok",
+   "text": "Two windows on the same folder can each open a tab for one job.",
+   "at": 1797021003028,
+   "from": "803a9e20-5a08-4d3e-936e-5660ab50bb6e",
+   "name": "Can we fix up how",
+   "why": "later",
+   "short": "Prevent duplicate job tabs across two windows"
   }
  ],
  "removed": {
@@ -848,7 +857,8 @@
   "958e12c8": 1797011493837,
   "8542ca6c": 1797011919598,
   "8c1b5496": 1797011919745,
-  "86fbfc53": 1797020998167
+  "86fbfc53": 1797020998167,
+  "0c96eb79": 1797021003028
  },
  "order": {
   "ids": [
@@ -974,15 +984,6 @@
   }
  ],
  "suggested": [
-  {
-   "id": "0c96eb79",
-   "text": "Two windows on the same folder can each open a tab for one job.",
-   "at": 1797011495972,
-   "from": "803a9e20-5a08-4d3e-936e-5660ab50bb6e",
-   "name": "Can we fix up how",
-   "why": "later",
-   "short": "Prevent duplicate job tabs across two windows"
-  },
   {
    "id": "b560d51f",
    "text": "Codex does not report failed tool calls, so a failed step is not marked as failed.",
