@@ -79,6 +79,14 @@
    "from": "7fd8a271-388c-404f-9bd2-ba5e3623d27b",
    "name": "Instagram reel switchboard integration",
    "short": "Phone (from chat 'Instagram reel switchboard integration'):"
+  },
+  {
+   "id": "4f676485",
+   "text": "Update npm 11 to 12 on this Mac (npm outdated -g shows 12.2.3). It is a major release that blocks package install scripts by default, so check pnpm, corepack and the agent-browser/agent-desktop installs after, with an adjust record and undo (npm install -g npm@11.20.0). From chat \"Update Cloudflare security audit plugin\" (e2ffc0).",
+   "at": 1797020982435,
+   "from": "c5c1dd88-0427-48fe-9cb3-16fe06825cfc",
+   "name": "Update Cloudflare security audit plugin",
+   "short": "Update npm 11 to 12 on this Mac (npm outdated -g shows..."
   }
  ],
  "removed": {
