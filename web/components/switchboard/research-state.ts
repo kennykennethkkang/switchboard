@@ -4,6 +4,7 @@ import { postCommand } from '@/lib/hub-remote'
 import { demoResearchBody } from '@/lib/hub-demo'
 import { vscodeBridge, type HubCommand } from '@/lib/vscode-bridge'
 
+/** The hub's fields for a saved run. */
 export type ResearchItem = NonNullable<HubState['research']>[number]
 export type Folders = NonNullable<HubState['researchFolders']>
 

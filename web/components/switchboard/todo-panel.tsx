@@ -100,12 +100,12 @@ function AddBox({ ops, folders, folder }: { ops: Ops; folders: string[]; folder:
   const [text, setText, clearText] = useDraft('todo:new')
   const projects = folders.includes(folder) ? folders : [folder, ...folders]
   const go = () => { if (ops.add(project, text) === 'ok') { clearText(); setAdded(true); refocus('[data-add]') } }
-  return <form className="tdx-add" onSubmit={e => { e.preventDefault(); go() }}>
+  return <form className="tdx-add" onSubmit={e => { e.preventDefault(); if (text.trim()) go(); else refocus('[data-add]') }}>
     <input className="hub-todo-edit" data-add aria-label="New to-do item" placeholder="Add something to do later" maxLength={MAX} value={text} onChange={e => { setAdded(false); setText(e.target.value) }} enterKeyHint="done" />
     {projects.length > 1 && <select className="hub-select" aria-label="Project for the new item" value={project} onChange={e => setProject(e.target.value)}>
       {projects.map(f => <option key={f} value={f}>{baseName(f)}</option>)}
     </select>}
-    <button type="submit" className={`hub-btn sm${text.trim() ? ' primary' : ''}`} disabled={!text.trim()}>Add</button>
+    <button type="submit" className={`hub-btn sm${text.trim() ? ' primary' : ''}`}>Add</button>
     {added && <span role="status" className="tdx-added">Added to Queue <button type="button" className="hub-link" onClick={() => { window.dispatchEvent(new Event('switchboard:plan-add-queue')); setAdded(false) }}>View Queue</button></span>}
     {text.length > MAX * 0.8 && <span className="hub-todo-cap" data-near>{text.length} / {MAX} characters</span>}
   </form>

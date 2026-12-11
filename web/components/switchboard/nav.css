@@ -116,26 +116,27 @@
   /* a badge on the icon's top right corner, not a loose superscript */
   .nav-n { position: absolute; top: 2px; left: calc(50% + 3px); right: auto; margin: 0; min-width: 16px; padding: 1px 4px; box-sizing: border-box; text-align: center; line-height: 14px; border-radius: 4px; background: var(--hub-elev); color: var(--hub-body); box-shadow: 0 0 0 2px var(--ion-bar, var(--hub-canvas)); }
   .nav-n[data-hot] { min-width: 16px; padding: 2px 4px; }
-  /* room for the New chat pill so the last row clears it */
-  .hub-col { padding-bottom: calc(var(--nav-h) + 104px + env(safe-area-inset-bottom)); }
-  /* tap targets: at least 32px on the small controls */
-  .hub-wait-x, .hub-more-btn { min-width: 32px; min-height: 32px; display: inline-flex; align-items: center; justify-content: center; }
-  .hub-fold, .hub-page .hub-link, .sb-toggle, .hub-filter > button, .hub-set-nav button, [aria-label=Jarvis] .hub-btn { min-height: 32px; }
+  /* the status strip docks on the tab bar at the end; .hub-page's bottom padding clears the New chat pill */
+  .hub-col { padding-bottom: calc(var(--nav-h) - 2px + env(safe-area-inset-bottom)); }
+  /* tap targets: 44px on a phone, mouse or touch */
+  .hub-wait-x, .hub-more-btn { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+  .hub-fold, .hub-page .hub-link, .sb-toggle, .hub-filter > button, .hub-set-nav button, [aria-label=Jarvis] .hub-btn { min-height: 44px; }
+  .hub-fold { min-width: 44px; }
   .hub-fold, .hub-page .hub-link, .sb-toggle { display: inline-flex; align-items: center; }
   .nav .nav-brand, .nav .nav-find { display: none; }
   .hub-top .hub-top-find { display: inline-flex; }
-  .hub-page .hub-filter { flex-wrap: nowrap !important; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
-  .hub-page .hub-filter[data-fade-left='true'][data-fade-right='true'] { mask-image: linear-gradient(to right, transparent, #000 18px, #000 calc(100% - 18px), transparent); }
-  .hub-page .hub-filter[data-fade-left='true'][data-fade-right='false'] { mask-image: linear-gradient(to right, transparent, #000 18px); }
-  .hub-page .hub-filter[data-fade-left='false'][data-fade-right='true'] { mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent); }
+  .hub-page .hub-filter { flex-wrap: nowrap !important; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
+  /* fade an edge only while chips sit past it, on the status strip's scroll timeline (layout.css) */
+  @supports (animation-timeline: scroll()) {
+    .hub-page .hub-filter { mask-image: linear-gradient(to right, transparent calc(var(--sb-fade-l) / 2), #000 var(--sb-fade-l), #000 calc(100% - var(--sb-fade-r)), transparent); animation: sb-fade linear both; animation-timeline: scroll(self inline); }
+  }
   .hub-page .hub-filter::-webkit-scrollbar { display: none; }
   .hub-page .hub-filter > * { flex: none; white-space: nowrap; }
   .hub-col { min-height: 0; }
-  /* the floating New chat pill (48px, 12px off the status bar) sits over the page end, so the last row scrolls clear of it */
   .hub-col { --page-pad: 16px; }
-  /* 84px clears the bars, 64 more the New chat pill above them */
-  .hub-page { padding: 16px var(--page-pad) 148px; gap: 16px; }
-  .hub-shell[data-page='chats'] .hub-page { padding: 0 0 148px; }
+  /* the New chat pill floats 62px over the status strip: the last row clears it by 18 */
+  .hub-page { padding: 16px var(--page-pad) 80px; gap: 16px; }
+  .hub-shell[data-page='chats'] .hub-page { padding: 0 0 80px; }
   .hub-col > .hub-top { min-height: 0; padding: 10px var(--page-pad); }
   .hub-page-sub { font-size: 12px; }
   .hub-col > .hub-top { flex-wrap: nowrap; }
@@ -146,13 +147,6 @@
 @media (max-width: 479px) { .hub-col > .hub-top > .hub-note[title='Sample data: no editor window is connected'] { display: none; } }
 @media (max-width: 760px) { .nc-dialog { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); border-radius: 12px; } }
 @media (pointer: coarse) { .nav-find, .nav-item, .nav-coder { min-height: 44px; } }
-/* after the 760 block so its 32px floors lose; status bar is 48px here, so the pill and the last row sit higher */
-@media (max-width: 760px) and (pointer: coarse) {
-  .hub-col { padding-bottom: calc(var(--nav-h) + 120px + env(safe-area-inset-bottom)); }
-  .hub-wait-x, .hub-more-btn { min-width: 44px; min-height: 44px; }
-  .hub-fold, .hub-page .hub-link, .sb-toggle, .hub-filter > button { min-height: 44px; }
-  .hub-fold { min-width: 44px; }
-}
 /* Coder view switch at the foot of the rail; on a phone it lives in Settings only. */
 .nav-foot { margin-top: auto; display: grid; gap: 2px; padding-top: 8px; border-top: 1px solid var(--hub-hair); }
 /* header copy of the account menu: always with ?acct=b, only on a phone with a */

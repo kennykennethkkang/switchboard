@@ -15,12 +15,13 @@ test('two windows share a result inside the ttl and rerun it after expiry', { sk
   const directory = temp()
   let calls = 0
   const runner = async () => `read ${++calls}`
-  const first = await sharedRun('ps', ['-axo'], opts(directory, runner))
-  const second = await sharedRun('ps', ['-axo'], opts(directory, runner))
+  // A loaded CI runner can stall past a 100 ms ttl between the first two calls.
+  const first = await sharedRun('ps', ['-axo'], opts(directory, runner, 1000))
+  const second = await sharedRun('ps', ['-axo'], opts(directory, runner, 1000))
   assert.equal(first, 'read 1')
   assert.equal(second, 'read 1')
-  await new Promise(resolve => setTimeout(resolve, 110))
-  assert.equal(await sharedRun('ps', ['-axo'], opts(directory, runner)), 'read 2')
+  await new Promise(resolve => setTimeout(resolve, 1010))
+  assert.equal(await sharedRun('ps', ['-axo'], opts(directory, runner, 1000)), 'read 2')
   fs.rmSync(directory, { recursive: true, force: true })
 })
 

@@ -4,7 +4,10 @@
  */
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { agentForeground, agentInTree, keyBytes, parseSize, readScreen, Screens, typeKeys, type Host } from '../src/hub/screen'
+import * as fs from 'node:fs'
+import * as os from 'node:os'
+import * as path from 'node:path'
+import { agentForeground, agentInTree, keyBytes, liveScreen, parseSize, readFrame, readScreen, Screens, sweepFrames, typeKeys, writeFrame, type Host } from '../src/hub/screen'
 
 // A claude-like frame: box, colors, a cursor-up redraw over an older status line, wide text.
 const FRAME = [
@@ -285,6 +288,33 @@ describe('the module level reads', () => {
     assert.equal((await readScreen('live', false, host({ snapshot: async () => ({ cols: 1, rows: 1, text: '', running: false, at: 1 }) })))?.typing, false)
     assert.equal(await readScreen('other', false, host()), undefined)
     assert.equal(await readScreen('live', false, undefined), undefined)
+  })
+
+  it('keeps a chat screen across a window reload, for viewing only', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'frames-'))
+    try {
+      const snap = { cols: 80, rows: 24, text: 'Do you want to proceed?', ansi: 'Do you want to proceed?', running: true, at: 5 }
+      writeFrame(dir, 's-1', snap)
+      assert.deepEqual(readFrame(dir, 's-1'), { ...snap, frozen: true })
+      assert.equal(readFrame(dir, 'other'), undefined)
+      for (const bad of ['../s-1', 's/1', '']) {
+        assert.throws(() => writeFrame(dir, bad, snap), bad)
+        assert.equal(readFrame(dir, bad), undefined, bad)
+      }
+      fs.writeFileSync(path.join(dir, 'junk.json'), '{"text":1}')
+      assert.equal(readFrame(dir, 'junk'), undefined)
+      const saved = host({ snapshot: async () => readFrame(dir, 's-1') })
+      assert.equal((await readScreen('s-1', false, saved))?.typing, false)
+      // Question cards are never read off, or checked against, a saved screen.
+      assert.equal(await liveScreen('s-1', saved), undefined)
+      assert.equal((await liveScreen('live', host()))?.text, 'hi')
+      const keep = path.join(dir, 's-2.json')
+      writeFrame(dir, 's-2', snap)
+      fs.utimesSync(path.join(dir, 's-1.json'), new Date(0), new Date(0))
+      sweepFrames(dir, Date.now())
+      assert.equal(fs.existsSync(path.join(dir, 's-1.json')), false)
+      assert.equal(fs.existsSync(keep), true)
+    } finally { fs.rmSync(dir, { recursive: true, force: true }) }
   })
 
   it('types only when the setting is on, the input is clean, and the host agrees', async () => {

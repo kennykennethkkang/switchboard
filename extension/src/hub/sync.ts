@@ -10,6 +10,7 @@ import { tryLock } from '../fs-utils'
 import type { WebviewToExtensionMessage } from '../protocol'
 import { hub } from './hub-service'
 import { authEnv, buildMapping, runSync } from './sync-core'
+import { RESEARCH_ROOT } from './research'
 import { refuse, type HubReply } from './hub-panel-shared'
 
 const log = createLogger('Sync')
@@ -74,7 +75,7 @@ export function syncPanel() {
       const r = await runSync({
         repoDir: path.join(DIR, 'repo'), remote: `https://github.com/${login}/${REPO}.git`,
         authEnv: authEnv(token),
-        map: buildMapping({ projects, claudeProjects: path.join(home, '.claude', 'projects'), vault: path.join(home, 'Documents', 'vault'), sbDir: path.join(home, '.claude', 'switchboard'), jev: path.join(home, '.claude', 'jev-presets') }),
+        map: buildMapping({ projects, claudeProjects: path.join(home, '.claude', 'projects'), vault: path.join(home, 'Documents', 'vault'), sbDir: path.join(home, '.claude', 'switchboard'), jev: path.join(home, '.claude', 'jev-presets'), research: RESEARCH_ROOT }),
         stateFile: path.join(DIR, 'files.json'), backupDir: path.join(home, '.claude', 'switchboard', 'backups', 'sync'), host: os.hostname(),
       })
       patchSaved({ login, last: Date.now() })

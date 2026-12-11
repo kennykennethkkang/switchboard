@@ -346,7 +346,7 @@ html { -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
   .hub-card:hover { background: var(--hub-elev); }
   .hub-card[aria-pressed='true']:hover { background: var(--hub-card); }
 }
-@media (pointer: coarse) { .hub-btn, .hub-switch, .hub-seg > button, .hub select, .hub-search { min-height: 44px; } .hub-btn { min-width: 44px; } }
+@media (pointer: coarse), (max-width: 760px) { .hub-btn, .hub-switch, .hub-seg > button, .hub select, .hub-search { min-height: 44px; } .hub-btn { min-width: 44px; } }
 /* iOS zooms into any field under 16px. */
 @media (pointer: coarse) { .hub :is(input:not([type=checkbox], [type=radio]), textarea, select), .hub-palette > input { font-size: 16px !important; } }
 /* Fixed red, white text at 5.6:1 in both themes. */
@@ -390,7 +390,7 @@ span.hub-done { cursor: default; }
 button.hub-done:active > span { transform: scale(0.9); }
 .hub-done:focus-visible { outline: 2px solid var(--hub-blue); outline-offset: 0; }
 .hub-todo-n { font: 500 11px/1 var(--hub-mono); font-variant-numeric: tabular-nums; color: var(--hub-ash); padding: 3px 7px; border-radius: 99px; box-shadow: inset 0 0 0 1px var(--hub-hair); white-space: nowrap; }
-.hub-todo-edit { font: 400 13px/1.4 var(--hub-sans); padding: 4px 8px; border-radius: 6px; min-width: 0; flex: 1 1 auto; background: var(--hub-canvas); color: var(--hub-ink); border: 1px solid var(--hub-hair); }
+.hub-todo-edit { font: 400 13px/1.4 var(--hub-sans); padding: 4px 8px; border-radius: 6px; min-width: 0; flex: 1 1 auto; background: var(--hub-canvas); color: var(--hub-ink); border: 1px solid var(--hub-field, var(--hub-hair-strong)); }
 .hub-todo-sync { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; font-size: 12px; color: var(--hub-ash); min-width: 0; }
 @media (hover: hover) and (pointer: fine) {
   .hub-done:hover > span { border-color: var(--hub-green); }
@@ -470,7 +470,8 @@ button.hub-done:active > span { transform: scale(0.9); }
 @media (prefers-reduced-motion: reduce) { .hub-palette { transition-property: opacity; } }
 
 /* Settings: section nav beside the rows, a wrapping row on a phone. */
-.hub-settings { display: grid; grid-template-columns: 176px minmax(0, 1fr); gap: 8px 28px; padding: 16px; border-bottom: 1px solid var(--hub-hair); background: var(--hub-surface); }
+/* 996 = nav + gap + the 760px panel + padding, so the card ends with its rows on a wide screen */
+.hub-settings { display: grid; grid-template-columns: 176px minmax(0, 1fr); gap: 8px 28px; max-width: 996px; padding: 16px; border-bottom: 1px solid var(--hub-hair); background: var(--hub-surface); }
 .hub-set-nav { display: grid; gap: 10px; align-content: start; min-width: 0; }
 .hub-set-nav > div { display: grid; gap: 2px; }
 .hub-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -926,14 +927,12 @@ button.hub-done:active > span { transform: scale(0.9); }
   .hub-top .hub-btn { min-height: 44px; }
   .hub-top .hub-btn:not(.primary) { padding: 0; width: 44px; justify-content: center; display: inline-flex; align-items: center; }
   .hub-top .hub-limits { order: 9; width: 100%; margin-left: 0; }
-  /* New chat as a thumb pill above the usage strip */
-  .hub-top .hub-new { position: fixed; right: 16px; bottom: calc(var(--nav-h, 52px) + 46px + env(safe-area-inset-bottom)); z-index: 7; min-height: 48px; padding-inline: 18px; border-radius: 99px; box-shadow: var(--hub-shadow-pop); }
+  /* New chat as a thumb pill 12px above the 48px usage strip */
+  .hub-top .hub-new { position: fixed; right: 16px; bottom: calc(var(--nav-h, 52px) + 60px + env(safe-area-inset-bottom)); z-index: 7; min-height: 48px; padding-inline: 18px; border-radius: 99px; box-shadow: var(--hub-shadow-pop); }
   .hub-stuck { padding: 8px 12px; }
   .hub-stuck-acts, .hub-stuck .hub-approve { flex-basis: 100%; }
   .hub-stuck .hub-approve > span:last-child { margin-left: 0 !important; }
 }
-/* status bar is 48px on touch: clear it by 12px */
-@media (max-width: 760px) and (pointer: coarse) { .hub-top .hub-new { bottom: calc(var(--nav-h, 52px) + 60px + env(safe-area-inset-bottom)); } }
 @media (max-width: 760px) {
   .hub-top .hub-new { transition: transform 200ms ease, opacity 200ms ease; }
   /* tucked below the tab bar while scrolling down; focus brings it back */

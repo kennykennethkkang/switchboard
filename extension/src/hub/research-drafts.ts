@@ -13,7 +13,10 @@ export function readDraft(dir: string, sessionId: string, now = Date.now()): Res
   if (!SESSION.test(sessionId)) return undefined
   try {
     // O_NOFOLLOW: a symlink fails the open itself; read at most what the cap can use.
-    const fd = fs.openSync(path.join(dir, `${sessionId}.md`), fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW ?? 0))
+    const file = path.join(dir, `${sessionId}.md`)
+    // Windows has no O_NOFOLLOW, so check the link itself first there.
+    if (!fs.constants.O_NOFOLLOW && !fs.lstatSync(file).isFile()) return undefined
+    const fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW ?? 0))
     try {
       const stat = fs.fstatSync(fd)
       if (!stat.isFile() || now - stat.mtimeMs > RECENT_MS) return undefined

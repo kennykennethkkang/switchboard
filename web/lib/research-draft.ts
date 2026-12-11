@@ -9,9 +9,20 @@ export const DEPTHS = [
   ['deep', 'Deep', 'Many sources and several researchers. Takes longer.'],
 ] as const
 export type Depth = (typeof DEPTHS)[number][0]
+export const TIMES = [5, 15, 30, 60] as const
+export type Minutes = (typeof TIMES)[number]
 /** Quick, Standard and Deep lead the message with their level; Auto leaves it as typed. */
 export const withDepth = (text: string, depth: Depth) => (depth === 'auto' ? text : `${depth[0].toUpperCase()}${depth.slice(1)} level: ${text}`)
-export const withoutDepth = (text: string) => text.replace(/^(quick|standard|deep) level:\s*/i, '')
+export const withTime = (text: string, minutes: Minutes, now = new Date()) => {
+  const finish = new Date(now)
+  finish.setMinutes(finish.getMinutes() + minutes)
+  const time = `${String(finish.getHours()).padStart(2, '0')}:${String(finish.getMinutes()).padStart(2, '0')}`
+  return `Time budget: ${minutes} min (finish by ${time}). ${text}`
+}
+export const withoutDepth = (text: string) => {
+  for (let i = 0; i < 2; i++) text = text.replace(/^(?:(?:quick|standard|deep) level:|Time budget: \d+ min \(finish by \d{2}:\d{2}\)\.)\s*/i, '')
+  return text
+}
 
 /** New chat starts as research only on the Research page. */
 export const startsAsResearch = (page: string) => page === 'research'

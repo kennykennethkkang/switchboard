@@ -9,12 +9,12 @@ import { askedText, RUN_PROMPT, stripWrapped } from './progress'
 import { isResearch, researchProject, RESEARCH_ROOT } from './research'
 import { readDraft } from './research-drafts'
 import { addToResearch, saveResearch, type ResearchItem } from './research-library'
-import { researchTarget, stripResearchInstructions } from './research-question'
+import { minutesIn, researchTarget, stripResearchInstructions } from './research-question'
 
 type Payload = Record<string, unknown>
-export type Captured = { sessionId: string; question: string; answer: string; cwd?: string; addsTo?: string }
+export type Captured = { sessionId: string; question: string; answer: string; cwd?: string; addsTo?: string; minutes?: number }
 // The turn's state: real once its own research starts, titled by its own prompt.
-type Run = { real: boolean; prompt?: string; args?: string; addsTo?: string }
+type Run = { real: boolean; prompt?: string; args?: string; addsTo?: string; minutes?: number }
 
 // Same rule as web/lib/research.ts (ANSWER_DONE and looksLikeAnswer): keep them in step.
 const ANSWER_DONE = /\*\*Answer:?\*\*|^#+\s*Sources\b/im
@@ -74,6 +74,7 @@ export class ResearchCapture {
       // A new turn starts clean: only its own research makes it real.
       const turn: Run = { real: false, addsTo: this.addsTo.get(id) }
       if (prompt) {
+        turn.minutes = minutesIn(rawPrompt)
         turn.addsTo = researchTarget(rawPrompt) ?? turn.addsTo
         if (turn.addsTo) this.addsTo.set(id, turn.addsTo)
         turn.prompt = stripResearchInstructions(prompt)
@@ -105,7 +106,7 @@ export class ResearchCapture {
       if (!looksLikeAnswer(last)) { this.runs.set(id, run); return undefined }
       // After the closing question the run goes on: Send back can bring a follow-up report. saveResearch skips a report it already holds.
       if (event === 'Stop') this.runs.delete(id); else this.runs.set(id, run)
-      return { sessionId: id, question: run.args ?? run.prompt ?? 'Research run', answer: last, cwd: typeof p.cwd === 'string' ? p.cwd : undefined, ...(run.addsTo ? { addsTo: run.addsTo } : {}) }
+      return { sessionId: id, question: run.args ?? run.prompt ?? 'Research run', answer: last, cwd: typeof p.cwd === 'string' ? p.cwd : undefined, ...(run.addsTo ? { addsTo: run.addsTo } : {}), ...(run.minutes ? { minutes: run.minutes } : {}) }
     }
     this.runs.set(id, run)
     return undefined
@@ -120,7 +121,7 @@ export function captureSaved(c: Captured, d: CaptureDeps): { item?: ResearchItem
   // en-CA prints the local day as YYYY-MM-DD
   const date = new Date(d.now ?? Date.now()).toLocaleDateString('en-CA')
   const project = c.cwd ? researchProject(c.cwd, d.projects, RESEARCH_ROOT) : undefined
-  const run = { question: c.question, answer: c.answer, chat: d.chat, sessionId: c.sessionId, project, date, at: d.now ?? Date.now() }
+  const run = { question: c.question, answer: c.answer, chat: d.chat, sessionId: c.sessionId, project, date, at: d.now ?? Date.now(), minutes: c.minutes }
   if (c.addsTo) { try { return addToResearch(d.root, c.addsTo, run, scrub) } catch { /* stale or trashed id: keep it as a new report */ } }
   return saveResearch(d.root, run, scrub)
 }

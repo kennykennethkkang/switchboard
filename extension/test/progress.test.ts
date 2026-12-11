@@ -676,6 +676,43 @@ test('askKeys: permission options as the terminal takes them', () => {
   assert.equal(typeof askKeys(p, [0, 1]), 'string')
 })
 
+test('askKeys: a select dialog takes its numbered option', () => {
+  assert.deepEqual(askKeys({ id: 's', kind: 'select', tool: 'Prompt', options: ['A', 'B'] }, [1]), ['2'])
+})
+
+test('SwitchboardWaiting keeps the recovered prompt as an answerable ask', () => {
+  const ask = { id: 'screen_prompt', kind: 'select' as const, tool: 'Prompt', preview: 'Choose one?', options: ['A', 'B'] }
+  const p = step(undefined, ev('SwitchboardWaiting', { message: 'Waiting for you', recovered_ask: ask }), 1)
+  assert.equal(p?.state, 'needs-you')
+  assert.equal(p?.ask?.id, ask.id)
+  assert.equal(p?.ask?.kind, 'select')
+})
+
+test('ExitPlanMode waits for its on-screen choices and Codex Stop ends on a question', () => {
+  const plan = step(undefined, ev('PreToolUse', { tool_name: 'ExitPlanMode', tool_use_id: 'plan1' }), 1)
+  assert.equal(plan?.state, 'needs-you')
+  assert.equal(plan?.ask, undefined)
+  assert.equal(plan?.question, 'Plan ready for your approval')
+  const sub = run([ev('SessionStart'), ev('PermissionRequest', { ...PERM, agent_id: 'a1' }), ev('PreToolUse', { tool_name: 'ExitPlanMode', tool_use_id: 'plan2' })])!
+  assert.equal(sub.state, 'needs-you')
+  assert.equal(sub.asks?.length, 1)
+  assert.equal(sub.ask?.sub, true)
+  const after = step(sub, ev('PostToolUse', { agent_id: 'a1', tool_name: 'Bash', tool_input: PERM.tool_input }), 3)!
+  assert.equal(after.state, 'needs-you')
+  assert.equal(after.ask, undefined)
+  assert.equal(after.question, 'Plan ready for your approval')
+  const approved = step(after, ev('PostToolUse', { tool_name: 'ExitPlanMode', tool_use_id: 'plan2' }), 4)!
+  assert.equal(approved.state, 'working')
+  // A subagent prompt answered after the plan was: no stale plan card.
+  const again = step(approved, ev('PermissionRequest', { ...PERM, agent_id: 'a1' }), 5)!
+  assert.equal(step(again, ev('PostToolUse', { agent_id: 'a1', tool_name: 'Bash', tool_input: PERM.tool_input }), 6)?.state, 'working')
+  const rejected = step(sub, ev('PostToolUseFailure', { tool_name: 'ExitPlanMode', tool_use_id: 'plan2' }), 4)!
+  assert.equal(step(rejected, ev('PostToolUse', { agent_id: 'a1', tool_name: 'Bash', tool_input: PERM.tool_input }), 6)?.state, 'working')
+  const codex = step(undefined, { ...ev('Stop', { last_assistant_message: 'Should I continue?' }), ai: 'codex' }, 2)
+  assert.equal(codex?.state, 'needs-you')
+  assert.equal(codex?.question, 'Should I continue?')
+})
+
 test('hub-answer: one option index per question', () => {
   assert.equal(commandProblem({ type: 'hub-answer', sessionId: 's', askId: 'a', choice: [0] }), undefined)
   for (const choice of [[], [-1], [1.5], ['1'], [0, 0, 0, 0, 0], 0]) assert.match(commandProblem({ type: 'hub-answer', sessionId: 's', askId: 'a', choice }) ?? '', /choice/)

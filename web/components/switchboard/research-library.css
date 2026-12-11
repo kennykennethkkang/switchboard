@@ -66,7 +66,7 @@
   margin: 0; padding: 16px 18px; border-radius: 10px; border: 1px solid var(--hub-hair); background: var(--hub-card);
   font: 400 16px/1.6 var(--hub-sans); color: var(--hub-ink); box-shadow: inset 3px 0 0 var(--hub-green);
 }
-.rl-body { display: grid; gap: 10px; font: 400 14px/1.65 var(--hub-sans); color: var(--hub-body); }
+.rl-body { display: grid; gap: 12px; max-width: 68ch; font: 400 15px/1.7 var(--hub-sans); color: var(--hub-body); }
 .rl-body h3, .rl-sources h3 { margin: 12px 0 2px; font: var(--hub-caps-font, 600 11px/1.2 var(--hub-sans)); letter-spacing: var(--hub-caps-track, 0.8px); text-transform: var(--hub-caps-case, uppercase); color: var(--hub-caps-color, var(--hub-mute)); }
 .rl-body p { margin: 0; }
 .rl-body strong { color: var(--hub-ink); font-weight: 600; }
@@ -119,15 +119,18 @@
 }
 /* Phone: keep the notice below the header and above page content. */
 @media (max-width: 640px) {
-  .rl-toast-host { top: 84px; right: 8px; left: 8px; bottom: auto; width: auto; }
-  .rl-toast { grid-template-columns: 20px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 9px; }
+  /* Over the status strip for its few seconds, so no card button or the New chat button is covered. */
+  .rl-toast-host { top: auto; right: 8px; left: 8px; bottom: calc(var(--nav-h, 52px) + env(safe-area-inset-bottom)); width: auto; }
+  .rl-toast { grid-template-columns: 20px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 0 0 0 12px; border-radius: 12px; }
   .rl-toast-mark { width: 20px; height: 20px; }
   .rl-toast-text { display: block; min-width: 0; }
   .rl-toast-text strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .rl-toast-text > span, .rl-toast-text small { display: none; }
   .rl-toast-acts { gap: 0; }
   .rl-toast-acts .rl-btn.is-primary { padding-inline: 8px; }
-  .rl-toast-acts .rl-btn.is-ghost { padding-inline: 6px; }
+  .rl-toast-acts .rl-btn.is-ghost { padding-inline: 0; width: 44px; }
+  .rl-toast-acts .rl-btn { min-height: 44px; }
+  .rl-body { font-size: 16px; max-width: none; }
 }
 @media (pointer: coarse) {
   .rl-btn, .rl-back, .rl-pop-btn { min-height: 44px; }
@@ -209,3 +212,9 @@
 
 /* Ion v2 */
 .rl-li-row { border-radius: 10px; }
+
+.rl-rail-path { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 2px 4px; font: 400 11.5px/1.4 var(--hub-sans); color: var(--hub-mute); }
+.rl-rail-path svg { flex: none; margin-top: 1px; }
+.rl-rail-path code { display: block; font: 10.5px var(--hub-mono); color: var(--hub-body); white-space: nowrap; }
+@media (max-width: 760px), (pointer: coarse) { .rl-btn, .rl-back { min-height: 44px; } .rl-btn.is-ghost { min-width: 44px; } .rl-row { min-height: 44px; } .rl-rail-btn, .rl-proj select { min-height: 44px; } }
+@media (max-width: 760px) { .rl-src-t small, .rl-rail-path, .rl-rail-path code { font-size: 12px; } }

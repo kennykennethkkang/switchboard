@@ -387,6 +387,10 @@ const isOther = (c: Choice[number]): c is OtherPick => typeof c === 'object' && 
  */
 export function askKeys(ask: Ask, picked: Choice): string[] | string {
   const bad = 'that is not one of the options'
+  if (ask.kind === 'select') {
+    const i = picked[0]
+    return picked.length === 1 && typeof i === 'number' && Number.isInteger(i) && i >= 0 && i < ask.options.length ? [String(i + 1)] : bad
+  }
   if (ask.kind === 'permission') {
     const i = picked[0]
     if (picked.length !== 1 || typeof i !== 'number' || !(i >= 0 && i < ask.options.length)) return bad
@@ -422,8 +426,10 @@ const ASKED_ITEM = 200, ASKED_MAX = 8
 /** StopFailure errors that clear up by waiting; hub-service.ts retries these after the reset. */
 export const LIMITS = new Set(['rate_limit'])
 const LIMIT_TEXT = 'Paused: usage limit. It continues by itself after the limit resets.'
-const NO_ASK = { question: undefined, ask: undefined, asks: undefined }
-const askText = (a: Ask) => a.kind === 'question' ? a.questions![0].question : `Claude needs your permission to use ${a.tool}`
+const NO_ASK = { question: undefined, ask: undefined, asks: undefined, plan: undefined }
+const PLAN_READY = 'Plan ready for your approval'
+const planOpen = (p: ChatProgress) => !!p.plan && [...(p.tools ?? [])].reverse().find(t => t.role === 'lead')?.tool === 'ExitPlanMode'
+const askText = (a: Ask) => a.kind === 'question' ? a.questions![0].question : a.kind === 'select' ? a.preview ?? a.tool : `Claude needs your permission to use ${a.tool}`
 /** The terminal shows waiting prompts one at a time, oldest first; ask is that one. */
 function withAsks(p: ChatProgress, asks: Ask[]): ChatProgress {
   const q = asks.slice(-MAX_ASKS)
@@ -548,6 +554,11 @@ export function step(prev: ChatProgress | undefined, payload: Payload, now: numb
         const q = Array.isArray(input.questions) ? str((input.questions[0] as Payload)?.question) : undefined
         return { ...p, state: 'needs-you', question: q ?? 'A question for you' }
       }
+      // Its choices change with the mode, so the card takes them off the screen (hub-service trueUp), never a fixed list.
+      if (tool === 'ExitPlanMode') {
+        const subs = pendingAsks(p).filter(a => a.sub), plan = str(payload.tool_use_id) ?? String(now)
+        return subs.length ? withAsks({ ...p, plan }, subs) : { ...p, state: 'needs-you', ...NO_ASK, question: PLAN_READY, plan }
+      }
       // The lead moved on, so its own prompts are done; a subagent's still wait. In Code Mode calls
       // made by code (repl_ ids) and polls keep coming while a question is open; its PostToolUse or the next prompt ends it.
       const inCode = tool === 'Poll' || tool === 'REPL' || str(payload.tool_use_id)?.startsWith('repl_')
@@ -593,11 +604,15 @@ export function step(prev: ChatProgress | undefined, payload: Payload, now: numb
         p.ended = endedAt(p, over, now)
       }
       // A call ending is the answer to the prompt it raised: same tool_use_id (a question) or same tool and input.
+      if (!sub && payload.tool_name === 'ExitPlanMode') delete p.plan
       const asks = pendingAsks(p), id = str(payload.tool_use_id)
       const key = `.${callKey(str(payload.tool_name) ?? '', payload.tool_input)}`
       const i = asks.findIndex(a => a.id === id || a.id.endsWith(key))
       if (i < 0) return sub ? p : asks.length ? p : { ...p, state: 'working', question: undefined, waiting: undefined }
-      return withAsks(p, asks.filter((_, n) => n !== i))
+      const left = asks.filter((_, n) => n !== i)
+      // The plan dialog was queued behind a subagent's prompt; it shows now.
+      if (!left.length && asks[i].sub && planOpen(p)) return { ...p, state: 'needs-you', ...NO_ASK, question: PLAN_READY, plan: p.plan }
+      return withAsks(p, left)
     }
     case 'PermissionRequest': {
       // Comes just before the dialog; a subagent's counts too.
@@ -674,7 +689,9 @@ export function step(prev: ChatProgress | undefined, payload: Payload, now: numb
     case 'SwitchboardIdle':
       return { ...p, state: 'idle', ...NO_ASK, finishing: undefined }
     case 'SwitchboardWaiting':
-      return { ...p, state: 'needs-you', question: str(payload.message) }
+      return payload.recovered_ask && typeof payload.recovered_ask === 'object'
+        ? addAsk({ ...p, state: 'needs-you', question: str(payload.message) }, payload.recovered_ask as Ask)
+        : { ...p, state: 'needs-you', question: str(payload.message) }
     default:
       return p
   }

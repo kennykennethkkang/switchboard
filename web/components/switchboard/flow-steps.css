@@ -44,3 +44,4 @@
 .fl[data-rail] .fl-step:not(:first-child)::before { content: ''; position: absolute; top: 50%; left: -13px; width: 6px; height: 6px; border-top: 1.5px solid var(--hub-ash); border-right: 1.5px solid var(--hub-ash); transform: translateY(-50%) rotate(45deg); }
 @keyframes fl-pulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--hub-blue) 8%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .fl-step[data-state='now'] { animation: none; } }
+@media (max-width: 760px) { .fl-n, .fl-note, .fl-skip { font-size: 12px; } }

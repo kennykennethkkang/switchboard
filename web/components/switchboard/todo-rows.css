@@ -73,7 +73,7 @@
 .tdx-start { position: relative; display: inline-flex; }
 .tdx-start .tdx-go { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .tdx-start .tdx-arrow { border-top-left-radius: 0; border-bottom-left-radius: 0; margin-left: -1px; padding-inline: 8px; min-width: 0; }
-@media (pointer: coarse) { .tdx-start .tdx-arrow { min-width: 44px; } }
+@media (pointer: coarse), (max-width: 760px) { .tdx-start .tdx-arrow { min-width: 44px; } }
 .tdx-start .tdx-arrow.primary { border-left-color: color-mix(in srgb, var(--hub-on-primary) 25%, transparent); }
 .tdx-pop { position: absolute; z-index: 30; right: 0; top: calc(100% + 6px); display: grid; gap: 12px; width: min(300px, calc(100vw - 32px)); box-sizing: border-box; padding: 12px; border-radius: 10px; border: 1px solid var(--hub-hair-strong); background: var(--hub-elev); box-shadow: var(--hub-shadow-pop); text-align: left; }
 .tdx-pop-acts { display: flex; gap: 8px; justify-content: flex-end; }

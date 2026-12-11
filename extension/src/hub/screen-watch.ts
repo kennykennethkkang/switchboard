@@ -1,13 +1,17 @@
 /**
  * VS Code side of screen.ts: follows every terminal's shell executions into a headless screen and answers the
  * Screen routes for the chats whose terminal this window holds. Needs VS Code's shell integration (1.93 and
- * up); a chat started before this window loaded, or by Codex (no shell around it), has no screen.
+ * up); a chat started before this window loaded shows the screen the last window saved (saveScreens), not a live one,
+ * and one run by Codex (no shell around it) has none.
  */
 import * as vscode from 'vscode'
+import * as os from 'os'
+import * as path from 'path'
 import { execFile } from 'child_process'
-import { agentForeground, agentInTree, parseSize, PS_TREE, Screens, setScreenHost, type Host, type Size } from './screen'
+import { agentForeground, agentInTree, parseSize, PS_TREE, readFrame, Screens, setScreenHost, sweepFrames, writeFrame, type Host, type Size } from './screen'
 
 const screens = new Screens<vscode.Terminal>()
+const FRAMES = path.join(os.homedir(), '.claude', 'switchboard', 'screens')
 const run = (cmd: string, args: string[], timeout = 2000) => new Promise<string>(done => execFile(cmd, args, { timeout, windowsHide: true, maxBuffer: 8 << 20 }, (err, out) => done(err ? '' : String(out))))
 const WIN = process.platform === 'win32'
 // Windows: no stty, so the screen is parsed this wide and reported as wide as it is drawn.
@@ -73,7 +77,8 @@ const RESIZE_MS = 3000
 const hostFor = (find: (session: string) => vscode.Terminal | undefined): Host => ({
   async snapshot(session, ansi) {
     const t = find(session)
-    if (!t || !screens.has(t)) return undefined
+    if (!t) return undefined
+    if (!screens.has(t)) { const f = readFrame(FRAMES, session); return f && (ansi ? f : { ...f, ansi: undefined }) }
     if (Date.now() - (sized.get(t) ?? 0) > RESIZE_MS) {
       sized.set(t, Date.now())
       const s = await sizeOf(t)
@@ -92,6 +97,15 @@ const hostFor = (find: (session: string) => vscode.Terminal | undefined): Host =
   },
 })
 
+/** Each chat's live screen, saved as the window unloads (extension.ts deactivate). A revived one keeps its older file. */
+export async function saveScreens(chats: [vscode.Terminal, string][]): Promise<void> {
+  await Promise.all(chats.map(async ([t, session]) => {
+    if (!screens.has(t)) return
+    const snap = await screens.snapshot(t, true)
+    if (snap) writeFrame(FRAMES, session, snap)
+  }).map(p => p.catch(() => undefined)))
+}
+
 /** Whether a screen copy follows this terminal; a terminal revived by a reload has none. */
 export const hasScreen = (t: vscode.Terminal): boolean => screens.has(t)
 
@@ -100,5 +114,6 @@ export function watchScreens(find: (session: string) => vscode.Terminal | undefi
   const subs: vscode.Disposable[] = [vscode.window.onDidCloseTerminal(t => screens.drop(t))]
   if (typeof vscode.window.onDidStartTerminalShellExecution === 'function') subs.push(vscode.window.onDidStartTerminalShellExecution(e => { void follow(e) }))
   setScreenHost(hostFor(find))
+  sweepFrames(FRAMES)
   return new vscode.Disposable(() => { setScreenHost(undefined); for (const s of subs) s.dispose() })
 }

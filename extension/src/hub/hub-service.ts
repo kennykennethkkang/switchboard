@@ -32,6 +32,8 @@ import type { AiId, Ask, CacheKeep, ChatLink, ChatUnlink, ChatProgress, ChatRow,
 import { isTabCommand } from './window-tabs'
 import { lastTurn, missedHook, turnOver, type LastTurn } from './true-state'
 import { transcriptOf } from './sessions'
+import { recoverAsk, screenAsk } from './recover-ask'
+import { liveScreen } from './screen'
 
 const log = createLogger('Hub')
 
@@ -196,6 +198,8 @@ export class HubService {
   // Closing answers already handled, by tool_use_id, and each chat's transcript size when it was last read for one.
   private readonly closings = new Set<string>()
   private readonly closingRead = new Map<string, number>()
+  /** A waiting chat's last question recovery: its transcript size then, when, and what it found there. */
+  private readonly recoverTried = new Map<string, { size: number; at: number; ask?: Ask }>()
   /** Refused Approves, one JSON line each, so the reason survives a reload. Set by keepRetries; none: not kept. */
   approveLog?: string
   // Handoffs held while the full chat still has subagents running.
@@ -633,11 +637,41 @@ export class HubService {
       // The Claude panel and a terminal on one session each have a status; a chat waiting on its reset resumes by itself.
       if (this.retries.has(c.sessionId) || this.state.chats.some(x => x !== c && x.live && x.sessionId === c.sessionId)) continue
       const p = this.state.progress.find(x => x.sessionId === c.sessionId)
-      const payload = missedHook(p, c, now, () => last(c), this.answeredHere.has(c.sessionId))
+      const needsAsk = c.status === 'waiting' && p?.state === 'needs-you' && !p.ask
+      const payload = needsAsk
+        ? { session_id: c.sessionId, cwd: p?.cwd ?? c.cwd, hook_event_name: 'SwitchboardWaiting', message: c.waitingFor ?? 'Waiting for you in its terminal' }
+        : missedHook(p, c, now, () => last(c), this.answeredHere.has(c.sessionId))
       if (!payload) { if (p) this.missedClosing(c, p, now); continue }
-      // Nothing known of it yet (a reload): its state only, no notices or boxes filled for a turn long over.
-      if (!p) this.hook(payload, now, true)
-      else this.missedHook.fire({ payload, mirror: !this.owned.has(c.sessionId) })
+      if (payload.hook_event_name !== 'SwitchboardWaiting') {
+        if (!p) this.hook(payload, now, true)
+        else this.missedHook.fire({ payload, mirror: !this.owned.has(c.sessionId) })
+        continue
+      }
+      // The transcript is read again only when it grew, the screen at most every 30 s.
+      const file = transcriptOf(c)
+      let size = -1
+      try { size = fs.statSync(file).size } catch { /* no transcript */ }
+      const tried = this.recoverTried.get(c.sessionId)
+      if (p && tried?.size === size && now - tried.at < 30_000) continue
+      let transcriptAsk = tried?.size === size ? tried.ask : undefined
+      if (tried?.size !== size) {
+        try {
+          const fd = fs.openSync(file, 'r'), n = Math.min(size, 1 << 20), buf = Buffer.alloc(n)
+          try { fs.readSync(fd, buf, 0, n, size - n); transcriptAsk = recoverAsk(buf.toString('utf8'), c.waitingFor) } finally { fs.closeSync(fd) }
+        } catch { /* no transcript */ }
+      }
+      this.recoverTried.set(c.sessionId, { size, at: now, ask: transcriptAsk })
+      void liveScreen(c.sessionId).catch(() => undefined).then(snap => {
+        const current = this.state.progress.find(x => x.sessionId === c.sessionId)
+        if (current?.ask || this.state.chats.some(x => x.sessionId === c.sessionId && (!x.live || x.status !== 'waiting'))) return
+        const visibleAsk = snap && screenAsk(snap.text)
+        const ask = transcriptAsk?.kind === 'question' ? transcriptAsk : visibleAsk ? { ...visibleAsk, id: `${visibleAsk.id}_${now.toString(36)}` } : transcriptAsk
+        // Nothing new to show: the card already says it waits in its terminal.
+        if (!ask && current?.state === 'needs-you') return
+        const recovered = ask ? { ...payload, recovered_ask: ask } : payload
+        if (!p) this.hook(recovered, now, true)
+        else this.missedHook.fire({ payload: recovered, mirror: !this.owned.has(c.sessionId) })
+      })
     }
   }
 

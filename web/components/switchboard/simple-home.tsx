@@ -9,6 +9,7 @@ import { ago } from '@/lib/look'
 import { guidedHome, needsToggleLabel, readyChat } from '@/lib/simple-home'
 import { Pick } from './gear'
 import type { Card } from './chat-cards'
+import { DidList } from './now-page'
 import './layout.css'
 import './simple-home.css'
 
@@ -149,7 +150,7 @@ export function SimpleHome({ hub, send, run, onStep, onHide, onProject, asking, 
             <li key={a.sessionId}><button type="button" className="now-row" onClick={() => onDone(a)} title={`Show ${a.name} in Chats`}>
               <strong>{a.name}</strong>
               <span className="now-meta"><i aria-hidden style={{ background: tint(a.cwd) ?? 'var(--hub-mute)' }} />{when === 'now' ? 'approved just now' : `approved ${when} ago`}</span>
-            </button></li>) })}</ul>
+            </button><DidList a={a} /></li>) })}</ul>
         </Lane>
       </div>
     </div>

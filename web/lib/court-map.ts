@@ -10,6 +10,7 @@ import { limitTag } from './budget-ui'
 import { chatSmart } from './smart'
 import { chatRun, raiseLine, raisesFor, stageView } from './stages-ui'
 import { liveDrafts } from './research-draft'
+import { budgetOf, minutesLeft } from './research-budget'
 import { armoryList, gardenList, keyList, mapList, memoryTally, studyList, todoList, towerList, uploadList, uploadSummary, type Item } from './court-places'
 
 export type CourtState = Shown
@@ -126,7 +127,10 @@ export function buildCourt(h: HubState, stage?: { w: number; h: number }, mem?: 
     }
     // A report being written shows over the source checks.
     const writing = ai === 'research' ? liveDrafts(h)[0] : undefined
-    if (writing) n.task = `Writing: ${writing.title}`
+    if (writing) {
+      const b = budgetOf(h, writing.sessionId)
+      n.task = `Writing: ${writing.title}${b ? ` (${minutesLeft(b)} min left)` : ''}`
+    }
     // And the Workbench: a change being made now, else how many reports suggest.
     if (ai === 'research' && h.adjust && !n.task) {
       const open = h.adjust.changes.find(c => c.status === 'open'), waiting = h.adjust.suggestions.reduce((t, s) => t + s.actions.filter(x => x.state === 'new').length, 0)

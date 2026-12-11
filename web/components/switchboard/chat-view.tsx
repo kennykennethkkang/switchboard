@@ -230,7 +230,7 @@ const LOOK_KEY = 'sb-screen-look'
 const savedLook = (): Look => { try { return localStorage.getItem(LOOK_KEY) === 'text' ? 'text' : 'terminal' } catch { return 'terminal' } }
 
 // The chat's terminal as the Mac sees it, polled while this tab is open. Keeps the last screen when a read fails.
-function ScreenTab({ sessionId, demo, copy }: { sessionId: string; demo?: HubState; copy: (what: string, text: string) => void }) {
+function ScreenTab({ sessionId, demo, copy, onTranscript }: { sessionId: string; demo?: HubState; copy: (what: string, text: string) => void; onTranscript: () => void }) {
   const fit = usePhone()
   const [look, setLook] = useState<Look>(savedLook)
   const pickLook = (l: Look) => { setLook(l); try { localStorage.setItem(LOOK_KEY, l) } catch { /* private window: just this visit */ } }
@@ -275,11 +275,13 @@ function ScreenTab({ sessionId, demo, copy }: { sessionId: string; demo?: HubSta
   const keyButton = (k: ScreenKey) => <button key={k} type="button" className="hub-btn" aria-label={KEY_LABELS[k][1]} onClick={() => void send({ key: k })}>{KEY_LABELS[k][0]}</button>
   if (!s) {
     if (miss === undefined) return <p className="cv-mute" role="status">Reading the screen…</p>
-    if (miss === null) return <p className="cv-mute">No terminal for this chat on this Mac. Chats started before their window loaded, ended chats and Codex chats have none.</p>
+    if (miss === null) return <div className="cv-mute"><p>No terminal screen for this chat on this Mac.</p><button type="button" className="hub-btn" onClick={onTranscript}>Show transcript</button></div>
     return <p className="cv-mute" role="alert">Could not read the screen. {miss}</p>
   }
-  const state = miss !== undefined ? 'gone' : s.running ? 'run' : 'idle'
-  const label = miss === null ? 'Terminal closed. Last screen.' : miss ? `${miss} Last screen.` : s.running ? 'Running' : 'Nothing running'
+  const state = miss !== undefined || s.frozen ? 'gone' : s.running ? 'run' : 'idle'
+  const label = miss === null ? 'Terminal closed. Last screen.' : miss ? `${miss} Last screen.`
+    : s.frozen ? `Saved before VS Code reloaded, last change ${new Date(s.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. Not live.`
+    : s.running ? 'Running' : 'Nothing running'
   return (
     <div className="cv-scr" data-fit={fit || undefined} data-look={look}>
       <div className="cv-scr-h">
@@ -292,7 +294,8 @@ function ScreenTab({ sessionId, demo, copy }: { sessionId: string; demo?: HubSta
       {look === 'text'
         ? <pre className="cv-txt" tabIndex={0} aria-label="Terminal screen as text">{readable(s.text) || ' '}</pre>
         : <Suspense fallback={<p className="cv-mute cv-xt-wait" role="status">Drawing the terminal…</p>}><ScreenXterm screen={s} fit={fit} onInput={state !== 'gone' && s.typing ? d => void type(inputsOf(d)) : undefined} /></Suspense>}
-      {state === 'gone' ? null
+      {s.frozen ? <p className="cv-mute cv-ro">What came after is in the transcript. <button type="button" className="hub-btn" onClick={onTranscript}>Show transcript</button></p>
+        : state === 'gone' ? null
         : s.typing ? (
           <div className="cv-bar">
             <form className="cv-type" onSubmit={e => void submit(e)}>
@@ -364,7 +367,7 @@ export function ChatView({ sessionId, name, cwd, model, costUsd, state, tab: ope
               : o === null ? <p className="cv-mute">No transcript for this chat on this Mac.</p>
               : typeof o === 'string' ? <p className="cv-mute">Could not read the chat: {o}</p>
               : <Outputs o={o} sessionId={sessionId} demo={demo} copy={(w, t) => void copy(w, t)} />
-            : tab === 'screen' ? <ScreenTab sessionId={sessionId} demo={demo} copy={(w, t) => void copy(w, t)} />
+            : tab === 'screen' ? <ScreenTab sessionId={sessionId} demo={demo} copy={(w, t) => void copy(w, t)} onTranscript={() => setTab('transcript')} />
             : <Transcript sessionId={sessionId} demo={demo} body={body} />}
         </div>
         <p className="cv-said" role="status">{said}</p>

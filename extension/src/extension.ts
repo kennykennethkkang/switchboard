@@ -19,7 +19,7 @@ import type { AgentRuntime, AgentRuntimeMode } from './session-runtime'
 import { withSkipShell } from './hub/controls'
 import { orphanTab } from './orphan-tab'
 import { hub } from './hub/hub-service'
-import { LIBRARY, readResearch } from './hub/research-library'
+import { LIBRARY, migrateResearchLibrary, readResearch } from './hub/research-library'
 import { researchState } from './hub/research-folders'
 import { ADJUSTMENTS, readAdjust } from './hub/adjustments'
 import { SliceUploads, chatLabel } from './hub/uploads'
@@ -32,6 +32,7 @@ import { readGroups } from './hub/split'
 import { chatOutputs, chatShot, chatTranscript, progressOutputs } from './hub/chat-view'
 import { readScreenElsewhere, readWindows } from './hub/dev'
 import { readScreen } from './hub/screen'
+import { saveChatScreens } from './hub/terminals'
 
 const log = createLogger('Extension')
 
@@ -73,6 +74,7 @@ async function startRuntimes(
 }
 
 export async function activate(context: vscode.ExtensionContext) {
+  migrateResearchLibrary()
   hub.set(researchState(LIBRARY))
   // Workbench follows both folders: a change logged by a chat, and a report with new actions.
   let readjust: NodeJS.Timeout | undefined
@@ -90,7 +92,9 @@ export async function activate(context: vscode.ExtensionContext) {
   try {
     fs.mkdirSync(LIBRARY, { recursive: true })
     let relist: NodeJS.Timeout | undefined
-    const w = fs.watch(LIBRARY, { recursive: true }, () => {
+    const w = fs.watch(LIBRARY, { recursive: true }, (_event, filename) => {
+      const rel = filename?.toString().split(/[\\/]/)
+      if (!rel || rel.length < 2 || rel[0].startsWith('.') || rel.at(-1) === 'index.md' || !rel.at(-1)?.endsWith('.md')) return
       clearTimeout(relist)
       relist = setTimeout(() => hub.set(researchState(LIBRARY)), 300)
     })
@@ -484,8 +488,11 @@ async function handleOpenFile(filePath: string, line?: number): Promise<void> {
   }
 }
 
-export function deactivate(): void {
+export function deactivate(): Promise<void> {
+  // Before the runtimes go, while the chat list and terminals are still there.
+  const saving = Promise.race([saveChatScreens(), new Promise<void>(done => setTimeout(done, 2000).unref())]).catch(() => undefined)
   disconnectEventSource()
   for (const r of runtimes) r.dispose()
   runtimes = []
+  return saving
 }

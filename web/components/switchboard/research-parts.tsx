@@ -2,7 +2,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { answerBlocks, citations, inline, siteOf } from '@/lib/research'
 import { ADDED } from '../../../extension/src/hub/research-question'
+import { checkReport } from '../../../extension/src/hub/research-check'
 import { withoutActions } from '@/lib/workbench'
+import { vscodeBridge } from '@/lib/vscode-bridge'
 import { ReportActions } from './workbench'
 import {
   addedLine, addFolder, ask, baseName, command, deleteFolder, folderOf, hueOf, loadBody, move, names, nameTaken, organize, pick, renameFolder, set, st, unseen, when,
@@ -26,10 +28,10 @@ export function Chip({ project }: { project?: string }) {
   return <span className="rl-chip" data-general={project ? undefined : ''} style={project ? { ['--h' as string]: hueOf(project) } : undefined}>{project ? baseName(project) : 'General'}</span>
 }
 
-export function Conf({ level }: { level?: 'high' | 'medium' | 'low' }) {
+export function Conf({ level, short }: { level?: 'high' | 'medium' | 'low'; short?: boolean }) {
   if (!level) return null
   const n = level === 'high' ? 3 : level === 'medium' ? 2 : 1
-  return <span className="rl-conf" data-level={level}><span className="rl-conf-bars" aria-hidden>{[1, 2, 3].map(i => <i key={i} data-on={i <= n || undefined} />)}</span>{level[0].toUpperCase() + level.slice(1)} confidence</span>
+  return <span className="rl-conf" data-level={level}><span className="rl-conf-bars" aria-hidden>{[1, 2, 3].map(i => <i key={i} data-on={i <= n || undefined} />)}</span>{level[0].toUpperCase() + level.slice(1)}{!short && ' confidence'}</span>
 }
 const confOf = (body: string) => body.match(/confidence:?\**\s*(high|medium|low)/i)?.[1].toLowerCase() as 'high' | 'medium' | 'low' | undefined
 
@@ -194,7 +196,7 @@ export function Row({ r, s, onPick, showFolder, current }: { r: ResearchItem; s:
         {unseen(s, r) && <span className="rl-new"><span className="sr-only">New: </span></span>}
         <span className="rl-row-q">{r.question}</span>
         <span className="rl-row-meta">
-          <Chip project={r.project} /><span>{when(r.at)}</span><span>{r.sources} sources</span>
+          <Chip project={r.project} /><span>{when(r.at)}</span><span>{r.sources} sources</span>{!!r.minutes && <span>{r.minutes} min</span>}<Conf level={r.confidence} short />
           {showFolder && f && <span className="rl-row-folder">{f}</span>}
           {!!r.asks?.length && <span className="rl-row-live"><i className="rl-spin" aria-hidden />{r.summary ? 'Report ready, follow-up researching' : 'Researching'}</span>}
           {!r.asks?.length && r.added && <span className="rl-row-added">+{r.added.n} follow-up{r.added.n === 1 ? '' : 's'}</span>}
@@ -233,7 +235,6 @@ export function AskBar({ r, onChat }: { r: ResearchItem; onChat?: (sessionId: st
   const send = (e?: FormEvent) => { e?.preventDefault(); const t = text.trim(); if (!t) return; ask(r.id, t); setText('') }
   return (
     <form className="rl-ask" onSubmit={send} aria-label="Ask more about this report">
-      <RunningAsks r={r} onChat={onChat} />
       <div className="rl-chips" role="group" aria-label="Quick follow ups">{CHIPS.map(c => <button key={c} type="button" onClick={() => { setText(c); area.current?.focus() }}>{c}</button>)}</div>
       <div className="rl-ask-box">
         <label className="sr-only" htmlFor={`rl-ask-${r.id}`}>Ask more</label>
@@ -253,7 +254,7 @@ const isSources = (title: string) => /^Sources(?::|\s+\(\d+\))?$/i.test(title)
 // "- [1] Title https://..." or "- [1] [Title](https://...)"
 const sourceRow = (l: string) => {
   const n = l.match(/^\s*(?:[-*]\s*)?\[(\d+)\]\s*(.*)$/), url = n?.[2].match(/https?:\/\/[^\s<>()\]]+[^\s<>()\].,;:!?'"]/)?.[0]
-  return n && url ? [{ n: Number(n[1]), title: n[2].slice(0, n[2].indexOf(url)).replace(/^\[|\]\($/g, '').trim(), url }] : []
+  return n && url ? [{ n: Number(n[1]), title: n[2].slice(0, n[2].indexOf(url)).replace(/^\[|\]\($/g, '').trim(), url, tier: n[2].slice(n[2].indexOf(url) + url.length).match(/\b(primary|secondary|tertiary)\b/i)?.[1].toLowerCase() }] : []
 }
 const split = (text: string): Section[] => {
   const out: Section[] = [{ title: '', text: '' }]
@@ -267,13 +268,47 @@ const split = (text: string): Section[] => {
 
 type Added = { id: string; date: string; q: string; text: string }
 
+type Src = { title: string; host: string }
+
+const jumpTo = (id: string) => {
+  const el = document.getElementById(id)
+  if (!el) return
+  el.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  el.dataset.hit = ''
+  setTimeout(() => delete el.dataset.hit, 1600)
+}
+
+/** A citation chip: hover, focus or tap shows the source, and Go to source scrolls to its row. */
+function Cite({ n, src, anchor }: { n: number; src: Src; anchor: string }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const away = (e: Event) => { if (!ref.current?.contains(e.target as Node)) setOpen(false) }
+    const esc = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('pointerdown', away)
+    document.addEventListener('keydown', esc)
+    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', esc) }
+  }, [open])
+  return (
+    <span className="rl-cw" ref={ref} data-open={open || undefined}>
+      <button type="button" className="rl-cite" aria-expanded={open} aria-label={`Source ${n}: ${src.title}`} onClick={() => setOpen(o => !o)}>{n}</button>
+      <span className="rl-tip" role="tooltip">
+        <b>{src.title}</b>
+        <small>{src.host}</small>
+        <button type="button" className="rl-tip-go" onClick={() => { setOpen(false); jumpTo(`${anchor}-${n}`) }}>Go to source</button>
+      </span>
+    </span>
+  )
+}
+
 /** Report markdown as headings, list items and paragraphs with cited links. Saved reports and live drafts share it. */
-export function Prose({ blocks, cites }: { blocks: ReturnType<typeof answerBlocks>; cites: Record<number, string> }) {
+export function Prose({ blocks, cites, srcs, anchor }: { blocks: ReturnType<typeof answerBlocks>; cites: Record<number, string>; srcs?: Record<number, Src>; anchor?: string }) {
   const line = (s: string) => inline(s).map((p, i) =>
     p.t === 'b' ? <strong key={i}>{p.s}</strong>
       : p.t === 'code' ? <code key={i}>{p.s}</code>
         : p.t === 'link' ? <a key={i} href={p.href} target="_blank" rel="noreferrer">{p.s}</a>
-          : p.t === 'cite' ? (cites[p.n] ? <a key={i} className="rl-cite" href={cites[p.n]} target="_blank" rel="noreferrer" aria-label={`Source ${p.n}`}>{p.n}</a> : <sup key={i}>{p.n}</sup>)
+          : p.t === 'cite' ? (srcs?.[p.n] && anchor ? <Cite key={i} n={p.n} src={srcs[p.n]} anchor={anchor} /> : cites[p.n] ? <a key={i} className="rl-cite" href={cites[p.n]} target="_blank" rel="noreferrer" aria-label={`Source ${p.n}`}>{p.n}</a> : <sup key={i}>{p.n}</sup>)
             : <span key={i}>{p.s}</span>)
   return <>{blocks.filter(b => !(b.type === 'h' && /^answer$/i.test(b.text))).map((b, i) => b.type === 'h'
     ? <h3 key={i}>{line(b.text)}</h3>
@@ -292,15 +327,15 @@ export function Report({ r, onBack, onChat, backLabel, siblings }: { r: Research
   const text = body ?? ''
   const { main, added, srcText } = useMemo(() => {
     const secs = split(text)
-    const main = secs.filter(x => !isSources(x.title) && !ADDED.test(x.title)).map(x => (x.title ? `## ${x.title}\n` : '') + x.text).join('\n')
+    const main = secs.filter(x => !isSources(x.title) && !ADDED.test(x.title) && !/^answer$/i.test(x.title)).map(x => (x.title ? `## ${x.title}\n` : '') + x.text).join('\n')
     const added: Added[] = secs.filter(x => ADDED.test(x.title)).map((x, i) => { const m = x.title.match(ADDED)!; return { id: `rl-add-${r.id}-${i}`, date: new Date(`${m[1]}T12:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }), q: m[2], text: x.text } })
     const srcText = secs.filter(x => isSources(x.title)).map(x => `## Sources\n${x.text}`).join('\n')
     return { main, added, srcText }
   }, [text, r.id])
-  const blocks = useMemo(() => answerBlocks(withoutActions(main).replace(/^\**confidence:?\**.*$/gim, '')), [main])
+  const blocks = useMemo(() => answerBlocks(withoutActions(main).replace(/^\**(confidence|answer|checked):?\**.*$/gim, '')), [main])
   const cites = useMemo(() => citations(text), [text])
   const srcs = useMemo(() => srcText.split('\n').flatMap(sourceRow), [srcText])
-  const render = (bs: ReturnType<typeof answerBlocks>) => <Prose blocks={bs} cites={cites} />
+  const render = (bs: ReturnType<typeof answerBlocks>) => <Prose blocks={bs} cites={cites} srcs={srcMap} anchor={`rl-src-${r.id}`} />
   const remove = () => {
     command({ type: 'hub-research-delete', id: r.id })
     const i = siblings.indexOf(r.id)
@@ -309,6 +344,15 @@ export function Report({ r, onBack, onChat, backLabel, siblings }: { r: Research
     if (next) pick(next)
     else onBack?.()
   }
+  const srcMap = useMemo(() => Object.fromEntries(srcs.map(s => [s.n, { title: s.title || siteOf(s.url).host, host: siteOf(s.url).host }])) as Record<number, Src>, [srcs])
+  const trust = useMemo(() => {
+    if (r.check) return r.check
+    const c = checkReport(text)
+    return { findings: c.findings, cited: c.cited, sources: c.sources, missing: c.missing.length, dead: undefined }
+  }, [r.check, text])
+  const level = r.confidence ?? confOf(text)
+  const [copied, setCopied] = useState(false)
+  const copy = () => { if (r.file) void navigator.clipboard?.writeText(r.file).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1800) }) }
   const jump = (id: string) => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     document.getElementById(id)?.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' })
@@ -316,24 +360,35 @@ export function Report({ r, onBack, onChat, backLabel, siblings }: { r: Research
   return (
     <article className="rl-report" aria-labelledby={`rl-q-${r.id}`}>
       {onBack && <button type="button" className="rl-back" onClick={onBack}>{Ico.back}{backLabel}</button>}
-      <AskBar r={r} onChat={onChat} />
+      {!!r.asks?.length && <ul className="rl-follow" aria-label="Follow ups in progress">
+        {r.asks.map((a, i) => <li key={`${a.at}-${i}`}>
+          <i className="rl-spin" aria-hidden />
+          <span>Researching a follow-up: {a.question}</span>
+          {a.sessionId && onChat && <button type="button" className="rl-btn" onClick={() => onChat(a.sessionId!)}>Open chat</button>}
+        </li>)}
+      </ul>}
       <Note s={st} />
       <header className="rl-report-head">
-        <p className="rl-kicker"><Chip project={r.project} /><span>{when(r.at)}</span><span aria-hidden>/</span><span>{r.chat}</span>{folderOf(st, r) && <span className="rl-kicker-folder">{Ico.folder}{folderOf(st, r)}</span>}</p>
+        <p className="rl-kicker"><Chip project={r.project} /><span>{when(r.at)}</span>{!!r.minutes && <span>{r.minutes} min budget</span>}<span>{r.sources} sources</span><span className="rl-kicker-chat">{r.chat}</span>{folderOf(st, r) && <span className="rl-kicker-folder">{Ico.folder}{folderOf(st, r)}</span>}</p>
         <h2 id={`rl-q-${r.id}`}>{r.question}</h2>
         <div className="rl-stats">
-          <Conf level={confOf(text)} />
-          <span className="rl-stat"><b>{r.sources}</b> sources</span>
           {r.added && <span className="rl-stat rl-stat-added">{addedLine(r.added)}</span>}
           <span className="rl-stats-acts">
+            {r.file && vscodeBridge?.isVSCode && <button type="button" className="rl-btn" onClick={() => command({ type: 'hub-research-reveal', id: r.id })}>Show in Finder</button>}
+            {r.file && <button type="button" className="rl-btn" onClick={copy} title={r.file}>{copied ? 'Copied' : 'Copy path'}</button>}
             <MoveMenu r={r} text="Move" label="Move this report to a folder" />
             {onChat && <button type="button" className="rl-btn" onClick={() => onChat(r.sessionId)}>Open chat</button>}
             <button type="button" className="rl-btn is-ghost" onClick={remove}>Delete</button>
           </span>
         </div>
       </header>
-      <p className="rl-summary">{r.summary}</p>
-      <ReportActions report={r.id} />
+      {(level || trust.findings > 0 || trust.missing > 0 || !!trust.dead) && <div className="rl-trust" role="group" aria-label="How far to trust this report">
+        <Conf level={level} />
+        {trust.findings > 0 && <span className="rl-trust-item" data-ok={trust.cited === trust.findings || undefined}>{Ico.check}<b>{trust.cited} of {trust.findings}</b> findings cited</span>}
+        {trust.missing > 0 && <span className="rl-trust-item rl-warn"><span aria-hidden>!</span>{trust.missing} cited {trust.missing === 1 ? 'source is' : 'sources are'} missing from the list</span>}
+        {!!trust.dead && <span className="rl-trust-item rl-warn"><span aria-hidden>!</span>{trust.dead} dead {trust.dead === 1 ? 'link' : 'links'}</span>}
+      </div>}
+      <section className="rl-summary" aria-labelledby={`rl-bl-${r.id}`}><h3 id={`rl-bl-${r.id}`}>Bottom line</h3><p>{r.summary}</p></section>
       {added.length > 0 && <nav className="rl-jump" aria-label="Jump to a part of this report">
         <span>Jump to</span>
         <button type="button" onClick={() => jump(`rl-q-${r.id}`)}>Original answer</button>
@@ -346,15 +401,17 @@ export function Report({ r, onBack, onChat, backLabel, siblings }: { r: Research
         <h3 id={`${a.id}-h`}>{a.q}</h3>
         <div className="rl-body">{render(answerBlocks(withoutActions(a.text)))}</div>
       </section>)}
+      <ReportActions report={r.id} />
       {srcs.length > 0 && <section className="rl-sources" aria-label="Sources">
         <h3>Sources</h3>
         <ol>{srcs.map(s => { const site = siteOf(s.url); return (
-          <li key={s.n}><a href={s.url} target="_blank" rel="noreferrer">
+          <li key={s.n} id={`rl-src-${r.id}-${s.n}`}><a href={s.url} target="_blank" rel="noreferrer">
             <span className="rl-fav" style={{ ['--h' as string]: site.hue }} aria-hidden>{site.letter}</span>
-            <span className="rl-src-t"><b>{s.title || site.host}</b><small>{site.host}</small></span>
+            <span className="rl-src-t"><b>{s.title || site.host}</b><small>{site.host}{s.tier && <> <i className="rl-tier" data-tier={s.tier}>{s.tier}</i></>}</small></span>
             <span className="rl-src-n">{s.n}</span>
           </a></li>) })}</ol>
       </section>}
+      <AskBar r={r} onChat={onChat} />
     </article>
   )
 }

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { liveDrafts, sectionsOf, startsAsResearch, withDepth, withoutDepth } from './research-draft'
+import { liveDrafts, sectionsOf, startsAsResearch, TIMES, withDepth, withTime, withoutDepth } from './research-draft'
 import type { HubState } from './hub-types'
 
 test('withDepth prefixes all but Auto, withoutDepth undoes it', () => {
@@ -9,6 +9,14 @@ test('withDepth prefixes all but Auto, withoutDepth undoes it', () => {
   assert.equal(withDepth('Why?', 'standard'), 'Standard level: Why?')
   assert.equal(withDepth('Why?', 'deep'), 'Deep level: Why?')
   assert.equal(withoutDepth('Deep level: Why?'), 'Why?')
+})
+
+test('withTime prefixes the deadline in local 24-hour time and withoutDepth removes both prefixes', () => {
+  assert.deepEqual(TIMES, [5, 15, 30, 60])
+  const now = new Date(2026, 0, 1, 23, 50)
+  assert.equal(withTime('Why?', 15, now), 'Time budget: 15 min (finish by 00:05). Why?')
+  assert.equal(withoutDepth('Time budget: 15 min (finish by 00:05). Deep level: Why?'), 'Why?')
+  assert.equal(withoutDepth('Quick level: Time budget: 5 min (finish by 23:55). Why?'), 'Why?')
 })
 
 test('startsAsResearch only on the Research page', () => {

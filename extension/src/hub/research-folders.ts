@@ -2,7 +2,7 @@ import * as crypto from 'crypto'
 import * as fs from 'fs'
 import * as path from 'path'
 import { withLock } from '../fs-utils'
-import { locateResearch, listResearch } from './research-library'
+import { locateResearch, listResearch, writeResearchIndexes } from './research-library'
 
 const FILE = '.folders.json'
 export const FAILED_ORGANIZE = 'Smart organize could not sort these reports. Try again.'
@@ -99,6 +99,7 @@ function change<T>(root: string, fn: (state: State) => T): T {
   return withLock(path.join(root, '.folders.lock'), () => {
     const state = read(root), out = fn(state)
     atomic(root, state)
+    writeResearchIndexes(root)
     return out
   }, LOCK_MS)
 }

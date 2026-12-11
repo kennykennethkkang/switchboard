@@ -35,11 +35,11 @@ export function Composer() {
   const [text, setText] = useState('')
   const id = 'wb-ask'
   return (
-    <form className="wb-composer" onSubmit={e => { e.preventDefault(); if (text.trim()) { start(text); setText('') } }}>
+    <form className="wb-composer" onSubmit={e => { e.preventDefault(); if (text.trim()) { start(text); setText('') } else document.getElementById(id)?.focus() }}>
       <label htmlFor={id}>What should change on this Mac?</label>
       <div className="wb-composer-row">
         <input id={id} value={text} onChange={e => setText(e.target.value)} placeholder="For example: free up disk space, or make the terminal start faster" autoComplete="off" />
-        <button type="submit" className="wb-btn is-primary" disabled={!text.trim()}>Start chat</button>
+        <button type="submit" className="wb-btn is-primary">Start chat</button>
       </div>
       {s.note && <p className="wb-note" role="status">{s.note} <button type="button" className="wb-link" onClick={clearNote}>Dismiss</button></p>}
     </form>

@@ -45,6 +45,7 @@
 
 /* Phone: bigger cells, tips off (no hover; the visible label and aria-label carry it). */
 @media (pointer: coarse) { .bt-item { width: 56px; min-height: 56px; } .bt-tip { display: none !important; } }
+@media (pointer: coarse), (max-width: 600px) { .bt-item { font-size: 12px; } .bt-badge { font-size: 12px; min-width: 18px; height: 16px; } }
 @media (max-height: 520px) { .bt { flex-direction: row; flex-wrap: wrap; top: 8px; transform: none; max-width: calc(100% - 16px); } }
 
 /* Theme picker: a menu in the skin's own plate colors, beside the belt (above it on a phone). */

@@ -139,6 +139,7 @@ const SHAPES: { [T in HubCommand['type']]: { [K in Exclude<keyof Extract<HubComm
   'hub-test-stop': { id: slug },
   'hub-research-dismiss': { sessionId: slug },
   'hub-research-open': { sessionId: slug },
+  'hub-research-reveal': { id: str },
   'hub-research-read': { reqId: str, id: str },
   'hub-research-seen': { id: str },
   'hub-research-delete': { id: str },
@@ -277,7 +278,7 @@ export function commandProblem(c: unknown): string | undefined {
 // hub-sweep-approve stays open: the ask server sends it, and Kenneth confirms it in a modal (sweep.ts confirmApprove).
 // hub-env-setup writes saved keys into a project's env file, hub-tool-add installs a repo, hub-auto-merge merges into main, hub-update-reload cuts off every chat.
 // hub-dev-start and hub-todo-run stay open: a chat can run a dev server or start a peer chat (todo_add) on its own.
-const PANEL_ONLY = new Set(['hub-git', 'hub-key-save', 'hub-key-test', 'hub-key-remove', 'hub-setting', 'hub-approve', 'hub-open-url', 'hub-device', 'hub-env-setup', 'hub-tool-add', 'hub-auto-merge', 'hub-update-reload'])
+const PANEL_ONLY = new Set(['hub-git', 'hub-key-save', 'hub-key-test', 'hub-key-remove', 'hub-setting', 'hub-approve', 'hub-open-url', 'hub-device', 'hub-env-setup', 'hub-tool-add', 'hub-auto-merge', 'hub-update-reload', 'hub-research-reveal'])
 
 // The header keeps the token out of URLs; ?token= stays for older windows and mods. A header, when sent, is the only one read.
 const tokenOf = (u: URL, header?: string) => header ?? u.searchParams.get('token')

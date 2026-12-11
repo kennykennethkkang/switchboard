@@ -83,7 +83,7 @@ dialog.ovd .ovd-in { max-width: 720px; margin-inline: auto; }
 /* The role nodes in each picture: real buttons. Canvas pictures place theirs over the bubbles each frame. */
 .ov-node { position: absolute; z-index: 2; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
 .ov-node:not([data-placed]) { visibility: hidden; }
-@media (pointer: coarse) { .ov-node::after { content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); border-radius: 50%; transform: translate(-50%, -50%); } }
+@media (pointer: coarse), (max-width: 760px) { .ov-node::after { content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); border-radius: 50%; transform: translate(-50%, -50%); } }
 .ov-node:focus-visible { outline: 2px solid var(--hub-blue); outline-offset: 3px; }
 .ov-node[aria-expanded='true'] { box-shadow: 0 0 0 2px var(--hub-ink); }
 .ov-st-btn { all: unset; box-sizing: border-box; display: grid; justify-items: inherit; gap: inherit; grid-template-columns: inherit; align-items: inherit; text-align: inherit; width: 100%; min-width: 0; cursor: pointer; border-radius: 10px; grid-column: 1 / -1; }

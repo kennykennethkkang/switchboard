@@ -44,6 +44,17 @@ function Row({ card, tint, stuck, onOpen }: { card: Card; tint?: (c: Card) => st
   )
 }
 
+/** An approved chat's standup Done items, folded under its row. */
+export function DidList({ a }: { a: ArchivedChat }) {
+  if (!a.report?.done.length) return null
+  return (
+    <details className="now-did">
+      <summary>What it did ({a.report.done.length})</summary>
+      <ul>{a.report.done.map((d, i) => <li key={i}>{d}</li>)}</ul>
+    </details>
+  )
+}
+
 function DoneRow({ a, tint, onOpen, now }: { a: ArchivedChat; tint?: (cwd: string) => string | undefined; onOpen: (a: ArchivedChat) => void; now: number }) {
   const when = ago(a.approvedAt!, now)
   return (
@@ -56,6 +67,7 @@ function DoneRow({ a, tint, onOpen, now }: { a: ArchivedChat; tint?: (cwd: strin
           {when === 'now' ? 'approved just now' : `approved ${when} ago`}
         </span>
       </button>
+      <DidList a={a} />
     </li>
   )
 }

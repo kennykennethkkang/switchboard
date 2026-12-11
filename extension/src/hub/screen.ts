@@ -4,12 +4,14 @@
  * No vscode import (screen-watch.ts feeds it), so tests drive it directly. Served by GET /hub/chat/screen and
  * POST /hub/chat/keys, token gated, both only in the window that holds the chat's terminal.
  */
+import * as fs from 'fs'
+import * as path from 'path'
 import { Terminal, type IBufferCell } from '@xterm/headless'
 import { redact } from './brain'
 
 export type Size = { cols: number; rows: number }
-/** running: a command is live in the terminal. ansi only when asked for. */
-export type ScreenSnap = Size & { text: string; ansi?: string; running: boolean; at: number }
+/** running: a command is live in the terminal. ansi only when asked for. frozen: the last screen saved before the window reloaded. */
+export type ScreenSnap = Size & { text: string; ansi?: string; running: boolean; at: number; frozen?: true }
 
 const clamp = (n: number | undefined, lo: number, hi: number, dflt: number) => (n !== undefined && Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n))) : dflt)
 const fit = (s?: Partial<Size>): Size => ({ cols: clamp(s?.cols, 20, 400, 120), rows: clamp(s?.rows, 5, 200, 30) })
@@ -247,10 +249,45 @@ export type Host = {
 let current: Host | undefined
 export const setScreenHost = (h?: Host): void => { current = h }
 
-/** The screen for a chat, and whether the page may offer typing: the setting is on and a command runs. */
+/** The screen for a chat, and whether the page may offer typing: the setting is on and a command runs on a live screen. */
 export async function readScreen(session: string, ansi: boolean, host: Host | undefined = current): Promise<(ScreenSnap & { typing: boolean }) | undefined> {
   const s = await host?.snapshot(session, ansi)
-  return s && host ? { ...s, typing: host.typing() && s.running } : undefined
+  return s && host ? { ...s, typing: host.typing() && s.running && !s.frozen } : undefined
+}
+
+/** The screen only while a live copy follows it: what question cards are read off and checked against before typing. */
+export const liveScreen = (session: string, host: Host | undefined = current): Promise<ScreenSnap | undefined> =>
+  readScreen(session, false, host).then(s => s?.frozen ? undefined : s)
+
+// A reload drops the headless copies, but the chats run on, so each chat's last screen is saved by session id.
+// The text is masked already (safe()). The session comes from a request, so it never reaches a path unchecked.
+const frameFile = (dir: string, session: string) => /^[\w-]{1,64}$/.test(session) ? path.join(dir, `${session}.json`) : undefined
+const FRAME_DAYS = 3
+
+export function writeFrame(dir: string, session: string, snap: ScreenSnap): void {
+  const f = frameFile(dir, session)
+  if (!f) throw new Error(`bad session id: ${session}`)
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 })
+  fs.writeFileSync(f, JSON.stringify(snap), { mode: 0o600 })
+}
+
+export function readFrame(dir: string, session: string): ScreenSnap | undefined {
+  const f = frameFile(dir, session)
+  if (!f) return undefined
+  try {
+    const s = JSON.parse(fs.readFileSync(f, 'utf8')) as ScreenSnap
+    return typeof s?.text === 'string' && Number.isFinite(s.cols) && Number.isFinite(s.rows) && Number.isFinite(s.at) ? { ...s, running: !!s.running, frozen: true } : undefined
+  } catch { return undefined }
+}
+
+/** Frames of chats long gone. */
+export function sweepFrames(dir: string, now = Date.now()): void {
+  let names: string[] = []
+  try { names = fs.readdirSync(dir) } catch { return }
+  for (const n of names) {
+    const f = path.join(dir, n)
+    try { if (now - fs.statSync(f).mtimeMs > FRAME_DAYS * 86_400_000) fs.rmSync(f, { force: true }) } catch { /* gone already */ }
+  }
 }
 
 /** Checks the input, then the setting, then the host (which checks the terminal and what runs in it). */

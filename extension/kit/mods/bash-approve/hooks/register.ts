@@ -85,6 +85,47 @@ function forceMain(command: string) {
   })
 }
 
+// Worktrees and scratch copies, where a discard loses no one's work.
+const SCRATCH = /\/\.claude\/worktrees\/|^(\/private)?\/(tmp|var\/folders)(\/|$)/
+// A cd or -C target; undefined when it names a variable or is relative to an unknown folder.
+const dirOf = (x: string | undefined, w: Where): string | undefined =>
+  !x || x === '-' ? undefined : /^\$\{?TMPDIR\b/.test(x) ? '/tmp'
+    : /\$(?!\{?HOME\b)/.test(x) || (!w.cwd && !/^(\/|~|\$\{?HOME|[a-z]:)/i.test(x)) ? undefined : resolve(x, w)
+
+// Words before the real command: wrappers, their flags and counts, shell keywords.
+const WRAPPER = /^(env|command|exec|time|nohup|nice|timeout|xargs|watch|eval|(ba|z|da)?sh|\{|!|if|then|do|else|-\S*|\d+[smhd]?)$/
+// A subshell that cds is judged on its own, so its cd does not move the rest.
+const SUBSHELL_CD = /\([^()]*\bcd\b[^()]*\)/g
+// git reset --hard, checkout or restore of ., or clean -f, run in a main checkout.
+const gitDiscard = (command: string, w: Where) =>
+  [command.replace(SUBSHELL_CD, ' '), ...(command.match(SUBSHELL_CD) ?? []).map(g => g.slice(1, -1))].some(c => discardIn(c, w))
+function discardIn(command: string, w: Where) {
+  let cwd = w.cwd
+  for (const seg of segments(command)) {
+    const t = words(seg)
+    const ci = t.indexOf('cd')
+    if (ci >= 0 && ci === t.findIndex(x => !/=/.test(x))) cwd = t[ci + 1] ? dirOf(t[ci + 1], { ...w, cwd }) : w.home
+    // git as the command word, so a quoted mention in echo, grep or a PR body does not count.
+    let i = t.findIndex(x => !/=/.test(x) && !WRAPPER.test(x))
+    if (!/(?:^|[\\/])git(?:\.exe|\.cmd)?$/i.test(t[i] ?? '')) continue
+    i++
+    let at = cwd
+    while (t[i]?.startsWith('-')) {
+      if (t[i] === '-C') at = dirOf(t[i + 1], { ...w, cwd: at })
+      i += t[i] === '-C' || t[i] === '-c' ? 2 : 1
+    }
+    const [sub, ...args] = t.slice(i)
+    const has = (...a: string[]) => args.some(x => a.includes(x))
+    const whole = args.some(x => x === '.' || x === './')
+    const hit = (sub === 'reset' && has('--hard'))
+      || (sub === 'checkout' && whole)
+      || (sub === 'restore' && whole && (!has('--staged', '-S') || has('--worktree', '-W')))
+      || (sub === 'clean' && args.some(x => x === '--force' || /^-[a-zA-Z]*f/.test(x)) && !args.some(x => x === '--dry-run' || /^-[a-zA-Z]*n/.test(x)))
+    if (hit && at && !SCRATCH.test(at)) return true
+  }
+  return false
+}
+
 const READ = String.raw`\b(cat|less|more|head|tail|bat|nl|grep|rg|sed|awk|strings|xxd|od|base64|cp|scp|open|code|vim?|nano|pbcopy)\b`
 // ~/.ssh paths other than public keys, known_hosts and config.
 const SSH_PATH = /(~|\$\{?HOME\}?|\/Users\/[^/\s'"]+)\/\.ssh(\/[^\s'";&|]*)?/g
@@ -109,6 +150,7 @@ export const HARD: { test: (c: string, w: Where) => boolean; why: string }[] = [
   { test: c => /(^|[\s;&|(`"'])sudo\b/.test(c), why: 'sudo' },
   { test: pipedDownload, why: 'a download piped into a shell' },
   { test: forceMain, why: 'a force push to main or master' },
+  { test: gitDiscard, why: 'git reset --hard, checkout or restore of ., or clean -f in a main checkout' },
   { test: c => new RegExp(`${READ}[^;&|\\n]*(^|[\\s/'"=])\\.env(?!\\.(example|sample|template)\\b)(\\.[\\w.-]+)?(?=[\\s'"]|$)`).test(c) || /<\s*\S*\.env\b(?!\.(example|sample|template))/.test(c), why: 'reading a .env file' },
   { test: c => segments(c).some(s => /^(printenv|env)$/.test(s.trim())), why: 'printing every environment variable' },
   { test: c => /\bsecurity\s+(find-(generic|internet)-password\b[^;&|\n]*\s-[a-zA-Z]*[wg][a-zA-Z]*\b|dump-keychain\b|export\b)/.test(c), why: 'printing a keychain secret' },

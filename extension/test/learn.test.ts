@@ -388,6 +388,17 @@ describe('headless runs', () => {
     assert.equal(proposalCount('## Merge a.md + b.md\n```\n## Notes\n```\n## Rewrite c.md\n## Other'), 2)
     fs.rmSync(root, { recursive: true, force: true })
   })
+  it('consolidate: a Folder line in another case still finds the notes', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'learn-case-')), mem = path.join(root, '-GitHub-switchboard', 'memory'), keep = path.join(root, 'keep')
+    fs.mkdirSync(mem, { recursive: true })
+    fs.writeFileSync(path.join(mem, 'a.md'), '---\nname: a\n---\nUses 7 tries in src/x.ts.\n')
+    const proposal = ['## Rewrite a.md', `Folder: ${path.join(root, '-GitHub-Switchboard', 'memory')}`, '```markdown', '---', 'name: a', '---', 'Uses 7 tries, see src/x.ts.', '```', ''].join('\n')
+    const writes: Runner = async (args) => { fs.writeFileSync(/Write every proposal to (\S+?), nothing else/.exec(args[args.indexOf('-p') + 1])![1], proposal); return 0 }
+    assert.equal(await consolidate({ flow: root, mods: '/m' }, writes, async () => {}, [mem], keep), 'memory consolidation: 1 proposed')
+    const kept = fs.readFileSync(path.join(keep, fs.readdirSync(keep)[0]), 'utf8')
+    assert.ok(!kept.includes('Added claims') && !kept.includes('unproven'), kept)
+    fs.rmSync(root, { recursive: true, force: true })
+  })
   it('addedClaims: a new path, number or code word with no source is flagged; rewording and prose pass', () => {
     const old = 'Run `pnpm run test:root` from web/.\nThe cap is 30 rows in src/hub/learn.ts.'
     const note = '---\nname: x\nmodified: 2099-01-01\n---\nThe cap is 30 rows in src/hub/learn.ts.\nFrom web/, run `pnpm run   test:root`.\nKeep it short.\n- Limit: 45 rows, see src/hub/other.ts\n```sh\n## heading\n```'
@@ -438,10 +449,13 @@ it('leanArgs turns off every plugin but the kept ones and passes only the switch
   assert.ok(a.includes('--strict-mcp-config'))
   assert.equal(a[a.indexOf('--mcp-config') + 1], mcp)
   assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(mcp, 'utf8')).mcpServers), ['switchboard'])
-  assert.equal(fs.statSync(mcp).mode & 0o777, 0o600)
-  fs.chmodSync(mcp, 0o644)
-  leanArgs(claude, mcp)
-  assert.equal(fs.statSync(mcp).mode & 0o777, 0o600)
+  // Windows has no POSIX modes.
+  if (process.platform !== 'win32') {
+    assert.equal(fs.statSync(mcp).mode & 0o777, 0o600)
+    fs.chmodSync(mcp, 0o644)
+    leanArgs(claude, mcp)
+    assert.equal(fs.statSync(mcp).mode & 0o777, 0o600)
+  }
   fs.rmSync(path.join(home, '.claude.json'))
   assert.ok(!leanArgs(claude, mcp).includes('--mcp-config'))
   fs.rmSync(home, { recursive: true, force: true })

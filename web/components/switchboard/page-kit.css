@@ -58,10 +58,13 @@
   .pk-seg .pk-n { margin-left: 3px; padding: 1px 4px; }
 }
 
-/* Touch: every control reaches 44px. */
-@media (pointer: coarse) {
+/* Touch and phone width: every control reaches 44px. */
+@media (pointer: coarse), (max-width: 760px) {
   .hub-btn.sm, .hub-stuck-acts .hub-btn, .pk-seg > button, .pk-sec-acts .hub-btn { min-height: 44px; }
+  .pk-seg > button { min-width: 44px; }
   .pk-stats dt > button { min-height: 44px; display: inline-flex; align-items: center; }
   .sb .sb-btn, .sb-meters { min-height: 44px; display: inline-flex; align-items: center; }
   .pk-n { min-height: 0; }
 }
+/* phone: a long label or value wraps instead of cutting off */
+@media (max-width: 760px) { .pk-stats dt, .pk-stats dd { white-space: normal; overflow-wrap: anywhere; } }

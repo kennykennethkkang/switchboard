@@ -25,6 +25,7 @@ dialog.cv::backdrop { background: rgba(0, 0, 0, 0.45); animation: cv-fade 220ms 
 
 .cv-b { overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px 20px; min-width: 0; }
 .cv-mute { margin: 0; color: var(--hub-mute); font-size: 12px; }
+div.cv-mute { display: grid; gap: 8px; justify-items: start; }
 .cv-chev { width: 12px; height: 12px; fill: none; stroke: var(--hub-ash); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: transform 200ms var(--hub-ease-out); }
 .cv-pre { margin: 0; max-height: 260px; overflow: auto; padding: 8px 10px; border-radius: 8px; background: var(--hub-canvas); box-shadow: inset 0 0 0 1px var(--hub-hair); font: 400 12px/1.55 var(--hub-mono); color: var(--hub-body); white-space: pre-wrap; overflow-wrap: anywhere; }
 

@@ -321,3 +321,39 @@ describe('an Approve whose PostToolUse hook was lost', () => {
     assert.deepEqual(JSON.parse(fs.readFileSync(hub.approveLog, 'utf8').trim()), { at: NOW, sessionId: 's', why: '1 open task' })
   })
 })
+
+describe('trueUp: a waiting chat whose question card was lost', () => {
+  const home = process.env.HOME, userProfile = process.env.USERPROFILE
+  afterEach(() => {
+    process.env.HOME = home
+    if (userProfile === undefined) delete process.env.USERPROFILE
+    else process.env.USERPROFILE = userProfile
+  })
+  it('reads the open Code Mode question back once, then again only when the transcript grows', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lost-ask-')), p = path.join(dir, '.claude', 'projects', '-u-Armasu'), file = path.join(p, 's.jsonl')
+    fs.mkdirSync(p, { recursive: true })
+    process.env.HOME = dir
+    process.env.USERPROFILE = dir
+    const code = "var a = tools.AskUserQuestion({questions:[{header:'Left',question:'Finish here?',options:[{label:'New chat'},{label:'Finish here'}],multiSelect:false}]})"
+    const lines = [
+      { type: 'assistant', message: { content: [{ type: 'tool_use', id: 'toolu_1', name: 'REPL', input: { code } }] } },
+      { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'toolu_1', content: '(dispatched #19)' }] } },
+    ]
+    fs.writeFileSync(file, lines.map(l => JSON.stringify(l)).join('\n') + '\n')
+    const hub = new HubService(), fired: Ask[] = []
+    hub.onMissed(m => { if (m.payload.recovered_ask) fired.push(m.payload.recovered_ask as Ask) })
+    hub.hook({ session_id: 's', cwd: '/u/Armasu', hook_event_name: 'SwitchboardWaiting', message: 'Waiting for you in its terminal' }, NOW - 60_000)
+    hub.set({ chats: [row({ status: 'waiting', waitingFor: 'input needed' })] }, NOW)
+    const settle = () => new Promise(r => setTimeout(r, 30))
+    hub.trueUp(NOW)
+    await settle()
+    assert.deepEqual(fired.map(a => a.questions?.[0].question), ['Finish here?'])
+    hub.trueUp(NOW + 5_000)
+    await settle()
+    assert.equal(fired.length, 1)
+    fs.appendFileSync(file, JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', id: 'p1', name: 'Poll', input: {} }] } }) + '\n')
+    hub.trueUp(NOW + 6_000)
+    await settle()
+    assert.equal(fired.length, 2)
+  })
+})

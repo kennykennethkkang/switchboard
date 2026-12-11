@@ -8,9 +8,9 @@
   .hub-set-nav > div::-webkit-scrollbar { display: none; }
   .hub-set-nav > div > button { flex: none; white-space: nowrap; }
 }
-/* nav.css lowers these to 32px on narrow screens, so the selectors here are a notch more specific. */
-@media (pointer: coarse) {
+@media (pointer: coarse), (max-width: 760px) {
   .hub-set-nav > div > button, .hub-set-panel button.hub-link { min-height: 44px; }
-  /* wider to the left only: a field can sit right after it (Pause near the limit) */
-  .hub-set-row .hub-switch { padding: 6px 0 6px 12px; margin-left: -12px; }
+  .hub-set-panel a.hub-link { min-width: 44px; }
+  /* 44px wide, grown to the left only: a field can sit right after it (Pause near the limit) */
+  .hub-set-row .hub-switch { padding: 6px 0 6px 14px; margin-left: -14px; }
 }

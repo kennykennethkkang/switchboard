@@ -43,3 +43,4 @@
   .c1-space .mm-zoom button:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
 }
 @media (min-width: 761px) { .c1-space:has(.mm-panel) .mm-zoom { right: 412px; } }
+@media (max-width: 760px) { .c1-n, .c1-key-h { font-size: 12px; } }

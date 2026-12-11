@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.21.259
+
+- Done today lists what each approved chat did: its standup Done items fold under the row on Home, phone included
+
+## 0.21.258
+
+- Terminal questions show on cards: Code Mode asks, plan and folder trust prompts answer from the screen, and plain-text asks get a reply field
+- Research library lives in ~/Documents/Research, with a one-time copy of the old reports
+- New research offers a 5, 15, 30 or 60 min time budget
+- Research reports get their links checked
+- Phone layout fixes
+
+## 0.21.257
+
+- Research drafts skip a symlinked draft on Windows too (no O_NOFOLLOW there, so the link is checked first)
+- Tests pass on Windows and slow macOS CI runners: no POSIX mode checks on Windows, native worktree paths in the history and merge-back tests, a 1 s ttl in the shared-run cache test
+
+## 0.21.256
+
+- Learn consolidation finds the old notes when a proposal writes the project folder in another case (-GitHub-Switchboard vs -GitHub-switchboard), so their notes no longer get false "Added claims" and status: unproven
+- Kit: bash-approve 0.1.8 refuses git reset --hard, checkout or restore of ., and clean -f in a main checkout; worktrees and /tmp copies are fine
+
 ## 0.21.255
 
 - Kit: the comment rule keeps license headers, public API docs, notes on behavior a dependency or platform forces, and style-only lint suppressions, and asks for a rename or reshape instead of a comment for a surprise in our own code. On a planted-comment test it deleted no good comments; the old rule deleted 3 in every run

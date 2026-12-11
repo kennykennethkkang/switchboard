@@ -24,6 +24,7 @@ import { heldText } from './look'
 import { chatShown } from '@/lib/chat-state'
 import './centre.css'
 import './smart-select.css'
+import { PlainReply } from './plain-reply'
 
 const TOOLS_KEY = 'switchboard.toolCalls'
 const clock = (at: number) => new Date(at).toTimeString().slice(0, 8)
@@ -104,10 +105,10 @@ function AskButtons({ ask, onAnswer, block, simple }: { ask: Ask; onAnswer: (ask
   const [picks, setPicks] = useState<Array<number | number[] | undefined>>([])
   const [others, setOthers] = useState<Record<number, string>>({})
   useEffect(() => { setPicks([]); setOthers({}) }, [ask.id])
-  if (ask.kind === 'permission') return <>
+  if (ask.kind !== 'question') return <>
     <p style={{ margin: 0, color: 'var(--hub-mute)', fontSize: 13 }}>{ask.tool}</p>
-    {ask.preview && <code style={{ font: '400 12px/1.5 var(--hub-mono)', color: 'var(--hub-ink)', background: 'var(--hub-hair)', padding: '4px 8px', borderRadius: 6, overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{ask.preview}</code>}
-    <div style={row}>{ask.options.map((o, i) => <button key={i} type="button" className="hub-btn" onClick={() => onAnswer(ask.id, [i])}>{o}</button>)}</div>
+    {ask.preview && ask.kind !== 'select' && <code style={{ font: '400 12px/1.5 var(--hub-mono)', color: 'var(--hub-ink)', background: 'var(--hub-hair)', padding: '4px 8px', borderRadius: 6, overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{ask.preview}</code>}
+    <div style={row}>{ask.options.map((o, i) => <button key={i} type="button" className="hub-btn" style={{ minHeight: 44 }} onClick={() => onAnswer(ask.id, [i])}>{o}</button>)}</div>
   </>
   const qs = ask.questions ?? []
   const multi = qs.some(q => q.multiSelect)
@@ -134,7 +135,7 @@ function AskButtons({ ask, onAnswer, block, simple }: { ask: Ask; onAnswer: (ask
         {qs.length > 1 && <p className="cp-subq">{q.header && <span className="cp-role">{q.header} · </span>}{q.question}</p>}
         {q.multiSelect && <span className="cp-hint">Pick any that apply</span>}
         <div style={row}>
-          {q.options.map((o, i) => <button key={i} type="button" className="hub-btn hub-opt" aria-pressed={together ? picked(n).includes(i) : undefined} disabled={held(o)} onClick={() => pick(n, i)}>{o}{optionSmart(q, i) && <span className="ss-mark">{smartMarkText(optionSmart(q, i)!)}</span>}{q.details?.[i] ? <span className="hub-opt-d">{q.details[i]}</span> : null}</button>)}
+          {q.options.map((o, i) => <button key={i} type="button" className="hub-btn hub-opt" style={{ minHeight: 44 }} aria-pressed={together ? picked(n).includes(i) : undefined} disabled={held(o)} onClick={() => pick(n, i)}>{o}{optionSmart(q, i) && <span className="ss-mark">{smartMarkText(optionSmart(q, i)!)}</span>}{q.details?.[i] ? <span className="hub-opt-d">{q.details[i]}</span> : null}</button>)}
           <button type="button" className="hub-btn hub-opt cp-other" aria-pressed={n in others} onClick={() => toggleOther(n)}>Other</button>
         </div>
         {n in others && <input type="text" autoFocus maxLength={200} style={field} aria-label={`Other answer for ${q.header ?? q.question}`} placeholder="Type your answer"
@@ -212,8 +213,9 @@ export function ChatPicture({ chat, progress, stuckItems, all = [], live, instan
         <span className="cp-label">{progress?.limited ? 'Usage limit' : `${progress?.ask?.sub ? 'A subagent in ' : ''}${name} asks`}</span>
         <p id="cp-q" className="cp-q">{(progress?.ask?.questions?.length ?? 0) > 1 ? `${progress!.ask!.questions!.length} questions` : progress?.question ?? 'This chat is waiting on you.'}</p>
         <CheckStamp check={check} wrap />
-        {progress?.ask && onAnswer && chat.ai !== 'codex' && <AskButtons ask={progress.ask} onAnswer={onAnswer} block={block} simple={simple} />}
-        <div className="cp-alt"><button type="button" className={progress?.ask && onAnswer ? 'hub-btn sm' : 'hub-btn primary'} onClick={onScreen ?? onFocus}>{remote && !onScreen ? 'Open terminal on Mac' : 'Answer in terminal'}</button></div>
+        {progress?.ask && onAnswer && (chat.ai !== 'codex' || progress.ask.via === 'hub') && <AskButtons ask={progress.ask} onAnswer={onAnswer} block={block} simple={simple} />}
+        {!progress?.ask && progress?.question && onSend && <PlainReply question={progress.question} revision={progress.at} onSend={onSend} />}
+        <div className="cp-alt"><button type="button" className={progress?.ask && onAnswer ? 'hub-btn sm' : 'hub-btn primary'} style={{ minHeight: 44 }} onClick={onScreen ?? onFocus}>{remote && !onScreen ? 'Open terminal on Mac' : 'Answer in terminal'}</button></div>
       </section>
     : state === 'done' && progress
       ? <section className="cp-card" aria-label={s.label}>

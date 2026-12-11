@@ -20,8 +20,8 @@ import { autoLoop, codeTask, everyOf, everyText, scheduleText, statsOf, taskLabe
 import { EVERY_OPTIONS, LoopSeg, MODES, PROACTIVE_NOTE } from './chat-loop'
 import { Pick } from './gear'
 import { InfoTip } from './info-tip'
-import { withDepth, type Depth } from '@/lib/research-draft'
-import { DepthChips } from './research-live'
+import { withTime, type Minutes } from '@/lib/research-draft'
+import { TimeChips } from './research-live'
 
 /** Asks the editor to split one message into separate asks; resolves [text] on failure. */
 export type SplitAsks = (path: string, text: string) => Promise<string[]>
@@ -58,8 +58,8 @@ export function NewChat({ hub, send, upload, split, simple, researchFirst, onDon
   const [path, setPath] = useState(open?.path ?? '')
   // Research: starts in ~/Documents/Research with the research note; path stays a listed project for the extension.
   const [research, setResearch] = useState(!!researchFirst)
-  // Research gets its own form, with a depth that leads the message.
-  const [depth, setDepth] = useState<Depth>('auto')
+  // Research gets its own form, with a time budget that leads the message.
+  const [minutes, setMinutes] = useState<Minutes>(15)
   // New GitHub repo or Clone: the folder is made on Start, so Tools waits and files go under the open project.
   const making = path === NEW_REPO || path === CLONE_REPO
   // Workbench: the same folder's chat that changes things outside projects instead of looking them up.
@@ -137,7 +137,7 @@ export function NewChat({ hub, send, upload, split, simple, researchFirst, onDon
     // Seeded first: the extension adds the run to this chat's first prompt.
     if (slug && !group) send({ type: 'hub-pipeline-seed', slug, path, run: freshRun(slug) })
     if (run.mode === 'proactive') text = scheduleText(text)
-    if (asForm) text = withDepth(text, depth)
+    if (asForm) text = withTime(text, minutes, new Date())
     send({ type: 'hub-new-chat', path: repo ? '' : path, text, ...(run.loopPick ? { loop: run.loopPick } : {}), ...(run.smartLoop ? { smartLoop: run.smartLoop } : {}), ...(repo ? { repo } : {}), remote: hub.rc.atStartup, ...(ai !== 'claude' ? { ai } : tools ? { tools } : {}), ...(waitOn.length ? { waitOn } : {}), ...(group ? { group } : {}), ...(ownOffer && own ? { worktree: true } : {}), ...(claudeHere && box ? { container: true } : {}), ...runFields(picks, ai), ...(research ? { research: true } : {}), ...(workbench ? { workbench: true } : {}) })
   }
   const finish = () => { clearText(); files.clear(); onDone() }
@@ -215,7 +215,7 @@ export function NewChat({ hub, send, upload, split, simple, researchFirst, onDon
           if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); start() }
         }} style={{ font: 'inherit', padding: 10, borderRadius: 8, resize: 'vertical', background: 'var(--hub-canvas)', color: 'var(--hub-ink)', border: '1px solid var(--hub-hair)' }} />
       <AttachChips items={files.items} onRemove={files.remove} />
-      {asForm && <DepthChips value={depth} onChange={setDepth} />}
+      {asForm && <TimeChips value={minutes} onChange={setMinutes} />}
       {!making && goal && <Related text={text} chats={hub.chats} project={project} texts={texts} onSend={id => sendTo(id, msg)} />}
       {restored && over <= 0 && !files.busy && <p role="status" style={{ ...caps, textTransform: 'none' }}>Draft restored</p>}
       {loops && <div style={{ display: 'grid', gap: 8 }}>

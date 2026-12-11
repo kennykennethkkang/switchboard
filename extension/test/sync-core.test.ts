@@ -149,6 +149,37 @@ test('buildMapping: the main checkout owns a shared key, whatever the order', as
   fs.rmSync(b.root, { recursive: true, force: true })
 })
 
+test('buildMapping: research reports and hidden state share prefs/research paths', () => {
+  const b = box(), research = path.join(b.sb, 'research')
+  w(path.join(research, 'cell-lab', 'report.md'), 'report\n')
+  w(path.join(research, '.folders.json'), '{}')
+  w(path.join(research, '.seen.json'), '[]')
+  w(path.join(research, '.claims', 'claim'), '')
+  const m = buildMapping({ projects: [], claudeProjects: path.join(b.root, 'claude'), vault: b.vault, sbDir: b.sb })
+  assert.deepEqual([...m.list()].filter(([rel]) => rel.startsWith('prefs/research/')).map(([rel]) => rel).sort(), [
+    'prefs/research/.claims/claim', 'prefs/research/.folders.json', 'prefs/research/.seen.json', 'prefs/research/cell-lab/report.md',
+  ])
+  assert.equal(m.resolve('prefs/research/.seen.json')?.abs, path.join(research, '.seen.json'))
+  fs.rmSync(b.root, { recursive: true, force: true })
+})
+
+test('buildMapping: a research root outside sbDir keeps prefs/research names and skips drafts and chat folders', () => {
+  const b = box(), research = path.join(b.root, 'Documents', 'Research')
+  w(path.join(research, 'general', 'report.md'), 'report\n')
+  w(path.join(research, '.folders.json'), '{}')
+  w(path.join(research, '.drafts', 'abc.md'), 'draft\n')
+  w(path.join(research, '.claude', 'settings.json'), '{}')
+  w(path.join(research, 'general', '.hidden.md'), 'x\n')
+  w(path.join(research, 'general', 'index.md'), '# general\n')
+  w(path.join(research, 'general', 'page.html'), '<p>\n')
+  w(path.join(research, 'rights.pdf'), 'pdf\n')
+  w(path.join(research, 'notes.md'), 'loose\n')
+  const m = buildMapping({ projects: [], claudeProjects: path.join(b.root, 'claude'), vault: b.vault, sbDir: b.sb, research })
+  assert.deepEqual([...m.list()].filter(([rel]) => rel.startsWith('prefs/research/')).map(([rel]) => rel).sort(), ['prefs/research/.folders.json', 'prefs/research/general/report.md'])
+  assert.equal(m.resolve('prefs/research/general/report.md')?.abs, path.join(research, 'general', 'report.md'))
+  fs.rmSync(b.root, { recursive: true, force: true })
+})
+
 test('runSync: a key whose local folder changed deletes nothing that run', async () => {
   const b = box()
   const a = path.join(b.root, 'a'), c = path.join(b.root, 'cc')

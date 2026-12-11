@@ -111,7 +111,8 @@ describe('merge back uncommitted worktree work', () => {
     assert.equal(r.fix?.length, 1)
     assert.equal(r.fix[0].wt, wt)
     assert.match(r.fix[0].why, /clashes with main .*same lines in a\.txt/)
-    assert.match(fixUpPrompt(r.fix[0]), new RegExp(`both ${main}/<file> and this worktree's <file>`))
+    // git gives the main path with forward slashes on Windows too.
+    assert.ok(fixUpPrompt(r.fix[0]).includes(`both ${main.split(path.sep).join('/')}/<file> and this worktree's <file>`))
     sh(main, 'checkout', '--', 'a.txt')
   })
 

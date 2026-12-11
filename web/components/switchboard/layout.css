@@ -33,6 +33,14 @@
 .now-row:active { transform: scale(0.97); }
 .now-row:focus-visible { outline: 2px solid var(--hub-blue); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) { .now-row:hover { background: var(--hub-elev); border-color: var(--hub-hair-strong); } }
+/* The Done list folds under its row as the card's lower half. */
+.now-rows > li:has(> .now-did) > .now-row { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.now-did { padding: 0 14px 4px; margin-top: -1px; background: var(--hub-card); border: 1px solid var(--hub-hair); border-radius: 0 0 10px 10px; }
+.nb-ticket .now-did { padding: 0; margin: 0; background: none; border: 0; border-radius: 0; }
+.now-did > summary { cursor: pointer; padding: 8px 0; font: 500 12px/1.4 var(--hub-sans); color: var(--hub-mute); border-radius: 6px; }
+.now-did > summary:focus-visible { outline: 2px solid var(--hub-blue); outline-offset: 2px; }
+.now-did > ul { list-style: disc; margin: 0 0 8px; padding-left: 18px; display: grid; gap: 4px; font-size: 12px; line-height: 1.45; color: var(--hub-body); overflow-wrap: anywhere; }
+@media (pointer: coarse) { .now-did > summary { min-height: 44px; display: flex; align-items: center; } }
 
 @media (max-width: 760px) {
   .now-day { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -127,9 +135,8 @@
 /* Bottom tab bar under 760: the bar sits on top of it, so the nav takes the safe area. */
 @media (max-width: 760px) {
   /* the tab bar is 51px tall against --nav-h 52, so the strip tucks 2px under it (z-index 5 vs 6) instead of leaving a gap */
-  .sb { bottom: calc(var(--nav-h, 0px) + env(safe-area-inset-bottom) - 2px); height: 34px; padding-bottom: 0; }
+  .sb { bottom: calc(var(--nav-h, 0px) + env(safe-area-inset-bottom) - 2px); height: 48px; padding-bottom: 0; }
 }
-@media (max-width: 760px) and (pointer: coarse) { .sb { height: 48px; } }
 @media (prefers-reduced-motion: reduce) { .now-row, .sb-btn, .now-bar > b { transition: none; } .now-row:active, .sb-btn:active { transform: none; } }
 
 /* Your OK: the chat's changes fold open under the row. */
@@ -137,7 +144,7 @@
 .hub-stuck-diff > summary { cursor: pointer; width: fit-content; font-size: 12px; color: var(--hub-mute); border-radius: 4px; }
 .hub-stuck-diff > summary:hover { color: var(--hub-ink); }
 .hub-stuck-diff > summary:focus-visible { outline: 2px solid var(--hub-blue); outline-offset: 2px; }
-@media (pointer: coarse) { .hub-stuck-diff > summary { display: flex; align-items: center; min-height: 44px; } .hub-todo-sync .hub-check { min-height: 44px; } }
+@media (pointer: coarse), (max-width: 760px) { .hub-stuck-diff > summary { display: flex; align-items: center; min-height: 44px; } .hub-todo-sync .hub-check { min-height: 44px; } }
 @media (pointer: coarse) { .nc-own { min-height: 44px; } }
 .hub-stuck-diff[open] > summary { margin-bottom: 8px; }
 .hub-inert-note { position: fixed; left: 50%; bottom: calc(48px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 30; padding: 8px 12px; border-radius: 8px; background: var(--hub-elev); box-shadow: var(--hub-shadow-pop), inset 0 0 0 1px var(--hub-hair); color: var(--hub-yellow); font-size: 13px; white-space: nowrap; }

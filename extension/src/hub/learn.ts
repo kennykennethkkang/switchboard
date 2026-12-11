@@ -344,10 +344,12 @@ export async function checkProposals(text: string, source: (folder: string, name
 const TRANSCRIPT_CAP = 100 * 1024 * 1024
 /** The old notes and the transcripts they came from, for checkProposals; '' for a folder Learn did not hand the run. */
 async function claimSource(mems: string[], folder: string, names: string[]): Promise<string> {
-  if (!mems.includes(folder)) return ''
+  // The model may write the project folder in another case than the disk name.
+  const dir = mems.find(m => m === folder) ?? mems.find(m => m.toLowerCase() === folder.toLowerCase())
+  if (!dir) return ''
   const out: string[] = []
   for (const n of names.filter(n => /^[\w.-]+\.md$/.test(n))) {
-    const note = read(path.join(folder, n)) ?? read(path.join(folder, 'archive', n)) ?? ''
+    const note = read(path.join(dir, n)) ?? read(path.join(dir, 'archive', n)) ?? ''
     out.push(note)
     const id = /^\s*originSessionId:\s*(\S+)/m.exec(note)?.[1], f = id && await transcriptFile(id)
     if (f && fs.statSync(f).size <= TRANSCRIPT_CAP) out.push(read(f) ?? '')

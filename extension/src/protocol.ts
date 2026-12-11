@@ -128,6 +128,7 @@ export type WebviewToExtensionMessage =
   | { type: 'hub-research-dismiss'; sessionId: string }
   /** The home's Research tracker: open this chat's research tab. */
   | { type: 'hub-research-open'; sessionId: string }
+  | { type: 'hub-research-reveal'; id: string }
   /** Reads a saved research run; research-read comes back with the same reqId. */
   | { type: 'hub-research-read'; reqId: string; id: string }
   /** Marks a saved research run seen, or moves it to the trash. */

@@ -7,7 +7,8 @@ import { downReason } from './hub-remote'
 import { vscodeBridge } from './vscode-bridge'
 
 /** typing: this Mac's setting is on and a command runs. */
-export type Screen = { cols: number; rows: number; text: string; ansi?: string; running: boolean; at: number; typing: boolean }
+/** frozen: the last screen saved before VS Code reloaded; no live copy follows the terminal until the chat restarts. */
+export type Screen = { cols: number; rows: number; text: string; ansi?: string; running: boolean; at: number; typing: boolean; frozen?: true }
 type Ctrl = 'a' | 'b' | 'c' | 'd' | 'e' | 'g' | 'k' | 'l' | 'o' | 'r' | 't' | 'u' | 'w'
 export type ScreenKey = 'enter' | 'newline' | 'esc' | 'up' | 'down' | 'left' | 'right' | 'tab' | 'shift-tab' | 'backspace' | 'delete' | 'home' | 'end' | 'pageup' | 'pagedown' | `ctrl-${Ctrl}`
 export type ScreenInput = { text: string } | { key: ScreenKey }

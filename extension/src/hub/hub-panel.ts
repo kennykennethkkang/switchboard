@@ -41,7 +41,7 @@ import { rcTargets, readChats } from './sessions'
 import { ask, crossNote, mergeProjects, projectName, repoPlan, repoTop, type RepoAsk } from './projects'
 import { RESEARCH_ROOT, dismissOffer, isResearch } from './research'
 import { listDrafts, pruneDrafts } from './research-drafts'
-import { LIBRARY, addResearchAsk, cancelResearchAsk, deleteResearch, listResearch, markSeen } from './research-library'
+import { LIBRARY, addResearchAsk, cancelResearchAsk, deleteResearch, listResearch, locateResearch, markSeen } from './research-library'
 import { addFolder, beginOrganizeResearch, deleteFolder, FAILED_ORGANIZE, finishOrganizeResearch, moveResearch, organizePrompt, organizeResearch, parseOrganizeReply, researchState, renameFolder, setAutoResearch, undoOrganize } from './research-folders'
 import { openResearch } from './research-window'
 import { ADJUSTMENTS, applyStarts, readAdjust, runUndo, skipAction } from './adjustments'
@@ -51,6 +51,8 @@ import * as fs from 'fs'
 import { hasSwitchboardHook, readSettingsFile, removeSwitchboardHooks, writeJsonAtomic } from '../hook-entries'
 import { configureClaudeHooks, configureCodexHooks } from '../hooks-config'
 import { askKeys } from './progress'
+import { stillShown } from './recover-ask'
+import { liveScreen } from './screen'
 import { answerQuestion, choiceProblem, installAsk } from './questions'
 import { claudeCall } from './setup'
 import { tryHarden } from './harden'
@@ -1060,7 +1062,9 @@ export function setRemoteControl(on: boolean): string | undefined {
 function approveChat(id: string): true | string {
   const s = hub.get(), chat = s.chats.find(c => c.sessionId === id), p = s.progress.find(x => x.sessionId === id)
   if (!chat && !p) return refuse('that chat is not listed')
-  recordArchive({ ...archiveRow(chat ?? p!, p?.startedAt), ...approvedFields(id, p?.commit) })
+  // The closing question is answered mid-turn; its final standup lands at the next Stop, which approves again.
+  const report = p?.report ?? s.archive.find(a => a.sessionId === id)?.report
+  recordArchive({ ...archiveRow(chat ?? p!, p?.startedAt), ...approvedFields(id, p?.commit), ...(report ? { report } : {}) })
   hub.set({ archive: readArchive() })
   // The worktree's work goes into the checkout's branch once the chat ends (hub-panel-codex runs the queue), unless Ship turned that off for the repo.
   const cwd = (chat ?? p!).cwd, wt = worktreeFolder(cwd)
@@ -1229,7 +1233,10 @@ export function handleHubMessage(m: WebviewToExtensionMessage): boolean | string
         hub.answered(chat.sessionId, ask.id)
         return true
       }
-      return answerInTerminal(chat.pid, keys, claim).then(problem => (problem ? refuse(problem) : true))
+      const type = () => answerInTerminal(chat.pid, keys, claim).then(problem => (problem ? refuse(problem) : true))
+      // A card read off the screen types only while that same dialog still shows.
+      if (!ask.id.startsWith('screen_')) return type()
+      return liveScreen(chat.sessionId).catch(() => undefined).then(snap => stillShown(ask, snap?.text) ? type() : refuse('that prompt is no longer on its screen; answer in its terminal'))
     }
     case 'hub-rc': {
       if (m.sessionId) {
@@ -1296,6 +1303,8 @@ export function handleHubMessage(m: WebviewToExtensionMessage): boolean | string
     case 'hub-research-open':
       openResearch(m.sessionId)
       return true
+    case 'hub-research-reveal':
+      try { void vscode.commands.executeCommand('revealFileInOS', vscode.Uri.file(locateResearch(LIBRARY, m.id))); return true } catch (err) { return refuse((err as Error).message) }
     case 'hub-research-ask': {
       const question = m.text.trim()
       if (!question || question.length > 2000) return refuse('Ask more needs a question under 2000 characters')

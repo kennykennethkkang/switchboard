@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import * as fs from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
+import { minutesIn, stripResearchInstructions } from '../src/hub/research-question'
 import { RESEARCH_DONE, ResearchCapture, captureSaved, looksLikeAnswer, transcriptReply } from '../src/hub/research-capture'
 import { listResearch } from '../src/hub/research-library'
 
@@ -14,6 +15,11 @@ afterEach(() => { dirs.splice(0).forEach(d => fs.rmSync(d, { recursive: true, fo
 const REPORT = '# Electrolytes\n\n**Answer:** Sulfides lead on conductivity.\n\n## Findings\n- Sulfides react with moisture.\n\n## Sources\n- https://example.com/a\n'
 
 describe('ResearchCapture', () => {
+  it('strips both research prefixes and reads the time budget', () => {
+    assert.equal(stripResearchInstructions('Time budget: 15 min (finish by 14:32). What changed?'), 'What changed?')
+    assert.equal(stripResearchInstructions('Deep level: What changed?'), 'What changed?')
+    assert.equal(minutesIn('Time budget: 15 min (finish by 14:32). What changed?'), 15)
+  })
   it('reads a real-shaped Stop for a deep-research skill run', () => {
     const c = new ResearchCapture()
     const sid = 'sess-1'
@@ -240,8 +246,10 @@ describe('captureSaved', () => {
     const done = c.hook({ session_id: 'late', hook_event_name: 'Stop', cwd: '/tmp', last_assistant_message: REPORT })
     assert.ok(done)
     const now = new Date(2026, 10, 22, 23, 40).getTime()
-    const { item } = captureSaved(done, { root: dir('late'), projects: [], chat: 'c', now })
-    assert.match(item!.id, /^general\/2026-11-22-/)
+    const root = dir('late')
+    const { item } = captureSaved(done, { root, projects: [], chat: 'c', now })
+    assert.match(item!.id, /^general\/late-question\.md$/)
+    assert.match(fs.readFileSync(path.join(root, item!.id), 'utf8'), /\ndate: 2026-11-22\n/)
   })
 
   it('reports created once when two windows capture the same run', () => {

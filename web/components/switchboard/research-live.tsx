@@ -1,7 +1,8 @@
 'use client'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { answerBlocks, citations } from '@/lib/research'
-import { DEPTHS, sectionsOf, type Depth, type LiveDraft } from '@/lib/research-draft'
+import { sectionsOf, TIMES, type LiveDraft, type Minutes } from '@/lib/research-draft'
+import type { Budget } from '@/lib/research-budget'
 import { Ico, Prose } from './research-parts'
 import './research-live.css'
 
@@ -66,7 +67,21 @@ export function DraftRow({ d, on, onPick }: { d: LiveDraft; on: boolean; onPick:
 }
 
 /** The draft in the reader pane, where saved reports are read. */
-export function DraftReader({ d, onChat, onBack, backLabel }: { d: LiveDraft; onChat?: (sessionId: string) => void; onBack?: () => void; backLabel: string }) {
+/** Elapsed time against the budget, and when it should finish. */
+function BudgetBar({ b }: { b: Budget }) {
+  const now = useNow(15_000)
+  const total = b.minutes * 60_000, used = Math.min(total, Math.max(0, total - (b.by - now)))
+  const over = now > b.by
+  const min = Math.floor(used / 60_000)
+  return (
+    <div className="rl-budget" data-over={over || undefined}>
+      <div className="rl-budget-bar" role="progressbar" aria-label="Time budget" aria-valuemin={0} aria-valuemax={b.minutes} aria-valuenow={min} aria-valuetext={`${min} of ${b.minutes} minutes used`}><i style={{ width: `${(used / total) * 100}%` }} /></div>
+      <p><span><b>{min}</b> of {b.minutes} min</span><span>{over ? 'Wrapping up' : <>Finishes by <b>{hhmm(b.by)}</b></>}</span></p>
+    </div>
+  )
+}
+
+export function DraftReader({ d, onChat, onBack, backLabel, budget }: { d: LiveDraft; onChat?: (sessionId: string) => void; onBack?: () => void; backLabel: string; budget?: Budget }) {
   const s = stats(d)
   return (
     <article className="rl-report rl-live-report" aria-labelledby={`rl-live-q-${d.sessionId}`}>
@@ -79,6 +94,7 @@ export function DraftReader({ d, onChat, onBack, backLabel }: { d: LiveDraft; on
           {s && <span className="rl-stat">{s}</span>}
           {onChat && <span className="rl-stats-acts"><button type="button" className="rl-btn" onClick={() => onChat(d.sessionId)}>Open chat</button></span>}
         </div>
+        {budget && <BudgetBar b={budget} />}
         {d.now?.live && <p className="rl-live-doing"><i className="rl-spin" aria-hidden />{d.now.doing}</p>}
       </header>
       <DraftBody text={d.text} />
@@ -87,25 +103,41 @@ export function DraftReader({ d, onChat, onBack, backLabel }: { d: LiveDraft; on
   )
 }
 
-/** New research: how far the research goes. */
-export function DepthChips({ value, onChange }: { value: Depth; onChange: (d: Depth) => void }) {
-  const hint = DEPTHS.find(([k]) => k === value)?.[2]
+const HINTS: Record<Minutes, string> = {
+  5: 'A short answer from a few sources.',
+  15: 'A full report from about a dozen sources.',
+  30: 'Several researchers, about 25 sources.',
+  60: 'The widest survey, with a second pass to fill gaps.',
+}
+const hhmm = (ms: number) => new Date(ms).toTimeString().slice(0, 5)
+
+/** Re-renders every half minute so a clock line stays true. */
+function useNow(every = 30_000) {
+  const [now, set] = useState(() => Date.now())
+  useEffect(() => { const t = setInterval(() => set(Date.now()), every); return () => clearInterval(t) }, [every])
+  return now
+}
+
+/** New research: how long the research may run. */
+export function TimeChips({ value, onChange }: { value: Minutes; onChange: (m: Minutes) => void }) {
+  const now = useNow()
   const keys = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    const i = DEPTHS.findIndex(([k]) => k === value)
+    const i = TIMES.indexOf(value)
     const to = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? i + 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? i - 1 : NaN
     if (Number.isNaN(to)) return
     e.preventDefault()
-    const next = DEPTHS[(to + DEPTHS.length) % DEPTHS.length][0]
+    const next = TIMES[(to + TIMES.length) % TIMES.length]
     onChange(next)
-    e.currentTarget.querySelector<HTMLButtonElement>(`[data-depth="${next}"]`)?.focus()
+    e.currentTarget.querySelector<HTMLButtonElement>(`[data-min="${next}"]`)?.focus()
   }
   return (
-    <div className="rl-depth">
-      <span className="rl-depth-label" id="rl-depth-label">Depth</span>
-      <div className="rl-depth-chips" role="radiogroup" aria-labelledby="rl-depth-label" onKeyDown={keys}>
-        {DEPTHS.map(([k, name]) => <button key={k} type="button" role="radio" data-depth={k} aria-checked={value === k} tabIndex={value === k ? 0 : -1} onClick={() => onChange(k)}>{name}</button>)}
+    <div className="rl-time">
+      <span className="rl-time-label" id="rl-time-label">Research time</span>
+      <div className="rl-time-chips" role="radiogroup" aria-labelledby="rl-time-label" onKeyDown={keys}>
+        {TIMES.map(m => <button key={m} type="button" role="radio" data-min={m} aria-checked={value === m} tabIndex={value === m ? 0 : -1} onClick={() => onChange(m)}>{m} min</button>)}
       </div>
-      <span className="rl-depth-hint">{hint}</span>
+      <span className="rl-time-hint">{HINTS[value]}</span>
+      <span className="rl-time-by" aria-live="polite">Finishes by <b>{hhmm(now + value * 60_000)}</b></span>
     </div>
   )
 }

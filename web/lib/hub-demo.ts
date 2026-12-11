@@ -6,7 +6,7 @@ import type { HubCommand } from './vscode-bridge'
 import { holdOf, runIds, type Held } from './todo'
 import { projectName, splitVersion } from './archive'
 import { looksMulti } from './split-plan'
-import type { ChangedFile, ChatLink, ChatProfile, ChatProgress, HubState, RepoView, TodoItem, TodoList, ToolCall, ShipRepo, ShipTree, TestAgreement, TestApp, TestLab, TestPlan, TestProfile } from './hub-types'
+import type { Ask, ChangedFile, ChatLink, ChatProfile, ChatProgress, HubState, RepoView, TodoItem, TodoList, ToolCall, ShipRepo, ShipTree, TestAgreement, TestApp, TestLab, TestPlan, TestProfile } from './hub-types'
 import { applySmartSet } from '../../extension/src/hub/smart-tune'
 import { KINDS as LAB_KINDS, lessons as labLessons, plan as labPlan, preset as labPreset } from '../../extension/src/hub/test-plan'
 import { isShipId, shipOf } from './ship-list'
@@ -162,9 +162,9 @@ Use **sqlite-vec** on top of the official SQLite WASM build [1][2]. It runs insi
 3. Keep the current keyword recall as a fallback when the index is cold.
 
 ## Sources
-- [1] sqlite-vec docs https://alexgarcia.xyz/sqlite-vec/
-- [2] sqlite-vec WASM benchmarks https://github.com/asg017/sqlite-vec/blob/main/benchmarks/README.md
-- [3] VS Code platform specific extensions https://code.visualstudio.com/api/working-with-extensions/publishing-extension
+- [1] [sqlite-vec docs](https://alexgarcia.xyz/sqlite-vec/), Alex Garcia, 2025-02-01, primary
+- [2] [sqlite-vec WASM benchmarks](https://github.com/asg017/sqlite-vec/blob/main/benchmarks/README.md), GitHub, 2025-03-12, primary
+- [3] [VS Code platform specific extensions](https://code.visualstudio.com/api/working-with-extensions/publishing-extension), Microsoft, 2025-06-02, secondary
 - [4] LanceDB Node install https://lancedb.github.io/lancedb/basic/
 - [5] Chroma JS client https://docs.trychroma.com/docs/overview/getting-started
 - [6] hnswlib-wasm https://github.com/ShravanSunder/hnswlib-wasm
@@ -296,6 +296,13 @@ let organizeAt = 0
 let organizeOp: 'run' | 'all' = 'run'
 let organizeUndo: Record<string, string | undefined> | undefined
 
+const DEMO_META: Record<string, Record<string, unknown>> = {
+  r1: { minutes: 15, confidence: 'high', check: { findings: 5, cited: 5, sources: 9, missing: 0 }, file: '/Users/k/Documents/Research/Switchboard/local-vector-store.md' },
+  r2: { minutes: 30, confidence: 'medium', check: { findings: 4, cited: 4, sources: 7, missing: 1 }, file: '/Users/k/Documents/Research/Armasu/view-transitions.md' },
+  r3: { minutes: 60, confidence: 'medium', check: { findings: 4, cited: 3, sources: 11, missing: 0, dead: 1 }, file: '/Users/k/Documents/Research/general/agent-fan-out-pacing.md' },
+  r4: { minutes: 5, confidence: 'high', check: { findings: 3, cited: 3, sources: 5, missing: 0 }, file: '/Users/k/Documents/Research/general/slow-shell-prompt.md' },
+}
+
 /** Saved research runs for the demo; their markdown comes from demoResearchBody. */
 export function demoResearch(now = Date.now()): DemoResearch[] {
   const MIN = 60_000, DAY = 86_400_000
@@ -330,7 +337,7 @@ export function demoResearch(now = Date.now()): DemoResearch[] {
   },
   ...SPECS.map((s, k): DemoResearch => ({ id: s[0], question: s[1], project: s[2], chat: ['Closet previews', 'Recall tuning', 'Scan flow', 'Updater', 'Cost pass', 'Scroll pass', 'Touch pass', 'Packaging', 'First run', 'Fuzzy find', 'Phone queue', 'Card grid', 'Rollout'][k % 13], sessionId: `demo-research-${s[0].slice(1)}`, at: t0 - s[3] * MIN, sources: 3 + (Number(s[0].slice(1)) % 3), seen: s[4], summary: s[5] })),
   ]
-  return base.map(r => ({ ...r, folder: DEMO_UNFILED.includes(r.id) ? undefined : DEMO_FILING[r.id] })).sort((a, b) => b.at - a.at)
+  return base.map(r => ({ ...r, ...DEMO_META[r.id], folder: DEMO_UNFILED.includes(r.id) ? undefined : DEMO_FILING[r.id] })).sort((a, b) => b.at - a.at)
 }
 export const demoResearchFolders = (): NonNullable<HubState['researchFolders']> => ({ names: [...DEMO_FOLDERS], auto: false })
 
@@ -423,6 +430,8 @@ function baseHub(now: number): HubState {
       { pid: 1, sessionId: 'd-work', ai: 'codex', takes: true, name: 'Fix login redirect v4', chain: 'Fix login redirect', cwd: '/Users/k/GitHub/Armasu', link: '', live: true, why: [], elapsedMs: 95 * 60e3, costUsd: 3.4, budget: { maxHours: 4, maxCostUsd: 5, gate: 'pnpm test' }, checkBack: { everyMin: 30, count: 3 } },
       { pid: 2, sessionId: 'd-done', takes: true, name: 'Hub AIs and Starred', cwd: '/Users/k/GitHub/switchboard', link: '', live: true, why: [] },
       { pid: 3, sessionId: 'd-ask', takes: true, name: 'Outfit picker copy', cwd: '/Users/k/GitHub/Armasu', link: '', live: true, why: [] },
+      { pid: 12, sessionId: 'd-plain', ai: 'codex', takes: true, name: 'Plain-text question', cwd: '/Users/k/GitHub/Armasu', link: '', live: true, why: [] },
+      { pid: 11, sessionId: 'd-select', ai: 'claude', takes: true, name: 'Plan approval', cwd: '/Users/k/GitHub/switchboard', link: '', live: true, why: [] },
       { pid: 9, sessionId: 'd-tree2', takes: true, name: 'Cookie banner (worktree)', cwd: '/Users/k/GitHub/Armasu/.claude/worktrees/cookie-banner', link: '', live: true, why: [] },
       { pid: 8, sessionId: 'd-tree', takes: true, name: 'Fix login (worktree)', cwd: '/Users/k/GitHub/Armasu/.claude/worktrees/fix-login', link: '', live: true, why: [] },
       { pid: 7, sessionId: 'd-close', takes: true, name: 'Search filters', cwd: '/Users/k/GitHub/Armasu', link: '', live: true, why: [] },
@@ -577,6 +586,10 @@ function baseHub(now: number): HubState {
         question: "Keep 'Closet' or rename it to 'Wardrobe'?",
         ask: { id: 'toolu_demo_closet', kind: 'question', tool: 'AskUserQuestion', options: [],
           questions: [{ header: 'Name', question: "Keep 'Closet' or rename it to 'Wardrobe'?", options: ['Keep Closet', 'Rename to Wardrobe', 'Use Wardrobe in the app, Closet in docs'], details: ['No changes; matches the docs', 'Renames labels, routes and copy', 'App says Wardrobe, docs keep Closet'], smart: { option: 0, rate: 0.83, n: 12 } }] } },
+      { sessionId: 'd-plain', cwd: '/Users/k/GitHub/Armasu', state: 'needs-you', startedAt: now - 2 * 60e3, at: now - 5e3, roles: [], tasks: [], question: 'Should I keep the current picker labels?' },
+      { sessionId: 'd-select', cwd: '/Users/k/GitHub/switchboard', state: 'needs-you', startedAt: now - 3 * 60e3, at: now - 10e3, roles: [], tasks: [],
+        question: 'Ready to code? Here is the plan.',
+        ask: { id: 'toolu_demo_plan', kind: 'select', tool: 'Plan approval', preview: 'Ready to code? Here is the plan.', options: ['Yes, and auto-accept edits', 'Yes, and manually approve edits', 'No, keep planning'] } as unknown as Ask },
       // Asking the closing question with the done-check short of two items: Needs you shows the red stamp.
       { sessionId: 'd-close', cwd: '/Users/k/GitHub/Armasu', state: 'needs-you', startedAt: now - 30 * 60e3, at: now - 30e3,
         roles: [{ id: 'q1', role: 'qa', state: 'done', startedAt: now - 12 * 60e3, at: now - 2 * 60e3 }],
@@ -592,7 +605,7 @@ function baseHub(now: number): HubState {
         roles: [], tasks: [{ id: '1', subject: 'Fix the login redirect on its own branch', status: 'in_progress' }],
         compacted: { at: now - 6 * 60e3, trigger: 'auto' }, denied: { at: now - 3 * 60e3, tool: 'Bash', target: 'rm -rf node_modules', reason: 'outside the task' },
         rules: ['.claude/rules.md', 'kit/rules.md', 'Armasu/CLAUDE.md'] },
-      { sessionId: 'd-research', cwd: '/Users/k/Documents/Research', state: 'working', startedAt: now - 6 * 60e3, at: now, asked: [`Standard level: ${DRAFT_Q}`],
+      { sessionId: 'd-research', cwd: '/Users/k/Documents/Research', state: 'working', startedAt: now - 6 * 60e3, at: now, asked: [`Time budget: 15 min (finish by ${new Date(now + 9 * 60e3).toTimeString().slice(0, 5)}). ${DRAFT_Q}`],
         roles: [{ id: 'rs1', role: 'researcher', state: 'active', startedAt: now - 5 * 60e3 }], tasks: [{ id: '1', subject: 'Read sources and write the report', status: 'in_progress' }],
         tools: draftCalls(DRAFT_START, now) },
     ],
@@ -951,7 +964,7 @@ export function demoApply(h: HubState, c: HubCommand): HubState {
       const chat = h.chats.find(x => x.sessionId === c.sessionId), p = h.progress.find(x => x.sessionId === c.sessionId)
       if (!chat || h.archive?.some(a => a.sessionId === c.sessionId)) return h
       const { origin, version } = splitVersion(chat.name)
-      const row = { sessionId: chat.sessionId, ai: chat.ai ?? 'claude', name: chat.name ?? origin, origin, version, cwd: chat.cwd, project: projectName(chat), startedAt: p?.startedAt, archivedAt: Date.now(), approvedAt: Date.now(), ...(p?.commit ? { commit: p.commit } : {}) }
+      const row = { sessionId: chat.sessionId, ai: chat.ai ?? 'claude', name: chat.name ?? origin, origin, version, cwd: chat.cwd, project: projectName(chat), startedAt: p?.startedAt, archivedAt: Date.now(), approvedAt: Date.now(), ...(p?.commit ? { commit: p.commit } : {}), ...(p?.report ? { report: p.report } : {}) }
       return { ...h, archive: [row, ...(h.archive ?? [])] }
     }
     // Approve closes the chat; every other answer returns it to work.

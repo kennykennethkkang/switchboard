@@ -7,7 +7,7 @@ import { readProcessTable } from './reap'
 import { ANSI, quietProgress, restoredOurs, revivedNoScreen, TerminalTags, type TermMemo } from './terminal-tags'
 import type { ChatRow } from './types'
 import { editor } from '../editor'
-import { hasScreen, watchScreens } from './screen-watch'
+import { hasScreen, saveScreens, watchScreens } from './screen-watch'
 import { postWindow, readWindows } from './dev'
 
 const ICON = 'radio-tower'
@@ -140,6 +140,10 @@ export async function revivedChats(chats: ChatRow[]): Promise<[vscode.Terminal, 
   }
   return out
 }
+
+/** Every live chat's screen in this window, for the next window after a reload. */
+export const saveChatScreens = async (): Promise<void> =>
+  saveScreens(hub.get().chats.flatMap(c => { const t = c.live ? tags.of(c.sessionId) : undefined; return t ? [[t, c.sessionId] as [vscode.Terminal, string]] : [] }))
 
 /** A row's terminal, shown with focus (only a click lands here). close: ours only, never the user's. */
 export function terminalAction(id: number, act: 'show' | 'close'): string | undefined {

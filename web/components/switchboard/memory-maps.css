@@ -46,7 +46,7 @@
 @media (hover: hover) and (pointer: fine) {
   .mm-hits button:hover, .mm-zoom button:hover, .mm-x:hover, .mm-close:hover, .mm-issues:hover { background: var(--hub-elev); color: var(--hub-ink); }
 }
-@media (pointer: coarse) {
+@media (pointer: coarse), (max-width: 760px) {
   .mm-switch button, .mm-issues, .mm-hits button { min-height: 44px; }
   .mm-x, .mm-close, .mm-zoom button { width: 44px; height: 44px; }
 }

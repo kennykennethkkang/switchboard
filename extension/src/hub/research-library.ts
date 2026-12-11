@@ -1,21 +1,31 @@
 /**
- * Finished research runs, kept as markdown under ~/.claude/switchboard/research/<project base name or general>/.
- * Ids are the path relative to the library, e.g. cell-lab/2026-11-22-slug.md; the trash and seen state sit beside them.
+ * Finished runs live under ~/Documents/Research/<project base name or general>/.
+ * Ids are relative paths such as cell-lab/report-slug.md; hidden state stays at the root.
  */
 import * as crypto from 'crypto'
+import * as dns from 'dns'
 import * as fs from 'fs'
+import * as http from 'http'
+import * as https from 'https'
+import * as net from 'net'
 import * as os from 'os'
 import * as path from 'path'
 import { withLock } from '../fs-utils'
+import { createLogger } from '../logger'
 import type { HubState } from './types'
+import { RESEARCH_ROOT } from './research'
+import { minutesIn } from './research-question'
+import { checkReport } from './research-check'
 
 export type ResearchItem = NonNullable<HubState['research']>[number]
-export const LIBRARY = path.join(os.homedir(), '.claude', 'switchboard', 'research')
+export const LIBRARY = RESEARCH_ROOT
+const OLD_LIBRARY = path.join(os.homedir(), '.claude', 'switchboard', 'research')
 export const LIST_MAX = 100
 const SEEN = '.seen.json'
 const ASKS = '.asks.json'
 const TRASH = '.trash'
 const LOCK_MS = 1000
+const log = createLogger('research-library')
 const SUMMARY_MAX = 240
 const MAX_BYTES = 1 << 20
 const atomic = (file: string, text: string) => {
@@ -29,7 +39,7 @@ const atomic = (file: string, text: string) => {
   }
 }
 
-export type ResearchRun = { question: string; answer: string; chat: string; sessionId: string; project?: string; date: string; at: number }
+export type ResearchRun = { question: string; answer: string; chat: string; sessionId: string; project?: string; date: string; at: number; minutes?: number }
 
 const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim()
 
@@ -43,6 +53,8 @@ export function summaryOf(answer: string): string {
 export const sourceCount = (answer: string): number => new Set(answer.match(/https?:\/\/[^\s)\]>"']+/g) ?? []).size
 
 const slug = (q: string) => q.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').split('-').slice(0, 7).join('-') || 'research'
+// index.md in each folder is the generated list of its reports.
+const fileBase = (q: string) => slug(q) === 'index' ? 'index-report' : slug(q)
 const folderOf = (project?: string) => (project ? path.basename(project).replace(/[\\/:*?"<>|]/g, '-').replace(/^\.+/, '') || 'project' : 'general')
 const quote = (s: string) => JSON.stringify(s)
 
@@ -55,6 +67,7 @@ function render(r: ResearchRun, question: string, answer: string, sources: numbe
     `project: ${r.project ? quote(r.project) : 'none'}`,
     `date: ${r.date}`,
     `at: ${r.at}`,
+    ...(r.minutes ?? minutesIn(r.question) ? [`minutes: ${r.minutes ?? minutesIn(r.question)}`] : []),
     `sources: ${sources}`,
     `claims: ${JSON.stringify([claimName(r.sessionId, question, answer)])}`,
     '---',
@@ -73,9 +86,13 @@ function parse(id: string, text: string): ResearchItem | undefined {
   const question = str('question'), sessionId = str('sessionId'), at = Number(field('at'))
   if (question === undefined || sessionId === undefined || !Number.isFinite(at)) return undefined
   const project = field('project') === 'none' ? undefined : str('project')
+  const check = checkReport(text.slice(m[0].length))
   return {
     id, question, sessionId, at, project, chat: str('chat') ?? '', sources: Number(field('sources')) || 0,
     summary: summaryOf(text.slice(m[0].length)), seen: false,
+    ...(Number(field('minutes')) > 0 ? { minutes: Number(field('minutes')) } : {}),
+    confidence: check.confidence,
+    check: { findings: check.findings, cited: check.cited, sources: check.sources, missing: check.missing.length, ...(deadOf(field('dead')) !== undefined ? { dead: deadOf(field('dead')) } : {}) },
     ...(field('added') ? { added: { at: Number(field('addedAt')) || at, n: Number(field('added')) || 0 } } : {}),
   }
 }
@@ -106,7 +123,7 @@ function* runFiles(base: string): Generator<{ id: string; text: string }> {
   for (const dir of folders) {
     if (!dir.isDirectory() || dir.name.startsWith('.')) continue
     for (const f of fs.readdirSync(path.join(base, dir.name))) {
-      if (!f.endsWith('.md')) continue
+      if (!f.endsWith('.md') || f === 'index.md') continue
       const id = `${dir.name}/${f}`
       let text: string
       try { text = fs.readFileSync(path.join(base, id), 'utf8') } catch { continue }
@@ -134,7 +151,7 @@ export function listResearch(root: string): ResearchItem[] {
   } catch {}
   return scan(root, readSeen(root)).map(item => {
     const itemAsks = asks.filter(a => a.id === item.id).map(({ id: _id, ...a }) => a)
-    return { ...item, folder: of[item.id], ...(itemAsks.length ? { asks: itemAsks } : {}) }
+    return { ...item, file: path.join(root, item.id), folder: of[item.id], ...(itemAsks.length ? { asks: itemAsks } : {}) }
   })
 }
 
@@ -221,23 +238,104 @@ export function saveResearch(root: string, r: ResearchRun, scrub: (s: string) =>
   try {
     const folder = folderOf(r.project)
     fs.mkdirSync(path.join(root, folder), { recursive: true })
-    const base = `${r.date}-${slug(question)}`
+    const base = fileBase(question)
     let name = `${base}.md`
     const sources = sourceCount(answer), text = render(run, question, answer, sources)
-    // wx: another window saving the same question now takes the next name, not this file.
-    for (let n = 2; ; n++) {
-      try { fs.writeFileSync(path.join(root, folder, name), text, { flag: 'wx' }); break }
-      catch (err) { if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err }
-      name = `${base}-${n}.md`
-    }
+    // wx keeps colliding questions apart across windows.
+    withLock(path.join(root, '.folders.lock'), () => {
+      for (let n = 2; ; n++) {
+        try { fs.writeFileSync(path.join(root, folder, name), text, { flag: 'wx' }); break }
+        catch (err) { if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err }
+        name = `${base}-${n}.md`
+      }
+    }, LOCK_MS)
     const id = `${folder}/${name}`
-    try { pruneClaims(root) } catch { /* housekeeping only */ }
+    try { pruneClaims(root); writeResearchIndexes(root) } catch { /* housekeeping only */ }
+    void checkLinks(path.join(root, id)).catch(err => log.error('source check failed', err))
     return { item: { id, question, project: r.project, chat: r.chat, sessionId: r.sessionId, at: r.at, sources, summary: summaryOf(answer), seen: false }, created: true }
   } catch (err) {
     // Not written: drop the claim so a later Stop or another window can save it.
     fs.rmSync(claimFile(root, r.sessionId, question, answer), { force: true })
     throw err
   }
+}
+
+function requestStatus(url: URL, method: 'HEAD' | 'GET'): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const client = url.protocol === 'https:' ? https : url.protocol === 'http:' ? http : undefined
+    if (!client) { resolve(0); return }
+    const req = client.request(url, { method, ...(linkCheck.local ? {} : { lookup: publicLookup as never }) }, res => {
+      res.resume()
+      res.once('end', () => { clearTimeout(timer); resolve(res.statusCode ?? 0) })
+    })
+    const timer = setTimeout(() => req.destroy(new Error('request timed out')), 6000)
+    req.once('error', err => { clearTimeout(timer); reject(err) })
+    req.end()
+  })
+}
+
+const deadOf = (v?: string) => { try { const a = JSON.parse(v ?? ''); return Array.isArray(a) ? a.length : undefined } catch { return undefined } }
+// A report's links come from the web, so the check never calls this Mac or its network.
+/** local: tests point reports at a server on this Mac. */
+export const linkCheck = { local: false }
+// BlockList matches IPv4-mapped IPv6 (::ffff:7f00:1) against the IPv4 ranges.
+const PRIVATE_NETS = new net.BlockList()
+for (const [a, n] of [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12], ['192.0.0.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15], ['224.0.0.0', 3]] as const) PRIVATE_NETS.addSubnet(a, n, 'ipv4')
+// NAT64 and 6to4 carry an IPv4 address inside; such links are skipped, never requested.
+for (const [a, n] of [['::', 96], ['64:ff9b::', 96], ['64:ff9b:1::', 48], ['2002::', 16], ['fc00::', 7], ['fe80::', 10], ['fec0::', 10], ['ff00::', 8]] as const) PRIVATE_NETS.addSubnet(a, n, 'ipv6')
+export function privateAddress(ip: string): boolean {
+  const type = net.isIPv4(ip) ? 'ipv4' : net.isIPv6(ip) ? 'ipv6' : undefined
+  return !!type && PRIVATE_NETS.check(ip, type)
+}
+/** Names that only mean something on this Mac's network, and private addresses written as the host. */
+export function privateHost(hostname: string): boolean {
+  const h = hostname.replace(/^\[|\]$/g, '').replace(/\.$/, '').toLowerCase()
+  return net.isIP(h) ? privateAddress(h) : !h.includes('.') || /\.(local|internal|lan|home|ts\.net)$/.test(h) || h === 'localhost'
+}
+// The resolved address is checked too, so a public name pointing at a private one is not requested.
+const PRIVATE = 'EPRIVATE'
+const publicLookup = (host: string, opts: dns.LookupOptions, cb: (err: NodeJS.ErrnoException | null, address: string | dns.LookupAddress[], family?: number) => void) =>
+  dns.lookup(host, { ...opts, all: true }, (err, list) => {
+    if (err) return cb(err, '')
+    if (!list.length || list.some(a => privateAddress(a.address))) return cb(Object.assign(new Error('private address'), { code: PRIVATE }), '')
+    if (opts.all) cb(null, list)
+    else cb(null, list[0].address, list[0].family)
+  })
+
+async function sourceIsDead(source: Source): Promise<boolean> {
+  try {
+    const url = new URL(source.url)
+    if (!['http:', 'https:'].includes(url.protocol)) return true
+    if (!linkCheck.local && privateHost(url.hostname)) return false
+    let status = await requestStatus(url, 'HEAD')
+    if (status === 405 || status === 501) status = await requestStatus(url, 'GET')
+    return status >= 400 || status === 0
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === PRIVATE) return false
+    log.warn('source check failed', source.url, err)
+    return true
+  }
+}
+
+async function checkLinks(file: string): Promise<void> {
+  const text = fs.readFileSync(file, 'utf8'), match = text.match(/^---\n([\s\S]*?)\n---\n/)
+  if (!match) return
+  const body = text.slice(match[0].length), sources = sourcesOf(body), dead: number[] = []
+  for (let i = 0; i < sources.length; i += 4) {
+    const results = await Promise.all(sources.slice(i, i + 4).map(async source => await sourceIsDead(source) ? source.n : undefined))
+    dead.push(...results.filter((n): n is number => n !== undefined))
+  }
+  const nextLine = dead.length ? `dead: [${[...new Set(dead)].sort((a, b) => a - b).join(',')}]` : ''
+  withLock(path.join(path.dirname(path.dirname(file)), '.folders.lock'), () => {
+    if (!fs.existsSync(file)) return
+    const current = fs.readFileSync(file, 'utf8')
+    const currentMatch = current.match(/^---\n([\s\S]*?)\n---\n/)
+    if (!currentMatch) return
+    const head = currentMatch[1], oldLine = head.match(/^dead: .*$/m)?.[0]
+    if ((oldLine ?? '') === nextLine) return
+    const nextHead = [...head.split('\n').filter(line => !line.startsWith('dead: ')), ...(nextLine ? [nextLine] : [])].join('\n')
+    atomic(file, current.replace(currentMatch[0], `---\n${nextHead}\n---\n`))
+  }, LOCK_MS)
 }
 
 type Source = { n: number; url: string; line: string }
@@ -391,6 +489,7 @@ function appendRun(root: string, id: string, r: ResearchRun, scrub: (s: string) 
       updated = line.test(updated) ? updated.replace(line, `${key}: ${value}\n`) : updated.replace(/\n---\n/, `\n${key}: ${value}\n---\n`)
     }
     atomic(file, `${updated}${merged}`)
+    writeResearchIndexes(root)
     written = true
     try {
       const seen = readSeen(root)
@@ -446,4 +545,91 @@ export function deleteResearch(root: string, id: string): void {
     }, LOCK_MS)
   } catch { /* no folders yet */ }
   changeAsks(root, rows => rows.filter(a => a.id !== id))
+  writeResearchIndexes(root)
+}
+
+function writeIndex(file: string, body: string): void {
+  const text = `${body.trim()}\n`
+  try { if (fs.readFileSync(file, 'utf8') === text) return } catch {}
+  atomic(file, text)
+}
+
+export function writeResearchIndexes(root: string): void {
+  const items = scan(root, readSeen(root), Number.MAX_SAFE_INTEGER)
+  let assigned: Record<string, string> = {}
+  try { assigned = JSON.parse(fs.readFileSync(path.join(root, '.folders.json'), 'utf8')).of ?? {} } catch {}
+  const counts = new Map<string, number>()
+  for (const item of items) counts.set(item.id.split('/')[0], (counts.get(item.id.split('/')[0]) ?? 0) + 1)
+  const newest = items.slice(0, 20).map(item => `- ${new Date(item.at).toISOString().slice(0, 10)} [${item.question}](${item.id}) | confidence: ${item.confidence ?? 'unknown'} | sources: ${item.sources}`)
+  writeIndex(path.join(root, 'index.md'), ['# Research', '', ...[...counts].map(([name, count]) => `- ${name}: ${count}`), '', '## Newest', ...newest].join('\n'))
+  for (const folder of counts.keys()) {
+    const rows = items.filter(item => item.id.startsWith(`${folder}/`)), grouped = new Map<string, ResearchItem[]>()
+    for (const item of rows) { const name = assigned[item.id] ?? 'Unfiled'; grouped.set(name, [...(grouped.get(name) ?? []), item]) }
+    const lines = [`# ${folder}`]
+    for (const name of [...grouped.keys()].filter(x => x !== 'Unfiled').concat(grouped.has('Unfiled') ? ['Unfiled'] : [])) {
+      lines.push('', `## ${name}`)
+      for (const item of grouped.get(name)!) lines.push(`- ${new Date(item.at).toISOString().slice(0, 10)} [${item.question}](${path.basename(item.id)}) | confidence: ${item.confidence ?? 'unknown'} | sources: ${item.sources} | minutes: ${item.minutes ?? ''}`)
+    }
+    writeIndex(path.join(root, folder, 'index.md'), lines.join('\n'))
+  }
+}
+
+function migrateState(name: string, text: string, ids: Map<string, string>): string {
+  try {
+    const data = JSON.parse(text)
+    const id = (value: unknown) => typeof value === 'string' ? ids.get(value) ?? value : value
+    if (name === '.folders.json') {
+      const keys = (m: unknown) => m && typeof m === 'object' ? Object.fromEntries(Object.entries(m).map(([key, value]) => [id(key), value])) : m
+      data.of = keys(data.of)
+      if (data.undo && typeof data.undo === 'object') {
+        data.undo.of = keys(data.undo.of)
+        data.undo.after = keys(data.undo.after)
+      }
+    } else if (name === '.asks.json' && Array.isArray(data)) {
+      for (const row of data) if (row && typeof row === 'object') row.id = id(row.id)
+    } else if (name === '.seen.json' && Array.isArray(data)) return JSON.stringify(data.map(id))
+    return JSON.stringify(data)
+  } catch { return text }
+}
+
+export function migrateResearchLibrary(root = LIBRARY, oldRoot = OLD_LIBRARY): void {
+  if (!fs.existsSync(oldRoot) || fs.existsSync(path.join(root, '.migrated-from-switchboard'))) return
+  fs.mkdirSync(root, { recursive: true })
+  withLock(path.join(root, '.folders.lock'), () => {
+    if (fs.existsSync(path.join(root, '.migrated-from-switchboard'))) return
+    const ids = new Map<string, string>()
+    for (const entry of fs.readdirSync(oldRoot, { withFileTypes: true })) {
+      const from = path.join(oldRoot, entry.name), to = path.join(root, entry.name)
+      if (entry.isDirectory() && !entry.name.startsWith('.')) {
+        fs.mkdirSync(to, { recursive: true })
+        for (const file of fs.readdirSync(from)) {
+          if (!file.endsWith('.md')) continue
+          const source = path.join(from, file), originalId = `${entry.name}/${file}`
+          let targetName = file
+          try {
+            const question = parse(originalId, fs.readFileSync(source, 'utf8'))?.question
+            if (question) targetName = `${fileBase(question)}.md`
+          } catch {}
+          const base = targetName.slice(0, -3)
+          let target = path.join(to, targetName)
+          for (let n = 2; fs.existsSync(target) && !fs.readFileSync(target).equals(fs.readFileSync(source)); n++) {
+            targetName = `${base}-${n}.md`
+            target = path.join(to, targetName)
+          }
+          if (!fs.existsSync(target)) fs.copyFileSync(source, target, fs.constants.COPYFILE_EXCL)
+          ids.set(originalId, `${entry.name}/${targetName}`)
+        }
+      } else if (entry.name === '.claims' || entry.name === '.trash') {
+        if (!fs.existsSync(to)) {
+          fs.cpSync(from, to, { recursive: true, errorOnExist: false, force: false })
+        }
+      }
+    }
+    for (const name of ['.folders.json', '.asks.json', '.seen.json']) {
+      const from = path.join(oldRoot, name), to = path.join(root, name)
+      if (fs.existsSync(from) && !fs.existsSync(to)) fs.writeFileSync(to, migrateState(name, fs.readFileSync(from, 'utf8'), ids))
+    }
+    fs.writeFileSync(path.join(root, '.migrated-from-switchboard'), '')
+  }, 10_000)
+  writeResearchIndexes(root)
 }

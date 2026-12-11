@@ -54,26 +54,29 @@ export function rekey(kind: KeyedKind, text: string, map: (k: string) => string)
 
 export type Local = { abs: string; root: string; keyed?: KeyedKind }
 export type Mapping = { list(): Map<string, Local>; resolve(rel: string): Local | undefined; toKey(p: string): string; toPath(k: string): string; /** key -> memory dir */ dirs: Record<string, string> }
-export type MapInput = { projects: { path: string; remote?: string }[]; claudeProjects: string; vault: string; sbDir: string; jev?: string }
+export type MapInput = { projects: { path: string; remote?: string }[]; claudeProjects: string; vault: string; sbDir: string; jev?: string; /** The research library; sbDir/research when unset. */ research?: string }
 
 const PLAIN = ['groups.json', 'ask-mode.json', 'smart-learned.json']
+const RESEARCH_STATE = new Set(['.folders.json', '.asks.json', '.seen.json', '.claims', '.trash'])
 const KEYED: Record<string, KeyedKind> = { 'colors.json': 'top', 'todo-sync.json': 'top', 'company.json': 'company' }
 const slugOf = (p: string) => p.replace(/[^a-zA-Z0-9]/g, '-')
 
-function walk(dir: string, base = dir): string[] {
+/** keep: hidden names at the top of base that travel too. */
+function walk(dir: string, base = dir, keep?: Set<string>): string[] {
   let out: string[] = []
   let ents: fs.Dirent[]
   try { ents = fs.readdirSync(dir, { withFileTypes: true }) } catch { return out }
   for (const e of ents) {
-    if (e.name.startsWith('.')) continue
+    if (e.name.endsWith('.lock') || e.name.endsWith('.tmp') || (e.name.startsWith('.') && !(dir === base && keep?.has(e.name)))) continue
     const f = path.join(dir, e.name)
-    if (e.isDirectory()) out = out.concat(walk(f, base))
+    if (e.isDirectory()) out = out.concat(walk(f, base, keep))
     else if (e.isFile() && fs.statSync(f).size <= MAX_BYTES) out.push(path.relative(base, f).split(path.sep).join('/'))
   }
   return out
 }
 
 export function buildMapping(o: MapInput): Mapping {
+  const research = o.research ?? path.join(o.sbDir, 'research')
   const onDisk = (() => { try { return fs.readdirSync(o.claudeProjects) } catch { return [] as string[] } })()
   const memory = new Map<string, string>() // key -> memory dir
   const pathKey = new Map<string, string>()
@@ -104,7 +107,8 @@ export function buildMapping(o: MapInput): Mapping {
     if (rel.startsWith('jev/')) return o.jev ? { abs: path.join(o.jev, rel.slice(4)), root: o.jev } : undefined
     if (rel.startsWith('prefs/')) {
       const n = rel.slice(6)
-      if (PLAIN.includes(n) || n.startsWith('research/')) return { abs: path.join(o.sbDir, n), root: o.sbDir }
+      if (n.startsWith('research/')) return { abs: path.join(research, n.slice(9)), root: research }
+      if (PLAIN.includes(n)) return { abs: path.join(o.sbDir, n), root: o.sbDir }
       return KEYED[n] ? { abs: path.join(o.sbDir, n), root: o.sbDir, keyed: KEYED[n] } : undefined
     }
     if (rel.startsWith('memory/')) {
@@ -118,7 +122,8 @@ export function buildMapping(o: MapInput): Mapping {
     for (const [key, dir] of memory) walk(dir).forEach(f => add(`memory/${key}/${f}`))
     walk(o.vault).forEach(f => add(`vault/${f}`))
     if (o.jev) walk(o.jev).forEach(f => add(`jev/${f}`))
-    walk(path.join(o.sbDir, 'research')).forEach(f => add(`prefs/research/${f}`))
+    // Reports and their state only: research chats also leave PDFs and pages in the library.
+    walk(research, undefined, RESEARCH_STATE).filter(f => RESEARCH_STATE.has(f.split('/')[0]) || /^[^/]+\/(?!index\.md$)[^/]+\.md$/.test(f)).forEach(f => add(`prefs/research/${f}`))
     for (const n of [...PLAIN, ...Object.keys(KEYED)]) if (fs.existsSync(path.join(o.sbDir, n))) add(`prefs/${n}`)
     for (const rel of [...m.keys()]) { try { if (fs.lstatSync(m.get(rel)!.abs).isSymbolicLink()) m.delete(rel) } catch { m.delete(rel) } }
     return m

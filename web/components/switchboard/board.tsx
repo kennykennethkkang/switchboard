@@ -11,6 +11,7 @@ import type { HubCommand } from '@/lib/vscode-bridge'
 import { demoGraph, healthLine, loadGraph, relations, type MemoryGraph } from '@/lib/memory-graph'
 import { keepGraph, memoryTally, todoRef, withDemoLearn, type GraphHold, type Item } from '@/lib/court-places'
 import { replyBox } from '@/lib/message-box'
+import { canReply } from '@/lib/reply-ask'
 import { hubCounts } from '@/lib/now'
 import { PLACES, PLATE, buildCourt, markSpot, courtSummary, plainWord, YARD_TAG_CAP, forcedSpot, freeSpot, type Box as Box4, chatOf, courtEvents, fitCourt, lod, type Court, type CourtNode, type CourtState } from '@/lib/court-map'
 import { askChoice } from '@/lib/ask'
@@ -873,7 +874,7 @@ function draw(s: St, g: G, W: number, H: number, dpr: number, t: number, now: nu
   // Every label tries its spots in order and takes the first that covers no other label and no island but its owner's.
   const taken: Box4[] = []
   const isles = court.nodes.filter(n => BIG.has(n.kind) && seen(n, 300)).map(n => ({ id: n.id, r: [X(n.x), Y(n.y), n.w * v.z, n.h * v.z] as Box4 }))
-  const [il, ib, ir] = s.inset ?? [0, 0, 0], stageBox: Box4 = [il + 4, 4, cw - 8 - il - ir, ch - 8 - ib]
+  const [il, ib, ir] = s.inset ?? [0, 0, 0], m = cw < 600 ? 12 : 4, stageBox: Box4 = [il + m, 4, cw - 2 * m - il - ir, ch - 8 - ib]
   const place = (spots: Array<[number, number]>, w: number, h: number, owner?: string, inside = false) => {
     const at = freeSpot(spots, w, h, taken, isles, owner, inside ? stageBox : undefined)
     if (at) taken.push([at[0], at[1], w, h])
@@ -1113,8 +1114,8 @@ function AskBlock({ ask, sent, onAnswer }: { ask: Ask; sent?: string; onAnswer: 
   const [picks, setPicks] = useState<Array<number | number[] | undefined>>([])
   if (sent) return <section className="bp-ask"><p className="bp-eye">Sent</p><p>{sent}. The lead walks back to its courtyard.</p></section>
   const qs = ask.questions ?? []
-  if (ask.kind === 'permission' || !qs.length) return (
-    <section className="bp-ask"><p className="bp-eye">{ask.kind === 'permission' ? `Allow ${ask.tool}?` : 'Question for you'}</p>
+  if (ask.kind !== 'question' || !qs.length) return (
+    <section className="bp-ask"><p className="bp-eye">{ask.kind !== 'question' ? ask.tool : 'Question for you'}</p>
       {ask.preview && <p><code>{ask.preview}</code></p>}
       {ask.options.map((o, i) => <button key={i} type="button" className="bp-opt" onClick={() => onAnswer([i], o)}>{o}</button>)}
     </section>
@@ -1195,9 +1196,11 @@ function Panel({ node, court, hub, shared, colors: c, cast: set, sent, onPick, o
   const up = node.kind === 'desk' ? court.nodes.find(n => n.id === node.parent) : undefined
   const yard = up?.kind === 'realm' ? court.nodes.find(n => n.id === up.parent) : up ?? node
   const lead = node.kind === 'desk' && roleKey(node.role) === 'lead'
-  const ask = p?.ask && (node.kind === 'courtyard' || lead || node.state === 'needs') ? p.ask : undefined
+  // Codex chats take only answers that go over the hub; the rest are typed in their terminal.
+  const codex = hub.chats.find(x => x.sessionId === node.chatId)?.ai === 'codex'
+  const ask = p?.ask && (node.kind === 'courtyard' || lead || node.state === 'needs') && (!codex || p.ask.via === 'hub') ? p.ask : undefined
   const chat = node.kind === 'courtyard' || node.kind === 'desk' ? chatOf(court, node.id) : undefined, reply = replyBox(hub.chats, chat)
-  const bare = !ask && p?.question && p.state === 'needs-you' && (node.kind === 'courtyard' || lead)
+  const bare = !ask && p?.question && canReply(p.question) && p.state === 'needs-you' && (node.kind === 'courtyard' || lead)
   // Chats, like the header.
   const roster = node.kind === 'council' ? desks.filter(d => d.state === 'needs') : kids
   const eye = node.kind === 'desk' ? `${node.role ?? 'lead'}${node.model ? ` · ${node.model}` : ''}` : node.here ? 'This window' : node.kind === 'courtyard' ? (REALM[node.ai ?? ''] ? `${aiName(node.ai)} realm` : `${node.ai ?? 'chat'} courtyard`) : node.kind === 'realm' ? `${aiName(node.ai)} realm` : KINDS[node.kind]

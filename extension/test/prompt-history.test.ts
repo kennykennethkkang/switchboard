@@ -8,10 +8,10 @@ import { seedHistory } from '../src/hub/prompt-history'
 describe('seedHistory', () => {
   it('copies the project\'s last 5 distinct prompts under the new worktree, oldest first', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hist-'))
-    const file = path.join(dir, 'history.jsonl'), main = '/r/app', wt = '/r/app/.claude/worktrees/new-1a2b'
+    const file = path.join(dir, 'history.jsonl'), main = '/r/app', trees = path.join(main, '.claude', 'worktrees'), wt = path.join(trees, 'new-1a2b')
     const row = (display: string, project: string) => JSON.stringify({ display, pastedContents: {}, timestamp: 1, project, sessionId: 's' })
     fs.writeFileSync(file, [
-      row('p1', main), row('p2', main), row('other', '/r/elsewhere'), row('p3', '/r/app/.claude/worktrees/old-9f9f'),
+      row('p1', main), row('p2', main), row('other', '/r/elsewhere'), row('p3', path.join(trees, 'old-9f9f')),
       row('p4', main), 'not json', row('p5', main), row('p4', main), row('p6', main), row('lookalike', '/r/app2'),
     ].join('\n') + '\n')
     try {

@@ -4,9 +4,12 @@ import assert from 'node:assert/strict'
 import * as fs from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
+import { createServer } from 'node:http'
+import { once } from 'node:events'
+import { spawn } from 'node:child_process'
 import { ADDED } from '../src/hub/research-question'
 import { researchReadReply } from '../src/hub/routes'
-import { CLAIM_MAX_AGE, LIST_MAX, addResearchAsk, addToResearch, bindResearchAsk, cancelResearchAsk, deleteResearch, pruneClaims, listResearch, markSeen, readResearch, removeResearchAsk, saveResearch as rawSave, sourceCount, summaryOf } from '../src/hub/research-library'
+import { CLAIM_MAX_AGE, LIST_MAX, addResearchAsk, addToResearch, bindResearchAsk, cancelResearchAsk, deleteResearch, linkCheck, migrateResearchLibrary, privateHost, pruneClaims, listResearch, markSeen, readResearch, removeResearchAsk, saveResearch as rawSave, sourceCount, summaryOf } from '../src/hub/research-library'
 import { moveResearch } from '../src/hub/research-folders'
 
 const dirs: string[] = []
@@ -41,16 +44,27 @@ const run = (over: Partial<Parameters<typeof rawSave>[1]> = {}) => ({
 })
 
 describe('saveResearch', () => {
+  it('never names a report index.md, which each folder keeps as its generated list', () => {
+    const r = root()
+    const { item } = saveResearch(r, run({ question: 'Index?' }))
+    assert.equal(item.id, 'cell-lab/index-report.md')
+    saveResearch(r, run({ question: 'Another question', sessionId: 's-2' }))
+    assert.deepEqual(listResearch(r).map(x => x.id).sort(), ['cell-lab/another-question.md', 'cell-lab/index-report.md'])
+    assert.match(fs.readFileSync(path.join(r, 'cell-lab', 'index-report.md'), 'utf8'), /^---\nquestion: "Index\?"/)
+  })
+
   it('writes a project run under the project folder base name, with frontmatter', () => {
     const r = root()
     const { item, created } = saveResearch(r, run())
     assert.equal(created, true)
-    assert.equal(item.id, 'cell-lab/2026-11-22-which-solid-state-electrolyte-wins.md')
+    assert.equal(item.id, 'cell-lab/which-solid-state-electrolyte-wins.md')
     assert.equal(item.project, '/Users/me/Documents/GitHub/cell-lab')
     assert.equal(item.sources, 3)
     const text = fs.readFileSync(path.join(r, item.id), 'utf8')
     assert.match(text, /^---\nquestion: "Which solid-state electrolyte wins\?"\n/)
     assert.match(text, /\nsessionId: "s-1"\n/)
+    assert.match(text, /\ndate: 2026-11-22\n/)
+    assert.match(fs.readFileSync(path.join(r, 'index.md'), 'utf8'), /\[Which solid-state electrolyte wins\?\]\(cell-lab\/which-solid-state-electrolyte-wins.md\)/)
     assert.match(text, /\nproject: "\/Users\/me\/Documents\/GitHub\/cell-lab"\n/)
     assert.match(text, /\nsources: 3\nclaims: \["[a-f0-9]+"\]\n---\n\n# Solid-state batteries/)
   })
@@ -109,6 +123,96 @@ describe('saveResearch', () => {
     const r = root()
     saveResearch(r, run({ question: 'What is "stable"?' }))
     assert.equal(listResearch(r)[0].question, 'What is "stable"?')
+  })
+})
+
+describe('migrateResearchLibrary', () => {
+  it('copies reports and hidden state once without replacing existing reports', () => {
+    const old = root(), next = root()
+    fs.mkdirSync(path.join(old, 'general'))
+    fs.writeFileSync(path.join(old, 'general', 'old.md'), 'old')
+    fs.mkdirSync(path.join(next, 'general'))
+    fs.writeFileSync(path.join(next, 'general', 'old.md'), 'new')
+    fs.writeFileSync(path.join(old, '.seen.json'), '[]')
+    fs.mkdirSync(path.join(old, '.trash', 'general'), { recursive: true })
+    fs.writeFileSync(path.join(old, '.trash', 'general', 'gone.md'), 'gone')
+    migrateResearchLibrary(next, old)
+    migrateResearchLibrary(next, old)
+    assert.equal(fs.readFileSync(path.join(next, '.trash', 'general', 'gone.md'), 'utf8'), 'gone')
+    assert.equal(fs.readFileSync(path.join(next, 'general', 'old.md'), 'utf8'), 'new')
+    assert.equal(fs.existsSync(path.join(next, '.migrated-from-switchboard')), true)
+    assert.equal(fs.existsSync(path.join(old, 'general', 'old.md')), true)
+  })
+
+  it('rewrites legacy report ids in migrated state', () => {
+    const old = root(), next = root()
+    fs.mkdirSync(path.join(old, 'cell-lab'))
+    fs.writeFileSync(path.join(old, 'cell-lab', 'legacy-1.md'), `---\nquestion: "Which solid-state electrolyte wins?"\nsessionId: "s-1"\nat: 1\n---\n# Report\n`)
+    fs.writeFileSync(path.join(old, '.folders.json'), JSON.stringify({ names: ['Pinned'], of: { 'cell-lab/legacy-1.md': 'Pinned' }, undo: { of: { 'cell-lab/legacy-1.md': null }, after: { 'cell-lab/legacy-1.md': 'Pinned' }, created: ['Pinned'], at: 1 } }))
+    fs.writeFileSync(path.join(old, '.asks.json'), JSON.stringify([{ id: 'cell-lab/legacy-1.md', question: 'More', at: Date.now() }]))
+    fs.writeFileSync(path.join(old, '.seen.json'), JSON.stringify(['cell-lab/legacy-1.md']))
+    migrateResearchLibrary(next, old)
+    const id = 'cell-lab/which-solid-state-electrolyte-wins.md'
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(next, '.folders.json'), 'utf8')).of, { [id]: 'Pinned' })
+    const undo = JSON.parse(fs.readFileSync(path.join(next, '.folders.json'), 'utf8')).undo
+    assert.deepEqual(undo.of, { [id]: null })
+    assert.deepEqual(undo.after, { [id]: 'Pinned' })
+    assert.equal(JSON.parse(fs.readFileSync(path.join(next, '.asks.json'), 'utf8'))[0].id, id)
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(next, '.seen.json'), 'utf8')), [id])
+  })
+
+  it('serializes four concurrent migrations without losing or duplicating reports', async () => {
+    const old = root(), next = root()
+    fs.mkdirSync(path.join(old, 'cell-lab'))
+    for (let i = 1; i <= 4; i++) fs.writeFileSync(path.join(old, 'cell-lab', `legacy-${i}.md`), `---\nquestion: "Report ${i}"\nsessionId: "s-${i}"\nat: ${i}\n---\n# Report ${i}\n`)
+    fs.mkdirSync(path.join(next, 'cell-lab'))
+    fs.writeFileSync(path.join(next, 'cell-lab', 'report-1.md'), 'keep this file')
+    const modulePath = path.resolve(__dirname, '../src/hub/research-library')
+    const script = `require(${JSON.stringify(modulePath)}).migrateResearchLibrary(${JSON.stringify(next)}, ${JSON.stringify(old)})`
+    await Promise.all(Array.from({ length: 4 }, () => new Promise<void>((resolve, reject) => {
+      const child = spawn(process.execPath, ['--import', 'tsx', '-e', script], { cwd: process.cwd(), stdio: 'ignore' })
+      child.once('error', reject)
+      child.once('exit', code => code === 0 ? resolve() : reject(new Error(`migration child exited ${code}`)))
+    })))
+    const reports = fs.readdirSync(path.join(next, 'cell-lab')).filter(file => file.endsWith('.md') && file !== 'index.md')
+    assert.equal(reports.length, 5)
+    assert.equal(fs.readFileSync(path.join(next, 'cell-lab', 'report-1.md'), 'utf8'), 'keep this file')
+    assert.deepEqual(reports.filter(file => file !== 'report-1.md').sort(), ['report-1-2.md', 'report-2.md', 'report-3.md', 'report-4.md'])
+  })
+
+  it('checks source URLs after save and records only dead source numbers', async () => {
+    let fallbackGets = 0
+    const server = createServer((req, res) => {
+      if (req.url === '/missing' && req.method === 'HEAD') { res.writeHead(404).end(); return }
+      if (req.url === '/missing') { res.writeHead(404).end(); return }
+      if (req.url === '/fallback' && req.method === 'HEAD') { res.writeHead(405).end(); return }
+      if (req.url === '/fallback') fallbackGets++
+      res.writeHead(200).end()
+    }).listen(0, '127.0.0.1')
+    await once(server, 'listening')
+    const address = server.address()
+    assert.ok(address && typeof address === 'object')
+    const base = `http://127.0.0.1:${address.port}`
+    linkCheck.local = true
+    try {
+      const r = root()
+      const answer = `# Report\n\n## Findings\nOne [1], two [2], three [3], four [4].\n\n## Sources\n- [1] Alive ${base}/alive\n- [2] Missing ${base}/missing\n- [3] Refused http://127.0.0.1:1/refused\n- [4] Fallback ${base}/fallback\n`
+      const item = saveResearch(r, run({ answer })).item
+      const file = path.join(r, item.id)
+      const until = Date.now() + 10_000
+      while (Date.now() < until && !/^dead:/m.test(fs.readFileSync(file, 'utf8'))) await new Promise(resolve => setTimeout(resolve, 30))
+      const text = fs.readFileSync(file, 'utf8')
+      assert.match(text, /^dead: \[2,3\]$/m)
+      assert.equal(fallbackGets, 1)
+      assert.equal(listResearch(r)[0].check?.dead, 2)
+    } finally { server.close(); linkCheck.local = false }
+  })
+})
+
+describe('privateHost', () => {
+  it('keeps the link check off this Mac and its network', () => {
+    for (const h of ['localhost', '127.0.0.1', '10.0.0.2', '192.168.1.1', '172.20.0.1', '169.254.1.1', '100.100.100.100', '100.64.1.5', '[::1]', '[fd00::1]', '[fe80::1]', '[::ffff:127.0.0.1]', '[::ffff:7f00:1]', '[::ffff:a00:1]', '[::7f00:1]', '[::]', '[ff02::1]', '224.0.0.1', '255.255.255.255', '198.18.0.1', '192.0.0.8', '[64:ff9b::7f00:1]', '[2002:7f00:1::]', '[fec0::1]', 'router', 'nas', 'printer.local.', 'nas.internal.', 'box.tail1234.ts.net']) assert.equal(privateHost(h), true, h)
+    for (const h of ['example.com', 'docs.github.com.', '8.8.8.8', '100.128.0.1', '[2606:4700::1111]']) assert.equal(privateHost(h), false, h)
   })
 })
 

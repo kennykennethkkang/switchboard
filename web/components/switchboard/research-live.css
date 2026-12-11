@@ -18,22 +18,35 @@
 }
 .rl-live-note { margin: 0; padding-top: 14px; border-top: 1px solid var(--hub-hair); font: 400 12.5px/1.4 var(--hub-sans); color: var(--hub-mute); }
 
-/* New research depth chips, the pill tabs of the design doc: the picked one lifts a surface step. */
-.rl-depth { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
-.rl-depth-label { color: var(--hub-mute); font-size: 13px; }
-.rl-depth-chips { display: inline-flex; gap: 2px; padding: 2px; border-radius: 999px; border: 1px solid var(--hub-hair); background: var(--hub-canvas); }
-.rl-depth-chips button {
-  height: 28px; padding: 0 12px; border: 1px solid transparent; border-radius: 999px; background: none; color: var(--hub-body);
-  font: 500 13px/1 var(--hub-sans); cursor: pointer; transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+/* New research time chips, the pill tabs of the design doc: the picked one lifts a surface step. */
+.rl-time { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.rl-time-label { color: var(--hub-mute); font-size: 13px; }
+.rl-time-chips { display: inline-flex; gap: 2px; padding: 2px; border-radius: 999px; border: 1px solid var(--hub-hair); background: var(--hub-canvas); }
+.rl-time-chips button {
+  height: 32px; padding: 0 12px; border: 1px solid transparent; border-radius: 999px; background: none; color: var(--hub-body);
+  font: 500 13px/1 var(--hub-sans); font-variant-numeric: tabular-nums; cursor: pointer; transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
 }
-.rl-depth-chips button[aria-checked='true'] { background: var(--hub-elev); border-color: var(--hub-hair-strong); color: var(--hub-ink); }
-@media (hover: hover) and (pointer: fine) { .rl-depth-chips button:hover:not([aria-checked='true']) { color: var(--hub-ink); } }
-.rl-depth-chips button:focus-visible { outline: 2px solid var(--hub-blue); outline-offset: 1px; }
-.rl-depth-hint { flex: 1 1 200px; min-width: 0; color: var(--hub-mute); font-size: 13px; }
-@media (pointer: coarse) {
-  .rl-depth-chips button { height: 44px; padding: 0 14px; }
+.rl-time-chips button[aria-checked='true'] { background: var(--hub-elev); border-color: var(--hub-hair-strong); color: var(--hub-ink); }
+@media (hover: hover) and (pointer: fine) { .rl-time-chips button:hover:not([aria-checked='true']) { color: var(--hub-ink); } }
+.rl-time-chips button:focus-visible { outline: 2px solid var(--hub-blue); outline-offset: 1px; }
+.rl-time-hint { flex: 1 1 100%; min-width: 0; color: var(--hub-body); font-size: 13px; }
+.rl-time-by { flex: 1 1 100%; color: var(--hub-mute); font: 400 12px/1.2 var(--hub-mono); }
+.rl-time-by b { color: var(--hub-ink); font-weight: 600; }
+@media (pointer: coarse), (max-width: 760px) {
+  .rl-time-chips button { height: 44px; padding: 0 14px; }
 }
+
+/* Live draft: time used against the budget */
+.rl-budget { display: grid; gap: 6px; }
+.rl-budget-bar { height: 6px; border-radius: 3px; background: var(--hub-elev); overflow: hidden; }
+.rl-budget-bar i { display: block; height: 100%; border-radius: 3px; background: var(--hub-blue); transition: width 600ms var(--hub-ease-out); }
+.rl-budget[data-over] .rl-budget-bar i { background: var(--hub-yellow); }
+.rl-budget p { display: flex; justify-content: space-between; gap: 12px; margin: 0; font: 400 12px/1.2 var(--hub-mono); color: var(--hub-mute); }
+.rl-budget b { color: var(--hub-ink); font-weight: 600; }
 
 @media (prefers-reduced-motion: reduce) {
   .rl-live-dot::after, .rl-live-body > *::after, .rl-live-body .rl-li > span::after { animation: none !important; }
 }
+
+@media (prefers-reduced-motion: reduce) { .rl-budget-bar i { transition: none; } }
+@media (max-width: 760px) { .rl-live-tag, .rl-live-tag.is-inline { font-size: 12px; } }

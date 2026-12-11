@@ -12,6 +12,17 @@ Answer a question with claims you can point to. Every claim in the report has a 
 - researcher agent: one fact, one file, one doc page. A lookup.
 - this skill: anything with sub-questions, more than one hop ("the founder of the company that made X"), a comparison, a timeline, or a claim the user already doubts.
 
+## Time budget
+
+When the message starts with `Time budget: N min (finish by HH:MM)`, the user chose how long the research may take. Use the time: a 30 minute run that ends after one minute wastes the budget. Run `date +%H:%M` at the start and before each new search round, and size the work to the budget:
+
+- 5 min: 2 to 3 sub-questions, at least 4 sources opened, about 12 tool calls.
+- 15 min: 4 to 5 sub-questions, at least 10 sources opened, about 35 tool calls; every key claim gets a second independent source.
+- 30 min: 3 to 4 researcher subagents in parallel, one per sub-question; at least 20 sources opened in all; one counter-evidence search per key finding.
+- 60 min: 5 to 6 researchers, then a second round on the gaps the first one left; at least 30 sources opened.
+
+Do not finish before half the budget unless every key claim already has two independent sources (or one primary), nothing is left under Not checked, and no newer source is likely; say so in the report when you finish early. Spend spare time on verification: re-open sources, look for counter-evidence and newer dates. Spend a bigger budget on checking. Keep the report under about 1500 words at any budget, and cut weaker findings before adding more. At about three quarters of the budget stop searching and move to verification and writing; keep about a fifth of the budget for the citation check. Finish by the stated time; if the time cannot cover the scope, say what was left out.
+
 ## Depth
 
 Pick one and say which.
@@ -29,7 +40,7 @@ For deep, each subagent brief carries: its sub-question, the source rules below,
 1. **Recall.** `hub_recall` on the topic and read `~/Documents/vault/wiki/<slug>.md` if it exists. Start from what is known; only research what is missing or stale.
 2. **Clarify.** Ask (AskUserQuestion, or `mcp__switchboard__ask` as a subagent) only when an ambiguity would change the research: which entity, which region, which time. Otherwise pick the likely reading and state it.
 3. **Brief.** Write 3 to 5 lines: the question, what a good answer contains, scope, time window. Then split it into sub-questions. For multi-hop, order the hops: each one names the entity the next one needs.
-4. **Breadth.** One or two searches per sub-question to map the ground. WebSearch `extended` for niche, recent or multi-step queries, `standard` otherwise. For live chatter use `last30days`; for pages with heavy JS, or a Reddit post, use `scrapling` (`mcp__scrapling__browser_fetch_once`); library docs go through context7.
+4. **Breadth.** One or two searches per sub-question to map the ground. WebSearch `extended` for niche, recent or multi-step queries, `standard` otherwise. For live chatter use `last30days`; for pages with heavy JS, or a Reddit post, use `scrapling` (`mcp__scrapling__browser_fetch_once`); library docs go through context7. With a time budget, run `date +%H:%M` before each new search round and stop searching at about three quarters of the budget.
 5. **Depth.** Open the best sources and read the relevant part. A search summary is a lead, not a source: never cite one. A page that fails to open goes on the Not checked list by name.
 6. **Triage each source.** Primary (the paper, the filing, the official doc, the dataset) beats secondary (news, encyclopedias) beats tertiary (blogs, forums, AI summaries). Note the date. Two sources that copy one origin count as one.
 7. **Ledger.** Write each claim as a row (below) as you find it.
@@ -57,8 +68,11 @@ type: primary, secondary, tertiary. status: found, cross-checked, conflict, chec
 **Confidence:** high / medium / low, and why in one line.
 **Checked:** YYYY-MM-DD. Claims without an (inferred) mark were read on the cited page that day.
 
+## Key findings
+Number the strongest findings first. Give each one or two sentences, each ending with its source numbers, such as [1], [2].
+
 ## Findings
-Short sections. Each claim ends with its citation: [1], [2].
+Use short evidence sections for each sub-question. Mark a claim supported by one non-primary source `(single source)`.
 
 ## Conflicts and gaps
 What disagreed, what could not be found, what is older than the user may want.
@@ -74,12 +88,14 @@ What disagreed, what could not be found, what is older than the user may want.
 Write "Nothing" under a line that has no entries; never drop the section.
 
 ## Sources
-[1] Title, publisher, date. URL
+- [1] [Title](url), publisher, YYYY-MM-DD, primary|secondary|tertiary
 ```
+
+Standard reports run about 600 to 1500 words. Keep the source numbers and exact labels above so Switchboard can read the report. For follow-up material, preserve `## Added`; use `## Sources` exactly.
 
 **Actions** are changes worth making because of the findings, so the reader can press Apply in Switchboard. One line each, most useful first, 12 at most, in the form above: `[area]`, bold title, exactly what changes, `Undo:`. Areas: mac (settings and apps on this device), dev (Homebrew, shell, editor, local models), kit (Claude, Codex and Switchboard skills, mods and settings), other (other repos, phone, router, home devices), project (the project this chat runs in). Add `ask` when it cannot be undone: deleted data, sign-ins, purchases, OS updates. When an action touches this device, run the adjust skill's `facts` and read the current value first, so nothing is suggested that is already done or does not fit it. Suggest only what the findings support and cite it; leave the section out when nothing is worth changing. A report applies nothing itself.
 
-Quick level can drop to Answer, Confidence, Checked, Not checked and Sources. No tables in the report: the Research panel renders headings, bullets and paragraphs only.
+A 5 minute or quick report can drop to Answer, Confidence, Checked, Key findings, Not checked and Sources. No tables in the report: the Research panel renders headings, bullets and paragraphs only.
 
 ## Vault write-up
 

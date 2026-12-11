@@ -12,7 +12,7 @@ import { doneGroups, gateTitle, track, verify, type DoneKind, type StepState } f
 import { inProjects } from '@/lib/archive'
 import { ago } from '@/lib/look'
 import { CardStages } from './stages'
-import type { NowPage } from './now-page'
+import { DidList, type NowPage } from './now-page'
 import type { Card } from './chat-cards'
 import './layout.css'
 import './now-board.css'
@@ -191,6 +191,7 @@ function DoneList({ p, groups }: { p: Props; groups: Record<DoneKind, ArchivedCh
           <button type="button" className="nb-open" onClick={() => p.onDone(a)} title={`Show ${a.name} in History`}>
             <strong>{a.name}</strong><span className="nb-sub">{a.project} · {DONE[k].word} {w === 'now' ? 'just now' : `${w} ago`}{a.costUsd ? ` · $${a.costUsd.toFixed(2)}` : ''}</span>
           </button>
+          <DidList a={a} />
         </li>) })}</ul>
     </div>
   ))}</>

@@ -81,7 +81,6 @@
 .nb-done-head > span { font-weight: 500; font-variant-numeric: tabular-nums; margin-left: 4px; }
 .nb-done[data-kind='merged'] .nb-ticket { border-left-color: var(--hub-green); }
 .nb-done[data-kind='stopped'] .nb-open > strong { color: var(--hub-body); }
-
 /* Your call's strip sits in the lane body: no second box inside the lane. */
 .nb-body > .hub-stuck { padding: 0; border: 0; background: none; }
 
@@ -100,7 +99,7 @@
   /* zero height, so showing or hiding the chip never moves the lanes; -12px takes back the grid gap */
   .nb-need-pin { position: sticky; top: 8px; z-index: 5; height: 0; margin-bottom: -12px; }
   .nb-need:not([data-away]) { visibility: hidden; pointer-events: none; }
-  .nb-need { position: absolute; left: 0; top: 0; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border: 1px solid var(--hub-red); border-radius: 999px; background: var(--hub-red-soft); color: var(--hub-red); font: inherit; font-weight: 500; cursor: pointer; }
+  .nb-need { position: absolute; left: 0; top: 0; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border: 1px solid var(--hub-red); border-radius: 999px; background: linear-gradient(var(--hub-red-soft), var(--hub-red-soft)), var(--hub-canvas); color: var(--hub-red); font: inherit; font-weight: 500; cursor: pointer; }
   .nb-need:focus-visible { outline: 2px solid var(--hub-blue); outline-offset: 2px; }
   .nb-lane[data-lane='call'] .hub-stuck li { scroll-margin-top: 64px; }
 }

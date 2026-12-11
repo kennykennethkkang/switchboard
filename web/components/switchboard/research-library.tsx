@@ -7,6 +7,7 @@ import { Chip, FolderActions, Ico, NewFolder, Note, OrganizeBar, Report, Row, us
 import { ALL, announced, baseName, filtered, folderOf, keyOf, names, pick, projectsOf, set, setSender, st, UNFILED, unseen, useLib, type St } from './research-state'
 import { liveDrafts } from '@/lib/research-draft'
 import { DraftReader, DraftRow } from './research-live'
+import { budgetOf } from '@/lib/research-budget'
 import './research-library.css'
 import './research-parts.css'
 
@@ -14,6 +15,7 @@ export type { ResearchItem } from './research-state'
 
 // Reports newer than this page load toast; older unseen ones only wait in the list.
 const LOADED = Date.now()
+const TOAST_MS = 6000
 const isAdded = (r: NonNullable<HubState['research']>[number]) => !!r.added && r.added.at > r.at
 
 export const useResearchUnseen = () => { const s = useLib(); return s.items.filter(r => unseen(s, r)).length }
@@ -22,7 +24,7 @@ export const useResearchUnseen = () => { const s = useLib(); return s.items.filt
 export function ResearchSignal({ items, folders, send, demo, go, page }: { items: HubState['research']; folders: HubState['researchFolders']; send?: (c: HubCommand) => void; demo?: boolean; go: (p: Page) => void; page: Page }) {
   const s = useLib()
   const [hovered, setHovered] = useState(false), [focused, setFocused] = useState(false)
-  const timer = useRef<{ id?: string; remaining: number }>({ remaining: 10000 })
+  const timer = useRef<{ id?: string; remaining: number }>({ remaining: TOAST_MS })
   setSender(send)
   useEffect(() => {
     const list = items ?? []
@@ -33,8 +35,8 @@ export function ResearchSignal({ items, folders, send, demo, go, page }: { items
   const toast = s.toast
   useEffect(() => {
     // a closed toast unmounts its buttons without blur or mouseleave, so the next one starts unpaused
-    if (!toast) { timer.current = { remaining: 10000 }; setHovered(false); setFocused(false); return }
-    if (timer.current.id !== toast) timer.current = { id: toast, remaining: 10000 }
+    if (!toast) { timer.current = { remaining: TOAST_MS }; setHovered(false); setFocused(false); return }
+    if (timer.current.id !== toast) timer.current = { id: toast, remaining: TOAST_MS }
     if (hovered || focused) return
     const started = Date.now()
     const t = setTimeout(() => set({ toast: undefined }), timer.current.remaining)
@@ -133,6 +135,7 @@ export function ResearchLibrary({ onChat, hub }: { onChat?: (sessionId: string) 
           {!real.length && <p className="rl-rail-empty">No folders yet. Make one, or let Smart organize sort your reports.</p>}
         </div>
         <div className="rl-rail-foot">
+          <p className="rl-rail-path">{Ico.folder}<span>Saved as Markdown in <code>~/Documents/Research</code></span></p>
           <NewFolder className="rl-newf" />
           <OrganizeBar />
         </div>
@@ -157,7 +160,7 @@ export function ResearchLibrary({ onChat, hub }: { onChat?: (sessionId: string) 
         {!list.length && !drafts.length && <p className="rl-empty">{shown.length ? 'Nothing in this folder yet. Drag a report onto it or use Move.' : 'No research here yet. Ask a chat to research something and the report lands here.'}</p>}
       </div>
       <div className="rl-main" ref={main}>
-        {live ? <DraftReader key={live.sessionId} d={live} onChat={onChat} onBack={() => setStep('list')} backLabel={title} />
+        {live ? <DraftReader key={live.sessionId} d={live} budget={hub ? budgetOf(hub, live.sessionId) : undefined} onChat={onChat} onBack={() => setStep('list')} backLabel={title} />
           : sel ? <Report key={sel.id} r={sel} onChat={onChat} onBack={() => setStep('list')} backLabel={title} siblings={list.map(r => r.id)} /> : <p className="rl-empty">Pick a report.</p>}
       </div>
     </div>
