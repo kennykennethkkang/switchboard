@@ -66,10 +66,14 @@
   {
    "id": "fcc466ec",
    "text": "Set up only installs a third-party skill from extension/kit/setup.json when it is missing (lacking() in extension/src/hub/setup.ts), so installed copies go stale (seven were behind upstream on 2026-12-11). Add a refresh: compare the installed copy with the repo and update it only when every local file blob exists in upstream history (a local-only blob means a local edit, keep it). See memory mac-tool-updates. From chat \"Update Cloudflare security audit plugin\" (e2ffc0).",
-   "at": 1797020982572,
+   "at": 1797022035919,
    "from": "c5c1dd88-0427-48fe-9cb3-16fe06825cfc",
    "name": "Update Cloudflare security audit plugin",
-   "short": "Set up only installs a third-party skill from..."
+   "short": "Set up only installs a third-party skill from...",
+   "chat": "2089d48b-cccf-4a37-83b1-dd9d4df4b65b",
+   "host": "62903adf5e340f87",
+   "run": 317,
+   "auto": true
   },
   {
    "id": "86fbfc53-ok",
@@ -869,19 +873,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 316,
+ "seq": 317,
  "streak": 130,
  "ticked": [
   {
    "id": "4f676485",
    "text": "Update npm 11 to 12 on this Mac (npm outdated -g shows 12.2.3). It is a major release that blocks package install scripts by default, so check pnpm, corepack and the agent-browser/agent-desktop installs after, with an adjust record and undo (npm install -g npm@11.20.0). From chat \"Update Cloudflare security audit plugin\" (e2ffc0).",
+   "at": 1797022023081,
+   "by": "020a4920-e7a6-4684-9577-b918a12bf220",
    "from": "c5c1dd88-0427-48fe-9cb3-16fe06825cfc",
    "name": "Update Cloudflare security audit plugin",
    "short": "Update npm 11 to 12 on this Mac (npm outdated -g shows...",
    "run": 316,
-   "auto": true,
-   "at": 1797022023081,
-   "by": "020a4920-e7a6-4684-9577-b918a12bf220"
+   "auto": true
   },
   {
    "id": "f0d50456",
