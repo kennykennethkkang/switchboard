@@ -95,6 +95,15 @@
    "from": "c5c1dd88-0427-48fe-9cb3-16fe06825cfc",
    "name": "Update Cloudflare security audit plugin",
    "short": "Set up only installs a third-party skill from..."
+  },
+  {
+   "id": "86fbfc53-ok",
+   "text": "Switchboard's own copies in `extension/kit/agents` get the new line at the next extension build.",
+   "at": 1797020998167,
+   "from": "a6a451a6-e92a-4263-9e8d-bd3db5cfedde",
+   "name": "To-do 307: Approve before applying",
+   "why": "later",
+   "short": "Rebuild extension to update Switchboard agent copies"
   }
  ],
  "removed": {
@@ -838,7 +847,8 @@
   "09dca053": 1796957496082,
   "958e12c8": 1797011493837,
   "8542ca6c": 1797011919598,
-  "8c1b5496": 1797011919745
+  "8c1b5496": 1797011919745,
+  "86fbfc53": 1797020998167
  },
  "order": {
   "ids": [
@@ -964,15 +974,6 @@
   }
  ],
  "suggested": [
-  {
-   "id": "86fbfc53",
-   "text": "Switchboard's own copies in `extension/kit/agents` get the new line at the next extension build.",
-   "at": 1796814293806,
-   "from": "a6a451a6-e92a-4263-9e8d-bd3db5cfedde",
-   "name": "To-do 307: Approve before applying",
-   "why": "later",
-   "short": "Rebuild extension to update Switchboard agent copies"
-  },
   {
    "id": "0c96eb79",
    "text": "Two windows on the same folder can each open a tab for one job.",
