@@ -51,6 +51,14 @@
    "from": "c5c1dd88-0427-48fe-9cb3-16fe06825cfc",
    "name": "Update Cloudflare security audit plugin",
    "short": "After the worktree update-cloudflare-security-audit-plugi..."
+  },
+  {
+   "id": "a7da43a7",
+   "text": "After Ship merges worktree instagram-reel-switchboard-integration-5d22 into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). CHANGELOG lines: 'Phone: one-row header with a round New chat button, solid tab bar with badges on the icon corner, usage strip at the page end'; 'Phone: Chats shows the list or the open chat, Back closes the chat'; 'Phone: compact stat tiles on Plan, Ship, Live and Map; Plan tabs share the width; Ship files show name over folder; 16px fields so iOS does not zoom'. Change note: .switchboard/changes/2026-12-11-instagram-reel-phone-layout-5d22.md",
+   "at": 1797020675098,
+   "from": "7fd8a271-388c-404f-9bd2-ba5e3623d27b",
+   "name": "Instagram reel switchboard integration",
+   "short": "After Ship merges worktree..."
   }
  ],
  "removed": {
