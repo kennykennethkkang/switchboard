@@ -43,6 +43,14 @@
    "run": 292,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "8542ca6c",
+   "text": "After the worktree why-isn-t-the-pdfs-linked-605a merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, CHANGELOG bullet 'Research: PDFs a chat makes are pinned to their report and open from a button on it', package, install). Then open the Pokemon distribution rights report on the Research tab and check its two PDF buttons open in Preview.",
+   "at": 1796981111781,
+   "from": "59cfd36c-660c-437b-9ba8-5f06231c203b",
+   "name": "Why isn't the pdfs linked",
+   "short": "After the worktree why-isn-t-the-pdfs-linked-605a merges..."
   }
  ],
  "removed": {
@@ -800,28 +808,17 @@
  },
  "seq": 311,
  "streak": 130,
- "suggested": [
-  {
-   "id": "86fbfc53",
-   "text": "Switchboard's own copies in `extension/kit/agents` get the new line at the next extension build.",
-   "at": 1796814293806,
-   "from": "a6a451a6-e92a-4263-9e8d-bd3db5cfedde",
-   "name": "To-do 307: Approve before applying",
-   "why": "later",
-   "short": "Rebuild extension to update Switchboard agent copies"
-  }
- ],
  "ticked": [
   {
    "id": "09dca053",
    "text": "After the worktree adjust-switchboard-so-that-all-c82e merges into main (read Ship's merge.text in /hub/state, never poll main): release that round (bump, CHANGELOG, package, install). It holds terminal questions on cards (Code Mode, plan and folder trust from the screen, plain-text reply field), the Research library in ~/Documents/Research with a one-time copy, the 5/15/30/60 min research time budget, link checks, and phone layout fixes. From chat adjust-switchboard-so-that-all-c82e.",
+   "at": 1796957496082,
+   "by": "f2e7021a-3c54-4730-9605-16f4c459d6c5",
    "from": "ee195dbe-5c18-4d9b-8158-01089b1d7a10",
    "name": "Adjust switchboard so that all",
    "short": "After the worktree adjust-switchboard-so-that-all-c82e...",
    "run": 311,
-   "auto": true,
-   "at": 1796957496082,
-   "by": "f2e7021a-3c54-4730-9605-16f4c459d6c5"
+   "auto": true
   },
   {
    "id": "a3fe7798",
@@ -919,6 +916,17 @@
    "short": "Release the merge check timeout fix (code already in main:",
    "run": 302,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "86fbfc53",
+   "text": "Switchboard's own copies in `extension/kit/agents` get the new line at the next extension build.",
+   "at": 1796814293806,
+   "from": "a6a451a6-e92a-4263-9e8d-bd3db5cfedde",
+   "name": "To-do 307: Approve before applying",
+   "why": "later",
+   "short": "Rebuild extension to update Switchboard agent copies"
   }
  ]
 }
