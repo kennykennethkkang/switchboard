@@ -86,6 +86,14 @@
    "from": "87cbb7d5-effe-4d1d-a33f-5a3411f84c49",
    "name": "Video Harness Swarm Switchboard Fix",
    "short": "From chat video-harness-swarm-switchboard-fix-0775:"
+  },
+  {
+   "id": "e9d8d511",
+   "text": "From chat video-harness-swarm-switchboard-fix-0775: each Codex PreToolUse and PostToolUse starts two node processes (hook.js and claude-mods kit/codex-hooks.mjs, about 230 to 310 ms each, about 22 tool calls per run). First measure whether Codex runs matching hooks in parallel (scratch CODEX_HOME with timestamped logger hooks); merge them into one process only if they run serially.",
+   "at": 1797107186685,
+   "from": "87cbb7d5-effe-4d1d-a33f-5a3411f84c49",
+   "name": "Video Harness Swarm Switchboard Fix",
+   "short": "From chat video-harness-swarm-switchboard-fix-0775:"
   }
  ],
  "removed": {
