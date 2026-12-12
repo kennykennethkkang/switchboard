@@ -91,6 +91,14 @@
    "from": "c5c1dd88-0427-48fe-9cb3-16fe06825cfc",
    "name": "Update Cloudflare security audit plugin",
    "short": "Implement \"Claude duet\" in Switchboard (Kenneth asked in..."
+  },
+  {
+   "id": "aa667ce6",
+   "text": "After the Codex usage limit resets (6:47 AM 2026-12-12), from chat 'Codex 6.3 MiroFish setup' (worktree codex-6-3-mirofish-setup-21e7): rerun the Persistent arm alone: cd extension/kit/skills/model-bench && node scripts/bench.mjs --codex gpt-6.3-astra@persistent --roles engineer,qa --tasks q3,p2 --reps 1 --out ~/.claude/model-bench/codex-6.3 ; compare with luna@high/astra@high already in results.json (99-100%), report score, wall and tokens, and say if Persistent is worth it on the Plus plan.",
+   "at": 1797071388055,
+   "from": "1269beb7-ed58-4e06-aa3c-511867ab2fb0",
+   "name": "Codex 6 3 MiroFish Setup",
+   "short": "After the Codex usage limit resets (6:47 AM 2026-12-12),..."
   }
  ],
  "removed": {
