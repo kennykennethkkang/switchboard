@@ -59,11 +59,11 @@
    "id": "13e88ec9",
    "text": "Implement \"Claude duet\" in Switchboard (Kenneth asked in chat \"Update Cloudflare security audit plugin\" e2ffc0, 2026-12-12). The name is ambiguous; ask Kenneth which one in the up-front round: (a) Anthropic's Claude Duet, a proactive agent product for business work across connected apps (research preview with a waitlist; see developersdigest.tech/blog/claude-duet-proactive-agent-what-it-is-vs-claude-code-routines-2026), which Switchboard could only mirror (for example scheduled, proactive chats), or (b) the community claude-duet, real-time shared Claude Code sessions for pair programming (dev.to/eliran_geffen/how-i-built-claude-duet-real-time-pair-programming-with-ai-2b5d, pypi duet-cli). Check license before borrowing code; credit in README.",
    "at": 1797072293224,
+   "chat": "a3a8480a-f22a-4c3b-9921-19f56b6e69b0",
+   "host": "62903adf5e340f87",
    "from": "c5c1dd88-0427-48fe-9cb3-16fe06825cfc",
    "name": "Update Cloudflare security audit plugin",
    "short": "Implement \"Claude duet\" in Switchboard (Kenneth asked in...",
-   "chat": "a3a8480a-f22a-4c3b-9921-19f56b6e69b0",
-   "host": "62903adf5e340f87",
    "run": 322,
    "auto": true
   },
@@ -90,6 +90,14 @@
    "from": "020a4920-e7a6-4684-9577-b918a12bf220",
    "name": "To-do 316: Update npm 11 to 12 on this Mac (npm outdated -g show",
    "short": "Upgrade node@24 to 24.24.0 on this Mac without losing node."
+  },
+  {
+   "id": "4e699979",
+   "text": "After the worktree codex-auto-pause-resume-parity-e738 merges into main (read Ship's merge.text in /hub/state, never poll main): release Codex auto pause and auto resume (bump, package, install, CHANGELOG line), then check it live: a Codex chat at its usage limit shows the limit warning with the Codex reset, gets its continue a minute after the reset, and the Codex pause banner shows at the pause threshold. Also check the guard copy in ~/.codex/switchboard-guard holds only the paused chats. From chat 'Codex auto pause resume parity'; change note .switchboard/changes/2026-12-12-codex-auto-pause-resume-parity-e738.md.",
+   "at": 1797077195893,
+   "from": "c332f00d-1104-4dea-af84-ee5dfaec4feb",
+   "name": "Codex auto pause resume parity",
+   "short": "After the worktree codex-auto-pause-resume-parity-e738..."
   }
  ],
  "removed": {
