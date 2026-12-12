@@ -74,10 +74,14 @@
   {
    "id": "d55df56f",
    "text": "From chat video-harness-swarm-switchboard-fix-0775: researcher reports have no length cap (median 8k chars, 6 a week over 16k). Add a cap to claude-mods kit/agents/researcher.md, e.g. \"Report under 3000 characters; longer detail goes in a scratch file whose path you give\", following the role-file A/B bench rule first.",
-   "at": 1797107185930,
+   "at": 1797108085544,
    "from": "87cbb7d5-effe-4d1d-a33f-5a3411f84c49",
    "name": "Video Harness Swarm Switchboard Fix",
-   "short": "From chat video-harness-swarm-switchboard-fix-0775:"
+   "short": "From chat video-harness-swarm-switchboard-fix-0775:",
+   "chat": "7681953c-55ff-47eb-9169-6002cf24af95",
+   "host": "62903adf5e340f87",
+   "run": 327,
+   "auto": true
   },
   {
    "id": "e9d8d511",
@@ -864,19 +868,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 326,
+ "seq": 327,
  "streak": 130,
  "ticked": [
   {
    "id": "e46e2a54",
    "text": "From chat video-harness-swarm-switchboard-fix-0775: engineer-codex and qa-codex wrappers re-type each brief with the Write tool (about 265k Sonnet output tokens a week, 28% of wrapper output). Let the lead write the brief to a file and pass only \"Brief file: <path>\"; the wrapper then writes only the header and appends the file in Bash. Edit claude-mods kit/agents/engineer-codex.md, qa-codex.md and the lead line in kit/rules.md; measure with /tmp-style replay of subagents/*.jsonl Write sizes.",
+   "at": 1797108083640,
+   "by": "a9f9b8f8-2a32-437c-b863-17de0d5043f1",
    "from": "87cbb7d5-effe-4d1d-a33f-5a3411f84c49",
    "name": "Video Harness Swarm Switchboard Fix",
    "short": "From chat video-harness-swarm-switchboard-fix-0775:",
    "run": 326,
-   "auto": true,
-   "at": 1797108083640,
-   "by": "a9f9b8f8-2a32-437c-b863-17de0d5043f1"
+   "auto": true
   },
   {
    "id": "acb645f1",
