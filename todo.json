@@ -62,6 +62,14 @@
    "from": "87cbb7d5-effe-4d1d-a33f-5a3411f84c49",
    "name": "Video Harness Swarm Switchboard Fix",
    "short": "After the worktree video-harness-swarm-switchboard-fix-07..."
+  },
+  {
+   "id": "68dcd1f9",
+   "text": "When a Codex chat next hits its usage limit (read ~/.claude/switchboard/codex-limits.json percentUsed first; under 90% means not yet, end without changes), check Switchboard 0.21.267 live: the Codex card shows the limit warning with the Codex reset, the chat gets its continue about a minute after the reset, the Codex pause banner shows at the pause threshold, and the guard in ~/.codex/switchboard-guard holds only the paused chats (codex-limits.json pause.chats). From chat 'To-do 331' (release 0.21.267); change note .switchboard/changes/2026-12-12-to-do-331-release-0-21-267.md.",
+   "at": 1797110981429,
+   "from": "5162ad02-5d6b-45fd-8da3-0bd561594011",
+   "name": "To-do 331: After the worktree codex-auto-pause-resume-parity-e73",
+   "short": "When a Codex chat next hits its usage limit (read..."
   }
  ],
  "removed": {
@@ -853,13 +861,13 @@
   {
    "id": "4e699979",
    "text": "After the worktree codex-auto-pause-resume-parity-e738 merges into main (read Ship's merge.text in /hub/state, never poll main): release Codex auto pause and auto resume (bump, package, install, CHANGELOG line), then check it live: a Codex chat at its usage limit shows the limit warning with the Codex reset, gets its continue a minute after the reset, and the Codex pause banner shows at the pause threshold. Also check the guard copy in ~/.codex/switchboard-guard holds only the paused chats. From chat 'Codex auto pause resume parity'; change note .switchboard/changes/2026-12-12-codex-auto-pause-resume-parity-e738.md.",
+   "at": 1797110634953,
+   "by": "5162ad02-5d6b-45fd-8da3-0bd561594011",
    "from": "c332f00d-1104-4dea-af84-ee5dfaec4feb",
    "name": "Codex auto pause resume parity",
    "short": "After the worktree codex-auto-pause-resume-parity-e738...",
    "run": 331,
-   "auto": true,
-   "at": 1797110634953,
-   "by": "5162ad02-5d6b-45fd-8da3-0bd561594011"
+   "auto": true
   },
   {
    "id": "d671345f-ok",
