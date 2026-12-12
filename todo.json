@@ -72,17 +72,6 @@
    "short": "After the worktree video-harness-swarm-switchboard-fix-07..."
   },
   {
-   "id": "58725f2a-ok",
-   "text": "To-do d55df56f: cap the length of researcher reports.",
-   "at": 1797109900837,
-   "chat": "0ab9f264-28d6-462c-ac98-f0ad9e77d45c",
-   "host": "62903adf5e340f87",
-   "from": "87cbb7d5-effe-4d1d-a33f-5a3411f84c49",
-   "why": "later",
-   "run": 329,
-   "auto": true
-  },
-  {
    "id": "d671345f-ok",
    "text": "To-do e9d8d511: check if Codex runs its hooks in parallel before merging the two hook processes.",
    "at": 1797109907250,
@@ -856,7 +845,8 @@
   "d55df56f": 1797108876096,
   "e9d8d511": 1797108927578,
   "58725f2a": 1797109899136,
-  "d671345f": 1797109907250
+  "d671345f": 1797109907250,
+  "58725f2a-ok": 1797109930109
  },
  "order": {
   "ids": [
@@ -874,6 +864,16 @@
  "seq": 329,
  "streak": 130,
  "ticked": [
+  {
+   "id": "58725f2a-ok",
+   "text": "To-do d55df56f: cap the length of researcher reports.",
+   "from": "87cbb7d5-effe-4d1d-a33f-5a3411f84c49",
+   "why": "later",
+   "run": 329,
+   "auto": true,
+   "at": 1797109930109,
+   "by": "0ab9f264-28d6-462c-ac98-f0ad9e77d45c"
+  },
   {
    "id": "e9d8d511",
    "text": "From chat video-harness-swarm-switchboard-fix-0775: each Codex PreToolUse and PostToolUse starts two node processes (hook.js and claude-mods kit/codex-hooks.mjs, about 230 to 310 ms each, about 22 tool calls per run). First measure whether Codex runs matching hooks in parallel (scratch CODEX_HOME with timestamped logger hooks); merge them into one process only if they run serially.",
@@ -971,15 +971,6 @@
    "short": "Mark failed Codex tool calls as failed",
    "run": 321,
    "auto": true
-  },
-  {
-   "id": "1eb1b64f",
-   "text": "After Ship merges worktree to-do-314-phone-from-chat-instagram-reel-8c95 into main: release it (bump, package, install). CHANGELOG line: 'Settings and other selects are 44px tall on touch phones: WebKit kept them 26px under its native select style, so phones now draw the arrow themselves (web/app/globals.css).'",
-   "at": 1797071707556,
-   "by": "ee355770-7623-4d20-857a-53609d7f5b00",
-   "from": "fdf92eb1-bf10-4d0e-865c-bb0457b8a7da",
-   "name": "To-do 314: Phone (from chat 'Instagram reel switchboard...",
-   "short": "After Ship merges worktree..."
   }
  ]
 }
