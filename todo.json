@@ -58,11 +58,15 @@
   {
    "id": "b560d51f-ok",
    "text": "Codex does not report failed tool calls, so a failed step is not marked as failed.",
-   "at": 1797021008937,
+   "at": 1797071725191,
    "from": "803a9e20-5a08-4d3e-936e-5660ab50bb6e",
    "name": "Can we fix up how",
    "why": "later",
-   "short": "Mark failed Codex tool calls as failed"
+   "short": "Mark failed Codex tool calls as failed",
+   "chat": "16745106-d4d2-40b9-926e-9ad620d3252a",
+   "host": "62903adf5e340f87",
+   "run": 321,
+   "auto": true
   },
   {
    "id": "13e88ec9",
@@ -873,17 +877,17 @@
   ],
   "at": 1795682858753
  },
- "seq": 320,
+ "seq": 321,
  "streak": 130,
  "ticked": [
   {
    "id": "1eb1b64f",
    "text": "After Ship merges worktree to-do-314-phone-from-chat-instagram-reel-8c95 into main: release it (bump, package, install). CHANGELOG line: 'Settings and other selects are 44px tall on touch phones: WebKit kept them 26px under its native select style, so phones now draw the arrow themselves (web/app/globals.css).'",
+   "at": 1797071707556,
+   "by": "ee355770-7623-4d20-857a-53609d7f5b00",
    "from": "fdf92eb1-bf10-4d0e-865c-bb0457b8a7da",
    "name": "To-do 314: Phone (from chat 'Instagram reel switchboard...",
-   "short": "After Ship merges worktree...",
-   "at": 1797071707556,
-   "by": "ee355770-7623-4d20-857a-53609d7f5b00"
+   "short": "After Ship merges worktree..."
   },
   {
    "id": "1f11aabb",
