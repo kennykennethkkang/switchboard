@@ -74,9 +74,13 @@
   {
    "id": "58725f2a-ok",
    "text": "To-do d55df56f: cap the length of researcher reports.",
-   "at": 1797109899136,
+   "at": 1797109900837,
    "from": "87cbb7d5-effe-4d1d-a33f-5a3411f84c49",
-   "why": "later"
+   "why": "later",
+   "chat": "0ab9f264-28d6-462c-ac98-f0ad9e77d45c",
+   "host": "62903adf5e340f87",
+   "run": 329,
+   "auto": true
   }
  ],
  "removed": {
@@ -858,7 +862,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 328,
+ "seq": 329,
  "streak": 130,
  "ticked": [
   {
