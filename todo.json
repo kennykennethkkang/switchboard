@@ -56,18 +56,6 @@
    "stopped": true
   },
   {
-   "id": "aa667ce6",
-   "text": "After the Codex usage limit resets (6:47 AM 2026-12-12), from chat 'Codex 6.3 MiroFish setup' (worktree codex-6-3-mirofish-setup-21e7): rerun the Persistent arm alone: cd extension/kit/skills/model-bench && node scripts/bench.mjs --codex gpt-6.3-astra@persistent --roles engineer,qa --tasks q3,p2 --reps 1 --out ~/.claude/model-bench/codex-6.3 ; compare with luna@high/astra@high already in results.json (99-100%), report score, wall and tokens, and say if Persistent is worth it on the Plus plan.",
-   "at": 1797077388993,
-   "chat": "7d3ce382-f8b6-4b4c-9075-067f90d840ba",
-   "host": "62903adf5e340f87",
-   "from": "1269beb7-ed58-4e06-aa3c-511867ab2fb0",
-   "name": "Codex 6 3 MiroFish Setup",
-   "short": "After the Codex usage limit resets (6:47 AM 2026-12-12),...",
-   "run": 323,
-   "auto": true
-  },
-  {
    "id": "5d6240c3",
    "text": "From chat 'Codex 6.3 MiroFish setup': add a gpt-6.3-astra price to extension/src/hub/pricing.ts once OpenAI publishes it (now cost shows n/a for its chats).",
    "at": 1797071388247,
@@ -857,7 +845,8 @@
   "b560d51f-ok": 1797072288004,
   "2d8ce31c": 1797072289011,
   "211a278b": 1797077305993,
-  "13e88ec9": 1797077382776
+  "13e88ec9": 1797077382776,
+  "aa667ce6": 1797088057955
  },
  "order": {
   "ids": [
@@ -875,6 +864,17 @@
  "seq": 323,
  "streak": 130,
  "ticked": [
+  {
+   "id": "aa667ce6",
+   "text": "After the Codex usage limit resets (6:47 AM 2026-12-12), from chat 'Codex 6.3 MiroFish setup' (worktree codex-6-3-mirofish-setup-21e7): rerun the Persistent arm alone: cd extension/kit/skills/model-bench && node scripts/bench.mjs --codex gpt-6.3-astra@persistent --roles engineer,qa --tasks q3,p2 --reps 1 --out ~/.claude/model-bench/codex-6.3 ; compare with luna@high/astra@high already in results.json (99-100%), report score, wall and tokens, and say if Persistent is worth it on the Plus plan.",
+   "from": "1269beb7-ed58-4e06-aa3c-511867ab2fb0",
+   "name": "Codex 6 3 MiroFish Setup",
+   "short": "After the Codex usage limit resets (6:47 AM 2026-12-12),...",
+   "run": 323,
+   "auto": true,
+   "at": 1797088057955,
+   "by": "7d3ce382-f8b6-4b4c-9075-067f90d840ba"
+  },
   {
    "id": "13e88ec9",
    "text": "Implement \"Claude duet\" in Switchboard (Kenneth asked in chat \"Update Cloudflare security audit plugin\" e2ffc0, 2026-12-12). The name is ambiguous; ask Kenneth which one in the up-front round: (a) Anthropic's Claude Duet, a proactive agent product for business work across connected apps (research preview with a waitlist; see developersdigest.tech/blog/claude-duet-proactive-agent-what-it-is-vs-claude-code-routines-2026), which Switchboard could only mirror (for example scheduled, proactive chats), or (b) the community claude-duet, real-time shared Claude Code sessions for pair programming (dev.to/eliran_geffen/how-i-built-claude-duet-real-time-pair-programming-with-ai-2b5d, pypi duet-cli). Check license before borrowing code; credit in README.",
@@ -971,17 +971,6 @@
    "name": "Update Cloudflare security audit plugin",
    "short": "Update npm 11 to 12 on this Mac (npm outdated -g shows...",
    "run": 316,
-   "auto": true
-  },
-  {
-   "id": "f0d50456",
-   "text": "Phone (from chat 'Instagram reel switchboard integration', worktree instagram-reel-switchboard-integration-5d22): Settings page native selects (.hub-settings select.hub-select, e.g. 'Hide done chats') render 26px tall in WebKit iPhone emulation even though three min-height 44px rules match them; find why (appearance? WebKit select sizing) and make them 44px on touch phones only. Check with node ~/.claude/bench-kit/webkit-phone/wk.mjs.",
-   "at": 1797021585563,
-   "by": "fdf92eb1-bf10-4d0e-865c-bb0457b8a7da",
-   "from": "7fd8a271-388c-404f-9bd2-ba5e3623d27b",
-   "name": "Instagram reel switchboard integration",
-   "short": "Phone (from chat 'Instagram reel switchboard...",
-   "run": 314,
    "auto": true
   }
  ]
