@@ -72,18 +72,6 @@
    "short": "After the worktree video-harness-swarm-switchboard-fix-07..."
   },
   {
-   "id": "d55df56f",
-   "text": "From chat video-harness-swarm-switchboard-fix-0775: researcher reports have no length cap (median 8k chars, 6 a week over 16k). Add a cap to claude-mods kit/agents/researcher.md, e.g. \"Report under 3000 characters; longer detail goes in a scratch file whose path you give\", following the role-file A/B bench rule first.",
-   "at": 1797108085544,
-   "from": "87cbb7d5-effe-4d1d-a33f-5a3411f84c49",
-   "name": "Video Harness Swarm Switchboard Fix",
-   "short": "From chat video-harness-swarm-switchboard-fix-0775:",
-   "chat": "7681953c-55ff-47eb-9169-6002cf24af95",
-   "host": "62903adf5e340f87",
-   "run": 327,
-   "auto": true
-  },
-  {
    "id": "e9d8d511",
    "text": "From chat video-harness-swarm-switchboard-fix-0775: each Codex PreToolUse and PostToolUse starts two node processes (hook.js and claude-mods kit/codex-hooks.mjs, about 230 to 310 ms each, about 22 tool calls per run). First measure whether Codex runs matching hooks in parallel (scratch CODEX_HOME with timestamped logger hooks); merge them into one process only if they run serially.",
    "at": 1797107186685,
@@ -853,7 +841,8 @@
   "aa667ce6": 1797088057955,
   "5d6240c3": 1797088167929,
   "acb645f1": 1797089224812,
-  "e46e2a54": 1797108083640
+  "e46e2a54": 1797108083640,
+  "d55df56f": 1797108876096
  },
  "order": {
   "ids": [
@@ -871,6 +860,17 @@
  "seq": 327,
  "streak": 130,
  "ticked": [
+  {
+   "id": "d55df56f",
+   "text": "From chat video-harness-swarm-switchboard-fix-0775: researcher reports have no length cap (median 8k chars, 6 a week over 16k). Add a cap to claude-mods kit/agents/researcher.md, e.g. \"Report under 3000 characters; longer detail goes in a scratch file whose path you give\", following the role-file A/B bench rule first.",
+   "from": "87cbb7d5-effe-4d1d-a33f-5a3411f84c49",
+   "name": "Video Harness Swarm Switchboard Fix",
+   "short": "From chat video-harness-swarm-switchboard-fix-0775:",
+   "run": 327,
+   "auto": true,
+   "at": 1797108876096,
+   "by": "7681953c-55ff-47eb-9169-6002cf24af95"
+  },
   {
    "id": "e46e2a54",
    "text": "From chat video-harness-swarm-switchboard-fix-0775: engineer-codex and qa-codex wrappers re-type each brief with the Write tool (about 265k Sonnet output tokens a week, 28% of wrapper output). Let the lead write the brief to a file and pass only \"Brief file: <path>\"; the wrapper then writes only the header and appends the file in Bash. Edit claude-mods kit/agents/engineer-codex.md, qa-codex.md and the lead line in kit/rules.md; measure with /tmp-style replay of subagents/*.jsonl Write sizes.",
@@ -965,18 +965,6 @@
    "name": "Update Cloudflare security audit plugin",
    "short": "After the worktree update-cloudflare-security-audit-plugi...",
    "run": 320,
-   "auto": true
-  },
-  {
-   "id": "0c96eb79-ok",
-   "text": "Two windows on the same folder can each open a tab for one job.",
-   "at": 1797030131042,
-   "by": "9ebecc90-245d-4601-84cc-d4fd282ffc1a",
-   "from": "803a9e20-5a08-4d3e-936e-5660ab50bb6e",
-   "name": "Can we fix up how",
-   "why": "later",
-   "short": "Prevent duplicate job tabs across two windows",
-   "run": 319,
    "auto": true
   }
  ]
