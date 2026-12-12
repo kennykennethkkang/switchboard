@@ -856,13 +856,13 @@
   {
    "id": "e9d8d511",
    "text": "From chat video-harness-swarm-switchboard-fix-0775: each Codex PreToolUse and PostToolUse starts two node processes (hook.js and claude-mods kit/codex-hooks.mjs, about 230 to 310 ms each, about 22 tool calls per run). First measure whether Codex runs matching hooks in parallel (scratch CODEX_HOME with timestamped logger hooks); merge them into one process only if they run serially.",
+   "at": 1797108927578,
+   "by": "575c8cae-8f1d-478f-9b3f-5321c238524a",
    "from": "87cbb7d5-effe-4d1d-a33f-5a3411f84c49",
    "name": "Video Harness Swarm Switchboard Fix",
    "short": "From chat video-harness-swarm-switchboard-fix-0775:",
    "run": 328,
-   "auto": true,
-   "at": 1797108927578,
-   "by": "575c8cae-8f1d-478f-9b3f-5321c238524a"
+   "auto": true
   },
   {
    "id": "d55df56f",
@@ -959,6 +959,23 @@
    "from": "fdf92eb1-bf10-4d0e-865c-bb0457b8a7da",
    "name": "To-do 314: Phone (from chat 'Instagram reel switchboard...",
    "short": "After Ship merges worktree..."
+  }
+ ],
+ "suggested": [
+  {
+   "id": "58725f2a",
+   "text": "To-do d55df56f: cap the length of researcher reports.",
+   "at": 1797109570860,
+   "from": "87cbb7d5-effe-4d1d-a33f-5a3411f84c49",
+   "why": "later"
+  },
+  {
+   "id": "d671345f",
+   "text": "To-do e9d8d511: check if Codex runs its hooks in parallel before merging the two hook processes.",
+   "at": 1797109570860,
+   "from": "87cbb7d5-effe-4d1d-a33f-5a3411f84c49",
+   "why": "later",
+   "short": "Check if Codex runs hooks in parallel before merging them"
   }
  ]
 }
