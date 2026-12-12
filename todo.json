@@ -70,18 +70,6 @@
    "from": "87cbb7d5-effe-4d1d-a33f-5a3411f84c49",
    "name": "Video Harness Swarm Switchboard Fix",
    "short": "After the worktree video-harness-swarm-switchboard-fix-07..."
-  },
-  {
-   "id": "d671345f-ok",
-   "text": "To-do e9d8d511: check if Codex runs its hooks in parallel before merging the two hook processes.",
-   "at": 1797109931195,
-   "from": "87cbb7d5-effe-4d1d-a33f-5a3411f84c49",
-   "why": "later",
-   "short": "Check if Codex runs hooks in parallel before merging them",
-   "chat": "5a57c1f5-eb37-45db-88be-1d37ecbdb7e3",
-   "host": "62903adf5e340f87",
-   "run": 330,
-   "auto": true
   }
  ],
  "removed": {
@@ -850,7 +838,8 @@
   "e9d8d511": 1797108927578,
   "58725f2a": 1797109899136,
   "d671345f": 1797109907250,
-  "58725f2a-ok": 1797109930109
+  "58725f2a-ok": 1797109930109,
+  "d671345f-ok": 1797110102112
  },
  "order": {
   "ids": [
@@ -868,6 +857,17 @@
  "seq": 330,
  "streak": 130,
  "ticked": [
+  {
+   "id": "d671345f-ok",
+   "text": "To-do e9d8d511: check if Codex runs its hooks in parallel before merging the two hook processes.",
+   "from": "87cbb7d5-effe-4d1d-a33f-5a3411f84c49",
+   "why": "later",
+   "short": "Check if Codex runs hooks in parallel before merging them",
+   "run": 330,
+   "auto": true,
+   "at": 1797110102112,
+   "by": "5a57c1f5-eb37-45db-88be-1d37ecbdb7e3"
+  },
   {
    "id": "58725f2a-ok",
    "text": "To-do d55df56f: cap the length of researcher reports.",
@@ -963,18 +963,6 @@
    "from": "1269beb7-ed58-4e06-aa3c-511867ab2fb0",
    "name": "Codex 6 3 MiroFish Setup",
    "short": "After the worktree codex-6-3-mirofish-setup-21e7 merges..."
-  },
-  {
-   "id": "b560d51f-ok",
-   "text": "Codex does not report failed tool calls, so a failed step is not marked as failed.",
-   "at": 1797072288004,
-   "by": "16745106-d4d2-40b9-926e-9ad620d3252a",
-   "from": "803a9e20-5a08-4d3e-936e-5660ab50bb6e",
-   "name": "Can we fix up how",
-   "why": "later",
-   "short": "Mark failed Codex tool calls as failed",
-   "run": 321,
-   "auto": true
   }
  ]
 }
