@@ -66,10 +66,14 @@
   {
    "id": "68dcd1f9",
    "text": "When a Codex chat next hits its usage limit (read ~/.claude/switchboard/codex-limits.json percentUsed first; under 90% means not yet, end without changes), check Switchboard 0.21.267 live: the Codex card shows the limit warning with the Codex reset, the chat gets its continue about a minute after the reset, the Codex pause banner shows at the pause threshold, and the guard in ~/.codex/switchboard-guard holds only the paused chats (codex-limits.json pause.chats). From chat 'To-do 331' (release 0.21.267); change note .switchboard/changes/2026-12-12-to-do-331-release-0-21-267.md.",
-   "at": 1797110981429,
+   "at": 1797110995995,
    "from": "5162ad02-5d6b-45fd-8da3-0bd561594011",
    "name": "To-do 331: After the worktree codex-auto-pause-resume-parity-e73",
-   "short": "When a Codex chat next hits its usage limit (read..."
+   "short": "When a Codex chat next hits its usage limit (read...",
+   "chat": "0fbcce7e-c69c-4095-b2ec-615c98dca0e3",
+   "host": "62903adf5e340f87",
+   "run": 332,
+   "auto": true
   }
  ],
  "removed": {
@@ -855,7 +859,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 331,
+ "seq": 332,
  "streak": 130,
  "ticked": [
   {
