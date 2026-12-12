@@ -65,14 +65,6 @@
    "short": "Mark failed Codex tool calls as failed"
   },
   {
-   "id": "1eb1b64f",
-   "text": "After Ship merges worktree to-do-314-phone-from-chat-instagram-reel-8c95 into main: release it (bump, package, install). CHANGELOG line: 'Settings and other selects are 44px tall on touch phones: WebKit kept them 26px under its native select style, so phones now draw the arrow themselves (web/app/globals.css).'",
-   "at": 1797021585701,
-   "from": "fdf92eb1-bf10-4d0e-865c-bb0457b8a7da",
-   "name": "To-do 314: Phone (from chat 'Instagram reel switchboard...",
-   "short": "After Ship merges worktree..."
-  },
-  {
    "id": "13e88ec9",
    "text": "Implement \"Claude duet\" in Switchboard (Kenneth asked in chat \"Update Cloudflare security audit plugin\" e2ffc0, 2026-12-12). The name is ambiguous; ask Kenneth which one in the up-front round: (a) Anthropic's Claude Duet, a proactive agent product for business work across connected apps (research preview with a waitlist; see developersdigest.tech/blog/claude-duet-proactive-agent-what-it-is-vs-claude-code-routines-2026), which Switchboard could only mirror (for example scheduled, proactive chats), or (b) the community claude-duet, real-time shared Claude Code sessions for pair programming (dev.to/eliran_geffen/how-i-built-claude-duet-real-time-pair-programming-with-ai-2b5d, pypi duet-cli). Check license before borrowing code; credit in README.",
    "at": 1797036514095,
@@ -865,7 +857,8 @@
   "86fbfc53-ok": 1797025666442,
   "0c96eb79-ok": 1797030131042,
   "9a28b3ff": 1797071481645,
-  "1f11aabb": 1797071707310
+  "1f11aabb": 1797071707310,
+  "1eb1b64f": 1797071707556
  },
  "order": {
   "ids": [
@@ -884,15 +877,24 @@
  "streak": 130,
  "ticked": [
   {
+   "id": "1eb1b64f",
+   "text": "After Ship merges worktree to-do-314-phone-from-chat-instagram-reel-8c95 into main: release it (bump, package, install). CHANGELOG line: 'Settings and other selects are 44px tall on touch phones: WebKit kept them 26px under its native select style, so phones now draw the arrow themselves (web/app/globals.css).'",
+   "from": "fdf92eb1-bf10-4d0e-865c-bb0457b8a7da",
+   "name": "To-do 314: Phone (from chat 'Instagram reel switchboard...",
+   "short": "After Ship merges worktree...",
+   "at": 1797071707556,
+   "by": "ee355770-7623-4d20-857a-53609d7f5b00"
+  },
+  {
    "id": "1f11aabb",
    "text": "After the worktree update-cloudflare-security-audit-plugin-00a9 merges into main (read Ship's merge.text in /hub/state, never poll main): release Switchboard (bump, package, install). CHANGELOG bullet: \"Set up installs Cloudflare's security-audit skill (cloudflare/security-audit-skill, MIT) into ~/.claude/skills and ~/.agents/skills; credited in README, NOTICE and Credits.\" From chat \"Update Cloudflare security audit plugin\" (e2ffc0).",
+   "at": 1797071707310,
+   "by": "ee355770-7623-4d20-857a-53609d7f5b00",
    "from": "c5c1dd88-0427-48fe-9cb3-16fe06825cfc",
    "name": "Update Cloudflare security audit plugin",
    "short": "After the worktree update-cloudflare-security-audit-plugi...",
    "run": 320,
-   "auto": true,
-   "at": 1797071707310,
-   "by": "ee355770-7623-4d20-857a-53609d7f5b00"
+   "auto": true
   },
   {
    "id": "0c96eb79-ok",
@@ -980,17 +982,6 @@
    "name": "Why isn't the pdfs linked",
    "short": "After the worktree why-isn-t-the-pdfs-linked-605a merges...",
    "run": 312,
-   "auto": true
-  },
-  {
-   "id": "09dca053",
-   "text": "After the worktree adjust-switchboard-so-that-all-c82e merges into main (read Ship's merge.text in /hub/state, never poll main): release that round (bump, CHANGELOG, package, install). It holds terminal questions on cards (Code Mode, plan and folder trust from the screen, plain-text reply field), the Research library in ~/Documents/Research with a one-time copy, the 5/15/30/60 min research time budget, link checks, and phone layout fixes. From chat adjust-switchboard-so-that-all-c82e.",
-   "at": 1796957496082,
-   "by": "f2e7021a-3c54-4730-9605-16f4c459d6c5",
-   "from": "ee195dbe-5c18-4d9b-8158-01089b1d7a10",
-   "name": "Adjust switchboard so that all",
-   "short": "After the worktree adjust-switchboard-so-that-all-c82e...",
-   "run": 311,
    "auto": true
   }
  ]
