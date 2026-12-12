@@ -48,11 +48,11 @@
    "id": "1f11aabb",
    "text": "After the worktree update-cloudflare-security-audit-plugin-00a9 merges into main (read Ship's merge.text in /hub/state, never poll main): release Switchboard (bump, package, install). CHANGELOG bullet: \"Set up installs Cloudflare's security-audit skill (cloudflare/security-audit-skill, MIT) into ~/.claude/skills and ~/.agents/skills; credited in README, NOTICE and Credits.\" From chat \"Update Cloudflare security audit plugin\" (e2ffc0).",
    "at": 1797032026122,
+   "chat": "ee355770-7623-4d20-857a-53609d7f5b00",
+   "host": "62903adf5e340f87",
    "from": "c5c1dd88-0427-48fe-9cb3-16fe06825cfc",
    "name": "Update Cloudflare security audit plugin",
    "short": "After the worktree update-cloudflare-security-audit-plugi...",
-   "chat": "ee355770-7623-4d20-857a-53609d7f5b00",
-   "host": "62903adf5e340f87",
    "run": 320,
    "auto": true
   },
@@ -83,6 +83,14 @@
    "from": "fdf92eb1-bf10-4d0e-865c-bb0457b8a7da",
    "name": "To-do 314: Phone (from chat 'Instagram reel switchboard...",
    "short": "After Ship merges worktree..."
+  },
+  {
+   "id": "13e88ec9",
+   "text": "Implement \"Claude duet\" in Switchboard (Kenneth asked in chat \"Update Cloudflare security audit plugin\" e2ffc0, 2026-12-12). The name is ambiguous; ask Kenneth which one in the up-front round: (a) Anthropic's Claude Duet, a proactive agent product for business work across connected apps (research preview with a waitlist; see developersdigest.tech/blog/claude-duet-proactive-agent-what-it-is-vs-claude-code-routines-2026), which Switchboard could only mirror (for example scheduled, proactive chats), or (b) the community claude-duet, real-time shared Claude Code sessions for pair programming (dev.to/eliran_geffen/how-i-built-claude-duet-real-time-pair-programming-with-ai-2b5d, pypi duet-cli). Check license before borrowing code; credit in README.",
+   "at": 1797036514095,
+   "from": "c5c1dd88-0427-48fe-9cb3-16fe06825cfc",
+   "name": "Update Cloudflare security audit plugin",
+   "short": "Implement \"Claude duet\" in Switchboard (Kenneth asked in..."
   }
  ],
  "removed": {
