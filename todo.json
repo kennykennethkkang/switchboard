@@ -107,6 +107,14 @@
    "from": "1269beb7-ed58-4e06-aa3c-511867ab2fb0",
    "name": "Codex 6 3 MiroFish Setup",
    "short": "From chat 'Codex 6.3 MiroFish setup':"
+  },
+  {
+   "id": "2d8ce31c",
+   "text": "After the worktree codex-6-3-mirofish-setup-21e7 merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). CHANGELOG line: Codex picks gain gpt-6.3-astra and the Persistent effort (gear Codex menus, role rows, New chat).",
+   "at": 1797071388394,
+   "from": "1269beb7-ed58-4e06-aa3c-511867ab2fb0",
+   "name": "Codex 6 3 MiroFish Setup",
+   "short": "After the worktree codex-6-3-mirofish-setup-21e7 merges..."
   }
  ],
  "removed": {
