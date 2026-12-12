@@ -99,6 +99,14 @@
    "from": "1269beb7-ed58-4e06-aa3c-511867ab2fb0",
    "name": "Codex 6 3 MiroFish Setup",
    "short": "After the Codex usage limit resets (6:47 AM 2026-12-12),..."
+  },
+  {
+   "id": "5d6240c3",
+   "text": "From chat 'Codex 6.3 MiroFish setup': add a gpt-6.3-astra price to extension/src/hub/pricing.ts once OpenAI publishes it (now cost shows n/a for its chats).",
+   "at": 1797071388247,
+   "from": "1269beb7-ed58-4e06-aa3c-511867ab2fb0",
+   "name": "Codex 6 3 MiroFish Setup",
+   "short": "From chat 'Codex 6.3 MiroFish setup':"
   }
  ],
  "removed": {
