@@ -74,10 +74,14 @@
   {
    "id": "e46e2a54",
    "text": "From chat video-harness-swarm-switchboard-fix-0775: engineer-codex and qa-codex wrappers re-type each brief with the Write tool (about 265k Sonnet output tokens a week, 28% of wrapper output). Let the lead write the brief to a file and pass only \"Brief file: <path>\"; the wrapper then writes only the header and appends the file in Bash. Edit claude-mods kit/agents/engineer-codex.md, qa-codex.md and the lead line in kit/rules.md; measure with /tmp-style replay of subagents/*.jsonl Write sizes.",
-   "at": 1797107185472,
+   "at": 1797107200272,
    "from": "87cbb7d5-effe-4d1d-a33f-5a3411f84c49",
    "name": "Video Harness Swarm Switchboard Fix",
-   "short": "From chat video-harness-swarm-switchboard-fix-0775:"
+   "short": "From chat video-harness-swarm-switchboard-fix-0775:",
+   "chat": "a9f9b8f8-2a32-437c-b863-17de0d5043f1",
+   "host": "62903adf5e340f87",
+   "run": 326,
+   "auto": true
   },
   {
    "id": "d55df56f",
@@ -871,7 +875,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 325,
+ "seq": 326,
  "streak": 130,
  "ticked": [
   {
