@@ -74,10 +74,14 @@
   {
    "id": "e9d8d511",
    "text": "From chat video-harness-swarm-switchboard-fix-0775: each Codex PreToolUse and PostToolUse starts two node processes (hook.js and claude-mods kit/codex-hooks.mjs, about 230 to 310 ms each, about 22 tool calls per run). First measure whether Codex runs matching hooks in parallel (scratch CODEX_HOME with timestamped logger hooks); merge them into one process only if they run serially.",
-   "at": 1797107186685,
+   "at": 1797108880595,
    "from": "87cbb7d5-effe-4d1d-a33f-5a3411f84c49",
    "name": "Video Harness Swarm Switchboard Fix",
-   "short": "From chat video-harness-swarm-switchboard-fix-0775:"
+   "short": "From chat video-harness-swarm-switchboard-fix-0775:",
+   "chat": "575c8cae-8f1d-478f-9b3f-5321c238524a",
+   "host": "62903adf5e340f87",
+   "run": 328,
+   "auto": true
   }
  ],
  "removed": {
@@ -857,19 +861,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 327,
+ "seq": 328,
  "streak": 130,
  "ticked": [
   {
    "id": "d55df56f",
    "text": "From chat video-harness-swarm-switchboard-fix-0775: researcher reports have no length cap (median 8k chars, 6 a week over 16k). Add a cap to claude-mods kit/agents/researcher.md, e.g. \"Report under 3000 characters; longer detail goes in a scratch file whose path you give\", following the role-file A/B bench rule first.",
+   "at": 1797108876096,
+   "by": "7681953c-55ff-47eb-9169-6002cf24af95",
    "from": "87cbb7d5-effe-4d1d-a33f-5a3411f84c49",
    "name": "Video Harness Swarm Switchboard Fix",
    "short": "From chat video-harness-swarm-switchboard-fix-0775:",
    "run": 327,
-   "auto": true,
-   "at": 1797108876096,
-   "by": "7681953c-55ff-47eb-9169-6002cf24af95"
+   "auto": true
   },
   {
    "id": "e46e2a54",
