@@ -58,10 +58,14 @@
   {
    "id": "acb645f1",
    "text": "Upgrade node@24 to 24.24.0 on this Mac without losing node. Since npm 12.2.3 and corepack 0.37.0 link /opt/homebrew/bin/npm, npx and corepack outside the keg, brew upgrade node@24 hits a link conflict and Keg#link rolls back, leaving node unlinked (memory brew-node24-link-conflict). Message busy chats first (ListAgents), then brew upgrade node@24, brew link --overwrite node@24, npm install -g npm@12.2.3 corepack@0.37.0, and check node -v, npm -v, corepack -v, pnpm -v, with an adjust record and undo. From chat \"To-do 316: Update npm 11 to 12\" (1047ac).",
-   "at": 1797071467170,
+   "at": 1797089121925,
    "from": "020a4920-e7a6-4684-9577-b918a12bf220",
    "name": "To-do 316: Update npm 11 to 12 on this Mac (npm outdated -g show",
-   "short": "Upgrade node@24 to 24.24.0 on this Mac without losing node."
+   "short": "Upgrade node@24 to 24.24.0 on this Mac without losing node.",
+   "chat": "707e77e7-1b5d-4244-80fe-629246aefd39",
+   "host": "62903adf5e340f87",
+   "run": 325,
+   "auto": true
   },
   {
    "id": "4e699979",
@@ -854,19 +858,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 324,
+ "seq": 325,
  "streak": 130,
  "ticked": [
   {
    "id": "5d6240c3",
    "text": "From chat 'Codex 6.3 MiroFish setup': add a gpt-6.3-astra price to extension/src/hub/pricing.ts once OpenAI publishes it (now cost shows n/a for its chats).",
+   "at": 1797088167929,
+   "by": "241b6963-d42b-4842-9c2c-1c59467462a7",
    "from": "1269beb7-ed58-4e06-aa3c-511867ab2fb0",
    "name": "Codex 6 3 MiroFish Setup",
    "short": "From chat 'Codex 6.3 MiroFish setup':",
    "run": 324,
-   "auto": true,
-   "at": 1797088167929,
-   "by": "241b6963-d42b-4842-9c2c-1c59467462a7"
+   "auto": true
   },
   {
    "id": "aa667ce6",
