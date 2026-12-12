@@ -78,6 +78,14 @@
    "from": "87cbb7d5-effe-4d1d-a33f-5a3411f84c49",
    "name": "Video Harness Swarm Switchboard Fix",
    "short": "From chat video-harness-swarm-switchboard-fix-0775:"
+  },
+  {
+   "id": "d55df56f",
+   "text": "From chat video-harness-swarm-switchboard-fix-0775: researcher reports have no length cap (median 8k chars, 6 a week over 16k). Add a cap to claude-mods kit/agents/researcher.md, e.g. \"Report under 3000 characters; longer detail goes in a scratch file whose path you give\", following the role-file A/B bench rule first.",
+   "at": 1797107185930,
+   "from": "87cbb7d5-effe-4d1d-a33f-5a3411f84c49",
+   "name": "Video Harness Swarm Switchboard Fix",
+   "short": "From chat video-harness-swarm-switchboard-fix-0775:"
   }
  ],
  "removed": {
