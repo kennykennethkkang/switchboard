@@ -70,6 +70,14 @@
    "from": "87cbb7d5-effe-4d1d-a33f-5a3411f84c49",
    "name": "Video Harness Swarm Switchboard Fix",
    "short": "After the worktree video-harness-swarm-switchboard-fix-07..."
+  },
+  {
+   "id": "e46e2a54",
+   "text": "From chat video-harness-swarm-switchboard-fix-0775: engineer-codex and qa-codex wrappers re-type each brief with the Write tool (about 265k Sonnet output tokens a week, 28% of wrapper output). Let the lead write the brief to a file and pass only \"Brief file: <path>\"; the wrapper then writes only the header and appends the file in Bash. Edit claude-mods kit/agents/engineer-codex.md, qa-codex.md and the lead line in kit/rules.md; measure with /tmp-style replay of subagents/*.jsonl Write sizes.",
+   "at": 1797107185472,
+   "from": "87cbb7d5-effe-4d1d-a33f-5a3411f84c49",
+   "name": "Video Harness Swarm Switchboard Fix",
+   "short": "From chat video-harness-swarm-switchboard-fix-0775:"
   }
  ],
  "removed": {
@@ -853,13 +861,13 @@
   {
    "id": "acb645f1",
    "text": "Upgrade node@24 to 24.24.0 on this Mac without losing node. Since npm 12.2.3 and corepack 0.37.0 link /opt/homebrew/bin/npm, npx and corepack outside the keg, brew upgrade node@24 hits a link conflict and Keg#link rolls back, leaving node unlinked (memory brew-node24-link-conflict). Message busy chats first (ListAgents), then brew upgrade node@24, brew link --overwrite node@24, npm install -g npm@12.2.3 corepack@0.37.0, and check node -v, npm -v, corepack -v, pnpm -v, with an adjust record and undo. From chat \"To-do 316: Update npm 11 to 12\" (1047ac).",
+   "at": 1797089224812,
+   "by": "707e77e7-1b5d-4244-80fe-629246aefd39",
    "from": "020a4920-e7a6-4684-9577-b918a12bf220",
    "name": "To-do 316: Update npm 11 to 12 on this Mac (npm outdated -g show",
    "short": "Upgrade node@24 to 24.24.0 on this Mac without losing node.",
    "run": 325,
-   "auto": true,
-   "at": 1797089224812,
-   "by": "707e77e7-1b5d-4244-80fe-629246aefd39"
+   "auto": true
   },
   {
    "id": "5d6240c3",
