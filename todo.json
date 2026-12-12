@@ -74,10 +74,14 @@
   {
    "id": "d671345f-ok",
    "text": "To-do e9d8d511: check if Codex runs its hooks in parallel before merging the two hook processes.",
-   "at": 1797109907250,
+   "at": 1797109931195,
    "from": "87cbb7d5-effe-4d1d-a33f-5a3411f84c49",
    "why": "later",
-   "short": "Check if Codex runs hooks in parallel before merging them"
+   "short": "Check if Codex runs hooks in parallel before merging them",
+   "chat": "5a57c1f5-eb37-45db-88be-1d37ecbdb7e3",
+   "host": "62903adf5e340f87",
+   "run": 330,
+   "auto": true
   }
  ],
  "removed": {
@@ -861,18 +865,18 @@
   ],
   "at": 1795682858753
  },
- "seq": 329,
+ "seq": 330,
  "streak": 130,
  "ticked": [
   {
    "id": "58725f2a-ok",
    "text": "To-do d55df56f: cap the length of researcher reports.",
+   "at": 1797109930109,
+   "by": "0ab9f264-28d6-462c-ac98-f0ad9e77d45c",
    "from": "87cbb7d5-effe-4d1d-a33f-5a3411f84c49",
    "why": "later",
    "run": 329,
-   "auto": true,
-   "at": 1797109930109,
-   "by": "0ab9f264-28d6-462c-ac98-f0ad9e77d45c"
+   "auto": true
   },
   {
    "id": "e9d8d511",
