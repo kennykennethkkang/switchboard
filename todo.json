@@ -56,18 +56,6 @@
    "stopped": true
   },
   {
-   "id": "acb645f1",
-   "text": "Upgrade node@24 to 24.24.0 on this Mac without losing node. Since npm 12.2.3 and corepack 0.37.0 link /opt/homebrew/bin/npm, npx and corepack outside the keg, brew upgrade node@24 hits a link conflict and Keg#link rolls back, leaving node unlinked (memory brew-node24-link-conflict). Message busy chats first (ListAgents), then brew upgrade node@24, brew link --overwrite node@24, npm install -g npm@12.2.3 corepack@0.37.0, and check node -v, npm -v, corepack -v, pnpm -v, with an adjust record and undo. From chat \"To-do 316: Update npm 11 to 12\" (1047ac).",
-   "at": 1797089121925,
-   "from": "020a4920-e7a6-4684-9577-b918a12bf220",
-   "name": "To-do 316: Update npm 11 to 12 on this Mac (npm outdated -g show",
-   "short": "Upgrade node@24 to 24.24.0 on this Mac without losing node.",
-   "chat": "707e77e7-1b5d-4244-80fe-629246aefd39",
-   "host": "62903adf5e340f87",
-   "run": 325,
-   "auto": true
-  },
-  {
    "id": "4e699979",
    "text": "After the worktree codex-auto-pause-resume-parity-e738 merges into main (read Ship's merge.text in /hub/state, never poll main): release Codex auto pause and auto resume (bump, package, install, CHANGELOG line), then check it live: a Codex chat at its usage limit shows the limit warning with the Codex reset, gets its continue a minute after the reset, and the Codex pause banner shows at the pause threshold. Also check the guard copy in ~/.codex/switchboard-guard holds only the paused chats. From chat 'Codex auto pause resume parity'; change note .switchboard/changes/2026-12-12-codex-auto-pause-resume-parity-e738.md.",
    "at": 1797077195893,
@@ -843,7 +831,8 @@
   "211a278b": 1797077305993,
   "13e88ec9": 1797077382776,
   "aa667ce6": 1797088057955,
-  "5d6240c3": 1797088167929
+  "5d6240c3": 1797088167929,
+  "acb645f1": 1797089224812
  },
  "order": {
   "ids": [
@@ -861,6 +850,17 @@
  "seq": 325,
  "streak": 130,
  "ticked": [
+  {
+   "id": "acb645f1",
+   "text": "Upgrade node@24 to 24.24.0 on this Mac without losing node. Since npm 12.2.3 and corepack 0.37.0 link /opt/homebrew/bin/npm, npx and corepack outside the keg, brew upgrade node@24 hits a link conflict and Keg#link rolls back, leaving node unlinked (memory brew-node24-link-conflict). Message busy chats first (ListAgents), then brew upgrade node@24, brew link --overwrite node@24, npm install -g npm@12.2.3 corepack@0.37.0, and check node -v, npm -v, corepack -v, pnpm -v, with an adjust record and undo. From chat \"To-do 316: Update npm 11 to 12\" (1047ac).",
+   "from": "020a4920-e7a6-4684-9577-b918a12bf220",
+   "name": "To-do 316: Update npm 11 to 12 on this Mac (npm outdated -g show",
+   "short": "Upgrade node@24 to 24.24.0 on this Mac without losing node.",
+   "run": 325,
+   "auto": true,
+   "at": 1797089224812,
+   "by": "707e77e7-1b5d-4244-80fe-629246aefd39"
+  },
   {
    "id": "5d6240c3",
    "text": "From chat 'Codex 6.3 MiroFish setup': add a gpt-6.3-astra price to extension/src/hub/pricing.ts once OpenAI publishes it (now cost shows n/a for its chats).",
@@ -957,17 +957,6 @@
    "why": "later",
    "short": "Rebuild extension to update Switchboard agent copies",
    "run": 318,
-   "auto": true
-  },
-  {
-   "id": "fcc466ec",
-   "text": "Set up only installs a third-party skill from extension/kit/setup.json when it is missing (lacking() in extension/src/hub/setup.ts), so installed copies go stale (seven were behind upstream on 2026-12-11). Add a refresh: compare the installed copy with the repo and update it only when every local file blob exists in upstream history (a local-only blob means a local edit, keep it). See memory mac-tool-updates. From chat \"Update Cloudflare security audit plugin\" (e2ffc0).",
-   "at": 1797023029495,
-   "by": "2089d48b-cccf-4a37-83b1-dd9d4df4b65b",
-   "from": "c5c1dd88-0427-48fe-9cb3-16fe06825cfc",
-   "name": "Update Cloudflare security audit plugin",
-   "short": "Set up only installs a third-party skill from...",
-   "run": 317,
    "auto": true
   }
  ]
