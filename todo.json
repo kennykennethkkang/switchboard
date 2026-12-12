@@ -72,18 +72,6 @@
    "short": "After the worktree video-harness-swarm-switchboard-fix-07..."
   },
   {
-   "id": "e46e2a54",
-   "text": "From chat video-harness-swarm-switchboard-fix-0775: engineer-codex and qa-codex wrappers re-type each brief with the Write tool (about 265k Sonnet output tokens a week, 28% of wrapper output). Let the lead write the brief to a file and pass only \"Brief file: <path>\"; the wrapper then writes only the header and appends the file in Bash. Edit claude-mods kit/agents/engineer-codex.md, qa-codex.md and the lead line in kit/rules.md; measure with /tmp-style replay of subagents/*.jsonl Write sizes.",
-   "at": 1797107200272,
-   "from": "87cbb7d5-effe-4d1d-a33f-5a3411f84c49",
-   "name": "Video Harness Swarm Switchboard Fix",
-   "short": "From chat video-harness-swarm-switchboard-fix-0775:",
-   "chat": "a9f9b8f8-2a32-437c-b863-17de0d5043f1",
-   "host": "62903adf5e340f87",
-   "run": 326,
-   "auto": true
-  },
-  {
    "id": "d55df56f",
    "text": "From chat video-harness-swarm-switchboard-fix-0775: researcher reports have no length cap (median 8k chars, 6 a week over 16k). Add a cap to claude-mods kit/agents/researcher.md, e.g. \"Report under 3000 characters; longer detail goes in a scratch file whose path you give\", following the role-file A/B bench rule first.",
    "at": 1797107185930,
@@ -860,7 +848,8 @@
   "13e88ec9": 1797077382776,
   "aa667ce6": 1797088057955,
   "5d6240c3": 1797088167929,
-  "acb645f1": 1797089224812
+  "acb645f1": 1797089224812,
+  "e46e2a54": 1797108083640
  },
  "order": {
   "ids": [
@@ -878,6 +867,17 @@
  "seq": 326,
  "streak": 130,
  "ticked": [
+  {
+   "id": "e46e2a54",
+   "text": "From chat video-harness-swarm-switchboard-fix-0775: engineer-codex and qa-codex wrappers re-type each brief with the Write tool (about 265k Sonnet output tokens a week, 28% of wrapper output). Let the lead write the brief to a file and pass only \"Brief file: <path>\"; the wrapper then writes only the header and appends the file in Bash. Edit claude-mods kit/agents/engineer-codex.md, qa-codex.md and the lead line in kit/rules.md; measure with /tmp-style replay of subagents/*.jsonl Write sizes.",
+   "from": "87cbb7d5-effe-4d1d-a33f-5a3411f84c49",
+   "name": "Video Harness Swarm Switchboard Fix",
+   "short": "From chat video-harness-swarm-switchboard-fix-0775:",
+   "run": 326,
+   "auto": true,
+   "at": 1797108083640,
+   "by": "a9f9b8f8-2a32-437c-b863-17de0d5043f1"
+  },
   {
    "id": "acb645f1",
    "text": "Upgrade node@24 to 24.24.0 on this Mac without losing node. Since npm 12.2.3 and corepack 0.37.0 link /opt/homebrew/bin/npm, npx and corepack outside the keg, brew upgrade node@24 hits a link conflict and Keg#link rolls back, leaving node unlinked (memory brew-node24-link-conflict). Message busy chats first (ListAgents), then brew upgrade node@24, brew link --overwrite node@24, npm install -g npm@12.2.3 corepack@0.37.0, and check node -v, npm -v, corepack -v, pnpm -v, with an adjust record and undo. From chat \"To-do 316: Update npm 11 to 12\" (1047ac).",
@@ -973,18 +973,6 @@
    "why": "later",
    "short": "Prevent duplicate job tabs across two windows",
    "run": 319,
-   "auto": true
-  },
-  {
-   "id": "86fbfc53-ok",
-   "text": "Switchboard's own copies in `extension/kit/agents` get the new line at the next extension build.",
-   "at": 1797025666442,
-   "by": "c6d8799e-3f0d-4955-9bfc-da20869442a2",
-   "from": "a6a451a6-e92a-4263-9e8d-bd3db5cfedde",
-   "name": "To-do 307: Approve before applying",
-   "why": "later",
-   "short": "Rebuild extension to update Switchboard agent copies",
-   "run": 318,
    "auto": true
   }
  ]
