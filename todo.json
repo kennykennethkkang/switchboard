@@ -56,19 +56,6 @@
    "stopped": true
   },
   {
-   "id": "b560d51f-ok",
-   "text": "Codex does not report failed tool calls, so a failed step is not marked as failed.",
-   "at": 1797071725191,
-   "from": "803a9e20-5a08-4d3e-936e-5660ab50bb6e",
-   "name": "Can we fix up how",
-   "why": "later",
-   "short": "Mark failed Codex tool calls as failed",
-   "chat": "16745106-d4d2-40b9-926e-9ad620d3252a",
-   "host": "62903adf5e340f87",
-   "run": 321,
-   "auto": true
-  },
-  {
    "id": "13e88ec9",
    "text": "Implement \"Claude duet\" in Switchboard (Kenneth asked in chat \"Update Cloudflare security audit plugin\" e2ffc0, 2026-12-12). The name is ambiguous; ask Kenneth which one in the up-front round: (a) Anthropic's Claude Duet, a proactive agent product for business work across connected apps (research preview with a waitlist; see developersdigest.tech/blog/claude-duet-proactive-agent-what-it-is-vs-claude-code-routines-2026), which Switchboard could only mirror (for example scheduled, proactive chats), or (b) the community claude-duet, real-time shared Claude Code sessions for pair programming (dev.to/eliran_geffen/how-i-built-claude-duet-real-time-pair-programming-with-ai-2b5d, pypi duet-cli). Check license before borrowing code; credit in README.",
    "at": 1797036514095,
@@ -862,7 +849,8 @@
   "0c96eb79-ok": 1797030131042,
   "9a28b3ff": 1797071481645,
   "1f11aabb": 1797071707310,
-  "1eb1b64f": 1797071707556
+  "1eb1b64f": 1797071707556,
+  "b560d51f-ok": 1797072288004
  },
  "order": {
   "ids": [
@@ -880,6 +868,18 @@
  "seq": 321,
  "streak": 130,
  "ticked": [
+  {
+   "id": "b560d51f-ok",
+   "text": "Codex does not report failed tool calls, so a failed step is not marked as failed.",
+   "from": "803a9e20-5a08-4d3e-936e-5660ab50bb6e",
+   "name": "Can we fix up how",
+   "why": "later",
+   "short": "Mark failed Codex tool calls as failed",
+   "run": 321,
+   "auto": true,
+   "at": 1797072288004,
+   "by": "16745106-d4d2-40b9-926e-9ad620d3252a"
+  },
   {
    "id": "1eb1b64f",
    "text": "After Ship merges worktree to-do-314-phone-from-chat-instagram-reel-8c95 into main: release it (bump, package, install). CHANGELOG line: 'Settings and other selects are 44px tall on touch phones: WebKit kept them 26px under its native select style, so phones now draw the arrow themselves (web/app/globals.css).'",
@@ -976,17 +976,6 @@
    "from": "803a9e20-5a08-4d3e-936e-5660ab50bb6e",
    "name": "Can we fix up how",
    "short": "After the worktree can-we-fix-up-how-6bef merges into..."
-  },
-  {
-   "id": "8542ca6c",
-   "text": "After the worktree why-isn-t-the-pdfs-linked-605a merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, CHANGELOG bullet 'Research: PDFs a chat makes are pinned to their report and open from a button on it', package, install). Then open the Pokemon distribution rights report on the Research tab and check its two PDF buttons open in Preview.",
-   "at": 1797011919598,
-   "by": "19ada5c9-7e4a-4a53-809a-31b011e8817c",
-   "from": "59cfd36c-660c-437b-9ba8-5f06231c203b",
-   "name": "Why isn't the pdfs linked",
-   "short": "After the worktree why-isn-t-the-pdfs-linked-605a merges...",
-   "run": 312,
-   "auto": true
   }
  ]
 }
