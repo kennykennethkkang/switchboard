@@ -58,10 +58,14 @@
   {
    "id": "4e699979",
    "text": "After the worktree codex-auto-pause-resume-parity-e738 merges into main (read Ship's merge.text in /hub/state, never poll main): release Codex auto pause and auto resume (bump, package, install, CHANGELOG line), then check it live: a Codex chat at its usage limit shows the limit warning with the Codex reset, gets its continue a minute after the reset, and the Codex pause banner shows at the pause threshold. Also check the guard copy in ~/.codex/switchboard-guard holds only the paused chats. From chat 'Codex auto pause resume parity'; change note .switchboard/changes/2026-12-12-codex-auto-pause-resume-parity-e738.md.",
-   "at": 1797077195893,
+   "at": 1797110290896,
    "from": "c332f00d-1104-4dea-af84-ee5dfaec4feb",
    "name": "Codex auto pause resume parity",
-   "short": "After the worktree codex-auto-pause-resume-parity-e738..."
+   "short": "After the worktree codex-auto-pause-resume-parity-e738...",
+   "chat": "5162ad02-5d6b-45fd-8da3-0bd561594011",
+   "host": "62903adf5e340f87",
+   "run": 331,
+   "auto": true
   },
   {
    "id": "94eca4d9",
@@ -854,19 +858,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 330,
+ "seq": 331,
  "streak": 130,
  "ticked": [
   {
    "id": "d671345f-ok",
    "text": "To-do e9d8d511: check if Codex runs its hooks in parallel before merging the two hook processes.",
+   "at": 1797110102112,
+   "by": "5a57c1f5-eb37-45db-88be-1d37ecbdb7e3",
    "from": "87cbb7d5-effe-4d1d-a33f-5a3411f84c49",
    "why": "later",
    "short": "Check if Codex runs hooks in parallel before merging them",
    "run": 330,
-   "auto": true,
-   "at": 1797110102112,
-   "by": "5a57c1f5-eb37-45db-88be-1d37ecbdb7e3"
+   "auto": true
   },
   {
    "id": "58725f2a-ok",
