@@ -70,6 +70,13 @@
    "from": "87cbb7d5-effe-4d1d-a33f-5a3411f84c49",
    "name": "Video Harness Swarm Switchboard Fix",
    "short": "After the worktree video-harness-swarm-switchboard-fix-07..."
+  },
+  {
+   "id": "58725f2a-ok",
+   "text": "To-do d55df56f: cap the length of researcher reports.",
+   "at": 1797109899136,
+   "from": "87cbb7d5-effe-4d1d-a33f-5a3411f84c49",
+   "why": "later"
   }
  ],
  "removed": {
@@ -835,7 +842,8 @@
   "acb645f1": 1797089224812,
   "e46e2a54": 1797108083640,
   "d55df56f": 1797108876096,
-  "e9d8d511": 1797108927578
+  "e9d8d511": 1797108927578,
+  "58725f2a": 1797109899136
  },
  "order": {
   "ids": [
@@ -962,13 +970,6 @@
   }
  ],
  "suggested": [
-  {
-   "id": "58725f2a",
-   "text": "To-do d55df56f: cap the length of researcher reports.",
-   "at": 1797109570860,
-   "from": "87cbb7d5-effe-4d1d-a33f-5a3411f84c49",
-   "why": "later"
-  },
   {
    "id": "d671345f",
    "text": "To-do e9d8d511: check if Codex runs its hooks in parallel before merging the two hook processes.",
