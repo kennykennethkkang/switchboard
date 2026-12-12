@@ -56,18 +56,6 @@
    "stopped": true
   },
   {
-   "id": "5d6240c3",
-   "text": "From chat 'Codex 6.3 MiroFish setup': add a gpt-6.3-astra price to extension/src/hub/pricing.ts once OpenAI publishes it (now cost shows n/a for its chats).",
-   "at": 1797088116447,
-   "from": "1269beb7-ed58-4e06-aa3c-511867ab2fb0",
-   "name": "Codex 6 3 MiroFish Setup",
-   "short": "From chat 'Codex 6.3 MiroFish setup':",
-   "chat": "241b6963-d42b-4842-9c2c-1c59467462a7",
-   "host": "62903adf5e340f87",
-   "run": 324,
-   "auto": true
-  },
-  {
    "id": "acb645f1",
    "text": "Upgrade node@24 to 24.24.0 on this Mac without losing node. Since npm 12.2.3 and corepack 0.37.0 link /opt/homebrew/bin/npm, npx and corepack outside the keg, brew upgrade node@24 hits a link conflict and Keg#link rolls back, leaving node unlinked (memory brew-node24-link-conflict). Message busy chats first (ListAgents), then brew upgrade node@24, brew link --overwrite node@24, npm install -g npm@12.2.3 corepack@0.37.0, and check node -v, npm -v, corepack -v, pnpm -v, with an adjust record and undo. From chat \"To-do 316: Update npm 11 to 12\" (1047ac).",
    "at": 1797071467170,
@@ -850,7 +838,8 @@
   "2d8ce31c": 1797072289011,
   "211a278b": 1797077305993,
   "13e88ec9": 1797077382776,
-  "aa667ce6": 1797088057955
+  "aa667ce6": 1797088057955,
+  "5d6240c3": 1797088167929
  },
  "order": {
   "ids": [
@@ -868,6 +857,17 @@
  "seq": 324,
  "streak": 130,
  "ticked": [
+  {
+   "id": "5d6240c3",
+   "text": "From chat 'Codex 6.3 MiroFish setup': add a gpt-6.3-astra price to extension/src/hub/pricing.ts once OpenAI publishes it (now cost shows n/a for its chats).",
+   "from": "1269beb7-ed58-4e06-aa3c-511867ab2fb0",
+   "name": "Codex 6 3 MiroFish Setup",
+   "short": "From chat 'Codex 6.3 MiroFish setup':",
+   "run": 324,
+   "auto": true,
+   "at": 1797088167929,
+   "by": "241b6963-d42b-4842-9c2c-1c59467462a7"
+  },
   {
    "id": "aa667ce6",
    "text": "After the Codex usage limit resets (6:47 AM 2026-12-12), from chat 'Codex 6.3 MiroFish setup' (worktree codex-6-3-mirofish-setup-21e7): rerun the Persistent arm alone: cd extension/kit/skills/model-bench && node scripts/bench.mjs --codex gpt-6.3-astra@persistent --roles engineer,qa --tasks q3,p2 --reps 1 --out ~/.claude/model-bench/codex-6.3 ; compare with luna@high/astra@high already in results.json (99-100%), report score, wall and tokens, and say if Persistent is worth it on the Plus plan.",
@@ -964,17 +964,6 @@
    "name": "Update Cloudflare security audit plugin",
    "short": "Set up only installs a third-party skill from...",
    "run": 317,
-   "auto": true
-  },
-  {
-   "id": "4f676485",
-   "text": "Update npm 11 to 12 on this Mac (npm outdated -g shows 12.2.3). It is a major release that blocks package install scripts by default, so check pnpm, corepack and the agent-browser/agent-desktop installs after, with an adjust record and undo (npm install -g npm@11.20.0). From chat \"Update Cloudflare security audit plugin\" (e2ffc0).",
-   "at": 1797022023081,
-   "by": "020a4920-e7a6-4684-9577-b918a12bf220",
-   "from": "c5c1dd88-0427-48fe-9cb3-16fe06825cfc",
-   "name": "Update Cloudflare security audit plugin",
-   "short": "Update npm 11 to 12 on this Mac (npm outdated -g shows...",
-   "run": 316,
    "auto": true
   }
  ]
