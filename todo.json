@@ -56,18 +56,6 @@
    "stopped": true
   },
   {
-   "id": "4e699979",
-   "text": "After the worktree codex-auto-pause-resume-parity-e738 merges into main (read Ship's merge.text in /hub/state, never poll main): release Codex auto pause and auto resume (bump, package, install, CHANGELOG line), then check it live: a Codex chat at its usage limit shows the limit warning with the Codex reset, gets its continue a minute after the reset, and the Codex pause banner shows at the pause threshold. Also check the guard copy in ~/.codex/switchboard-guard holds only the paused chats. From chat 'Codex auto pause resume parity'; change note .switchboard/changes/2026-12-12-codex-auto-pause-resume-parity-e738.md.",
-   "at": 1797110290896,
-   "from": "c332f00d-1104-4dea-af84-ee5dfaec4feb",
-   "name": "Codex auto pause resume parity",
-   "short": "After the worktree codex-auto-pause-resume-parity-e738...",
-   "chat": "5162ad02-5d6b-45fd-8da3-0bd561594011",
-   "host": "62903adf5e340f87",
-   "run": 331,
-   "auto": true
-  },
-  {
    "id": "94eca4d9",
    "text": "After the worktree video-harness-swarm-switchboard-fix-0775 merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). CHANGELOG lines: \"Codex chats and engineer-codex/qa-codex runs start with -p switchboard: ~/.codex/switchboard.config.toml turns off the gated plugins (marketing-skills, aws-core, bland, auth0, playwright, founder, claude-seo), about 8k fewer characters on every Codex request.\" and \"Codex tool map says where the off plugins' SKILL.md files are.\" The claude-mods kit/agents and kit/kit.mjs edits ship with it.",
    "at": 1797078715989,
@@ -843,7 +831,8 @@
   "58725f2a": 1797109899136,
   "d671345f": 1797109907250,
   "58725f2a-ok": 1797109930109,
-  "d671345f-ok": 1797110102112
+  "d671345f-ok": 1797110102112,
+  "4e699979": 1797110634953
  },
  "order": {
   "ids": [
@@ -861,6 +850,17 @@
  "seq": 331,
  "streak": 130,
  "ticked": [
+  {
+   "id": "4e699979",
+   "text": "After the worktree codex-auto-pause-resume-parity-e738 merges into main (read Ship's merge.text in /hub/state, never poll main): release Codex auto pause and auto resume (bump, package, install, CHANGELOG line), then check it live: a Codex chat at its usage limit shows the limit warning with the Codex reset, gets its continue a minute after the reset, and the Codex pause banner shows at the pause threshold. Also check the guard copy in ~/.codex/switchboard-guard holds only the paused chats. From chat 'Codex auto pause resume parity'; change note .switchboard/changes/2026-12-12-codex-auto-pause-resume-parity-e738.md.",
+   "from": "c332f00d-1104-4dea-af84-ee5dfaec4feb",
+   "name": "Codex auto pause resume parity",
+   "short": "After the worktree codex-auto-pause-resume-parity-e738...",
+   "run": 331,
+   "auto": true,
+   "at": 1797110634953,
+   "by": "5162ad02-5d6b-45fd-8da3-0bd561594011"
+  },
   {
    "id": "d671345f-ok",
    "text": "To-do e9d8d511: check if Codex runs its hooks in parallel before merging the two hook processes.",
@@ -958,15 +958,6 @@
    "short": "Implement \"Claude duet\" in Switchboard (Kenneth asked in...",
    "run": 322,
    "auto": true
-  },
-  {
-   "id": "2d8ce31c",
-   "text": "After the worktree codex-6-3-mirofish-setup-21e7 merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). CHANGELOG line: Codex picks gain gpt-6.3-astra and the Persistent effort (gear Codex menus, role rows, New chat).",
-   "at": 1797072289011,
-   "by": "16745106-d4d2-40b9-926e-9ad620d3252a",
-   "from": "1269beb7-ed58-4e06-aa3c-511867ab2fb0",
-   "name": "Codex 6 3 MiroFish Setup",
-   "short": "After the worktree codex-6-3-mirofish-setup-21e7 merges..."
   }
  ]
 }
