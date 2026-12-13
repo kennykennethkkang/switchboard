@@ -836,7 +836,8 @@
   "58725f2a-ok": 1797109930109,
   "d671345f-ok": 1797110102112,
   "4e699979": 1797110634953,
-  "94eca4d9": 1797116572652
+  "94eca4d9": 1797116572652,
+  "6603de34": 1797150869748
  },
  "order": {
   "ids": [
@@ -857,13 +858,13 @@
   {
    "id": "94eca4d9",
    "text": "After the worktree video-harness-swarm-switchboard-fix-0775 merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). CHANGELOG lines: \"Codex chats and engineer-codex/qa-codex runs start with -p switchboard: ~/.codex/switchboard.config.toml turns off the gated plugins (marketing-skills, aws-core, bland, auth0, playwright, founder, claude-seo), about 8k fewer characters on every Codex request.\" and \"Codex tool map says where the off plugins' SKILL.md files are.\" The claude-mods kit/agents and kit/kit.mjs edits ship with it.",
+   "at": 1797116572652,
+   "by": "3591af26-29d6-4e3d-adbc-5ea741addc44",
    "from": "87cbb7d5-effe-4d1d-a33f-5a3411f84c49",
    "name": "Video Harness Swarm Switchboard Fix",
    "short": "After the worktree video-harness-swarm-switchboard-fix-07...",
    "run": 333,
-   "auto": true,
-   "at": 1797116572652,
-   "by": "3591af26-29d6-4e3d-adbc-5ea741addc44"
+   "auto": true
   },
   {
    "id": "4e699979",
@@ -963,5 +964,6 @@
    "run": 323,
    "auto": true
   }
- ]
+ ],
+ "cleared": 1
 }
