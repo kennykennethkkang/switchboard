@@ -73,6 +73,14 @@
    "from": "e46c6979-a765-4785-b840-9b5b59397893",
    "name": "Codex Terminal View Setup",
    "short": "After the worktree codex-terminal-view-setup-0096 merges..."
+  },
+  {
+   "id": "461b176b",
+   "text": "Live check of Codex's own screen for role jobs (chat Codex Terminal View Setup), once Codex has room (5h limit reset 2026-12-14 5:24 AM) and the release is installed: run one engineer-codex job from a Claude chat, watch the 'Codex engineer' tab show the real Codex screen, type into it, confirm the lead gets the Report; then one job from a devcontainer chat (its socket path may not connect from the host; the tab should then close quietly).",
+   "at": 1797248420085,
+   "from": "e46c6979-a765-4785-b840-9b5b59397893",
+   "name": "Codex Terminal View Setup",
+   "short": "Live check of Codex's own screen for role jobs (chat..."
   }
  ],
  "removed": {
