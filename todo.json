@@ -73,18 +73,6 @@
    "from": "d16c3a38-8091-49e8-b867-b128c26c4fa5",
    "name": "Risk Assessment Tool Setup",
    "short": "After the worktree risk-assessment-tool-setup-0aae..."
-  },
-  {
-   "id": "e8cea7f5",
-   "text": "extension/test/hub.test.ts \"Codex usage limit: shows the limit and queues a Codex retry a minute past the 100% Codex window\" fails whenever the real ~/.claude/switchboard/codex-limits.json shows Codex at 100% (seen 2026-12-14 on untouched HEAD 363bdc8 from chat Codex Terminal View Setup). Make the test use a scratch limits file instead of the live one.",
-   "at": 1797238838874,
-   "from": "e46c6979-a765-4785-b840-9b5b59397893",
-   "name": "Codex Terminal View Setup",
-   "short": "extension/test/hub.test.ts \"Codex usage limit:",
-   "chat": "a58a34db-6bfe-4be9-b66a-eff9dab69522",
-   "host": "62903adf5e340f87",
-   "run": 336,
-   "auto": true
   }
  ],
  "removed": {
@@ -859,7 +847,8 @@
   "94eca4d9": 1797116572652,
   "6603de34": 1797150869748,
   "095645e1": 1797231080582,
-  "265b06ed": 1797236803430
+  "265b06ed": 1797236803430,
+  "e8cea7f5": 1797238910263
  },
  "order": {
   "ids": [
@@ -877,6 +866,17 @@
  "seq": 336,
  "streak": 130,
  "ticked": [
+  {
+   "id": "e8cea7f5",
+   "text": "extension/test/hub.test.ts \"Codex usage limit: shows the limit and queues a Codex retry a minute past the 100% Codex window\" fails whenever the real ~/.claude/switchboard/codex-limits.json shows Codex at 100% (seen 2026-12-14 on untouched HEAD 363bdc8 from chat Codex Terminal View Setup). Make the test use a scratch limits file instead of the live one.",
+   "from": "e46c6979-a765-4785-b840-9b5b59397893",
+   "name": "Codex Terminal View Setup",
+   "short": "extension/test/hub.test.ts \"Codex usage limit:",
+   "run": 336,
+   "auto": true,
+   "at": 1797238910263,
+   "by": "a58a34db-6bfe-4be9-b66a-eff9dab69522"
+  },
   {
    "id": "265b06ed",
    "text": "Memory health leftovers (from To-do 334, memory consolidation chat ae1f952a): run the memory-fix skill's judgment steps on 4 items. Stale: Armasu memory armasu-tryon-api.md (check against Armasu code and git; update, supersede or report). Unproven over 14 days: claude-mods memory rc-session-end-signal.md, switchboard memory learn-added-claims-check.md and subagent-bash-stuck-before-hooks.md (prove in code, git or the note's chat and drop the status line plus add the MEMORY.md line, else move to archive/). Gold check before and after.",
@@ -971,17 +971,6 @@
    "name": "Video Harness Swarm Switchboard Fix",
    "short": "From chat video-harness-swarm-switchboard-fix-0775:",
    "run": 326,
-   "auto": true
-  },
-  {
-   "id": "acb645f1",
-   "text": "Upgrade node@24 to 24.24.0 on this Mac without losing node. Since npm 12.2.3 and corepack 0.37.0 link /opt/homebrew/bin/npm, npx and corepack outside the keg, brew upgrade node@24 hits a link conflict and Keg#link rolls back, leaving node unlinked (memory brew-node24-link-conflict). Message busy chats first (ListAgents), then brew upgrade node@24, brew link --overwrite node@24, npm install -g npm@12.2.3 corepack@0.37.0, and check node -v, npm -v, corepack -v, pnpm -v, with an adjust record and undo. From chat \"To-do 316: Update npm 11 to 12\" (1047ac).",
-   "at": 1797089224812,
-   "by": "707e77e7-1b5d-4244-80fe-629246aefd39",
-   "from": "020a4920-e7a6-4684-9577-b918a12bf220",
-   "name": "To-do 316: Update npm 11 to 12 on this Mac (npm outdated -g show",
-   "short": "Upgrade node@24 to 24.24.0 on this Mac without losing node.",
-   "run": 325,
    "auto": true
   }
  ]
