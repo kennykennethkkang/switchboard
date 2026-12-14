@@ -65,6 +65,14 @@
    "run": 332,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "233c7b36",
+   "text": "After the worktree codex-terminal-view-setup-0096 merges into main (read Ship's merge.text in /hub/state, never poll main): release Codex's own screen for engineer-codex and qa-codex jobs (chat Codex Terminal View Setup). Bump, package and install the extension first (activation writes ~/.claude/switchboard/codex-screen.py), check the file exists, then install the agents (claude-mods kit/agents engineer-codex.md and qa-codex.md, line 'python3 ~/.claude/switchboard/codex-screen.py codex exec'). CHANGELOG line: Codex jobs now run in Codex's own terminal screen; the job tab attaches live (type to steer, Esc stops), the Report still returns to the lead. claude-mods needs its own commit for the two agent files.",
+   "at": 1797248419941,
+   "from": "e46c6979-a765-4785-b840-9b5b59397893",
+   "name": "Codex Terminal View Setup",
+   "short": "After the worktree codex-terminal-view-setup-0096 merges..."
   }
  ],
  "removed": {
@@ -862,13 +870,13 @@
   {
    "id": "0d9c8525",
    "text": "After the worktree risk-assessment-tool-setup-0aae merges into main (read Ship's merge.text in /hub/state, never poll main): release it. Bump the version, add a CHANGELOG line (new risk-assess kit skill; Run indefinitely rounds run it before the done line; usage-meter 0.6.18), package and install. From chat Risk Assessment Tool Setup.",
+   "at": 1797239689903,
+   "by": "122eaf1b-65df-4528-8d46-d0caf06ae8ea",
    "from": "d16c3a38-8091-49e8-b867-b128c26c4fa5",
    "name": "Risk Assessment Tool Setup",
    "short": "After the worktree risk-assessment-tool-setup-0aae...",
    "run": 337,
-   "auto": true,
-   "at": 1797239689903,
-   "by": "122eaf1b-65df-4528-8d46-d0caf06ae8ea"
+   "auto": true
   },
   {
    "id": "e8cea7f5",
