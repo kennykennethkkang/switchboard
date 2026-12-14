@@ -77,10 +77,14 @@
   {
    "id": "e8cea7f5",
    "text": "extension/test/hub.test.ts \"Codex usage limit: shows the limit and queues a Codex retry a minute past the 100% Codex window\" fails whenever the real ~/.claude/switchboard/codex-limits.json shows Codex at 100% (seen 2026-12-14 on untouched HEAD 363bdc8 from chat Codex Terminal View Setup). Make the test use a scratch limits file instead of the live one.",
-   "at": 1797238835789,
+   "at": 1797238838874,
    "from": "e46c6979-a765-4785-b840-9b5b59397893",
    "name": "Codex Terminal View Setup",
-   "short": "extension/test/hub.test.ts \"Codex usage limit:"
+   "short": "extension/test/hub.test.ts \"Codex usage limit:",
+   "chat": "a58a34db-6bfe-4be9-b66a-eff9dab69522",
+   "host": "62903adf5e340f87",
+   "run": 336,
+   "auto": true
   }
  ],
  "removed": {
@@ -870,7 +874,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 335,
+ "seq": 336,
  "streak": 130,
  "ticked": [
   {
