@@ -65,16 +65,6 @@
    "run": 332,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "095645e1",
-   "text": "Memory consolidation: 10 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-14-4a904e5a.md. Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
-   "at": 1797230962358,
-   "short": "Memory consolidation:",
-   "chat": "ae1f952a-2f5e-4372-ae86-c40a848f0406",
-   "host": "62903adf5e340f87",
-   "run": 334,
-   "auto": true
   }
  ],
  "removed": {
@@ -847,7 +837,8 @@
   "d671345f-ok": 1797110102112,
   "4e699979": 1797110634953,
   "94eca4d9": 1797116572652,
-  "6603de34": 1797150869748
+  "6603de34": 1797150869748,
+  "095645e1": 1797231080582
  },
  "order": {
   "ids": [
@@ -865,6 +856,15 @@
  "seq": 334,
  "streak": 130,
  "ticked": [
+  {
+   "id": "095645e1",
+   "text": "Memory consolidation: 10 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-14-4a904e5a.md. Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
+   "short": "Memory consolidation:",
+   "run": 334,
+   "auto": true,
+   "at": 1797231080582,
+   "by": "ae1f952a-2f5e-4372-ae86-c40a848f0406"
+  },
   {
    "id": "94eca4d9",
    "text": "After the worktree video-harness-swarm-switchboard-fix-0775 merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). CHANGELOG lines: \"Codex chats and engineer-codex/qa-codex runs start with -p switchboard: ~/.codex/switchboard.config.toml turns off the gated plugins (marketing-skills, aws-core, bland, auth0, playwright, founder, claude-seo), about 8k fewer characters on every Codex request.\" and \"Codex tool map says where the off plugins' SKILL.md files are.\" The claude-mods kit/agents and kit/kit.mjs edits ship with it.",
@@ -961,17 +961,6 @@
    "name": "Codex 6 3 MiroFish Setup",
    "short": "From chat 'Codex 6.3 MiroFish setup':",
    "run": 324,
-   "auto": true
-  },
-  {
-   "id": "aa667ce6",
-   "text": "After the Codex usage limit resets (6:47 AM 2026-12-12), from chat 'Codex 6.3 MiroFish setup' (worktree codex-6-3-mirofish-setup-21e7): rerun the Persistent arm alone: cd extension/kit/skills/model-bench && node scripts/bench.mjs --codex gpt-6.3-astra@persistent --roles engineer,qa --tasks q3,p2 --reps 1 --out ~/.claude/model-bench/codex-6.3 ; compare with luna@high/astra@high already in results.json (99-100%), report score, wall and tokens, and say if Persistent is worth it on the Plus plan.",
-   "at": 1797088057955,
-   "by": "7d3ce382-f8b6-4b4c-9075-067f90d840ba",
-   "from": "1269beb7-ed58-4e06-aa3c-511867ab2fb0",
-   "name": "Codex 6 3 MiroFish Setup",
-   "short": "After the Codex usage limit resets (6:47 AM 2026-12-12),...",
-   "run": 323,
    "auto": true
   }
  ]
