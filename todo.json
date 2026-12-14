@@ -65,18 +65,6 @@
    "run": 332,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "265b06ed",
-   "text": "Memory health leftovers (from To-do 334, memory consolidation chat ae1f952a): run the memory-fix skill's judgment steps on 4 items. Stale: Armasu memory armasu-tryon-api.md (check against Armasu code and git; update, supersede or report). Unproven over 14 days: claude-mods memory rc-session-end-signal.md, switchboard memory learn-added-claims-check.md and subagent-bash-stuck-before-hooks.md (prove in code, git or the note's chat and drop the status line plus add the MEMORY.md line, else move to archive/). Gold check before and after.",
-   "at": 1797236468617,
-   "from": "ae1f952a-2f5e-4372-ae86-c40a848f0406",
-   "name": "To-do 334: Memory consolidation",
-   "short": "Memory health leftovers (from To-do 334, memory...",
-   "chat": "e256e84c-52bc-471f-ad19-07a22b974b80",
-   "host": "62903adf5e340f87",
-   "run": 335,
-   "auto": true
   }
  ],
  "removed": {
@@ -850,7 +838,8 @@
   "4e699979": 1797110634953,
   "94eca4d9": 1797116572652,
   "6603de34": 1797150869748,
-  "095645e1": 1797231080582
+  "095645e1": 1797231080582,
+  "265b06ed": 1797236803430
  },
  "order": {
   "ids": [
@@ -868,6 +857,17 @@
  "seq": 335,
  "streak": 130,
  "ticked": [
+  {
+   "id": "265b06ed",
+   "text": "Memory health leftovers (from To-do 334, memory consolidation chat ae1f952a): run the memory-fix skill's judgment steps on 4 items. Stale: Armasu memory armasu-tryon-api.md (check against Armasu code and git; update, supersede or report). Unproven over 14 days: claude-mods memory rc-session-end-signal.md, switchboard memory learn-added-claims-check.md and subagent-bash-stuck-before-hooks.md (prove in code, git or the note's chat and drop the status line plus add the MEMORY.md line, else move to archive/). Gold check before and after.",
+   "from": "ae1f952a-2f5e-4372-ae86-c40a848f0406",
+   "name": "To-do 334: Memory consolidation",
+   "short": "Memory health leftovers (from To-do 334, memory...",
+   "run": 335,
+   "auto": true,
+   "at": 1797236803430,
+   "by": "e256e84c-52bc-471f-ad19-07a22b974b80"
+  },
   {
    "id": "095645e1",
    "text": "Memory consolidation: 10 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-14-4a904e5a.md. Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
@@ -962,17 +962,6 @@
    "name": "To-do 316: Update npm 11 to 12 on this Mac (npm outdated -g show",
    "short": "Upgrade node@24 to 24.24.0 on this Mac without losing node.",
    "run": 325,
-   "auto": true
-  },
-  {
-   "id": "5d6240c3",
-   "text": "From chat 'Codex 6.3 MiroFish setup': add a gpt-6.3-astra price to extension/src/hub/pricing.ts once OpenAI publishes it (now cost shows n/a for its chats).",
-   "at": 1797088167929,
-   "by": "241b6963-d42b-4842-9c2c-1c59467462a7",
-   "from": "1269beb7-ed58-4e06-aa3c-511867ab2fb0",
-   "name": "Codex 6 3 MiroFish Setup",
-   "short": "From chat 'Codex 6.3 MiroFish setup':",
-   "run": 324,
    "auto": true
   }
  ]
