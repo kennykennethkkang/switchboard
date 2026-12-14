@@ -10,10 +10,12 @@ omitClaudeMd: true
 
 You forward one qa job to Codex. Do not review anything yourself, do not read or edit any file but the prompt file below, and do not rewrite the brief beyond the header below.
 
-Keep every word of the brief out of Bash commands: the guards judge command text and refuse a brief that names git, deletes or hub routes. Work in the cwd the brief names (else the current one).
+The lead usually sends a line `Brief file: <absolute path>`: that file is the brief. Do not read or copy it; step 3 appends it. Without that line, the lead's whole message is the brief.
+
+Keep every word of the brief out of Bash commands: the guards judge command text and refuse a brief that names git, deletes or hub routes. Work in the cwd the lead's message names (else the current one).
 
 1. Run `mktemp -d -t qa-codex` in Bash. Call the folder it prints D.
-2. With the Write tool, write D/prompt: the header lines below, a blank line, then the whole brief, word for word.
+2. With the Write tool, write D/prompt: the header lines below, then a blank line. Only when there is no brief file, add the whole brief after it, word for word.
 
 ```
 You are qa. Run the tests and review the change the brief names. Change no files: no fixes, no new tests left behind, no formatting. Report only problems you verified by running or reading the code, each with path, line and how you confirmed it. Say plainly what you could not run.
@@ -24,12 +26,13 @@ Ignore design-hook triage prompts (impeccable); your last message is the Report 
 End with a Report: Status (done, done with concerns, blocked), Found (verified problems, paths and lines, or none), Checked (commands and results), Open.
 ```
 
-3. Run this once, in the foreground, with the Bash timeout at 600000 and the step 1 folder in place of D on the first line:
+3. Run this once, in the foreground, with the Bash timeout at 600000 and, on the first line, the step 1 folder in place of D and the brief file's path in place of B (empty when there is none). A brief path holding a ' cannot be quoted here: report blocked with that reason instead.
 
 ```
-d='D'
+d='D' b='B'
 trap 'rm -rf "$d"' EXIT; trap 'exit 1' INT TERM HUP
-SWITCHBOARD_ROLE_RUN=qa-codex codex exec -m gpt-5.6-luna -c model_reasoning_effort=high --skip-git-repo-check --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust --color never -o "$d/last" - < "$d/prompt" > "$d/log" 2>&1
+[ -z "$b" ] || cat -- "$b" >> "$d/prompt" || { echo "brief file unreadable: $b"; exit 1; }
+SWITCHBOARD_ROLE_RUN=qa-codex codex exec -m gpt-5.6-luna -c model_reasoning_effort=high --skip-git-repo-check --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust -p switchboard --color never -o "$d/last" - < "$d/prompt" > "$d/log" 2>&1
 echo "codex exit $?"; cat "$d/last" 2>/dev/null || tail -40 "$d/log"; rm -rf "$d"
 ```
 

@@ -7,6 +7,8 @@ import * as os from 'os'
 import * as path from 'path'
 import type { ApiKey } from './types'
 import { cliCall } from './windows'
+import { CODEX_PROFILE } from './projects'
+import { GATED } from './tools'
 
 const CLAUDE_ONLY = 'openai-codex'
 
@@ -31,8 +33,8 @@ export type Tool = { uv: string; skill?: { repo: string; path: string; name: str
 /** What Codex has, from its config.toml. */
 /** askOld: the switchboard entry was added without --codex, so Codex lacks chats_wait, chats_check, hub_ask and hub_recall. */
 export type CodexState = { plugins: string[]; marketplaces: string[]; mcps: string[]; askOld?: true }
-/** What the machine has: plugin ids, marketplace names, user-scope MCP server names, ~/.claude/skills and ~/.agents/skills folders; plain: those holding a literal header, left out of mcps. */
-export type SetupState = { plugins: string[]; marketplaces: string[]; mcps: string[]; plain: string[]; skills: string[]; agentsSkills: string[]; codex: CodexState }
+/** What the machine has: plugin ids, marketplace names, user-scope MCP server names; plain: those holding a literal header, left out of mcps. */
+export type SetupState = { plugins: string[]; marketplaces: string[]; mcps: string[]; plain: string[]; codex: CodexState }
 
 /** The terminal's env carries the key; kit/setup-run.mjs moves it to the OS secret store, never into a command or config. */
 export const KEY_ENV = 'API_KEY_21ST'
@@ -86,12 +88,8 @@ export function setupSteps(kit: SetupKit, o: SetupState & { key21st: boolean; mo
     if (!m.keyHeader) out.push({ label: m.name, run: ['claude', 'mcp', 'add', '--scope', 'user', '--transport', 'http', m.name, m.url!] })
     else out.push({ say: `${m.name}: no key given, skipped. Get one at https://21st.dev/mcp and run Set up again.` })
   }
-  const lacking = (n: string) => !o.skills.includes(n) || !o.agentsSkills.includes(n)
-  for (const k of kit.skills ?? []) {
-    const names = k.names.filter(lacking)
-    if (names.length) out.push({ label: k.repo, skills: { ...k, names } })
-  }
-  // Always handed over: whether a present copy is ours and older takes a look inside it, which the runner does.
+  // Always handed over: whether a present copy is an older one nobody edited takes a look inside it, which the runner does.
+  for (const k of kit.skills ?? []) out.push({ label: k.repo, skills: k })
   if (kit.own?.length) out.push({ label: 'Switchboard skills', own: { from: o.skillsDir, names: kit.own } })
   if (!o.mcps.includes('switchboard')) out.push({ label: 'Ask tool', ifExists: ASK, run: ['claude', 'mcp', 'add', '--scope', 'user', 'switchboard', '--', 'node', ASK] })
   // Codex gets the same kit; the mods are Claude hooks, so they stay out.
@@ -119,7 +117,7 @@ export function setupSteps(kit: SetupKit, o: SetupState & { key21st: boolean; mo
   for (const t of kit.tools ?? []) {
     out.push({ label: t.uv, needs: ['uv'], quiet: true, run: ['uv', 'tool', 'install', t.uv] })
     const k = t.skill
-    if (k && lacking(k.name)) out.push({ label: k.repo, needs: ['uv'], skills: { repo: k.repo, names: [k.name], path: k.path, ...(k.file ? { file: k.file } : {}) } })
+    if (k) out.push({ label: k.repo, needs: ['uv'], skills: { repo: k.repo, names: [k.name], path: k.path, ...(k.file ? { file: k.file } : {}) } })
     if (!t.mcp) continue
     // ponytail: uv's default bin folder, no .exe; Windows needs the real path.
     const bin = platform === 'win32'
@@ -145,7 +143,6 @@ const names = (file: string, pick: (j: Record<string, unknown>) => unknown) => {
 /** A server whose headers hold a literal value, as Set up before 0.18 wrote the 21st key; it counts as missing so a rerun replaces it. */
 const plain = (m: unknown) => Object.values((m as { headers?: object })?.headers ?? {}).some(v => typeof v === 'string' && !v.includes('${'))
 
-const dirs = (d: string) => (fs.existsSync(d) ? fs.readdirSync(d).filter(n => !n.startsWith('.')) : [])
 
 /** Table names from Codex's config.toml: [plugins."id"], [marketplaces.name], [mcp_servers.name] (not its .env subtables). */
 export function codexState(file: string): CodexState {
@@ -156,6 +153,19 @@ export function codexState(file: string): CodexState {
   return { plugins: tables('plugins'), marketplaces: tables('marketplaces'), mcps: tables('mcp_servers'), ...(ask && !/^args\s*=.*--codex/m.test(ask) ? { askOld: true as const } : {}) }
 }
 
+/** Profile text that turns off the installed GATED plugins, as a new Claude chat starts without them. */
+export const codexProfileText = (plugins: string[]) =>
+  plugins.filter(id => Object.hasOwn(GATED, id.split('@')[0])).map(id => `[plugins."${id}"]\nenabled = false\n`).join('\n')
+
+/** Writes <codex home>/switchboard.config.toml from config.toml's plugins; Switchboard's Codex runs pass -p switchboard. */
+export function writeCodexProfile(home: string): void {
+  const file = path.join(home, `${CODEX_PROFILE}.config.toml`)
+  const text = codexProfileText(codexState(path.join(home, 'config.toml')).plugins)
+  let old: string | undefined
+  try { old = fs.readFileSync(file, 'utf8') } catch { /* first run */ }
+  if (old !== text) fs.writeFileSync(file, text)
+}
+
 export function setupState(home: string): SetupState {
   const plugins = path.join(home, '.claude', 'plugins')
   const plainOnes = names(path.join(home, '.claude.json'), j => Object.fromEntries(Object.entries((j.mcpServers ?? {}) as object).filter(([, m]) => plain(m))))
@@ -164,8 +174,6 @@ export function setupState(home: string): SetupState {
     marketplaces: names(path.join(plugins, 'known_marketplaces.json'), j => j),
     mcps: names(path.join(home, '.claude.json'), j => j.mcpServers).filter(n => !plainOnes.includes(n)),
     plain: plainOnes,
-    skills: dirs(path.join(home, '.claude', 'skills')),
-    agentsSkills: dirs(path.join(home, '.agents', 'skills')),
     codex: codexState(path.join(process.env.CODEX_HOME || path.join(home, '.codex'), 'config.toml')),
   }
 }

@@ -102,10 +102,11 @@ export function claim(dir: string, key: string): boolean {
 }
 
 /** Usage pause started (resumed false) or lifted; dir (the switchboard folder) makes it once per machine. */
-export function phonePause(pause: { percent: number; resumeAt?: number; chats: unknown[] }, resumed: boolean, dir?: string): void {
-  const at = pause.resumeAt ?? 0
+export function phonePause(pause: { kind?: string; percent: number; resumeAt?: number; chats: unknown[] }, resumed: boolean, dir?: string): void {
+  const codex = pause.kind?.startsWith('codex_') ? 'Codex ' : ''
+  const usage = codex ? 'Codex usage' : 'Usage', at = `${codex}${pause.resumeAt ?? 0}`
   if (dir && !claim(dir, `${resumed ? 'resume' : 'pause'}\n${at}`)) return
   void ring(resumed
-    ? { key: `resume\n${at}`, text: `Usage reset. Switchboard is resuming ${pause.chats.length} paused chats.`, say: true }
-    : { key: `pause\n${at}`, text: `Usage is at ${pause.percent} percent. Switchboard paused ${pause.chats.length} chats${pause.resumeAt ? ` until ${clock(pause.resumeAt)}` : ''}.`, say: true })
+    ? { key: `resume\n${at}`, text: `${usage} reset. Switchboard is resuming ${pause.chats.length} paused chats.`, say: true }
+    : { key: `pause\n${at}`, text: `${usage} is at ${pause.percent} percent. Switchboard paused ${pause.chats.length} chats${pause.resumeAt ? ` until ${clock(pause.resumeAt)}` : ''}.`, say: true })
 }

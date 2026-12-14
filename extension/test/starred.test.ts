@@ -31,6 +31,6 @@ describe('starred', () => {
     assert.equal(rows[0].digest.resume, 'claude --resume a')
     assert.equal(rows[1].name, 'gone')
     assert.equal(rows[1].live, false)
-    assert.equal(rows[1].digest.resume, 'codex resume --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust b')
+    assert.equal(rows[1].digest.resume, 'codex resume --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust -p switchboard b')
   })
 })

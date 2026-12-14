@@ -157,3 +157,12 @@
 .nc-more-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
 .nc-more > summary:focus-visible { outline: 2px solid var(--hub-blue); outline-offset: 2px; border-radius: 4px; }
 @media (pointer: coarse) { .nc-more > summary { display: flex; align-items: center; min-height: 44px; } }
+
+/* iPhone: the strip leaves the fixed chrome and closes the page, so only the tab bar stays pinned. */
+@media (max-width: 760px) and (pointer: coarse) {
+  .now { gap: 12px; }
+  .sb { position: static; height: 44px; margin-top: 8px; font-size: 12px; background: var(--hub-canvas); }
+  .sb-btn { font-size: 12px; }
+  .sb .sb-toggle { border-color: transparent; background: none; padding-inline: 8px; }
+  .hub-inert-note { bottom: calc(var(--nav-h, 52px) + 8px + env(safe-area-inset-bottom)); }
+}

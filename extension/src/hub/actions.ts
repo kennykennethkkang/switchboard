@@ -26,7 +26,7 @@ import { accountsNote, readLinks, readLogins } from './logins'
 import { agentNote } from './agent-logins'
 import { CLI_APPS, cliBinary, cliBusy, deviceUrl, endCli, startCli } from './cli-logins'
 import { awsBinary, browserEnv, chromeCall, chromeChoice, deleteAwsProfile, loginError, moveProfile, readAwsConfig, refreshIdentity, rowText, browserFor, profileFor, readPrefs, readSessions, sameLogin, ssoProfile, validProfileName, writeOpenChrome, writePrefs, writeSessions } from './aws'
-import { SHELL, ask, shellQuote, chainBase, codexArgs, scriptBody, scriptLine, chainVersion, freshPrompt, inWorkspace, labelNote, newChatCommand, nextChainName, projectName, repoTop, stillRunning, ultracodeFlags } from './projects'
+import { SHELL, ask, shellQuote, chainBase, codexArgs, codexCommand, scriptBody, scriptLine, chainVersion, freshPrompt, inWorkspace, labelNote, newChatCommand, nextChainName, projectName, repoTop, stillRunning, ultracodeFlags } from './projects'
 import { insideCwd, libraryInventory, projectInventory, safeFile } from './local'
 import { addWorktree, fixUpDue, fixUpPrompt, noteFixUp, type GitResult } from './git'
 import { seedHistory } from './prompt-history'
@@ -129,14 +129,14 @@ export function bindCodexTerminals(chats: ChatRow[], now = Date.now(), onTied?: 
   codexStarts = codexStarts.filter(s => !tied.has(s.key))
 }
 
-/**
- * A Codex chat runs as its terminal's own process, with no shell around it: when Codex quits the terminal ends,
- * so a message typed into it can never land at a shell prompt. Answers why it could not start.
- */
+/** Answers why a Codex chat could not start. */
 async function codexTerminal(name: string, cwd: string, args: string[], sessionId?: string, env?: Record<string, string>, run?: { model?: string; effort?: string }): Promise<vscode.Terminal | string> {
   const bin = await cliPath('codex')
   if (!bin) return 'codex is not on PATH'
-  const t = openChatTerminal({ name, cwd, env: { ...chatEnv(cwd), ...env }, shellPath: bin, shellArgs: codexArgs(args, run) }, AIS.codex.name, sessionId)
+  const fileBacked = process.platform !== 'win32' && args[0] !== 'resume' && args[0]?.trim() ? messageFile(args[0]) : undefined
+  const commandArgs = fileBacked ? args.slice(1) : args
+  const t = openChatTerminal({ name, cwd, env: { ...chatEnv(cwd), ...env }, ...(process.platform === 'win32' ? { shellPath: bin, shellArgs: codexArgs(args, run) } : {}) }, AIS.codex.name, sessionId)
+  if (process.platform !== 'win32') t.sendText(codexCommand(bin, codexArgs(commandArgs, run), fileBacked))
   codexBorn.set(t, Date.now())
   return t
 }
@@ -552,7 +552,19 @@ export async function answerInTerminal(pid: number, keys: string[], claim: () =>
   return undefined
 }
 
-/** Reopens a chat by its id in a new terminal in the chat's folder (known, else folder). prompt: a Claude chat's first message. */
+/** Types a Codex permission answer into the terminal tied to the chat. */
+export async function answerInCodex(sessionId: string, keys: string[], claim: () => boolean): Promise<string | undefined> {
+  const t = codexTerm(sessionId)
+  if (!t || t.exitStatus !== undefined) return `that Codex chat has no terminal in this ${editor.name} window`
+  if (!claim()) return 'that prompt is already answered or gone'
+  for (const [i, k] of keys.entries()) {
+    if (i) await new Promise(r => setTimeout(r, 300))
+    t.sendText(k, false)
+  }
+  return undefined
+}
+
+/** Reopens a chat by its id in a new terminal in the chat's folder (known, else folder). prompt: the first message (Claude and Codex). */
 export async function resumeChat(sessionId: string, ai: AiId, prompt?: string, folder?: string): Promise<string | undefined> {
   // The id goes into a shell line: only the hex and dashes a session id has.
   if (!/^[0-9a-f-]{8,64}$/i.test(sessionId)) return 'Not a chat id'
@@ -561,7 +573,7 @@ export async function resumeChat(sessionId: string, ai: AiId, prompt?: string, f
   if (!cwd || !fs.existsSync(cwd)) return 'That chat\'s folder is gone'
   const name = `${AIS[ai].name}: ${projectName(cwd)}`
   if (ai === 'codex') {
-    const t = await codexTerminal(name, cwd, ['resume', sessionId], sessionId)
+    const t = await codexTerminal(name, cwd, ['resume', sessionId, ...(prompt ? [prompt] : [])], sessionId)
     if (typeof t === 'string') return t
     t.show(true)
     codexTerminals.set(sessionId, t)

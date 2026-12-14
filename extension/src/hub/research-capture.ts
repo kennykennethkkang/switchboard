@@ -55,6 +55,9 @@ export class ResearchCapture {
   private runs = new Map<string, Run>()
   private addsTo = new Map<string, string>()
 
+  /** The report an Ask more chat adds to, while it runs. */
+  reportOf(sessionId: string): string | undefined { return this.addsTo.get(sessionId) }
+
   /** The finished report this payload ends, or undefined. */
   hook(p: Payload, reply: (file: unknown) => string = transcriptReply, draft: (sessionId: string) => string = id => readDraft(path.join(RESEARCH_ROOT, '.drafts'), id)?.text ?? ''): Captured | undefined {
     const id = typeof p.session_id === 'string' ? p.session_id : undefined
@@ -91,7 +94,7 @@ export class ResearchCapture {
         run.real = true
         if (typeof input.args === 'string' && input.args.trim()) { run.addsTo ??= researchTarget(input.args); run.args = stripResearchInstructions(input.args) }
       }
-      // A web call in a Research-space chat is research too (same rule as ResearchTrigger in research-window.ts).
+      // A web call in a Research-space chat is research too (isResearch in research.ts).
       if (WEB.has(String(p.tool_name)) && isResearch(p.cwd)) run.real = true
     } else if (event === 'SubagentStart' && RESEARCHER(p.agent_type)) {
       run.real = true

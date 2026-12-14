@@ -57,3 +57,17 @@ test('Windows Research paths and killed chats', () => {
   } as unknown as Pick<HubState, 'researchDrafts' | 'research' | 'chats' | 'progress'>
   assert.deepEqual(liveDrafts(hub, 100), [])
 })
+
+test('a Research-space chat shows from its first search, before any draft; a project chat does not', () => {
+  const now = 1_000_000
+  const search = [{ tool: 'WebSearch', target: 'crdt sync', role: 'lead', at: now - 1000 }]
+  const hub = {
+    chats: [chat('r1', 'Sync to-do'), { ...chat('p1', 'Login fix'), cwd: '/w/App' }, chat('r2', 'Saved')],
+    progress: [prog('r1', { tools: search }), prog('p1', { cwd: '/w/App', tools: search }), prog('r2', { tools: search })],
+    research: [{ id: 'x', question: 'q', chat: 'Saved', sessionId: 'r2', at: now - 500, sources: 1, seen: true }],
+    researchDrafts: [],
+  } as unknown as Pick<HubState, 'researchDrafts' | 'research' | 'chats' | 'progress'>
+  const got = liveDrafts(hub, now)
+  assert.deepEqual(got.map(d => [d.sessionId, d.text]), [['r1', '']])
+  assert.equal(got[0].now?.searches, 1)
+})

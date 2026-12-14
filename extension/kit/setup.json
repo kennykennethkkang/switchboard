@@ -50,7 +50,8 @@
     { "repo": "tt-a1i/archify", "path": ".", "names": ["archify"] },
     { "repo": "cathrynlavery/diagram-design", "names": ["diagram-design"] },
     { "repo": "caldoai/skills", "names": ["untangle-codebase"] },
-    { "repo": "vercel-labs/ui", "path": "packages/core/skills", "names": ["ui-sdk"] }
+    { "repo": "vercel-labs/ui", "path": "packages/core/skills", "names": ["ui-sdk"] },
+    { "repo": "cloudflare/security-audit-skill", "names": ["security-audit"] }
   ],
   "tools": [
     { "uv": "scrapling[ai]", "skill": { "repo": "D4Vinci/Scrapling", "path": "agent-skill", "name": "scrapling-official" }, "mcp": { "name": "scrapling", "command": "scrapling-mcp" } }

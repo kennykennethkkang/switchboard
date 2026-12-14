@@ -64,7 +64,8 @@ import { follows } from '@/lib/open-chat'
 import { ResearchOffers, ResearchTracker } from './research-offer'
 import { ResearchPanel } from './research-panel'
 import { ResearchPage, ResearchSignal } from './research-library'
-import { startsAsResearch } from '@/lib/research-draft'
+import { liveDrafts, startsAsResearch } from '@/lib/research-draft'
+import { set as setResearch } from './research-state'
 import { Workbench, WorkbenchSignal } from './workbench'
 import { useShortcuts } from '@/hooks/use-shortcuts'
 // Its own chunk with three in it, loaded on the first open.
@@ -197,6 +198,8 @@ export function Switchboard() {
   }
   // Phone: back up to the picked card in the rail.
   const toRail = () => {
+    // Touch phone shows the list or the chat, so back means close the chat.
+    if (matchMedia(`${NARROW} and (pointer: coarse)`).matches) { setPick({ key: false }); window.scrollTo({ top: 0 }); return }
     const card = document.querySelector<HTMLElement>('.hub-rail .hub-card[aria-pressed="true"]')
     const to = card ?? document.querySelector<HTMLElement>('.hub-rail')
     to?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' })
@@ -267,9 +270,12 @@ export function Switchboard() {
   }
   const waitProps = (chat: Card['chat']) => ({ targets: waitTargets(hub.chats, chat, hub.links), problem, onWait: (to: string) => send({ type: 'hub-wait-for', from: chat.sessionId, to }) })
   const chipsOf = (id: string) => linkChips(hub.links, hub.chats, id)
-  const held = hub.pause?.chats.map(c => c.sessionId)
+  const held = hub.pause || hub.codexPause ? [...hub.pause?.chats ?? [], ...hub.codexPause?.chats ?? []].map(c => c.sessionId) : undefined
   const phoneHint = phoneOn && <p className="hub-phone-mode"><i aria-hidden />Phone mode: questions, stuck and finished chats ring your phone</p>
-  const pauseBanner = <PauseBanner pause={hub.pause} onResume={() => send({ type: 'hub-pause', action: 'resume' })} onCancel={() => send({ type: 'hub-pause', action: 'cancel' })} />
+  const pauseBanner = <>
+    <PauseBanner pause={hub.pause} onResume={() => send({ type: 'hub-pause', action: 'resume' })} onCancel={() => send({ type: 'hub-pause', action: 'cancel' })} />
+    <PauseBanner pause={hub.codexPause} onResume={() => send({ type: 'hub-pause', action: 'resume', ai: 'codex' })} onCancel={() => send({ type: 'hub-pause', action: 'cancel', ai: 'codex' })} />
+  </>
   const menu = (chat: Card['chat']) => <ChatMenu chat={chat} starred={starred.includes(chat.sessionId)} send={send} onMac={isVSCode} onRead={read(chat)} {...waitProps(chat)} />
   // Matches the panel: open items plus the ones only Kenneth can do, in the project the panel shows.
   const planList = plan.folder ? todos[plan.folder] : undefined
@@ -393,7 +399,7 @@ export function Switchboard() {
         onAnswer={(askId, choice) => send({ type: 'hub-answer', sessionId: current.chat.sessionId, askId, choice })} onCopy={copy}
         block={approveBlock(current.progress)} approve={current.progress?.state === 'done' ? approveBar(current.chat.sessionId) : undefined}
         check={current.progress?.state === 'needs-you' ? hub.doneChecks?.[current.chat.sessionId] : undefined}
-        limits={hub.live.flatMap(l => l.limits)} autoContinue={hub.keep.autoContinue} autoResume={hub.controls.switchboard.autoResume !== false}
+        limits={current.chat.ai === 'codex' ? hub.codexKept ?? [] : hub.live.flatMap(l => l.limits)} autoContinue={hub.keep.autoContinue} autoResume={hub.controls.switchboard.autoResume !== false}
         onSend={text => send(boxNote(current.chat) ? { type: 'hub-new-chat', path: current.chat.cwd, text, remote: false } : { type: 'hub-send', sessionId: current.chat.sessionId, text })} />
     : <section style={{ padding: 20, color: 'var(--hub-ash)' }}>No chat open. Pick one from the list, or press New chat to start one.</section>
   // The newest chat in the shown folder that finished: its commit message and test run go on the Ship card.
@@ -431,14 +437,16 @@ export function Switchboard() {
   // Research offers sit under the Needs you items; hubCounts counts them.
   const needsWith = <>{stuck}<ResearchOffers hub={hub} send={send} /></>
   const choice = sb.coderView === undefined && <ViewChoice onPick={on => send({ type: 'hub-coder-view', on })} />
-  const tracker = <ResearchTracker hub={hub} send={send} onOpen={openChat} />
+  // A Research-space run shows on the Research page; a project chat's research shows under its chat.
+  const openResearch = (id: string) => { if (liveDrafts(hub).some(d => d.sessionId === id)) { setResearch({ live: id }); go('research') } else openChat(id) }
+  const tracker = <ResearchTracker hub={hub} onOpen={openChat} onResearch={openResearch} />
   const pages: Record<Exclude<Page, `map-${string}`>, ReactNode> = {
     now: coder
       ? <>{choice}{run && !run.dismissed && <FirstRunCard run={run} onStep={step} onHide={hideRun} compact ready={toApprove && { name: toApprove.name, open: () => openChat(toApprove.id) }} />}
         <NowLayouts hub={hub} send={send} projects={projects} todo={todoAt ? { folder: todoAt, list } : undefined} onPlan={() => go('plan')} page={<NowPage day={dayNumbers(today, tasks)} needs={needsWith} needsCount={needsCount} working={lanes.working} done={lanes.done} jarvis={jarvis} filter={filter} stuck={hub.stuck}
           onOpen={openChat} onDone={onDone} tint={tintOf} />} /></>
       : <>{choice}<SimpleHome hub={hub} send={send} run={run} onStep={step} onHide={hideRun} onProject={() => step('project')} asking={panel !== 'none'} needs={needsWith} needsCount={needsCount} working={lanes.working} done={lanes.done} onOpen={openChat} onDone={onDone} tint={tintOf} /></>,
-    chats: <div className="hub-chats">
+    chats: <div className="hub-chats" data-open={pick.id && current?.chat.sessionId === pick.id ? '' : undefined}>
       <aside className="hub-rail" aria-label="Chats">{filter}{chatCards}{history}{coder && <Snapshots hub={hub} send={send} />}</aside>
       <div className="hub-chat-main">{current && <button type="button" className="hub-btn cp-back" onClick={toRail}>‹ Back to chats</button>}{picture}{current && <ResearchPanel key={`rp-${current.chat.sessionId}`} sessionId={current.chat.sessionId} hub={hub} inline />}</div>
     </div>,

@@ -1295,3 +1295,136 @@ describe('indefinite-done', () => {
     assert.ok(commandProblem({ type: 'hub-smart-set', kind: 'model', task: 'fix', value: 4 }))
   })
 })
+
+describe('Codex usage limit', () => {
+  const now = Date.UTC(2026, 11, 12, 10)
+  const reset = now + 2 * 3_600_000
+  const msg = "You've hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro), visit https://chatgpt.com/settings/usage to purchase more credits or try again at 6:47 AM."
+  const setup = () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'codex-limit-'))
+    const file = path.join(dir, 'retries-x.json')
+    const h = new HubService()
+    h.keepRetries(file)
+    h.set({ chats: [
+      { pid: 0, sessionId: 'x', name: 'x', cwd: '/r', link: '', live: true, why: [], ai: 'codex', status: 'busy' },
+      { pid: 1, sessionId: 'k', name: 'k', cwd: '/r', link: '', live: true, why: [] },
+    ] })
+    h.codexOwns = () => true
+    return { h, dir, file }
+  }
+  const hitCodex = (h: HubService, at = now) => h.hook({ session_id: 'x', cwd: '/r', hook_event_name: 'StopFailure', error: 'rate_limit', last_assistant_message: msg, ai: 'codex' }, at)
+  const read = (dir: string, name: string) => { try { return JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8')) } catch { return {} } }
+
+  it('shows the limit and queues a Codex retry a minute past the 100% Codex window, never touching Claude out', () => {
+    const { h, dir, file } = setup()
+    h.noteCodex([{ kind: 'codex_five_hour', percentUsed: 100, resetsAt: new Date(reset).toISOString() }])
+    hitCodex(h)
+    assert.ok(h.get().progress.find(p => p.sessionId === 'x')?.limited)
+    assert.equal(h.get().limitsKept?.out, undefined)
+    assert.equal(read(dir, 'limits.json').out, undefined)
+    assert.deepEqual(h.goneDue(() => false, reset), [], 'not before the reset')
+    const k = new HubService(); k.keepRetries(file)
+    assert.deepEqual(k.goneDue(() => false, reset + 60_000), [{ sessionId: 'x', cwd: '/r', ai: 'codex' }], 'kept with its AI')
+  })
+
+  it('falls back to "try again at" in the message', () => {
+    const { h } = setup()
+    const at = new Date(2026, 11, 12, 6, 47).getTime(), before = at - 3_600_000
+    hitCodex(h, before)
+    assert.deepEqual(h.goneDue(() => false, at + 59_000), [])
+    assert.equal(h.goneDue(() => false, at + 60_000)[0]?.ai, 'codex')
+  })
+
+  it('a mirror queues nothing', () => {
+    const { h } = setup()
+    h.hook({ session_id: 'x', cwd: '/r', hook_event_name: 'StopFailure', error: 'rate_limit', last_assistant_message: msg, ai: 'codex' }, now, true)
+    assert.ok(!h.retrying())
+  })
+
+  const codex99 = (h: HubService, at = now, resetAt = reset, pct = 99) => h.noteCodex([{ kind: 'codex_five_hour', percentUsed: pct, resetsAt: new Date(resetAt).toISOString() }], at)
+  const claude99 = (h: HubService, resetAt: number, at = now) => h.ingest({ token: h.token, kind: 'live', sessionId: 'k', cwd: '/r', limits: [{ kind: 'five_hour', percentUsed: 99, resetsAt: new Date(resetAt).toISOString() }] }, at)
+  const second = (dir: string, chats: HubService['get'] extends () => infer S ? S extends { chats: infer C } ? C : never : never, owns: (id: string) => boolean) => {
+    const b = new HubService()
+    b.keepRetries(path.join(dir, 'retries-y.json'))
+    b.set({ chats })
+    b.codexOwns = owns
+    return b
+  }
+
+  it('pauses owned busy Codex chats at pauseAt in their own slot, through codex-limits.json only', () => {
+    const { h, dir } = setup()
+    h.hook({ session_id: 'k', cwd: '/r', hook_event_name: 'SessionStart' }, 1)
+    codex99(h)
+    assert.equal(h.get().pause, undefined)
+    assert.equal(h.get().codexPause?.resumeAt, reset + 60_000)
+    assert.deepEqual(h.get().codexPause?.chats.map(c => c.sessionId), ['x'])
+    assert.equal(read(dir, 'limits.json').paused, undefined)
+    assert.equal(read(dir, 'codex-limits.json').paused, true)
+    assert.equal(read(dir, 'codex-limits.json').windows[0].percentUsed, 99)
+    assert.equal(h.goneDue(() => false, reset + 60_000)[0]?.ai, 'codex')
+    h.pauseTick(reset + 60_000)
+    assert.equal(h.get().codexPause, undefined)
+    assert.equal(read(dir, 'codex-limits.json').paused, undefined)
+  })
+
+  it('a Codex pause leaves Claude alone: its pause starts, its holds join, its Resume now stays its own', () => {
+    const { h, dir } = setup()
+    h.hook({ session_id: 'k', cwd: '/r', hook_event_name: 'SessionStart' }, 1)
+    codex99(h)
+    claude99(h, now + 3_600_000, now + 1)
+    assert.deepEqual(h.get().pause?.chats.map(c => c.sessionId), ['k'])
+    h.ingest({ token: h.token, kind: 'hold', sessionId: 'k', hold: { kind: 'five_hour', percent: 99, resetsAt: now + 3_600_000 } }, now + 2)
+    assert.deepEqual(h.get().pause?.chats.map(c => c.sessionId), ['k'])
+    assert.deepEqual(h.get().codexPause?.chats.map(c => c.sessionId), ['x'])
+    h.endCodexPause(true, now + 3)
+    assert.equal(read(dir, 'limits.json').pauseOff, undefined)
+    assert.equal(read(dir, 'limits.json').paused, true, 'the Claude pause holds on')
+    assert.equal(read(dir, 'codex-limits.json').pauseOff, reset + 60_000)
+    assert.ok(h.get().pause)
+    h.endPause(true, now + 4)
+    assert.equal(read(dir, 'codex-limits.json').pauseOff, reset + 60_000, 'a Claude Resume now never touches the Codex file')
+    codex99(h, now + 5, now + 4 * 3_600_000)
+    assert.ok(h.get().codexPause, 'a later Codex window pauses again')
+  })
+
+  it("two windows' Codex pauses both stay listed", () => {
+    const a = setup()
+    a.h.codexOwns = id => id === 'x'
+    const chats = [...a.h.get().chats, { pid: 2, sessionId: 'y', name: 'y', cwd: '/r', link: '', live: true, why: [], ai: 'codex' as const, status: 'busy' }]
+    a.h.set({ chats })
+    const b = second(a.dir, chats, id => id === 'y')
+    codex99(a.h)
+    codex99(b, now, reset, 99.5)
+    assert.deepEqual(read(a.dir, 'codex-limits.json').pause.chats.map((c: { sessionId: string }) => c.sessionId).sort(), ['x', 'y'])
+    codex99(a.h, now + 1, reset, 99.7)
+    assert.deepEqual(read(a.dir, 'codex-limits.json').pause.chats.map((c: { sessionId: string }) => c.sessionId).sort(), ['x', 'y'])
+  })
+
+  it('a Resume now in one window is not undone by another that loaded the pause', () => {
+    const a = setup()
+    codex99(a.h)
+    const b = second(a.dir, a.h.get().chats, () => false)
+    assert.ok(b.get().codexPause, 'B loaded it')
+    a.h.endCodexPause(true, now + 1)
+    claude99(b, now + 3_600_000, now + 2)
+    assert.equal(read(a.dir, 'codex-limits.json').pauseOff, reset + 60_000)
+    assert.equal(read(a.dir, 'codex-limits.json').paused, undefined)
+    b.pauseTick(now + 3)
+    assert.equal(b.get().codexPause, undefined)
+    codex99(b, now + 4, reset, 99.5)
+    assert.equal(read(a.dir, 'codex-limits.json').paused, undefined)
+    assert.equal(read(a.dir, 'codex-limits.json').pauseOff, reset + 60_000)
+  })
+
+  it('a Codex pause ended in another window lifts here and its held chat goes on', () => {
+    const a = setup()
+    const b = second(a.dir, a.h.get().chats, () => true)
+    codex99(a.h)
+    codex99(b, now, reset, 99.5)
+    assert.ok(b.get().codexPause)
+    a.h.endCodexPause(true, now + 1)
+    b.pauseTick(now + 2)
+    assert.equal(b.get().codexPause, undefined)
+    assert.equal(b.goneDue(() => false, now + 2)[0]?.ai, 'codex')
+  })
+})

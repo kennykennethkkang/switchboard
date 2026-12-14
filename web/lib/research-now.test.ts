@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { emptyHub } from './hub-demo'
-import { researchNow, LIVE_MS, SHOW_MS } from './research-now'
+import { feedOfTools, researchNow, LIVE_MS, SHOW_MS } from './research-now'
 import type { ChatProgress, ChatRow, HubState } from './hub-types'
 
 const NOW = 10_000_000
@@ -45,4 +45,20 @@ test('quiet research is finished unless a researcher still runs; live rows sort 
     ['held', true, 'The chat is running deep research'],
     ['quiet', false, 'The chat is searching “q”'],
   ])
+})
+
+test('feedOfTools turns web calls into feed rows, the last one still running while the chat works', () => {
+  const tools: ChatProgress['tools'] = [
+    { tool: 'Bash', target: 'ls', role: 'lead', at: 1 },
+    { tool: 'WebSearch', target: 'crdt sync', role: 'lead', at: 2 },
+    { tool: 'mcp__exa__web_search', role: 'researcher', at: 3 },
+    { tool: 'WebFetch', target: 'automerge.org', role: 'researcher', at: 4 },
+  ]
+  assert.deepEqual(feedOfTools(tools, true), [
+    { kind: 'search', id: 1, query: 'crdt sync', agent: 'lead', tool: 'WebSearch', state: 'done' },
+    { kind: 'search', id: 2, query: 'exa web_search', agent: 'researcher', tool: 'mcp__exa__web_search', state: 'done' },
+    { kind: 'source', id: 3, url: 'https://automerge.org', agent: 'researcher', tool: 'WebFetch', state: 'reading', pending: [], reads: 1 },
+  ])
+  assert.equal(feedOfTools(tools, false)[2].kind === 'source' && feedOfTools(tools, false)[2].state, 'read')
+  assert.deepEqual(feedOfTools(undefined), [])
 })

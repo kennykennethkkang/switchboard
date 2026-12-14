@@ -1,7 +1,7 @@
 export type UsageTokens = { input: number; output: number; cacheRead: number; cacheWrite: number; thinking: number }
 export type CostOptions = { cacheWrite5m?: number; cacheWrite1h?: number; searches?: number; speed?: string }
 
-// List prices checked 2026-11-23: https://platform.claude.com/docs/en/about-claude/pricing and https://developers.openai.com/api/docs/pricing
+// List prices checked 2026-12-12: https://platform.claude.com/docs/en/about-claude/pricing and https://developers.openai.com/api/docs/pricing
 export type UsageCostSplit = { input: number; output: number; cacheRead: number; cacheWrite: number; search: number }
 
 export function costSplit(model: string, t: UsageTokens, opts: CostOptions = {}): UsageCostSplit | undefined {
@@ -24,6 +24,7 @@ export function costSplit(model: string, t: UsageTokens, opts: CostOptions = {})
     const prices: Record<string, [number, number, number]> = {
       'gpt-6-luna': [0.1, 0.5, 0.01], 'gpt-6-sol': [2, 10, 0.2], 'gpt-6-astra': [10, 50, 1],
       'gpt-6.1-sol': [2, 10, 0.1], 'gpt-6.1-terra': [1, 5, 0.05], 'gpt-6.2-sol': [2, 10, 0.1], 'gpt-6.2-astra': [8, 40, 0.4],
+      'gpt-6.3-astra': [8, 40, 0.4],
       'gpt-5.6-luna': [0.2, 1.2, 0.02], 'gpt-5.6-terra': [2, 12, 0.2], 'gpt-5.6-sol': [4, 20, 0.4], 'gpt-5.5': [5, 30, 0.5],
       'gpt-5.4': [2.5, 15, 0.25], 'gpt-5.3-codex': [1.75, 14, 0.175],
     }

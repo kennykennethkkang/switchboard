@@ -349,6 +349,14 @@ html { -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
 @media (pointer: coarse), (max-width: 760px) { .hub-btn, .hub-switch, .hub-seg > button, .hub select, .hub-search { min-height: 44px; } .hub-btn { min-width: 44px; } }
 /* iOS zooms into any field under 16px. */
 @media (pointer: coarse) { .hub :is(input:not([type=checkbox], [type=radio]), textarea, select), .hub-palette > input { font-size: 16px !important; } }
+/* WebKit's native select look pins its own height and padding; draw the arrow so the 44px rules apply. */
+@media (max-width: 760px) and (pointer: coarse) {
+  :root .hub select {
+    -webkit-appearance: none; appearance: none; padding-right: 28px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%23888' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 10px center;
+  }
+}
 /* Fixed red, white text at 5.6:1 in both themes. */
 .hub .hub-btn.danger { background: #c4202b; border-color: #c4202b; color: #ffffff; }
 @media (hover: hover) and (pointer: fine) { .hub .hub-btn.danger:hover:not(:disabled) { background: #a81b25; border-color: #a81b25; opacity: 1; } }

@@ -51,6 +51,12 @@ export function missedHook(p: ChatProgress | undefined, c: ChatRow, now: number,
   return turn.error ? { ...at, hook_event_name: 'StopFailure', error: turn.error, last_assistant_message: turn.text } : { ...at, hook_event_name: 'Stop', last_assistant_message: turn.text }
 }
 
+/** Codex chats still showing Codex's approval card after the rollout ended the turn: Esc on that dialog fires no hook. */
+export const staleCodexAsks = (chats: ChatRow[], progress: ChatProgress[]): ChatRow[] => chats.filter(c => {
+  const p = c.ai === 'codex' && c.status === 'idle' ? progress.find(x => x.sessionId === c.sessionId) : undefined
+  return !!p?.ask?.codex && (c.updatedAt ?? 0) > p.at
+})
+
 /** The chat's turn ended a while ago and both its status and its hooks say so; background jobs may still run. */
 export const turnOver = (p: ChatProgress, c: ChatRow, now: number): boolean =>
   c.live && c.ai !== 'codex' && (c.status === 'idle' || c.status === 'shell') && c.statusAt !== undefined && now - c.statusAt >= SETTLE_MS

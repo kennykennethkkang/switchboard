@@ -8,7 +8,7 @@ import { vscodeBridge, type HubCommand } from '@/lib/vscode-bridge'
 export type ResearchItem = NonNullable<HubState['research']>[number]
 export type Folders = NonNullable<HubState['researchFolders']>
 
-export type St = { items: ResearchItem[]; folders?: Folders; sel?: string; seen: Record<string, true>; toast?: string; filter: string; ready: boolean; note?: string; drag?: string; /** The open folder: its name, UNFILED, or ALL. */ at: string }
+export type St = { items: ResearchItem[]; folders?: Folders; sel?: string; seen: Record<string, true>; toast?: string; filter: string; ready: boolean; note?: string; drag?: string; /** The open folder: its name, UNFILED, or ALL. */ at: string; /** The live run open in the reader: a session id, null once a report was picked, undefined for the newest. */ live?: string | null }
 export const ALL = '__all'
 export const UNFILED = '__unfiled'
 const EMPTY: St = { items: [], seen: {}, filter: 'all', ready: false, at: ALL }

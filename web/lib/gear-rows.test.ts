@@ -148,7 +148,7 @@ test('pauseValue: on brings back the last value, else 99; off is null', () => {
 })
 
 test('chatGroups: five headings, every label once, strays join Advanced', () => {
-  const labels = ['Continue at usage limit', 'Chat notices', 'Phone mode', 'Show agent browsers', 'Fix stuck items', 'Advanced mode in X', 'Your name']
+  const labels = ['Continue at usage limit', 'Codex chat permissions', 'Chat notices', 'Phone mode', 'Show agent browsers', 'Fix stuck items', 'Advanced mode in X', 'Your name']
   const g = chatGroups(labels.map(label => ({ label })))
   assert.deepEqual(g.map(([h]) => h), ['Chats', 'Notices', 'Windows and phone', 'Advanced'])
   assert.deepEqual(g.flatMap(([, r]) => r.map(x => x.label)).sort(), [...labels].sort())

@@ -78,6 +78,11 @@
 .tdx-pop { position: absolute; z-index: 30; right: 0; top: calc(100% + 6px); display: grid; gap: 12px; width: min(300px, calc(100vw - 32px)); box-sizing: border-box; padding: 12px; border-radius: 10px; border: 1px solid var(--hub-hair-strong); background: var(--hub-elev); box-shadow: var(--hub-shadow-pop); text-align: left; }
 .tdx-pop-acts { display: flex; gap: 8px; justify-content: flex-end; }
 @media (max-width: 720px) { .tdx-pop { position: fixed; left: 12px; right: 12px; top: auto; bottom: calc(84px + env(safe-area-inset-bottom)); width: auto; } }
+/* Phone: a linked cue reads as a link, not a tall empty box; the dot column gives its width back. */
+@media (max-width: 760px) and (pointer: coarse) {
+  .tdx-cue:has(> .tdx-cue-go) { padding-inline: 0; box-shadow: none; }
+  .tdx-dot { margin-inline: 2px 0; }
+}
 @media (prefers-reduced-motion: no-preference) { .tdx-pop { animation: tdx-pop 140ms var(--hub-ease-out); } @keyframes tdx-pop { from { opacity: 0; transform: translateY(-4px); } } }
 
 /* Row cues: inline chips. */

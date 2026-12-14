@@ -29,14 +29,21 @@ export const startsAsResearch = (page: string) => page === 'research'
 
 export type LiveDraft = { sessionId: string; text: string; at: number; title: string; chat: string; now?: ResearchRow }
 
-/** Drafts still being written, newest first, each matched to its chat. A draft whose report is saved, or whose chat is gone, drops off. */
+// Same folder as RESEARCH_ROOT in extension/src/hub/research.ts.
+const inResearch = (cwd?: string) => !!cwd && /[\\/]Documents[\\/]Research(?:[\\/]|$)/.test(cwd)
+
+/** Drafts still being written, newest first, each matched to its chat. A draft whose report is saved, or whose chat is gone, drops off.
+ *  A Research-space chat shows from its first search, with empty text until it writes. */
 export function liveDrafts(hub: Pick<HubState, 'researchDrafts' | 'research' | 'chats' | 'progress'>, now = Date.now()): LiveDraft[] {
   const rows = researchNow(hub, now)
-  return (hub.researchDrafts ?? []).flatMap(d => {
+  const drafts = (hub.researchDrafts ?? []).filter(d => d.text.trim())
+  const starting = rows.filter(r => r.live && !drafts.some(d => d.sessionId === r.sessionId) && inResearch(hub.progress.find(p => p.sessionId === r.sessionId)?.cwd))
+    .map(r => ({ sessionId: r.sessionId, text: '', at: r.at }))
+  return [...drafts, ...starting].sort((a, b) => b.at - a.at).flatMap(d => {
     const chat = hub.chats.find(c => c.sessionId === d.sessionId)
     const p = hub.progress.find(x => x.sessionId === d.sessionId)
     // A chat killed without SessionEnd leaves its draft for up to 2 h: show only drafts of live or working chats.
-    if (!(chat?.live || p?.state === 'working') || !d.text.trim()) return []
+    if (!(chat?.live || p?.state === 'working')) return []
     if (hub.research?.some(r => r.sessionId === d.sessionId && r.at >= d.at)) return []
     const ask = p?.asked?.[0]?.replace(/\s+/g, ' ').trim()
     const title = p?.question?.trim() || (ask && withoutDepth(ask)) || chat?.name || 'Research'

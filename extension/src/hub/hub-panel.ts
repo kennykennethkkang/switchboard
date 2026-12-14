@@ -25,7 +25,7 @@ import { signInsPanel } from './hub-panel-signins'
 import { syncHandle } from './sync'
 import { codexPanel } from './hub-panel-codex'
 import { devPanel } from './hub-panel-dev'
-import { awsLogin, fixUpMerges, answerInTerminal, openLogin, stopDev, closeCodexChat, codexTied, sendToCodex, sendToContainer, continueInFreshChat, exportKit, runSetup, focusChat, newChat, openDiff, openNote, pickTools, rcServer, rcServers, resumeChat, saveChatTools, indefiniteDone, REFINE_TEXT, setBudget, setLoop, loopPrompt, type RunOpts } from './actions'
+import { awsLogin, fixUpMerges, answerInTerminal, answerInCodex, openLogin, stopDev, closeCodexChat, codexTied, sendToCodex, sendToContainer, continueInFreshChat, exportKit, runSetup, focusChat, newChat, openDiff, openNote, pickTools, rcServer, rcServers, resumeChat, saveChatTools, indefiniteDone, REFINE_TEXT, setBudget, setLoop, loopPrompt, type RunOpts } from './actions'
 import { dropEffortGuard, keepEffortDefault } from './picks'
 import { buildSmart, logLoop, readSettings as readSmartSettings, writeSettings as writeSmartSettings } from './smart-select'
 import { applySmartSet, tuneOf } from './smart-tune'
@@ -43,7 +43,6 @@ import { RESEARCH_ROOT, dismissOffer, isResearch } from './research'
 import { listDrafts, pruneDrafts } from './research-drafts'
 import { LIBRARY, addResearchAsk, cancelResearchAsk, deleteResearch, listResearch, locateResearch, markSeen } from './research-library'
 import { addFolder, beginOrganizeResearch, deleteFolder, FAILED_ORGANIZE, finishOrganizeResearch, moveResearch, organizePrompt, organizeResearch, parseOrganizeReply, researchState, renameFolder, setAutoResearch, undoOrganize } from './research-folders'
-import { openResearch } from './research-window'
 import { ADJUSTMENTS, applyStarts, readAdjust, runUndo, skipAction } from './adjustments'
 import { AWS_SESSION_MS, awsProfiles, browserEnv, cacheTimes, chromeChoice, OPEN_CHROME, openChromeScript, browserFor, dueHeadsUps, parseAwsConfig, readAwsConfig, readChrome, readPrefs, readSessions, trackSessions, validProfileName, writeOpenChrome, writeSessions } from './aws'
 import { execFile } from 'child_process'
@@ -944,7 +943,7 @@ function applyStatusBar(): void {
 function applyAsk(): void {
   const sb = hub.get().controls.switchboard
   const mode = sb.claudeMode ?? (sb.askClaude ? 'ask' : 'bypass')
-  Object.assign(ask, { claude: mode === 'ask', auto: mode === 'auto', codex: !!sb.askCodex, codexModel: sb.codexModel, codexEffort: sb.codexEffort })
+  Object.assign(ask, { claude: mode === 'ask', auto: mode === 'auto', codexMode: sb.codexMode ?? (sb.askCodex ? 'ask' : 'bypass'), codexModel: sb.codexModel, codexEffort: sb.codexEffort })
 }
 
 const COMPANY_FILE = path.join(os.homedir(), '.claude', 'switchboard', 'company.json')
@@ -1018,7 +1017,7 @@ async function setSwitchboard(key: SwitchboardKey, value: boolean | number | str
     return
   }
   if (key === 'name') value = cleanName(value)
-  const valid = key === 'idleMinutes' ? value === null || [5, 15, 30, 60].includes(value as number) : key === 'pauseAt' ? value === null || (typeof value === 'number' && Number.isInteger(value) && value >= 50 && value <= 100) : key === 'codexModel' ? value === null || (CODEX_MODELS as readonly unknown[]).includes(value) : key === 'codexEffort' ? value === null || (CODEX_EFFORTS as readonly unknown[]).includes(value) : key === 'notices' ? (NOTICE_KINDS as readonly unknown[]).includes(value) : key === 'noticeSpot' ? (NOTICE_SPOTS as readonly unknown[]).includes(value) : key === 'claudeMode' ? value === 'bypass' || value === 'ask' || value === 'auto' : key === 'name' || typeof value === 'boolean'
+  const valid = key === 'idleMinutes' ? value === null || [5, 15, 30, 60].includes(value as number) : key === 'pauseAt' ? value === null || (typeof value === 'number' && Number.isInteger(value) && value >= 50 && value <= 100) : key === 'codexModel' ? value === null || (CODEX_MODELS as readonly unknown[]).includes(value) : key === 'codexEffort' ? value === null || (CODEX_EFFORTS as readonly unknown[]).includes(value) : key === 'notices' ? (NOTICE_KINDS as readonly unknown[]).includes(value) : key === 'noticeSpot' ? (NOTICE_SPOTS as readonly unknown[]).includes(value) : key === 'claudeMode' || key === 'codexMode' ? value === 'bypass' || value === 'ask' || value === 'auto' : key === 'name' || typeof value === 'boolean'
   if (!valid) return
   if ((key === 'codexModel' || key === 'codexEffort') && value === null) value = undefined
   if (key === 'oneWindow') {
@@ -1036,7 +1035,7 @@ async function setSwitchboard(key: SwitchboardKey, value: boolean | number | str
   if (key === 'statusBar') applyStatusBar()
   if (key === 'noticeSpot') applyNoticeSpot()
   if (key === 'smartModelSwitch' || key === 'codexFirst') saveCompany()
-  if (key === 'askClaude' || key === 'claudeMode' || key === 'askCodex' || key === 'codexModel' || key === 'codexEffort') applyAsk()
+  if (key === 'askClaude' || key === 'claudeMode' || key === 'askCodex' || key === 'codexMode' || key === 'codexModel' || key === 'codexEffort') applyAsk()
   if (key === 'keepApp') keepApp(value !== false)
   if (key === 'syncRules') syncKit()
   if (key === 'showBrowsers') { const why = applyAgentBrowsers(value === true); if (why) log.warn(`Agent browsers: ${why}`) }
@@ -1224,15 +1223,21 @@ export function handleHubMessage(m: WebviewToExtensionMessage): boolean | string
         hub.answered(m.sessionId, ask.id)
         return true
       }
-      if (!chat?.live || chat.ai === 'codex') return refuse('answer that chat in its terminal')
+      // A Codex row's live only means a recent rollout write; answerInCodex checks its terminal.
+      if (!chat || (!chat.live && chat.ai !== 'codex')) return refuse('answer that chat in its terminal')
       if (!ask || ask.id !== m.askId) return refuse('that prompt is already answered or gone')
       const keys = askKeys(ask, m.choice)
       if (typeof keys === 'string') return refuse(keys)
       const claim = () => {
         if (hub.get().progress.find(p => p.sessionId === chat.sessionId)?.ask?.id !== ask.id) return false
-        hub.answered(chat.sessionId, ask.id)
+        // Esc on Codex's approval ends its turn, and no hook follows.
+        if (ask.codex && keys[0] === '\x1b') hub.hook({ session_id: chat.sessionId, cwd: chat.cwd, hook_event_name: 'Stop' }, Date.now(), true)
+        else hub.answered(chat.sessionId, ask.id)
         return true
       }
+      if (chat.ai === 'codex') return ask.codex
+        ? answerInCodex(chat.sessionId, keys, claim).then(problem => problem ? refuse(problem) : true)
+        : refuse('answer that chat in its terminal')
       const type = () => answerInTerminal(chat.pid, keys, claim).then(problem => (problem ? refuse(problem) : true))
       // A card read off the screen types only while that same dialog still shows.
       if (!ask.id.startsWith('screen_')) return type()
@@ -1300,9 +1305,6 @@ export function handleHubMessage(m: WebviewToExtensionMessage): boolean | string
     case 'hub-research-dismiss':
       dismissOffer(hub, m.sessionId)
       return true
-    case 'hub-research-open':
-      openResearch(m.sessionId)
-      return true
     case 'hub-research-reveal':
       try { void vscode.commands.executeCommand('revealFileInOS', vscode.Uri.file(locateResearch(LIBRARY, m.id))); return true } catch (err) { return refuse((err as Error).message) }
     case 'hub-research-ask': {
@@ -1359,6 +1361,13 @@ export function handleHubMessage(m: WebviewToExtensionMessage): boolean | string
       })()
       return true
     }
+    case 'hub-research-pdf':
+      try {
+        if (!listResearch(LIBRARY).find(x => x.id === m.id)?.pdfs?.includes(m.file)) return refuse('That PDF is not pinned to this report')
+        // a local file, so not the Chrome pick web links take
+        execFile(process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'explorer' : 'xdg-open', [m.file], err => { if (err) log.warn('PDF open failed:', err) })
+        return true
+      } catch (err) { return refuse((err as Error).message) }
     case 'hub-research-seen':
     case 'hub-research-delete': {
       try {
@@ -1427,7 +1436,8 @@ export function handleHubMessage(m: WebviewToExtensionMessage): boolean | string
       hub.queue(m.sessionId, { kind: 'compact' })
       return true
     case 'hub-pause':
-      hub.endPause(m.action === 'resume')
+      if (m.ai === 'codex') hub.endCodexPause(m.action === 'resume')
+      else hub.endPause(m.action === 'resume')
       return true
     case 'hub-keep': {
       // onFull is taken from older clients and ignored: a full chat always continues fresh.

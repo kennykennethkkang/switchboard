@@ -263,6 +263,21 @@ test('engineer-codex and qa-codex are the normal desks run on Codex under a Clau
   assert.equal(c.nodes.find(n => n.id === 'desk:a:lead')!.ai, 'claude')
 })
 
+test('a Codex desk shows the newest step of the Codex run doing its job', () => {
+  const roles: ChatProgress['roles'] = [{ id: 'x1', role: 'engineer-codex', state: 'active', startedAt: NOW - 5e3, codex: 'run1' }]
+  const tools = [
+    { tool: 'Bash', target: 'codex exec -m gpt', role: 'engineer-codex', at: NOW - 6e3 },
+    { tool: 'apply_patch', target: 'src/a.ts', role: 'engineer-codex', at: NOW - 3e3 },
+    { tool: 'Bash', target: 'npm test', role: 'lead', at: NOW - 1e3 },
+  ]
+  const desk = (r = roles, t = tools) => buildCourt(hub({ chats: [chat('a')], progress: [prog({ sessionId: 'a', roles: r, tools: t })] })).nodes.find(n => n.id === 'desk:a:engineer-codex')!.task
+  assert.equal(desk(), 'Editing src/a.ts')
+  assert.equal(desk(roles, [...tools, { tool: 'Bash', target: 'npx tsc', role: 'engineer-codex', at: NOW - 5e2 }]), '$ npx tsc')
+  // Not bound to a Codex run yet: the wrapper's own codex exec call is not a step.
+  const { codex: _, ...unbound } = roles[0]
+  assert.equal(desk([unbound]), undefined)
+})
+
 const helper = (h: Partial<Helper> & Pick<Helper, 'ai'>): Helper => ({ label: 'call', state: 'done', since: NOW - 4e3, last: NOW - 1e3, count: 1, ...h })
 
 test('realms: a Claude lead\'s Codex desks and Jev calls dock on its courtyard as realms', () => {
@@ -583,6 +598,12 @@ test('the Research island names a report being written over the source checks', 
   const src = { id: 'a', question: 'q a', at: NOW, done: false, sources: [] }
   const c = buildCourt(hub({ chats: [chat('w')], sourceChecks: [src], researchDrafts: [{ sessionId: 'w', text: '## Answer\nSo far', at: NOW }] }))
   assert.equal(c.nodes.find(n => n.id === 'ai:research')!.task, 'Writing: w')
+})
+
+test('the Research island names a Research-space run that is still searching', () => {
+  const p = prog({ sessionId: 'r', cwd: '/Users/k/Documents/Research', tools: [{ tool: 'WebSearch', target: 'crdt', role: 'lead', at: NOW }] })
+  const c = buildCourt(hub({ chats: [chat('r')], progress: [p] }))
+  assert.equal(c.nodes.find(n => n.id === 'ai:research')!.task, 'Researching: r')
 })
 
 test('the Research island names the change being made, else how many are suggested', () => {

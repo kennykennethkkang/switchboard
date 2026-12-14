@@ -45,10 +45,10 @@ const ROLE_MODELS: Array<[RoleModel, string]> = [['fable', 'Fable'], ['opus', 'O
 type RoleModel = Extract<HubCommand, { type: 'hub-role-model' }>['model']
 type CodexModel = Extract<HubCommand, { type: 'hub-role-codex' }>['model']
 type CodexEffort = Extract<HubCommand, { type: 'hub-role-codex' }>['effort']
-const CODEX_MODELS: Array<[string, string]> = [['default', 'Default (config.toml)'], ['gpt-6-luna', 'gpt-6-luna'], ['gpt-5.6-terra', 'gpt-5.6-terra'], ['gpt-5.6-luna', 'gpt-5.6-luna']]
+const CODEX_MODELS: Array<[string, string]> = [['default', 'Default (config.toml)'], ['gpt-6-luna', 'gpt-6-luna'], ['gpt-6.3-astra', 'gpt-6.3-astra'], ['gpt-5.6-terra', 'gpt-5.6-terra'], ['gpt-5.6-luna', 'gpt-5.6-luna']]
 const CLAUDE_MODES: Array<[string, string]> = [['bypass', 'Bypass'], ['ask', 'Ask'], ['auto', 'Auto']]
 const NOTICE_SPOTS: Array<[string, string]> = [['top-right', 'Top right'], ['bottom-left', 'Bottom left'], ['bottom-right', 'Bottom right']]
-const CODEX_EFFORTS: Array<[string, string]> = [['default', 'Default'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['xhigh', 'Extra high'], ['max', 'Max']]
+const CODEX_EFFORTS: Array<[string, string]> = [['default', 'Default'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['xhigh', 'Extra high'], ['max', 'Max'], ['persistent', 'Persistent']]
 const EFFORTS: Array<[string, string]> = [['default', 'Model default'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['xhigh', 'Extra high'], ['max', 'Max']]
 const IDLE: Array<[string, string]> = [['5', 'After 5 min'], ['15', 'After 15 min'], ['30', 'After 30 min'], ['60', 'After 1 h'], ['never', 'Never']]
 
@@ -210,8 +210,8 @@ export function Gear({ hub, send, problem, start = 'Chats', folder }: { hub: Hub
       control: <Pick label="Where pop-ups show" options={NOTICE_SPOTS} value={sb.noticeSpot ?? 'top-right'} onChange={v => own('noticeSpot', v)} /> },
     { section: 'Chats', label: 'Claude chat permissions', hint: 'Bypass runs commands and tools without asking and trusts project MCP servers. Ask brings the approval prompts back. Auto lets a classifier approve each call and block risky ones beyond the task; after 3 blocks in a row it asks you. Applies to chats started or resumed after the change. Chats you reach from the Claude app (Remote Control) pick it up the next time Remote Control restarts.',
       control: <Pick label="Claude chat permissions" options={CLAUDE_MODES} value={sb.claudeMode ?? (sb.askClaude ? 'ask' : 'bypass')} onChange={v => own('claudeMode', v)} /> },
-    { section: 'Chats', label: 'Ask before actions (Codex)', hint: 'Codex chats ask before running commands, inside its sandbox. Off runs them without asking or a sandbox. Applies to chats started or resumed after the change.',
-      control: <Switch label="Ask before actions (Codex)" on={!!sb.askCodex} onChange={next => own('askCodex', next)} /> },
+    { section: 'Chats', label: 'Codex chat permissions', hint: 'Bypass runs without asking or a sandbox. Ask shows a card in Switchboard before commands that leave the workspace sandbox; answer it here or in the terminal. Auto lets Codex approve routine requests and asks you about risky ones. Applies to chats started or resumed after the change.',
+      control: <Pick label="Codex chat permissions" options={CLAUDE_MODES} value={sb.codexMode ?? (sb.askCodex ? 'ask' : 'bypass')} onChange={v => own('codexMode', v)} /> },
     { section: 'Chats', label: 'One window', hint: hub.windowTabs?.mac === false ? 'Needs macOS.' : `Every ${ed} window shows as a tab of one window; Merge all, Split all, Show and Pop out sit above the chat list. Quit and reopen ${ed} after changing it. Off puts your old setting back.`,
       control: <Switch label="One window" on={!!sb.oneWindow} onChange={next => own('oneWindow', next)} /> },
     { section: 'Chats', label: 'Keep Switchboard app running', hint: 'Starts this Mac\'s Switchboard page again if it stops, waiting longer each time it keeps crashing. Off leaves it stopped.',

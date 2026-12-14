@@ -39,7 +39,8 @@ export function ResearchOffers({ hub, send }: { hub: HubState; send: (c: HubComm
 }
 
 /** Ship's Research tracker: each chat doing web research, who in it is doing it, and what for. Hidden when none is. */
-export function ResearchTracker({ hub, send, onOpen }: { hub: HubState; send: (c: HubCommand) => void; onOpen: (sessionId: string) => void }) {
+/** onResearch: shows the run live, on the Research page or under its chat. */
+export function ResearchTracker({ hub, onOpen, onResearch }: { hub: HubState; onOpen: (sessionId: string) => void; onResearch: (sessionId: string) => void }) {
   const rows = researchNow(hub)
   if (!rows.length) return null
   const live = rows.filter(r => r.live).length
@@ -58,8 +59,8 @@ export function ResearchTracker({ hub, send, onOpen }: { hub: HubState; send: (c
               </span>
             </span>
             <span className="hub-stuck-acts">
-              <button type="button" className="hub-btn primary sm" aria-label={`Open the research tab for ${r.chat}`} title="Opens this chat's research tab: searches, sources and the answer as it comes in"
-                onClick={() => send({ type: 'hub-research-open', sessionId: r.sessionId })}>Open research</button>
+              <button type="button" className="hub-btn primary sm" aria-label={`Open the research for ${r.chat}`} title="Shows its searches, sources and the answer as they come in"
+                onClick={() => onResearch(r.sessionId)}>Open research</button>
               <button type="button" className="hub-btn sm" aria-label={`Go to ${r.chat}`} onClick={() => onOpen(r.sessionId)}>Chat</button>
             </span>
           </li>

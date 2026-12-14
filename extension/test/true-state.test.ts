@@ -7,7 +7,7 @@ import * as path from 'path'
 import { HubService } from '../src/hub/hub-service'
 import { step } from '../src/hub/progress'
 import { chatRows } from '../src/hub/sessions'
-import { lastTurn, missedHook } from '../src/hub/true-state'
+import { lastTurn, missedHook, staleCodexAsks } from '../src/hub/true-state'
 import type { Ask, ChatProgress, ChatRow } from '../src/hub/types'
 
 const NOW = 1_800_000_000_000
@@ -356,4 +356,23 @@ describe('trueUp: a waiting chat whose question card was lost', () => {
     await settle()
     assert.equal(fired.length, 2)
   })
+})
+
+test('a Codex approval card goes once the rollout ends its turn after it, as Esc in the terminal does', () => {
+  const codexAsk = { id: 't1.Bash', kind: 'permission', codex: true, tool: 'Bash', options: ['Yes', 'No'] } as Ask
+  const p = prog({ state: 'needs-you', ask: codexAsk, asks: [codexAsk], at: NOW - 30_000 })
+  const codex = (o: Partial<ChatRow>) => row({ pid: 0, ai: 'codex', statusAt: undefined, ...o })
+  assert.deepEqual(staleCodexAsks([codex({ updatedAt: NOW - 10_000 })], [p]).length, 1)
+  // An idle status read before the card came is the turn before it.
+  assert.equal(staleCodexAsks([codex({ updatedAt: NOW - 40_000 })], [p]).length, 0)
+  assert.equal(staleCodexAsks([codex({ status: 'busy', updatedAt: NOW - 10_000 })], [p]).length, 0)
+  assert.equal(staleCodexAsks([row({ updatedAt: NOW - 10_000 })], [p]).length, 0)
+  assert.equal(staleCodexAsks([codex({ updatedAt: NOW - 10_000 })], [prog({ state: 'needs-you', ask, asks: [ask], at: NOW - 30_000 })]).length, 0)
+  const h = new HubService()
+  h.hook({ session_id: 's', cwd: '/u/Armasu', hook_event_name: 'UserPromptSubmit', prompt: 'go' }, NOW - 60_000)
+  h.hook({ session_id: 's', cwd: '/u/Armasu', hook_event_name: 'PermissionRequest', turn_id: 't1', tool_name: 'Bash', tool_input: { command: 'curl x' } }, NOW - 30_000)
+  assert.equal(h.get().progress[0].ask?.codex, true)
+  h.hook({ session_id: 's', cwd: '/u/Armasu', hook_event_name: 'Stop' }, NOW, true)
+  assert.equal(h.get().progress[0].ask, undefined)
+  assert.notEqual(h.get().progress[0].state, 'needs-you')
 })

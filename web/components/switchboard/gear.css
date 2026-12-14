@@ -14,3 +14,8 @@
   /* 44px wide, grown to the left only: a field can sit right after it (Pause near the limit) */
   .hub-set-row .hub-switch { padding: 6px 0 6px 14px; margin-left: -14px; }
 }
+
+/* phone: less inset inside the settings card, 16px fields so iOS does not zoom */
+@media (max-width: 760px) and (pointer: coarse) {
+  :root .hub-settings { padding-inline: 8px; }
+  .hub-set-row input.hub-select, .hub-settings .hub-search { font-size: 16px; }}

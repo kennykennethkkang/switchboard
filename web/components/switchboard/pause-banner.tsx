@@ -4,7 +4,7 @@ import type { LimitPause } from '@/lib/hub-types'
 import { countdown, resetText } from '@/lib/limits'
 import { CARP, CARP_PAL, pixGrid } from '@/lib/sprites/carp'
 
-const KIND: Record<string, string> = { five_hour: 'five-hour', seven_day: 'weekly' }
+const KIND: Record<string, string> = { five_hour: 'five-hour', seven_day: 'weekly', codex_five_hour: 'Codex five-hour', codex_seven_day: 'Codex weekly' }
 export const pauseTitle = (p: LimitPause) => `Paused at ${p.percent}% of the ${KIND[p.kind] ?? p.kind} limit`
 const held = (n: number) => `${n} chat${n === 1 ? '' : 's'} held`
 

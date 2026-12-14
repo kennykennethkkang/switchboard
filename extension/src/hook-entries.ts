@@ -47,10 +47,9 @@ export const HOOK_EVENTS = [
   'PostCompact', 'TaskCreated', 'TaskCompleted', 'PermissionDenied', 'InstructionsLoaded',
 ] as const
 
-/** The events Switchboard registers in ~/.codex/hooks.json. Their payloads (session_id, cwd, hook_event_name,
- *  tool_name, tool_input) match Claude's, per codex-rs/hooks/schema. PermissionRequest is left out: the hook
- *  server answers it for Claude, and Codex's reply shape was not checked. */
-export const CODEX_HOOK_EVENTS = ['SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'Stop'] as const
+/** The events Switchboard registers in ~/.codex/hooks.json. Their payloads match Claude's except for Codex's
+ *  PermissionRequest, which the progress reducer maps to Codex's y and Esc approval keys. */
+export const CODEX_HOOK_EVENTS = ['SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'Stop', 'PermissionRequest'] as const
 
 export type SettingsReadResult =
   | { ok: true; settings: Record<string, unknown> }

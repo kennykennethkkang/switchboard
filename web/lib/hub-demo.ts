@@ -299,7 +299,7 @@ let organizeUndo: Record<string, string | undefined> | undefined
 const DEMO_META: Record<string, Record<string, unknown>> = {
   r1: { minutes: 15, confidence: 'high', check: { findings: 5, cited: 5, sources: 9, missing: 0 }, file: '/Users/k/Documents/Research/Switchboard/local-vector-store.md' },
   r2: { minutes: 30, confidence: 'medium', check: { findings: 4, cited: 4, sources: 7, missing: 1 }, file: '/Users/k/Documents/Research/Armasu/view-transitions.md' },
-  r3: { minutes: 60, confidence: 'medium', check: { findings: 4, cited: 3, sources: 11, missing: 0, dead: 1 }, file: '/Users/k/Documents/Research/general/agent-fan-out-pacing.md' },
+  r3: { minutes: 60, confidence: 'medium', check: { findings: 4, cited: 3, sources: 11, missing: 0, dead: 1 }, file: '/Users/k/Documents/Research/general/agent-fan-out-pacing.md', pdfs: ['/Users/k/Documents/Research/general/agent-fan-out-pacing.pdf'] },
   r4: { minutes: 5, confidence: 'high', check: { findings: 3, cited: 3, sources: 5, missing: 0 }, file: '/Users/k/Documents/Research/general/slow-shell-prompt.md' },
 }
 

@@ -110,7 +110,7 @@ export const askMode: { file?: string } = { file: path.join(os.homedir(), '.clau
 let askClaude = false
 /** Settings, Ask before actions: on brings the CLI's own approval prompts back for new and resumed chats. hub-panel sets it at start and on change. */
 export const ask = {
-  codex: false,
+  codexMode: 'bypass' as 'bypass' | 'ask' | 'auto',
   /** Codex chat model and effort from the gear; undefined leaves them to config.toml. */
   codexModel: undefined as string | undefined,
   codexEffort: undefined as string | undefined,
@@ -125,12 +125,17 @@ export const ask = {
 
 // Like Claude chats in bypassPermissions: no approval prompt and no sandbox; resume takes the flags after its name.
 // Codex runs a hooks.json hook only with a trust hash it computes itself, so ours (hooks-config.ts) need the trust bypass even when asking.
+/** Codex profile (~/.codex/switchboard.config.toml, setup.ts writeCodexProfile) every Switchboard Codex run loads: GATED plugins off. */
+export const CODEX_PROFILE = 'switchboard'
 // run: this chat's own pick (picker.ts), which beats the gear's; a resume keeps to the gear, Codex restores the session's own model.
 const codexFlags = (run: { model?: string; effort?: string } = {}) => {
   const model = run.model ?? ask.codexModel, effort = run.effort ?? ask.codexEffort
-  return [...(ask.codex ? [] : ['--dangerously-bypass-approvals-and-sandbox']), '--dangerously-bypass-hook-trust', ...(model ? ['-m', model] : []), ...(effort ? ['-c', `model_reasoning_effort=${effort}`] : [])]
+  const permissions = ask.codexMode === 'bypass' ? ['--dangerously-bypass-approvals-and-sandbox'] : ['-a', 'on-request', '-s', 'workspace-write', ...(ask.codexMode === 'auto' ? ['-c', 'approvals_reviewer=auto_review'] : [])]
+  return [...permissions, '--dangerously-bypass-hook-trust', '-p', CODEX_PROFILE, ...(model ? ['-m', model] : []), ...(effort ? ['-c', `model_reasoning_effort=${effort}`] : [])]
 }
 export const codexArgs = (args: string[], run?: { model?: string; effort?: string }) => args[0] === 'resume' ? ['resume', ...codexFlags(), ...args.slice(1)] : [...codexFlags(run), ...args]
+export const codexCommand = (bin: string, args: string[], textFile?: string, shell: Shell = SHELL) =>
+  `${shell === 'posix' ? 'exec ' : ''}${[bin, ...args].map(a => shellQuote(a, shell)).join(' ')}${textFile ? ` "$(cat ${shellQuote(textFile, shell)})"` : ''}`
 
 const MODEL = /^[\w.[\]:-]{1,80}$/
 const EFFORT_ARGS = new Set(['low', 'medium', 'high', 'xhigh', 'max', 'ultracode'])

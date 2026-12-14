@@ -68,3 +68,5 @@
 }
 /* phone: a long label or value wraps instead of cutting off */
 @media (max-width: 760px) { .pk-stats dt, .pk-stats dd { white-space: normal; overflow-wrap: anywhere; } }
+/* touch phone: Ion sets 32px values; word values like "No PR" need the smaller size */
+@media (max-width: 760px) and (pointer: coarse) { :root:root .pk-stats > div > dd:not(.pk-hint) { font-size: 22px; } }

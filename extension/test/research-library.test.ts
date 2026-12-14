@@ -9,7 +9,7 @@ import { once } from 'node:events'
 import { spawn } from 'node:child_process'
 import { ADDED } from '../src/hub/research-question'
 import { researchReadReply } from '../src/hub/routes'
-import { CLAIM_MAX_AGE, LIST_MAX, addResearchAsk, addToResearch, bindResearchAsk, cancelResearchAsk, deleteResearch, linkCheck, migrateResearchLibrary, privateHost, pruneClaims, listResearch, markSeen, readResearch, removeResearchAsk, saveResearch as rawSave, sourceCount, summaryOf } from '../src/hub/research-library'
+import { CLAIM_MAX_AGE, LIST_MAX, addResearchAsk, linkResearchPdfs, pdfStamps, pdfPaths, pdfsWritten, addToResearch, bindResearchAsk, cancelResearchAsk, deleteResearch, linkCheck, migrateResearchLibrary, privateHost, pruneClaims, listResearch, markSeen, readResearch, removeResearchAsk, saveResearch as rawSave, sourceCount, summaryOf } from '../src/hub/research-library'
 import { moveResearch } from '../src/hub/research-folders'
 
 const dirs: string[] = []
@@ -460,5 +460,58 @@ describe('one save per run, and safe reads', () => {
     fs.writeFileSync(path.join(outside, 'x.md'), '# x')
     fs.symlinkSync(outside, path.join(r, 'general'))
     assert.throws(() => readResearch(r, 'general/x.md'))
+  })
+})
+
+describe('pinned PDFs', () => {
+  const post = (cwd: string, command: string, tool = 'Bash') => ({ hook_event_name: 'PostToolUse', tool_name: tool, cwd, tool_input: { command } })
+
+  it('finds a fresh PDF a call wrote inside the library or the chat folder, by absolute or relative path', () => {
+    const lib = root(), chat = root(), now = Date.now()
+    fs.writeFileSync(path.join(lib, 'report.pdf'), 'x')
+    fs.writeFileSync(path.join(chat, 'out.pdf'), 'x')
+    const found = pdfsWritten(post(chat, `chrome --print-to-pdf=${path.join(lib, 'report.pdf')} page.html && cp out.pdf "./out.pdf"`), lib, undefined, now)
+    assert.deepEqual(found.sort(), [path.join(lib, 'report.pdf'), path.join(chat, 'out.pdf')].map(f => fs.realpathSync(f)).sort())
+  })
+
+  it('skips old, missing and outside PDFs and other tools', () => {
+    const lib = root(), outside = root(), now = Date.now()
+    const old = path.join(lib, 'old.pdf'), far = path.join(outside, 'paper.pdf')
+    fs.writeFileSync(old, 'x'); fs.writeFileSync(far, 'x')
+    fs.utimesSync(old, new Date(now - 10 * 60e3), new Date(now - 10 * 60e3))
+    assert.deepEqual(pdfsWritten(post(lib, `open ${old} ${far} ${path.join(lib, 'gone.pdf')}`), lib, undefined, now), [])
+    assert.deepEqual(pdfsWritten(post(lib, `cat ${path.join(lib, 'new.pdf')}`, 'Read'), lib, undefined, now), [])
+    assert.deepEqual(pdfsWritten({ ...post(lib, 'x.pdf'), hook_event_name: 'PreToolUse' }, lib, undefined, now), [])
+  })
+
+  it('pins only PDFs the call changed when PreToolUse stamps exist', () => {
+    const lib = root()
+    const read = path.join(lib, 'read.pdf'), made = path.join(lib, 'made.pdf')
+    fs.writeFileSync(read, 'x')
+    const cmd = `cat ${read} > /dev/null; chrome --print-to-pdf=${made}`
+    const before = pdfStamps(pdfPaths(post(lib, cmd), lib))
+    fs.writeFileSync(made, 'x')
+    assert.deepEqual(pdfsWritten(post(lib, cmd), lib, before), [fs.realpathSync(made)])
+  })
+
+  it('reads quoted paths with spaces and refuses links that lead outside', () => {
+    const lib = root(), outside = root()
+    fs.writeFileSync(path.join(lib, 'my report.pdf'), 'x')
+    fs.writeFileSync(path.join(outside, 'secret.pdf'), 'x')
+    fs.symlinkSync(outside, path.join(lib, 'out'))
+    const cmd = `chrome --print-to-pdf="${path.join(lib, 'my report.pdf')}" && cp a ${path.join(lib, 'out', 'secret.pdf')}`
+    assert.deepEqual(pdfPaths(post(lib, cmd), lib), [fs.realpathSync(path.join(lib, 'my report.pdf'))])
+  })
+
+  it('lists pinned PDFs on their report once, and drops files that are gone', () => {
+    const dir = root()
+    const { item } = saveResearch(dir, run())
+    const a = path.join(dir, 'a.pdf'), b = path.join(dir, 'b.pdf')
+    fs.writeFileSync(a, 'x'); fs.writeFileSync(b, 'x')
+    assert.equal(linkResearchPdfs(dir, item.id, [a, b]), true)
+    assert.equal(linkResearchPdfs(dir, item.id, [a]), false)
+    fs.rmSync(b)
+    assert.deepEqual(listResearch(dir).find(r => r.id === item.id)?.pdfs, [a])
+    assert.throws(() => linkResearchPdfs(dir, 'general/none.md', [a]))
   })
 })

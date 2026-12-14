@@ -44,8 +44,8 @@ export function setRoleModel(dir: string, role: string, model: string): string |
   return undefined
 }
 
-export const CODEX_MODELS = ['gpt-6-luna', 'gpt-5.6-terra', 'gpt-5.6-luna'] as const
-export const CODEX_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'] as const
+export const CODEX_MODELS = ['gpt-6-luna', 'gpt-6.3-astra', 'gpt-5.6-terra', 'gpt-5.6-luna'] as const
+export const CODEX_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max', 'persistent'] as const
 
 // -m and -c model_reasoning_effort= flags straight after the command line's codex exec (not the description's); the file's command line is the only state.
 const EXEC = /^(SWITCHBOARD_ROLE_RUN=\S+ codex exec)((?: -m \S+| -c model_reasoning_effort=\S+)*)/m

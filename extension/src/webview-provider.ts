@@ -11,7 +11,6 @@ import {
 } from './constants'
 import { isResearch } from './hub/research'
 
-const SAFE_ID = /^[A-Za-z0-9_-]{1,80}$/
 
 function getNonce(): string {
   const bytes = crypto.randomBytes(NONCE_LENGTH)
@@ -64,16 +63,13 @@ export class VisualizerPanel implements vscode.Disposable {
   get isReady(): boolean { return this._ready }
   markReady(): void { this._ready = true }
 
-  /** The chat a Research window follows; the bundle renders its panel instead of the hub. */
-  private readonly research?: string
   /** The hub tab of the Research window: titled Research and opened on the reports. */
   private readonly reports: boolean
 
-  private constructor(panel: vscode.WebviewPanel | vscode.WebviewView, extensionUri: vscode.Uri, research?: string) {
+  private constructor(panel: vscode.WebviewPanel | vscode.WebviewView, extensionUri: vscode.Uri) {
     this.panel = panel
     this.extensionUri = extensionUri
-    this.research = research
-    this.reports = !research && 'viewColumn' in panel && isResearch(vscode.workspace.workspaceFolders?.[0]?.uri.fsPath)
+    this.reports = 'viewColumn' in panel && isResearch(vscode.workspace.workspaceFolders?.[0]?.uri.fsPath)
     if (this.reports) panel.title = 'Research'
     VisualizerPanel.live.add(this)
 
@@ -117,17 +113,6 @@ export class VisualizerPanel implements vscode.Disposable {
 
     VisualizerPanel.instance = new VisualizerPanel(panel, extensionUri)
     return VisualizerPanel.instance
-  }
-
-  /** A chat's Research panel, as an editor tab beside the chat. */
-  static async research(extensionUri: vscode.Uri, sessionId: string, title: string): Promise<VisualizerPanel> {
-    const panel = vscode.window.createWebviewPanel(VisualizerPanel.researchViewType, title,
-      { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true }, { ...webviewOptions(extensionUri), retainContextWhenHidden: true })
-    panel.iconPath = {
-      light: vscode.Uri.joinPath(extensionUri, 'media', 'icon-light.svg'),
-      dark: vscode.Uri.joinPath(extensionUri, 'media', 'icon-dark.svg'),
-    }
-    return new VisualizerPanel(panel, extensionUri, sessionId)
   }
 
   /** The columns where an editor tab of this extension host is on screen. */
@@ -245,7 +230,7 @@ export class VisualizerPanel implements vscode.Disposable {
     <div class="dot" style="margin-top: 8px;">●</div>
     <div style="margin-top: 8px; font-size: 10px; color: ${WEBVIEW_LOADING_TEXT_DIM};">localhost:${port}</div>
   </div>
-  <iframe id="app-frame" src="http://localhost:${port}${this.research ? `/?research=${encodeURIComponent(this.research)}` : this.reports ? '/#research' : ''}" style="display:none;"></iframe>
+  <iframe id="app-frame" src="http://localhost:${port}${this.reports ? '/#research' : ''}" style="display:none;"></iframe>
   <script nonce="${nonce}">
     (function() {
       const vscode = acquireVsCodeApi();
@@ -331,7 +316,7 @@ export class VisualizerPanel implements vscode.Disposable {
   </style>
 </head>
 <body>
-  <div id="root"${this.research && SAFE_ID.test(this.research) ? ` data-research="${this.research}"` : this.reports ? ' data-page="research"' : ''}></div>
+  <div id="root"${this.reports ? ' data-page="research"' : ''}></div>
   <script nonce="${nonce}" src="${scriptUri}"></script>
 </body>
 </html>`

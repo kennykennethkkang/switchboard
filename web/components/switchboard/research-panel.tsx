@@ -7,6 +7,7 @@ import type { ChatState, HubState } from '@/lib/hub-types'
 import { answerBlocks, citations, elapsedOf, emptyRun, fmtElapsed, inline, isCited, isRealResearch, looksLikeAnswer, reduceResearch, siteOf, visibleLanes, type FeedItem, type Lane, type ResearchRun } from '@/lib/research'
 import { DEMO_CHAT, DEMO_SESSION, demoScript } from '@/lib/research-demo'
 import { researchRun, startResearchStore, subscribeResearch } from '@/lib/research-store'
+import { feedOfTools } from '@/lib/research-now'
 import './research-panel.css'
 
 const DEMO_OK = process.env.NEXT_PUBLIC_DEMO !== '0'
@@ -147,6 +148,62 @@ function Answer({ text, drafting }: { text: string; drafting: boolean }) {
         {drafting && report && <span className="rp-caret" aria-hidden />}
       </div>
     </section>
+  )
+}
+
+/** The Research page's live view of one run: researchers, then searches and pages, newest last.
+ *  The chat's transcript events give the full feed; a window without them (the chat runs in another window) uses its tool calls. */
+export function ResearchFeed({ sessionId, hub, text }: { sessionId: string; hub?: HubState; text: string }) {
+  const stored = useSyncExternalStore(subscribeResearch, () => researchRun(sessionId), () => researchRun(sessionId))
+  const p = hub?.progress.find(x => x.sessionId === sessionId)
+  const full = stored.feed.length > 0
+  const all = full ? stored.feed : feedOfTools(p?.tools, p?.state === 'working')
+  const lanes = full ? visibleLanes(stored) : []
+  const [filter, setFilter] = useState<string>()
+  const feed = filter ? all.filter(f => f.agent === filter) : all
+  const laneOf = (agent: string) => lanes.find(l => l.name === agent)
+  const whoOf = (agent: string): Who => {
+    const l = laneOf(agent)
+    if (l) return { label: l.task, color: HUES[l.order % HUES.length] }
+    return { label: agent === LEAD ? 'Lead' : agent.charAt(0).toUpperCase() + agent.slice(1), color: 'var(--hub-mute)' }
+  }
+  const sources = all.filter(f => f.kind === 'source').length
+  const searches = all.length - sources
+
+  // Stays on the newest row unless the reader scrolled up.
+  const scroller = useRef<HTMLDivElement>(null)
+  const pinned = useRef(true)
+  useLayoutEffect(() => {
+    const el = scroller.current
+    if (el && pinned.current) el.scrollTop = el.scrollHeight
+  }, [feed.length])
+  const onScroll = () => {
+    const el = scroller.current
+    if (el) pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40
+  }
+
+  if (!all.length) return <p className="rl-live-wait">Waiting for the first search.</p>
+  return (
+    <details className="rl-feed" open>
+      <summary className="rp-label">
+        <span>Searches and pages</span>
+        <span className="rl-feed-count">{searches} {searches === 1 ? 'search' : 'searches'}, {sources} {sources === 1 ? 'page' : 'pages'}</span>
+      </summary>
+      {lanes.length > 0 && (
+        <div className="rp-lanes rl-feed-lanes" aria-label="Researchers">
+          {lanes.map(l => <LaneCard key={l.name} lane={l} color={HUES[l.order % HUES.length]} on={filter === l.name} onPick={() => setFilter(f => (f === l.name ? undefined : l.name))} />)}
+        </div>
+      )}
+      <div className="rl-feed-scroll" ref={scroller} onScroll={onScroll}>
+        <ol className="rp-feed" aria-live="off">
+          {feed.map(f => (
+            <li key={f.id} className="rp-row">
+              {f.kind === 'search' ? <SearchRow s={f} who={whoOf(f.agent)} /> : <SourceRow s={f} who={whoOf(f.agent)} cited={full && isCited(text, f.url)} />}
+            </li>
+          ))}
+        </ol>
+      </div>
+    </details>
   )
 }
 

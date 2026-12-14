@@ -163,3 +163,24 @@
 @media (prefers-reduced-motion: reduce) { .nav-find, .nav-item, .map-modes button, .nav-coder > i, .nav-coder > i::after { transition: none; } }
 @media (prefers-reduced-motion: reduce) { .map-loading .hub-spin { animation: none; } }
 
+/* iPhone: the rules below only reach touch phones, so the VS Code panel and narrow desktop windows keep the block above. */
+@media (max-width: 760px) and (pointer: coarse) {
+  /* solid bar: rows scrolling under it no longer show through */
+  .nav { background-color: var(--hub-canvas); background-image: linear-gradient(var(--ion-bar, transparent), var(--ion-bar, transparent)); }
+  .nav-item { font-size: 12px; }
+  :root .nav .nav-item[aria-current='page'] { background: none; box-shadow: none; }
+  /* badge sits on the icon's top right corner, clear of the glyph */
+  .nav-n, .nav-n[data-hot] { top: 3px; left: calc(50% + 8px); box-shadow: 0 0 0 2px var(--hub-canvas); }
+  /* room for the wait chip and its 44px buttons, so it no longer covers the card's question */
+  .hub-card .hub-wait-gap { height: 56px; }
+  .hub-shell .hub-col > .hub-top { flex-wrap: nowrap; padding-top: max(10px, env(safe-area-inset-top)); align-items: center; }
+  .hub-shell .hub-col > .hub-top > .hub-page-head { flex: 1 1 0; min-width: 0; }
+  .hub-page-sub { display: none; }
+  /* New chat sits in the header as a round + so it never covers rows or buttons */
+  .hub-shell .hub-col > .hub-top .hub-new.hub-new { position: static; transform: none; opacity: 1; pointer-events: auto; width: 44px; height: 44px; min-height: 44px; padding: 0; justify-content: center; border-radius: 50%; font-size: 0; }
+  .hub-col > .hub-top .hub-new svg { width: 18px; height: 18px; }
+  .hub-page, .hub-shell[data-page='chats'] .hub-page { padding-bottom: 24px; }
+  /* Chats: list or the open chat, never both; data-open is set on .hub-chats by an explicit pick */
+  .hub-chats[data-open] > .hub-rail, .hub-chats:not([data-open]) > .hub-chat-main { display: none; }
+  .hub-chats:not([data-open]) .cp-back { display: none; }
+}

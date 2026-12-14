@@ -247,6 +247,7 @@ describe('StopFailure', () => {
 describe('CODEX_HOOK_EVENTS', () => {
   it('is a subset of the Claude events, so the hook server reads them the same way', () => {
     for (const e of CODEX_HOOK_EVENTS) assert.ok((HOOK_EVENTS as readonly string[]).includes(e), e)
+    assert.ok(CODEX_HOOK_EVENTS.includes('PermissionRequest'))
   })
   it('merges into a codex hooks.json and keeps the user entries', () => {
     const user = { hooks: [{ type: 'command', command: 'my-logger' }] }

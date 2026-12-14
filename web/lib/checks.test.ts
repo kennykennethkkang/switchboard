@@ -48,6 +48,9 @@ test('limitLine: the used-up limit\'s reset and who continues', () => {
   assert.equal(limitLine([{ kind: 'five_hour', percentUsed: 100, resetsAt: String(new Date(2026, 9, 29, 14, 30).getTime() / 1000) }], true, now), 'Resets 2:30 PM. Auto-continue is on, so Claude Code picks it up then.')
   assert.equal(limitLine(limits, false, now, false), 'Resets 2:30 PM. Auto resume is off; send the chat a message after the reset to go on.')
   assert.equal(limitLine([], false, now), 'Auto-continue is off; Switchboard sends it again a minute after the reset.')
+  assert.equal(limitLine(limits, true, now, true, true), 'Resets 2:30 PM. Switchboard sends it again a minute after.', 'Codex has no auto-continue')
+  assert.equal(limitLine([], false, now, true, true), 'Switchboard sends it again a minute after the reset.')
+  assert.equal(limitLine(limits, true, now, false, true), 'Resets 2:30 PM. Auto resume is off; send the chat a message after the reset to go on.', 'Codex ignores auto-continue')
 })
 
 test('hookNotes: compacted, denied and rule-file lines', () => {

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { step, settle, finishedJobs, RUNNING_CAP_MS, commitMessage, commitMessages, commitTargets, fillBox, fillRepos, leftovers, mergeCommit, pendingAt, shouldNotify, notifyKey, notifyStep, canPrefill, plainText, askKeys, otherText, OTHER_MAX, dropAsk, askedQuestion, standup, doneText, almostDone, missed, todayText, newerVersion, trendText, desktopNotice, workText, indefiniteText, askedText } from '../src/hub/progress'
+import { step, settle, finishedJobs, RUNNING_CAP_MS, commitMessage, commitMessages, commitTargets, fillBox, fillRepos, leftovers, mergeCommit, pendingAt, shouldNotify, notifyKey, notifyStep, canPrefill, plainText, askKeys, otherText, OTHER_MAX, dropAsk, askedQuestion, standup, doneText, almostDone, missed, todayText, newerVersion, trendText, desktopNotice, workText, indefiniteText, askedText, toolTarget } from '../src/hub/progress'
 import { coverageItems, parseScores } from '../src/hub/coverage'
 import { commandProblem } from '../src/hub/routes'
 import { HubService } from '../src/hub/hub-service'
@@ -11,6 +11,66 @@ const run = (events: Record<string, unknown>[]) => events.reduce((p, e, i) => st
 
 test('a fresh chat is working', () => {
   assert.equal(run([ev('SessionStart')])?.state, 'working')
+})
+
+test('Codex role hooks bind to their active lead roles and reduce as subagent calls', () => {
+  let p = run([ev('SessionStart'), ev('SubagentStart', { agent_type: 'engineer-codex', agent_id: 'e1' }), ev('SubagentStart', { agent_type: 'engineer-codex', agent_id: 'e2' })])!
+  p = step(p, { ...ev('PreToolUse', { tool_name: 'Bash', tool_input: { command: 'npx tsx --test x.test.ts' } }), role_run: 'engineer-codex', codex_run: 'c1' }, 3000)!
+  p = step(p, { ...ev('PostToolUse', { tool_name: 'Bash', tool_input: { command: 'npx tsx --test x.test.ts' }, tool_response: '2 passed\n2 total' }), role_run: 'engineer-codex', codex_run: 'c1' }, 3001)!
+  p = step(p, { ...ev('PreToolUse', { tool_name: 'apply_patch', tool_input: { command: '*** Begin Patch\n*** Update File: /r/src/a.ts\n*** End Patch' } }), role_run: 'engineer-codex', codex_run: 'c2' }, 3002)!
+  assert.deepEqual(p.roles.map(r => [r.id, r.codex]), [['e1', 'c1'], ['e2', 'c2']])
+  assert.equal(p.tests?.ok, true)
+  assert.equal(p.tools?.at(-1)?.target, 'src/a.ts')
+  assert.equal(p.tools?.at(-1)?.role, 'engineer-codex')
+  assert.deepEqual(step(p, { ...ev('PreToolUse', { tool_name: 'Read' }), role_run: 'unknown', codex_run: 'cx' }, 4000), p)
+})
+
+test('Codex runs of one role bind in SessionStart order, whichever calls first', () => {
+  let p = run([ev('SessionStart'), ev('SubagentStart', { agent_type: 'engineer-codex', agent_id: 'e1' }), ev('SubagentStart', { agent_type: 'engineer-codex', agent_id: 'e2' })])!
+  p = step(p, { ...ev('SessionStart'), role_run: 'engineer-codex', codex_run: 'x' }, 3000)!
+  p = step(p, { ...ev('SessionStart'), role_run: 'engineer-codex', codex_run: 'y' }, 3001)!
+  p = step(p, { ...ev('PreToolUse', { tool_name: 'Read' }), role_run: 'engineer-codex', codex_run: 'y' }, 3002)!
+  p = step(p, { ...ev('PreToolUse', { tool_name: 'Read' }), role_run: 'engineer-codex', codex_run: 'x' }, 3003)!
+  assert.deepEqual(p.roles.map(r => [r.id, r.codex]), [['e1', 'x'], ['e2', 'y']])
+})
+
+test('a Codex run skips a role row a resume left behind', () => {
+  let p = run([ev('SessionStart'), ev('SubagentStart', { agent_type: 'engineer-codex', agent_id: 'old' }), ev('SessionStart', { source: 'resume' }), ev('UserPromptSubmit', { prompt: 'go' }), ev('SubagentStart', { agent_type: 'engineer-codex', agent_id: 'new' })])!
+  p = step(p, { ...ev('SessionStart'), role_run: 'engineer-codex', codex_run: 'x' }, 3000)!
+  assert.deepEqual(p.roles.filter(r => r.codex).map(r => r.id), ['new'])
+})
+
+test('a Codex call matching a lead ask keeps the lead waiting and its plan', () => {
+  let p = run([ev('SessionStart'), ev('SubagentStart', { agent_type: 'qa-codex', agent_id: 'q1' })])!
+  p = step(p, ev('PermissionRequest', { tool_name: 'Bash', tool_input: { command: 'npm test' }, tool_use_id: 'u1' }), 2000)!
+  p = { ...p, waiting: true, plan: 'plan-1' }
+  const q = step(p, { ...ev('PostToolUse', { tool_name: 'Bash', tool_input: { command: 'npm test' }, tool_response: 'ok' }), role_run: 'qa-codex', codex_run: 'c1' }, 3000)!
+  assert.deepEqual([q.waiting, q.plan, q.ask?.id, q.state], [true, 'plan-1', p.ask?.id, p.state])
+})
+
+test('role-run lifecycle events leave the lead untouched', () => {
+  const p = run([ev('SessionStart'), ev('SubagentStart', { agent_type: 'engineer-codex', agent_id: 'e1' }), ev('PermissionRequest', { turn_id: 't1', tool_name: 'Bash', tool_input: { command: 'echo hi' } })])!
+  for (const hook_event_name of ['Stop', 'SessionEnd', 'UserPromptSubmit']) {
+    assert.deepEqual(step(p, { ...ev(hook_event_name, { prompt: 'work' }), role_run: 'engineer-codex', codex_run: 'c1' }, 3000), p)
+  }
+})
+
+test('Codex permission asks clear on the matching call and use Codex keys', () => {
+  let p = run([ev('SessionStart')])!
+  const input = { command: 'echo hi', description: 'run a greeting' }
+  p = step(p, ev('PermissionRequest', { turn_id: 't1', tool_name: 'Bash', tool_input: input }), 2000)!
+  assert.deepEqual(p.ask && { tool: p.ask.tool, options: p.ask.options, preview: p.ask.preview, codex: p.ask.codex }, {
+    tool: 'Bash', options: ['Yes', 'No'], preview: 'echo hi', codex: true,
+  })
+  assert.match(p.question!, /^Codex needs your permission/)
+  assert.deepEqual(askKeys(p.ask!, [0]), ['y'])
+  assert.deepEqual(askKeys(p.ask!, [1]), ['\x1b'])
+  p = step(p, ev('PostToolUse', { tool_name: 'Bash', tool_input: { command: 'echo hi' }, tool_response: 'hi\n' }), 3000)!
+  assert.equal(p.ask, undefined)
+})
+
+test('apply_patch target uses the first file in patch text', () => {
+  assert.equal(toolTarget('apply_patch', { command: '*** Begin Patch\n*** Update File: /r/src/a.ts\n*** Add File: /r/src/b.ts\n*** End Patch' }), 'src/a.ts')
 })
 
 test('a subagent hook on a chat with no row (cache-keeper fork on an idle chat) does not make it working', () => {

@@ -58,9 +58,11 @@ type ClosableTerm = { processId: Thenable<number | undefined>; dispose(): void }
 
 /** The terminal whose shell started a chat, found by the chat process's parent; undefined for a chat started some other way. */
 export async function chatTerminal<T extends { processId: Thenable<number | undefined> }>(pid: number, terminals: readonly T[], parent = psParent): Promise<T | undefined> {
+  const ids = await Promise.all(terminals.map(t => t.processId))
+  const direct = ids.indexOf(pid)
+  if (direct >= 0) return terminals[direct]
   const ppid = await parent(pid)
   if (!ppid) return undefined
-  const ids = await Promise.all(terminals.map(t => t.processId))
   return terminals[ids.indexOf(ppid)]
 }
 
@@ -229,17 +231,21 @@ export function codexRow(lines: string[], mtime: number, now = Date.now(), read 
 export const endedCodex = (chats: ChatRow[], tied: (id: string) => boolean, exited: ReadonlySet<string>, now = Date.now()) =>
   chats.filter(c => c.ai === 'codex' && !c.live && !isTempDir(c.cwd) && !tied(c.sessionId) && (exited.has(c.sessionId) || now - (c.updatedAt ?? now) > CODEX_GONE_MS))
 
-/** How a Codex chat's last turn ended: its last answer and whether it was interrupted. */
-export function lastCodexTurn(lines: string[]): { answer?: string; aborted: boolean } {
-  let answer: string | undefined, aborted = false
+/** How a Codex chat's last turn ended: its last answer, whether it was interrupted, and the usage limit message that cut it off. */
+export function lastCodexTurn(lines: string[]): { answer?: string; aborted: boolean; limit?: string } {
+  let answer: string | undefined, aborted = false, limit: string | undefined
   for (const line of lines) {
-    const r = parse(line) as { type?: string; payload?: { type?: string; message?: string; last_agent_message?: string } } | undefined
+    const r = parse(line) as { type?: string; payload?: { type?: string; message?: string; last_agent_message?: string; error?: { message?: string; codex_error_info?: string } } } | undefined
     if (r?.type !== 'event_msg') continue
     if (r.payload?.type === 'agent_message' && r.payload.message) answer = r.payload.message
-    if (r.payload?.type === 'task_started') aborted = false
-    if (TURN_END.has(r.payload?.type ?? '')) { aborted = r.payload?.type === 'turn_aborted'; if (r.payload?.last_agent_message) answer = r.payload.last_agent_message }
+    if (r.payload?.type === 'task_started') { aborted = false; limit = undefined }
+    if (TURN_END.has(r.payload?.type ?? '')) {
+      aborted = r.payload?.type === 'turn_aborted'
+      if (r.payload?.last_agent_message) answer = r.payload.last_agent_message
+      limit = r.payload?.error?.codex_error_info === 'usage_limit_exceeded' ? r.payload.error.message ?? 'usage limit' : undefined
+    }
   }
-  return { answer, aborted }
+  return { answer, aborted, ...(limit ? { limit } : {}) }
 }
 
 /** The last thing typed in a Codex chat. */

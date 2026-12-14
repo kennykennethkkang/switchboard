@@ -29,6 +29,7 @@ import { randomUUID } from 'crypto'
 import { notifyIndefiniteDone, notifyMerged } from './notify'
 import { checkBackText, dueCheckBacks, hasOpenWork } from './checkback'
 import { readMemoryPressure } from './memory-pressure'
+import { staleCodexAsks } from './true-state'
 
 const log = createLogger('Hub')
 
@@ -40,6 +41,7 @@ export function codexPanel(d: {
   startWaits: () => void; refreshStages: (chats: ChatRow[]) => void; controlsKey: string; handedKey: string
 }) {
   const { workspace, pendingWaits, refuse, sendToChat, startWaits, refreshStages } = d
+  hub.codexOwns = codexTied
   /** The chats (every AI), and what follows from them: Codex terminals, closing handed-off Codex chats, Codex handoffs. */
   async function refreshChats(): Promise<void> {
     const { chats, ais } = await readAis()
@@ -54,6 +56,7 @@ export function codexPanel(d: {
         ...(p ? { elapsedMs: Math.max(0, now - p.startedAt) } : {}), ...(cost === undefined ? {} : { costUsd: cost }), ...(prof?.budget ? { budget: prof.budget } : {}), ...(prof?.checkBack ? { checkBack: prof.checkBack } : {}) }
     }), ais, doneChecks })
     hub.trueUp()
+    for (const c of staleCodexAsks(chats, hub.get().progress)) hub.hook({ session_id: c.sessionId, cwd: c.cwd, hook_event_name: 'Stop' }, Date.now(), true)
     startWaits()
     // Every known repo is scanned, a chat or not; a worktree whose chat ended (SessionEnd) goes at once, others after 10 idle minutes.
     // One that still holds work is queued to merge; triedLately spaces out the tries for one that keeps failing.
@@ -109,8 +112,21 @@ export function codexPanel(d: {
       if (!closeCodexChat(c.sessionId)) log.info(`No terminal is tied to the handed-off Codex chat ${c.sessionId.slice(0, 8)}; it stays open`)
     }
     void indefiniteRounds(chats).catch(err => log.warn('Run indefinitely failed:', err))
+    void codexLimits(chats).catch(err => log.warn('Codex limit check failed:', err))
     void checkBacks().catch(err => log.warn('Check-back failed:', err))
     await codexHandoffs(chats)
+  }
+
+  // Codex has no StopFailure hook: a live turn that ended on usage_limit_exceeded feeds the same one, once per turn; a window that does not own the terminal mirrors it.
+  const limitRead = new Map<string, number>()
+  async function codexLimits(chats: ChatRow[]): Promise<void> {
+    for (const c of chats) {
+      const file = codexFiles.get(c.sessionId)
+      if (c.ai !== 'codex' || !c.live || c.status !== 'idle' || c.updatedAt === undefined || !file || limitRead.get(c.sessionId) === c.updatedAt) continue
+      limitRead.set(c.sessionId, c.updatedAt)
+      const { limit } = lastCodexTurn(await rolloutLines(file, c.updatedAt))
+      if (limit) hub.hook({ session_id: c.sessionId, cwd: c.cwd, hook_event_name: 'StopFailure', error: 'rate_limit', last_assistant_message: limit, ai: 'codex' }, Date.now(), !codexTied(c.sessionId))
+    }
   }
 
   // Run indefinitely for Codex chats this window holds: the usage-meter mod does it for Claude (Stop block), Codex has no such hook.
@@ -122,7 +138,7 @@ export function codexPanel(d: {
       if (on === undefined) continue
       const file = codexFiles.get(c.sessionId)
       const turn = file && c.updatedAt !== undefined ? lastCodexTurn(await rolloutLines(file, c.updatedAt)) : { aborted: false, answer: undefined }
-      const held = d.state().closingCodex.has(c.sessionId) || !!hub.get().pause || hub.get().archive.some(a => a.sessionId === c.sessionId)
+      const held = d.state().closingCodex.has(c.sessionId) || !!hub.get().pause || !!hub.get().codexPause || hub.get().archive.some(a => a.sessionId === c.sessionId)
       const act = codexRound(c, hub.get().progress.find(p => p.sessionId === c.sessionId), { on, held, ...turn }, roundSent)
       // A goal Check must pass too: the done line alone sends it through the gate.
       const goalGate = act === 'done' && !readProfiles([c.sessionId])[c.sessionId]?.budget?.gate && goalCheck(goalFor(c.cwd, c.sessionId)?.text ?? '')
@@ -246,13 +262,19 @@ export function codexPanel(d: {
   async function keepGoing(): Promise<void> {
     const s = hub.get()
     const pressure = await readMemoryPressure()
-    const live = (id: string) => s.chats.some(c => c.sessionId === id && c.live)
+    // A tied Codex terminal takes its continue typed in, so it counts as gone here.
+    const live = (id: string) => s.chats.some(c => c.sessionId === id && c.live) && !codexTied(id)
     hub.pauseTick()
     releaseHeld()
     void learnTick()
     for (const r of hub.goneDue(live)) {
+      const text = (r.paused ? pauseText : continueText)(r.agents), chat = s.chats.find(c => c.sessionId === r.sessionId)
+      if (r.ai === 'codex' && chat && codexTied(r.sessionId)) {
+        void sendToCodex(chat, text).then(problem => { if (problem) log.warn(`Could not continue Codex ${r.sessionId.slice(0, 8)} after its usage limit: ${problem}`) })
+        continue
+      }
       resumed.set(r.sessionId, { at: Date.now(), folder: projectOf(r.cwd) })
-      void resumeChat(r.sessionId, 'claude', (r.paused ? pauseText : continueText)(r.agents), r.cwd).then(problem => { if (problem) log.warn(`Could not resume ${r.sessionId.slice(0, 8)} after its usage limit: ${problem}`) })
+      void resumeChat(r.sessionId, r.ai ?? 'claude', text, r.cwd).then(problem => { if (problem) log.warn(`Could not resume ${r.sessionId.slice(0, 8)} after its usage limit: ${problem}`) })
     }
     // Read fresh: another window may have turned it off since this one started.
     const on = d.store()?.get<{ autoStart?: boolean }>(d.controlsKey)?.autoStart !== false

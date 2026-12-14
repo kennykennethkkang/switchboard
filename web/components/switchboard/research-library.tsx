@@ -95,7 +95,8 @@ export function ResearchLibrary({ onChat, hub }: { onChat?: (sessionId: string) 
   const at = s.at
   const drafts = useMemo(() => (hub ? liveDrafts(hub) : []), [hub])
   // The newest draft is open until a report is picked (null); a picked draft stays open while it runs.
-  const [pinned, setPinned] = useState<string | null>()
+  const pinned = s.live
+  const setPinned = (live: string | null) => set({ live })
   const liveId = pinned === undefined ? drafts[0]?.sessionId : drafts.find(d => d.sessionId === pinned)?.sessionId
   const live = drafts.find(d => d.sessionId === liveId)
   const wasLive = useRef<string | undefined>(undefined)
@@ -160,7 +161,7 @@ export function ResearchLibrary({ onChat, hub }: { onChat?: (sessionId: string) 
         {!list.length && !drafts.length && <p className="rl-empty">{shown.length ? 'Nothing in this folder yet. Drag a report onto it or use Move.' : 'No research here yet. Ask a chat to research something and the report lands here.'}</p>}
       </div>
       <div className="rl-main" ref={main}>
-        {live ? <DraftReader key={live.sessionId} d={live} budget={hub ? budgetOf(hub, live.sessionId) : undefined} onChat={onChat} onBack={() => setStep('list')} backLabel={title} />
+        {live ? <DraftReader key={live.sessionId} d={live} hub={hub} budget={hub ? budgetOf(hub, live.sessionId) : undefined} onChat={onChat} onBack={() => setStep('list')} backLabel={title} />
           : sel ? <Report key={sel.id} r={sel} onChat={onChat} onBack={() => setStep('list')} backLabel={title} siblings={list.map(r => r.id)} /> : <p className="rl-empty">Pick a report.</p>}
       </div>
     </div>

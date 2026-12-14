@@ -5,6 +5,10 @@ import { endedOnLimit, limitReset, pauseDue, printRun, resumeOrder } from '../sr
 const resetMs = (v = '') => Date.parse(v)
 
 describe('limitReset', () => {
+  it('reads Codex "try again at" in local time', () => {
+    const now = new Date(2026, 11, 12, 5, 0).getTime()
+    assert.equal(limitReset("You've hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro), visit https://chatgpt.com/settings/usage to purchase more credits or try again at 6:47 AM.", now), new Date(2026, 11, 12, 6, 47).getTime())
+  })
   // 2026-11-07 20:00 in Los Angeles (PST, UTC-8) is 2026-11-08 04:00 UTC.
   const now = Date.UTC(2026, 10, 8, 4, 0)
   it('reads the time in the named zone', () => {

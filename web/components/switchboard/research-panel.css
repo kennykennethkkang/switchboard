@@ -1,8 +1,10 @@
 /* The Research window. Hub tokens only, so VS Code's light theme carries over.
    Motion: the shell springs in once, rows rise 6px and fade, nothing animates layout. */
-.rp {
+.rp, .rl-feed {
   --rp-spring: linear(0, 0.032 1.6%, 0.126 3.4%, 0.474 8.6%, 0.698 12.6%, 0.86 16.8%, 0.966 21.4%, 1.026 26.6%, 1.047 31.2%, 1.044 36.6%, 1.012 48.8%, 0.999 61%, 1);
   --rp-pad: 16px;
+}
+.rp {
   position: fixed; inset: 0; display: flex; background: var(--hub-canvas); color: var(--hub-body);
   container-type: inline-size; overflow: hidden;
 }

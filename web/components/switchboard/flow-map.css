@@ -171,3 +171,9 @@
   .hub-shell[data-map] .fm[open] { grid-template-rows: 0 auto minmax(0, 1fr); }
   .fm-find input { height: 32px; }
 }
+
+/* phone: ion's 32px numbers made the part counts tall */
+@media (max-width: 760px) and (pointer: coarse) {
+  :root .fm-top .pk-stats dd:not(.pk-hint) { font-size: 22px; }
+  :root .fm-top .pk-stats dt { font-size: 11px; }
+}

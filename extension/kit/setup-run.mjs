@@ -85,11 +85,18 @@ function addKeyed(k, key, dry) {
 
 const cloneUrl = repo => `https://github.com/${repo}.git`
 
-/** '' when cloned, else git's last line. */
+/** '' when cloned, else git's last line. Blobless, so every old tree comes along for unedited, without the old file bodies.
+ * autocrlf off: files land as committed, so an installed copy hashes like upstream's blobs. */
 function gitClone(repo, dir) {
-  const r = spawnSync('git', ['clone', '-q', '--depth', '1', cloneUrl(repo), dir], { encoding: 'utf8', stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true, timeout: 120_000, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } })
+  const r = spawnSync('git', ['-c', 'core.autocrlf=false', 'clone', '-q', '--filter=blob:none', cloneUrl(repo), dir], { encoding: 'utf8', stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true, timeout: 120_000, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } })
   if (r.error) return r.error.message
   return r.status === 0 ? '' : (r.stderr.trim().split('\n').at(-1) || `git exited ${r.status}`)
+}
+
+/** Every object id in the clone's history, blobs included (a blobless clone prints the ones it never fetched with a leading ?). Empty when git fails. */
+function historyIds(dir) {
+  const r = spawnSync('git', ['-C', dir, 'rev-list', '--all', '--objects', '--missing=print'], { encoding: 'utf8', maxBuffer: 1 << 28, windowsHide: true, timeout: 120_000 })
+  return new Set(r.status === 0 ? r.stdout.split('\n').map(l => l.split(' ')[0].replace(/^\?/, '')) : [])
 }
 
 // Imported when needed: the --headers copy in ~/.claude/switchboard has no sweep.mjs beside it.
@@ -119,13 +126,26 @@ function digestOf(dir, copy = false) {
       if (JUNK.has(f)) continue
       const r = rel ? `${rel}/${f}` : f
       if (copy && lstatSync(join(dir, r)).isSymbolicLink()) h.update(`${r}@\0`)
-      if (statSync(join(dir, r)).isDirectory()) { h.update(`${r}/\0`); walk(r); continue }
-      const body = readFileSync(join(dir, r))
+      const st = statSync(join(dir, r), { throwIfNoEntry: false })
+      if (st?.isDirectory()) { h.update(`${r}/\0`); walk(r); continue }
+      // A dangling link has no body.
+      const body = st ? readFileSync(join(dir, r)) : Buffer.alloc(0)
       h.update(`${r}\0${body.length}\0`).update(body)
     }
   }
   walk('')
   return h.digest('hex')
+}
+
+const blobId = body => createHash('sha1').update(`blob ${body.length}\0`).update(body).digest('hex')
+
+/** True when every file in dir is one upstream once had (known: historyIds), so the copy is an older upstream one nobody edited. A link counts as an edit. */
+function unedited(dir, known) {
+  return readdirSync(dir).every(f => {
+    const p = join(dir, f), st = lstatSync(p)
+    if (st.isSymbolicLink()) return false
+    return JUNK.has(f) || (st.isDirectory() ? unedited(p, known) : known.has(blobId(readFileSync(p))))
+  })
 }
 
 /** Copies from over to by way of a hidden sibling, so a failed copy leaves the old one. */
@@ -175,19 +195,28 @@ export function mirrorAllSkills(home = homedir(), log = () => {}, existing = fal
   return readdirSync(root).filter(n => !n.startsWith('.') && mirrorSkill(n, home, log, existing))
 }
 
-/** Clones the repo shallow and sweeps each named skill (by its SKILL.md name, under k.path, default skills) before copying it into ~/.claude/skills.
+/** Clones the repo and sweeps each named skill (by its SKILL.md name, under k.path, default skills) before copying it into ~/.claude/skills.
  * k.file, when given, is read and copied as SKILL.md. These are kit skills (setup.json), so a flagged one is still copied in on, listed in flagged for review.
- * One already there, on or archived, is the user's and stays. Then each one on is mirrored for Codex (codex lists those). */
+ * One already on is replaced only when it differs and holds nothing upstream never had; an edited, linked or archived one is the user's and stays.
+ * Then each one on is mirrored for Codex (codex lists those), which carries an update to a Codex copy mirrorSkill made. */
 export async function installSkills(k, { home = homedir(), clone = gitClone, log = console.log, scan } = {}) {
   const { intakeSkill } = await sweep()
   const tmp = mkdtempSync(join(tmpdir(), 'sb-skills-'))
-  const out = { added: [], flagged: [], kept: [], missing: [], refused: [], codex: [] }
+  const out = { added: [], refreshed: [], flagged: [], kept: [], missing: [], refused: [], codex: [] }
   const file = k.file ?? 'SKILL.md'
+  const intake = async (n, verb) => {
+    let r
+    try { r = await intakeSkill(found[n], n, { home, hold: false, ...(scan ? { scan } : {}) }) } catch (e) { out.refused.push(n); log(`${k.repo}: ${e.message}.`); return false }
+    if (r.state === 'review' && !r.approvedAt) { out.flagged.push(n); log(`${verb} skill ${n}; the sweep flagged it (${r.severity}, ${r.issues} issues), review it in Switchboard, Settings, Installed.`) }
+    else log(`${verb} skill ${n}${r.state === 'unscanned' ? ` (not swept: ${r.reason})` : ''}`)
+    return true
+  }
+  const found = {}
   try {
-    const err = clone(k.repo, join(tmp, 'repo'))
+    const repo = join(tmp, 'repo')
+    const err = clone(k.repo, repo)
     if (err) { log(`${k.repo}: could not fetch (${err}), skipped.`); return { ...out, error: err } }
-    const root = join(tmp, 'repo', k.path ?? 'skills')
-    const found = {}
+    const root = join(repo, k.path ?? 'skills')
     for (const d of existsSync(root) ? readdirSync(root) : []) {
       const md = join(root, d, file)
       // A linked skill folder is refused by its folder name; existsSync would follow it.
@@ -195,22 +224,28 @@ export async function installSkills(k, { home = homedir(), clone = gitClone, log
       const name = existsSync(md) && /^name:\s*["']?([^"'\s]+)/m.exec(readFileSync(md, 'utf8'))?.[1]
       if (name) found[name] = join(root, d)
     }
+    let known
     for (const n of k.names) {
-      if (['skills', 'skills-archive'].some(d => existsSync(join(home, '.claude', d, n)))) out.kept.push(n)
-      else if (!found[n]) { out.missing.push(n); log(`${k.repo}: no skill named ${n}, skipped.`) }
-      else {
-        let r
-        if (file !== 'SKILL.md' && !lstatSync(found[n]).isSymbolicLink()) {
-          const staged = join(tmp, 'staged', n)
-          cpSync(found[n], staged, { recursive: true })
-          cpSync(join(staged, file), join(staged, 'SKILL.md'))
-          found[n] = staged
-        }
-        try { r = await intakeSkill(found[n], n, { home, hold: false, ...(scan ? { scan } : {}) }) } catch (e) { out.refused.push(n); log(`${k.repo}: ${e.message}.`); continue }
-        out.added.push(n)
-        if (r.state === 'review' && !r.approvedAt) { out.flagged.push(n); log(`Added skill ${n}; the sweep flagged it (${r.severity}, ${r.issues} issues), review it in Switchboard, Settings, Installed.`) }
-        else log(`Added skill ${n}${r.state === 'unscanned' ? ` (not swept: ${r.reason})` : ''}`)
+      const mine = join(home, '.claude', 'skills', n)
+      const had = lstatSync(mine, { throwIfNoEntry: false })
+      if (existsSync(join(home, '.claude', 'skills-archive', n)) || (had && !found[n])) { out.kept.push(n); continue }
+      if (!found[n]) { out.missing.push(n); log(`${k.repo}: no skill named ${n}, skipped.`); continue }
+      const linked = lstatSync(found[n]).isSymbolicLink()
+      if (!linked) {
+        // Without .git, so its digest matches a copy made from it.
+        const staged = join(tmp, 'staged', n)
+        cpSync(found[n], staged, { recursive: true, filter: f => basename(f) !== '.git' })
+        if (file !== 'SKILL.md') cpSync(join(staged, file), join(staged, 'SKILL.md'))
+        found[n] = staged
       }
+      if (!had) { if (await intake(n, 'Added')) out.added.push(n); continue }
+      if (linked || !had.isDirectory() || digestOf(mine, true) === digestOf(found[n])) { out.kept.push(n); continue }
+      if (!unedited(mine, known ??= historyIds(repo))) { out.kept.push(n); log(`${n}: has files upstream never had, kept.`); continue }
+      const aside = join(dirname(mine), `.${n}.sb-old-${process.pid}`)
+      renameSync(mine, aside)
+      if (await intake(n, 'Updated')) { out.refreshed.push(n); rmSync(aside, { recursive: true, force: true }); continue }
+      rmSync(mine, { recursive: true, force: true })
+      renameSync(aside, mine)
     }
     for (const n of k.names) if (mirrorSkill(n, home, log)) out.codex.push(n)
     return out
@@ -295,7 +330,7 @@ async function main(planFile, dry) {
       continue
     }
     if (s.skills) {
-      console.log(`> git clone --depth 1 ${cloneUrl(s.skills.repo)}, copy ${s.skills.names.join(' ')} to ~/.claude/skills and ~/.agents/skills`)
+      console.log(`> git clone --filter=blob:none ${cloneUrl(s.skills.repo)}, copy ${s.skills.names.join(' ')} to ~/.claude/skills and ~/.agents/skills, where missing or an older upstream copy nobody edited`)
       if (!dry && (await installSkills(s.skills)).error) failed.push(s.label)
       continue
     }

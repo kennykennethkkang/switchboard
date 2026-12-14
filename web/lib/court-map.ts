@@ -40,6 +40,12 @@ const NAMES: Record<string, string> = { claude: 'Claude', codex: 'Codex', hermes
 // PLQ: sky kept beside the realms for their plaques at zoom 0.5 (realmPlaque); RGAP grows with the tallest realm so halos and rocks clear.
 const REALM = { w: 140, h: 72 }, RGAP = 100, DOCK = 72, PLQ = 448
 const isCodex = (role: string) => role.split(':').pop()!.endsWith('-codex')
+/** The newest call a Codex run made for this role since it started, as its desk's task line. */
+function codexStep(p: ChatProgress | undefined, role: string, since: number): string | undefined {
+  const t = [...(p?.tools ?? [])].reverse().find(x => x.role === role && x.at >= since)
+  if (!t) return undefined
+  return t.tool === 'Bash' && t.target ? `$ ${t.target}` : [t.tool === 'apply_patch' ? 'Editing' : t.tool, t.target].filter(Boolean).join(' ')
+}
 const rank = (r: string) => { const i = ORDER.indexOf(r); return i < 0 ? 100 : i }
 const sub = (a: P, b: P): P => [a[0] - b[0], a[1] - b[1]]
 const mid = (n: CourtNode): P => [n.x + n.w / 2, n.y + n.h / 2]
@@ -125,11 +131,12 @@ export function buildCourt(h: HubState, stage?: { w: number; h: number }, mem?: 
       const running = checks.find(r => !r.done)
       Object.assign(n, { runs: checks.length, shipped: checks.filter(r => r.done).length, task: running ? `Source check: ${running.question}` : undefined })
     }
-    // A report being written shows over the source checks.
-    const writing = ai === 'research' ? liveDrafts(h)[0] : undefined
+    // A report being written, else a run still searching, shows over the source checks.
+    const runs = ai === 'research' ? liveDrafts(h) : []
+    const writing = runs.find(d => d.text) ?? runs[0]
     if (writing) {
       const b = budgetOf(h, writing.sessionId)
-      n.task = `Writing: ${writing.title}${b ? ` (${minutesLeft(b)} min left)` : ''}`
+      n.task = `${writing.text ? 'Writing' : 'Researching'}: ${writing.title}${b ? ` (${minutesLeft(b)} min left)` : ''}`
     }
     // And the Workbench: a change being made now, else how many reports suggest.
     if (ai === 'research' && h.adjust && !n.task) {
@@ -248,7 +255,7 @@ export function buildCourt(h: HubState, stage?: { w: number; h: number }, mem?: 
         ...(codex ? { role: codex[1], label: codex[1], ai: 'codex' } : {}),
         state: active.length ? 'working' : 'done', runs: mine.length, shipped: mine.filter(r => r.state === 'done').length,
         since: active.length ? Math.max(...active.map(r => r.startedAt)) : undefined,
-        task: tasks.find(t => t.status === 'in_progress' && t.role === role)?.subject,
+        task: tasks.find(t => t.status === 'in_progress' && t.role === role)?.subject ?? (codex && active.some(r => r.codex) ? codexStep(p, role, Math.max(...active.map(r => r.startedAt))) : undefined),
         ...(up ? { model: up.to, raise: raiseLine(up) } : {}),
       }, box)
     }

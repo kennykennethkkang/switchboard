@@ -70,3 +70,9 @@
 .hub-hold { display: inline-flex; align-items: center; gap: 6px; margin: 0; font: 400 12.5px/1.45 var(--hub-sans); color: var(--hub-body); }
 .hub-hold::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--hub-yellow); }
 .hub-hold[data-kind='memory']::before { background: var(--hub-red); }
+
+/* Phone: the text gets its own row; project and Add share the next one. */
+@media (max-width: 760px) and (pointer: coarse) {
+  .tdx-add > input { flex-basis: 100%; }
+  .tdx .tdx-add > select { flex: 1 1 0; height: 44px; min-height: 44px; font-size: 16px; }
+}

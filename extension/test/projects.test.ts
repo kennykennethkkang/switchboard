@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
-import { ask, askMode, isRepoAsk, repoPlan, chainBase, chainVersion, chatLabel, codexArgs, cloneTarget, codexNote, crossNote, freshPrompt, handoffFile, labelNote, mergeProjects, newChatCommand, nextChainName, projectName, repoTop, scriptBody, scriptLine, stillRunning, ultracodeFlags } from '../src/hub/projects'
+import { ask, askMode, isRepoAsk, repoPlan, chainBase, chainVersion, chatLabel, codexArgs, codexCommand, cloneTarget, codexNote, crossNote, freshPrompt, handoffFile, labelNote, mergeProjects, newChatCommand, nextChainName, projectName, repoTop, scriptBody, scriptLine, stillRunning, ultracodeFlags } from '../src/hub/projects'
 
 describe('projectName', () => {
   it('names a folder by the git repo holding it, else its last part', () => {
@@ -219,51 +219,66 @@ describe('crossNote', () => {
   })
 })
 
-it('starts and resumes Codex chats with no approval prompts and our hooks trusted', () => {
-  const flags = ['--dangerously-bypass-approvals-and-sandbox', '--dangerously-bypass-hook-trust']
+it('starts and resumes Codex chats in bypass mode with our hooks trusted', () => {
+  const flags = ['--dangerously-bypass-approvals-and-sandbox', '--dangerously-bypass-hook-trust', '-p', 'switchboard']
+  ask.codexMode = 'bypass'
   assert.deepEqual(codexArgs(['Fix login']), [...flags, 'Fix login'])
   assert.deepEqual(codexArgs([]), flags)
   assert.deepEqual(codexArgs(['resume', 'abc']), ['resume', ...flags, 'abc'])
 })
 
-it('Ask before actions on for Codex: approvals come back, our hooks stay trusted', () => {
-  ask.codex = true
+it('Codex Ask uses the workspace sandbox and resumes with the same flags', () => {
+  ask.codexMode = 'ask'
   try {
-    assert.deepEqual(codexArgs(['Fix login']), ['--dangerously-bypass-hook-trust', 'Fix login'])
-    assert.deepEqual(codexArgs(['resume', 'abc']), ['resume', '--dangerously-bypass-hook-trust', 'abc'])
-  } finally { ask.codex = false }
+    const flags = ['-a', 'on-request', '-s', 'workspace-write', '--dangerously-bypass-hook-trust', '-p', 'switchboard']
+    assert.deepEqual(codexArgs(['Fix login']), [...flags, 'Fix login'])
+    assert.deepEqual(codexArgs(['resume', 'abc']), ['resume', ...flags, 'abc'])
+  } finally { ask.codexMode = 'bypass' }
+})
+
+it('Codex Auto uses the workspace sandbox and automatic review', () => {
+  ask.codexMode = 'auto'
+  try {
+    assert.deepEqual(codexArgs(['Fix login']), ['-a', 'on-request', '-s', 'workspace-write', '-c', 'approvals_reviewer=auto_review', '--dangerously-bypass-hook-trust', '-p', 'switchboard', 'Fix login'])
+    assert.deepEqual(codexArgs(['resume', 'abc']), ['resume', '-a', 'on-request', '-s', 'workspace-write', '-c', 'approvals_reviewer=auto_review', '--dangerously-bypass-hook-trust', '-p', 'switchboard', 'abc'])
+  } finally { ask.codexMode = 'bypass' }
 })
 
 it('Codex chat model and effort go in as -m and -c on new and resumed chats, nothing when unset', () => {
-  const hook = '--dangerously-bypass-hook-trust'
-  ask.codex = true
+  const flags = ['-a', 'on-request', '-s', 'workspace-write', '--dangerously-bypass-hook-trust', '-p', 'switchboard']
+  ask.codexMode = 'ask'
   try {
     ask.codexModel = 'gpt-5.6-terra'
-    assert.deepEqual(codexArgs(['Fix']), [hook, '-m', 'gpt-5.6-terra', 'Fix'])
+    assert.deepEqual(codexArgs(['Fix']), [...flags, '-m', 'gpt-5.6-terra', 'Fix'])
     ask.codexEffort = 'xhigh'
-    assert.deepEqual(codexArgs(['Fix']), [hook, '-m', 'gpt-5.6-terra', '-c', 'model_reasoning_effort=xhigh', 'Fix'])
-    assert.deepEqual(codexArgs(['resume', 'abc']), ['resume', hook, '-m', 'gpt-5.6-terra', '-c', 'model_reasoning_effort=xhigh', 'abc'])
+    assert.deepEqual(codexArgs(['Fix']), [...flags, '-m', 'gpt-5.6-terra', '-c', 'model_reasoning_effort=xhigh', 'Fix'])
+    assert.deepEqual(codexArgs(['resume', 'abc']), ['resume', ...flags, '-m', 'gpt-5.6-terra', '-c', 'model_reasoning_effort=xhigh', 'abc'])
     ask.codexModel = undefined
-    assert.deepEqual(codexArgs([]), [hook, '-c', 'model_reasoning_effort=xhigh'])
+    assert.deepEqual(codexArgs([]), [...flags, '-c', 'model_reasoning_effort=xhigh'])
     ask.codexEffort = undefined
-    assert.deepEqual(codexArgs([]), [hook])
-  } finally { ask.codex = false; ask.codexModel = undefined; ask.codexEffort = undefined }
+    assert.deepEqual(codexArgs([]), flags)
+  } finally { ask.codexMode = 'bypass'; ask.codexModel = undefined; ask.codexEffort = undefined }
 })
 
 it("a chat's own Codex model and effort beat the gear's, and resume keeps to the gear", () => {
-  const hook = '--dangerously-bypass-hook-trust'
-  ask.codex = true
+  const flags = ['-a', 'on-request', '-s', 'workspace-write', '--dangerously-bypass-hook-trust', '-p', 'switchboard']
+  ask.codexMode = 'ask'
   try {
     ask.codexModel = 'gpt-5.6-terra'
     ask.codexEffort = 'high'
-    assert.deepEqual(codexArgs(['Fix'], { model: 'gpt-6-luna', effort: 'xhigh' }), [hook, '-m', 'gpt-6-luna', '-c', 'model_reasoning_effort=xhigh', 'Fix'])
-    assert.deepEqual(codexArgs(['Fix'], { effort: 'medium' }), [hook, '-m', 'gpt-5.6-terra', '-c', 'model_reasoning_effort=medium', 'Fix'])
-    assert.deepEqual(codexArgs(['Fix'], {}), [hook, '-m', 'gpt-5.6-terra', '-c', 'model_reasoning_effort=high', 'Fix'])
+    assert.deepEqual(codexArgs(['Fix'], { model: 'gpt-6-luna', effort: 'xhigh' }), [...flags, '-m', 'gpt-6-luna', '-c', 'model_reasoning_effort=xhigh', 'Fix'])
+    assert.deepEqual(codexArgs(['Fix'], { effort: 'medium' }), [...flags, '-m', 'gpt-5.6-terra', '-c', 'model_reasoning_effort=medium', 'Fix'])
+    assert.deepEqual(codexArgs(['Fix'], {}), [...flags, '-m', 'gpt-5.6-terra', '-c', 'model_reasoning_effort=high', 'Fix'])
     ask.codexModel = undefined
     ask.codexEffort = undefined
-    assert.deepEqual(codexArgs(['Fix'], { model: 'gpt-6-luna' }), [hook, '-m', 'gpt-6-luna', 'Fix'])
-    assert.deepEqual(codexArgs(['resume', 'abc'], { model: 'gpt-6-luna' }), ['resume', hook, 'abc'])
-  } finally { ask.codex = false; ask.codexModel = undefined; ask.codexEffort = undefined }
+    assert.deepEqual(codexArgs(['Fix'], { model: 'gpt-6-luna' }), [...flags, '-m', 'gpt-6-luna', 'Fix'])
+    assert.deepEqual(codexArgs(['resume', 'abc'], { model: 'gpt-6-luna' }), ['resume', ...flags, 'abc'])
+  } finally { ask.codexMode = 'bypass'; ask.codexModel = undefined; ask.codexEffort = undefined }
+})
+
+it('builds a shell-integrated Codex command with a file-backed first message', () => {
+  assert.equal(codexCommand('/Applications/Codex CLI/bin/codex', ['-a', 'on-request'], '/tmp/a b.txt', 'posix'), `exec '/Applications/Codex CLI/bin/codex' '-a' 'on-request' "$(cat '/tmp/a b.txt')"`)
+  assert.equal(codexCommand('codex.exe', ['resume', 'abc'], undefined, 'powershell'), "'codex.exe' 'resume' 'abc'")
 })
 
 askMode.file = path.join(os.tmpdir(), `ask-mode-${process.pid}.json`)

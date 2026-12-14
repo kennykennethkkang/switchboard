@@ -23,7 +23,6 @@ import { LIBRARY, migrateResearchLibrary, readResearch } from './hub/research-li
 import { researchState } from './hub/research-folders'
 import { ADJUSTMENTS, readAdjust } from './hub/adjustments'
 import { SliceUploads, chatLabel } from './hub/uploads'
-import { setResearchOpener, sweepResearch } from './hub/research-window'
 import { readGraph } from './hub/graph'
 import { readRuns } from './hub/runs'
 import { usageHistory } from './hub/history'
@@ -105,18 +104,6 @@ export async function activate(context: vscode.ExtensionContext) {
   // The hub and the Activity Bar view first: a click on the Switchboard icon resolves the view at once,
   // without waiting for the session runtimes below to start.
   startHub(context)
-  setResearchOpener(async (id, question) => {
-    const panel = await VisualizerPanel.research(context.extensionUri, id, `Research: ${hub.get().chats.find(c => c.sessionId === id)?.name ?? id.slice(0, 8)}`)
-    wirePanel(panel)
-    // The replay carries no messages, so the question comes after it; wirePanel's ready handler runs first.
-    if (question) panel.onCommand(m => {
-      if (m.type === 'ready') panel.postMessage({ type: 'agent-event', event: { time: 0, type: 'message', sessionId: id, payload: { agent: 'orchestrator', role: 'user', content: question } } })
-    })
-    return panel
-  })
-  // Chats killed without a SessionEnd hook still lose their research tab.
-  const sweep = setInterval(() => sweepResearch(new Set(hub.get().chats.filter(c => c.live).map(c => c.sessionId))), 60_000)
-  context.subscriptions.push({ dispose: () => clearInterval(sweep) })
   startSelfUpdate(context, kitDir())
   startSkillRefresh(context)
   startSync(context)
@@ -248,7 +235,7 @@ export async function activate(context: vscode.ExtensionContext) {
     },
   })
 
-  // Research tabs are not revived after a reload: VS Code would otherwise keep a blank one with no chat behind it.
+  // Research runs show on the Research page now; a research tab left by an older build closes on reload.
   context.subscriptions.push(vscode.window.registerWebviewPanelSerializer(VisualizerPanel.researchViewType, {
     async deserializeWebviewPanel(webviewPanel: vscode.WebviewPanel) { webviewPanel.dispose() },
   }))

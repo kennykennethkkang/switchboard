@@ -12,6 +12,7 @@ import {
   mergeSwitchboardHooks, hasSwitchboardHook, migrateLegacyHttpHooks, missingHookEvents, raiseHookTimeouts, removeAppHooks, removeSwitchboardHooks, HOOK_EVENTS, CODEX_HOOK_EVENTS,
 } from './hook-entries'
 import { createLogger } from './logger'
+import { writeCodexProfile } from './hub/setup'
 
 const log = createLogger('Hooks')
 
@@ -143,6 +144,7 @@ export function configureCodexHooks(on = true): void {
   if (on) { ensureHookScript(); removeAppHookEntries() }
   const home = process.env.CODEX_HOME || path.join(os.homedir(), '.codex')
   if (!fs.existsSync(home)) { return }
+  if (on) { try { writeCodexProfile(home) } catch (err) { log.error('Failed to write the Codex profile:', err) } }
   const file = path.join(home, 'hooks.json')
   const result = readSettingsFile(file)
   if (!result.ok) { log.warn(`Not adding Codex hooks, could not parse ${file}:`, result.error); return }

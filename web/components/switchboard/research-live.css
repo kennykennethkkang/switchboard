@@ -44,7 +44,28 @@
 .rl-budget p { display: flex; justify-content: space-between; gap: 12px; margin: 0; font: 400 12px/1.2 var(--hub-mono); color: var(--hub-mute); }
 .rl-budget b { color: var(--hub-ink); font-weight: 600; }
 
+/* Live run: its searches and pages above the draft, newest last, in a box that scrolls on its own. */
+.rl-feed { border: 1px solid var(--hub-hair); border-radius: 10px; }
+.rl-feed *, .rl-feed *::before, .rl-feed *::after { box-sizing: border-box; }
+.rl-feed > summary.rp-label { justify-content: flex-start; margin: 0; padding: 12px; cursor: pointer; list-style: none; border-radius: 10px; }
+.rl-feed > summary::-webkit-details-marker { display: none; }
+.rl-feed > summary::after {
+  content: ''; width: 6px; height: 6px; margin: -3px 2px 0 0; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg); transition: transform 160ms var(--hub-ease-out);
+}
+.rl-feed[open] > summary::after { margin-top: 3px; transform: rotate(-135deg); }
+.rl-feed > summary:focus-visible { outline: 2px solid var(--hub-blue); outline-offset: 2px; }
+.rl-feed-count { margin-left: auto; font-family: var(--hub-sans); text-transform: none; letter-spacing: 0; color: var(--hub-mute); font-variant-numeric: tabular-nums; }
+.rl-feed-lanes { padding: 0 12px 10px; }
+.rl-feed-scroll {
+  max-height: 320px; overflow-y: auto; overscroll-behavior: contain; padding: 4px 4px 6px; border-top: 1px solid var(--hub-hair);
+  scrollbar-width: thin; scrollbar-color: var(--hub-hair) transparent;
+}
+.rl-live-wait { margin: 0; font: 400 13px/1.4 var(--hub-sans); color: var(--hub-mute); }
+@media (max-width: 520px) { .rl-feed .rp-who-name { display: none; } }
+
 @media (prefers-reduced-motion: reduce) {
+  .rl-feed > summary::after { transition: none; }
   .rl-live-dot::after, .rl-live-body > *::after, .rl-live-body .rl-li > span::after { animation: none !important; }
 }
 

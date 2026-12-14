@@ -107,7 +107,7 @@ const SPLIT_MAX = 8000
 const paths: Check = v => Array.isArray(v) && v.length <= MAX_PATHS && v.every(x => typeof x === 'string')
 // Typed by Kenneth; todo.ts cuts it to 2000 after cleaning, this only stops a huge body.
 const todoText: Check = v => typeof v === 'string' && v.length <= 2000
-const SWITCHBOARD_KEYS: SwitchboardKey[] = ['hooks', 'statusBar', 'idleMinutes', 'brief', 'askBrain', 'syncRules', 'accessNote', 'autoStart', 'autoFix', 'autoResume', 'stopServers', 'name', 'askClaude', 'claudeMode', 'askCodex', 'keepApp', 'hardenBuild', 'pauseAt', 'learn', 'oneWindow', 'showBrowsers', 'toasts', 'notices', 'noticeSpot', 'phone', 'smartModelSwitch', 'codexFirst', 'codexModel', 'codexEffort', 'autoPick', 'autoMerge', 'codeWorktrees']
+const SWITCHBOARD_KEYS: SwitchboardKey[] = ['hooks', 'statusBar', 'idleMinutes', 'brief', 'askBrain', 'syncRules', 'accessNote', 'autoStart', 'autoFix', 'autoResume', 'stopServers', 'name', 'askClaude', 'claudeMode', 'askCodex', 'codexMode', 'keepApp', 'hardenBuild', 'pauseAt', 'learn', 'oneWindow', 'showBrowsers', 'toasts', 'notices', 'noticeSpot', 'phone', 'smartModelSwitch', 'codexFirst', 'codexModel', 'codexEffort', 'autoPick', 'autoMerge', 'codeWorktrees']
 
 /** Every field of every hub command, as protocol.ts declares it; the runner trusts these types. */
 const SHAPES: { [T in HubCommand['type']]: { [K in Exclude<keyof Extract<HubCommand, { type: T }>, 'type'>]-?: Check } } = {
@@ -138,10 +138,10 @@ const SHAPES: { [T in HubCommand['type']]: { [K in Exclude<keyof Extract<HubComm
   },
   'hub-test-stop': { id: slug },
   'hub-research-dismiss': { sessionId: slug },
-  'hub-research-open': { sessionId: slug },
   'hub-research-reveal': { id: str },
   'hub-research-read': { reqId: str, id: str },
   'hub-research-seen': { id: str },
+  'hub-research-pdf': { id: str, file: str },
   'hub-research-delete': { id: str },
   'hub-research-ask': { id: str, text: v => typeof v === 'string' && v.trim().length > 0 && v.length <= 2000 },
   'hub-research-folder': { op: oneOf('add', 'rename', 'delete'), name: str, to: opt(str) },
@@ -155,7 +155,7 @@ const SHAPES: { [T in HubCommand['type']]: { [K in Exclude<keyof Extract<HubComm
   'hub-setting': { key: oneOf(...SETTING_KEYS), value: any(bool, num, str, oneOf(null)) },
   'hub-switchboard': { key: oneOf(...SWITCHBOARD_KEYS), value: any(bool, num, str, oneOf(null)) },
   'hub-compact': { sessionId: str },
-  'hub-pause': { action: oneOf('resume', 'cancel') },
+  'hub-pause': { action: oneOf('resume', 'cancel'), ai: opt(oneOf('codex')) },
   'hub-hand-to': { sessionId: str },
   'hub-ai-login': { ai: isAi },
   'hub-container-login': {},
@@ -278,7 +278,7 @@ export function commandProblem(c: unknown): string | undefined {
 // hub-sweep-approve stays open: the ask server sends it, and Kenneth confirms it in a modal (sweep.ts confirmApprove).
 // hub-env-setup writes saved keys into a project's env file, hub-tool-add installs a repo, hub-auto-merge merges into main, hub-update-reload cuts off every chat.
 // hub-dev-start and hub-todo-run stay open: a chat can run a dev server or start a peer chat (todo_add) on its own.
-const PANEL_ONLY = new Set(['hub-git', 'hub-key-save', 'hub-key-test', 'hub-key-remove', 'hub-setting', 'hub-approve', 'hub-open-url', 'hub-device', 'hub-env-setup', 'hub-tool-add', 'hub-auto-merge', 'hub-update-reload', 'hub-research-reveal'])
+const PANEL_ONLY = new Set(['hub-git', 'hub-key-save', 'hub-key-test', 'hub-key-remove', 'hub-setting', 'hub-approve', 'hub-open-url', 'hub-device', 'hub-env-setup', 'hub-tool-add', 'hub-auto-merge', 'hub-update-reload', 'hub-research-reveal', 'hub-research-pdf'])
 
 // The header keeps the token out of URLs; ?token= stays for older windows and mods. A header, when sent, is the only one read.
 const tokenOf = (u: URL, header?: string) => header ?? u.searchParams.get('token')

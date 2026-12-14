@@ -9,9 +9,9 @@ const zoned = (at: number, tz: string) => {
   return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(at / 1000) * 1000
 }
 
-/** "resets 11:50pm (America/Los_Angeles)" (or "resets 3am", "resets Nov 9, 5pm") to epoch ms: the next such time after now. */
+/** "resets 11:50pm (America/Los_Angeles)" (or "resets 3am", "resets Nov 9, 5pm", Codex's "try again at 6:47 AM") to epoch ms: the next such time after now. */
 export function limitReset(text: string, now = Date.now()): number | undefined {
-  const m = /resets\s+(?:([A-Z][a-z]{2})\s+(\d{1,2}),?\s+(?:at\s+)?)?(\d{1,2})(?::(\d{2}))?\s*([ap]m)\b(?:\s*\(([^)]+)\))?/i.exec(text)
+  const m = /(?:resets|try again at)\s+(?:([A-Z][a-z]{2})\s+(\d{1,2}),?\s+(?:at\s+)?)?(\d{1,2})(?::(\d{2}))?\s*([ap]m)\b(?:\s*\(([^)]+)\))?/i.exec(text)
   if (!m) return undefined
   const [, mon, day, hh, mm = '0', ap, tz] = m
   const hour = (Number(hh) % 12) + (ap.toLowerCase() === 'pm' ? 12 : 0)

@@ -3,7 +3,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { answerBlocks, citations } from '@/lib/research'
 import { sectionsOf, TIMES, type LiveDraft, type Minutes } from '@/lib/research-draft'
 import type { Budget } from '@/lib/research-budget'
+import type { HubState } from '@/lib/hub-types'
 import { Ico, Prose } from './research-parts'
+import { ResearchFeed } from './research-panel'
 import './research-live.css'
 
 /** Types out text that arrived since the last render at a steady pace; reduced motion, a rewrite or the first paint show it at once. */
@@ -60,13 +62,12 @@ export function DraftRow({ d, on, onPick }: { d: LiveDraft; on: boolean; onPick:
     <li className="rl-li-row rl-live-li">
       <button type="button" className="rl-row rl-live-row" aria-current={on ? 'true' : undefined} onClick={onPick}>
         <span className="rl-row-q">{d.title}</span>
-        <span className="rl-row-meta"><span className="rl-live-tag is-inline"><span className="rl-live-dot" aria-hidden />Writing</span><span>{d.now ? `${d.now.sources} pages read` : ago(d.at)}</span></span>
+        <span className="rl-row-meta"><span className="rl-live-tag is-inline"><span className="rl-live-dot" aria-hidden />{d.text ? 'Writing' : 'Researching'}</span><span>{d.now ? `${d.now.sources} pages read` : ago(d.at)}</span></span>
       </button>
     </li>
   )
 }
 
-/** The draft in the reader pane, where saved reports are read. */
 /** Elapsed time against the budget, and when it should finish. */
 function BudgetBar({ b }: { b: Budget }) {
   const now = useNow(15_000)
@@ -81,14 +82,16 @@ function BudgetBar({ b }: { b: Budget }) {
   )
 }
 
-export function DraftReader({ d, onChat, onBack, backLabel, budget }: { d: LiveDraft; onChat?: (sessionId: string) => void; onBack?: () => void; backLabel: string; budget?: Budget }) {
+/** A live run in the reader pane, where saved reports are read: its searches and pages, then the draft as it is written. */
+export function DraftReader({ d, hub, onChat, onBack, backLabel, budget }: { d: LiveDraft; hub?: HubState; onChat?: (sessionId: string) => void; onBack?: () => void; backLabel: string; budget?: Budget }) {
   const s = stats(d)
+  const writing = !!d.text
   return (
     <article className="rl-report rl-live-report" aria-labelledby={`rl-live-q-${d.sessionId}`}>
       {onBack && <button type="button" className="rl-back" onClick={onBack}>{Ico.back}{backLabel}</button>}
-      <Heard text={d.text} />
+      {writing && <Heard text={d.text} />}
       <header className="rl-report-head">
-        <p className="rl-kicker"><span className="rl-live-tag is-inline"><span className="rl-live-dot" aria-hidden />Writing now</span><span>{d.chat}</span></p>
+        <p className="rl-kicker"><span className="rl-live-tag is-inline"><span className="rl-live-dot" aria-hidden />{writing ? 'Writing now' : 'Researching'}</span><span>{d.chat}</span></p>
         <h2 id={`rl-live-q-${d.sessionId}`}>{d.title}</h2>
         <div className="rl-stats">
           {s && <span className="rl-stat">{s}</span>}
@@ -97,7 +100,8 @@ export function DraftReader({ d, onChat, onBack, backLabel, budget }: { d: LiveD
         {budget && <BudgetBar b={budget} />}
         {d.now?.live && <p className="rl-live-doing"><i className="rl-spin" aria-hidden />{d.now.doing}</p>}
       </header>
-      <DraftBody text={d.text} />
+      <ResearchFeed sessionId={d.sessionId} hub={hub} text={d.text} />
+      {writing ? <DraftBody text={d.text} /> : <p className="rl-live-wait">Nothing written yet. The report types in here once the chat starts writing.</p>}
       <p className="rl-live-note">The finished report takes this place when the chat is done.</p>
     </article>
   )

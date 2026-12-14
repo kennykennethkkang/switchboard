@@ -1,5 +1,6 @@
 // Ship's Research tracker: which chats are doing web research right now, read from each chat's newest tool calls.
 import type { ChatProgress, HubState } from './hub-types'
+import type { FeedItem } from './research'
 
 export type ResearchRow = {
   sessionId: string
@@ -55,4 +56,16 @@ function row(p: ChatProgress, hub: Pick<HubState, 'chats'>, now: number): Resear
 export function researchNow(hub: Pick<HubState, 'chats' | 'progress'>, now = Date.now()): ResearchRow[] {
   return hub.progress.map(p => row(p, hub, now)).filter((r): r is ResearchRow => !!r)
     .sort((a, b) => Number(b.live) - Number(a.live) || b.at - a.at)
+}
+
+/** A chat's searches and pages from its tool calls, for a window that gets no transcript events for it. Fetches carry only the host;
+ *  a call with no target (most MCP tools) shows as a row named after its tool. */
+export function feedOfTools(tools: ChatProgress['tools'] = [], live = false): FeedItem[] {
+  const calls = tools.filter(c => SEARCH(c.tool) || FETCH(c.tool))
+  return calls.map((c, i): FeedItem => {
+    const now = live && i === calls.length - 1
+    return SEARCH(c.tool) || !c.target
+      ? { kind: 'search', id: i + 1, query: c.target || c.tool.replace(/^mcp__/, '').replace(/__/g, ' '), agent: c.role, tool: c.tool, state: now ? 'running' : 'done' }
+      : { kind: 'source', id: i + 1, url: /^https?:\/\//.test(c.target!) ? c.target! : `https://${c.target}`, agent: c.role, tool: c.tool, state: now ? 'reading' : 'read', pending: [], reads: 1 }
+  })
 }

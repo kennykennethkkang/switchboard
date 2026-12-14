@@ -43,12 +43,12 @@ export type HubCommand =
   | { type: 'hub-test-run'; tool: 'crowd' | 'mirofish'; project: string; goal: string; options: { label: string; text: string }[] }
   | { type: 'hub-test-stop'; id: string }
   | { type: 'hub-research-dismiss'; sessionId: string }
-  | { type: 'hub-research-open'; sessionId: string }
   | { type: 'hub-research-reveal'; id: string }
   /** Reads a saved research run; research-read comes back with the same reqId. */
   | { type: 'hub-research-read'; reqId: string; id: string }
   /** Marks a saved research run seen, or moves it to the trash. */
   | { type: 'hub-research-seen'; id: string }
+  | { type: 'hub-research-pdf'; id: string; file: string }
   | { type: 'hub-research-delete'; id: string }
   /** Ask more: a research chat digs into text, and its report is added to this saved run. */
   | { type: 'hub-research-ask'; id: string; text: string }
@@ -72,7 +72,7 @@ export type HubCommand =
   | { type: 'hub-stage'; path: string; run: string; n: number; status: 'done' | 'redo' }
   | { type: 'hub-escalation-reset'; project: string; role: string; files: string[] }
   | { type: 'hub-compact'; sessionId: string }
-  | { type: 'hub-pause'; action: 'resume' | 'cancel' }
+  | { type: 'hub-pause'; action: 'resume' | 'cancel'; ai?: 'codex' }
   | { type: 'hub-hand-to'; sessionId: string }
   | { type: 'hub-ai-login'; ai: AiId }
   /** Container chats' Claude login: start (or start over) claude auth login in a container, then hand it the pasted code. */
@@ -129,7 +129,7 @@ export type HubCommand =
   | { type: 'hub-rules-sync' }
   | { type: 'hub-role-model'; role: string; model: 'inherit' | 'fable' | 'opus' | 'sonnet' | 'haiku' }
   /** A codex role's -m and reasoning effort flags; 'default' leaves a flag out. */
-  | { type: 'hub-role-codex'; role: string; model: 'default' | 'gpt-6-luna' | 'gpt-5.6-terra' | 'gpt-5.6-luna'; effort: 'default' | 'low' | 'medium' | 'high' | 'xhigh' | 'max' }
+  | { type: 'hub-role-codex'; role: string; model: 'default' | 'gpt-6-luna' | 'gpt-6.3-astra' | 'gpt-5.6-terra' | 'gpt-5.6-luna'; effort: 'default' | 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'persistent' }
   | { type: 'hub-rc-server'; folder: string; on: boolean }
   | { type: 'hub-handoff'; sessionId: string }
   /** The SkillSpector sweep: name rescans one tool, none sweeps everything installed. */

@@ -3,7 +3,7 @@
  */
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { AIS, chatTerminal, hermesMcp, pickCli, shareKitWithHermes, signedIn, closeChatTerminal, codexPaste, codexReady, codexRow, endedCodex, readCodexOwn, saveCodexOwn, isCodexCommand, lastCodexPrompt, rolloutLines } from '../src/hub/ais'
+import { AIS, chatTerminal, hermesMcp, pickCli, shareKitWithHermes, signedIn, closeChatTerminal, codexPaste, codexReady, codexRow, endedCodex, readCodexOwn, saveCodexOwn, lastCodexTurn, isCodexCommand, lastCodexPrompt, rolloutLines } from '../src/hub/ais'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
@@ -107,7 +107,7 @@ describe('ais', () => {
   it('starts and resumes each AI with its own CLI', () => {
     assert.equal(AIS.codex.startCommand({ text: "it's" }, 'posix'), `codex 'it'\\''s'`)
     assert.equal(AIS.codex.startCommand({ text: 'it\u2019s' }, 'powershell'), "codex 'it\u2019\u2019s'")
-    assert.equal(AIS.codex.resumeCommand('abc'), 'codex resume --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust abc')
+    assert.equal(AIS.codex.resumeCommand('abc'), 'codex resume --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust -p switchboard abc')
     assert.equal(AIS.claude.resumeCommand('abc'), 'claude --resume abc')
     assert.equal(AIS.claude.startCommand({ name: 'x' }, 'posix'), `claude --name 'x'`)
   })
@@ -188,6 +188,11 @@ describe('chatTerminal', () => {
     assert.equal(await chatTerminal(99, terms, async () => 11), terms[1])
     assert.equal(await chatTerminal(99, terms, async () => 7), undefined)
     assert.equal(await chatTerminal(99, terms, async () => 0), undefined)
+  })
+
+  it('finds Codex when it replaced the terminal shell with exec', async () => {
+    const terms = [{ processId: Promise.resolve(99) }]
+    assert.equal(await chatTerminal(99, terms, async () => 7), terms[0])
   })
 })
 
@@ -298,4 +303,16 @@ it('keeps only copied rollout lines needed by row and turn readers', async () =>
   assert.equal(codexRow(kept, 0, 0)?.status, 'idle')
   assert.equal(lastCodexPrompt(kept), 'Fix the closet regen button please')
   assert.deepEqual((await import('../src/hub/ais')).lastCodexTurn(kept), { answer: 'done', aborted: false })
+})
+
+describe('lastCodexTurn usage limit', () => {
+  // A real rollout line from a Codex chat cut off by its usage limit.
+  const hit = "{\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"t9\",\"last_agent_message\":null,\"error\":{\"message\":\"You've hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro), visit https://chatgpt.com/settings/usage to purchase more credits or try again at 6:47 AM.\",\"codex_error_info\":\"usage_limit_exceeded\"}}}"
+  it('reads the limit message from a turn that ended on usage_limit_exceeded', () => {
+    assert.match(lastCodexTurn([meta, hit]).limit ?? '', /try again at 6:47 AM/)
+  })
+  it('a later turn clears it', () => {
+    assert.equal(lastCodexTurn([hit, JSON.stringify({ type: 'event_msg', payload: { type: 'task_started' } })]).limit, undefined)
+    assert.equal(lastCodexTurn([meta, ask]).limit, undefined)
+  })
 })

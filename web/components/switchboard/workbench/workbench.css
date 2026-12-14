@@ -147,3 +147,5 @@
 
 /* The opened confirm clears the footer and phone bars. */
 .wb-confirm { scroll-margin-bottom: 120px }
+
+@media (max-width: 760px) and (pointer: coarse) { .wb-composer input { font-size: 16px; } }

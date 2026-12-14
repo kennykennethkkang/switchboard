@@ -113,3 +113,15 @@
 .lv-set dd { margin: 0; font-size: 13px; line-height: 1.45; color: var(--hub-body); overflow-wrap: anywhere; }
 .lv-how .hub-btn { justify-self: start; }
 @media (pointer: coarse) { .lv-acts .hub-btn, .lv-how-head .hub-select { min-height: 44px; } }
+
+/* phone: compact scoreboard tiles, drop the hint line */
+@media (max-width: 760px) and (pointer: coarse) {
+  .lv { gap: 12px; }
+  :root .lv .pk-stats { gap: 8px; }
+  :root .lv .pk-stats > div { padding: 10px 12px; }
+  :root .lv .pk-stats dd:not(.pk-hint) { font-size: 26px; }
+  :root .lv .pk-stats dd.pk-hint { display: none; }
+  /* the button's ::after covers the whole tile, so the tile is the 44px target */
+  :root:root .lv .pk-stats dt > button { min-height: 0 !important; }
+  .lv .lab-text, .lv .hub-select { font-size: 16px; }
+}

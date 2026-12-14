@@ -72,9 +72,10 @@ export function testOutcome(out: string): { failed?: number; total?: number; fir
 function testRun(event: string, payload: Payload, now: number): TestRun | undefined {
   const command = str((payload.tool_input as Payload | undefined)?.command)
   if (payload.tool_name !== 'Bash' || !command || !isTestCommand(command)) return undefined
-  const res = (payload.tool_response ?? {}) as Payload
+  const raw = payload.tool_response
+  const res = raw && typeof raw === 'object' ? raw as Payload : {}
   if (payload.is_interrupt === true || (event === 'PostToolUse' && (res.interrupted === true || str(res.backgroundTaskId)))) return undefined
-  const out = event === 'PostToolUse' ? `${res.stdout ?? ''}\n${res.stderr ?? ''}` : String(payload.error ?? '').replace(/^Exit code \d+\n?/, '')
+  const out = event === 'PostToolUse' ? typeof raw === 'string' ? raw : `${res.stdout ?? ''}\n${res.stderr ?? ''}` : String(payload.error ?? '').replace(/^Exit code \d+\n?/, '')
   const { tail, ...o } = testOutcome(out)
   return { command: cut(command, 160)!, ok: event === 'PostToolUse' && !o.failed, at: now, ...o, ...(tail.length ? { tail } : {}) }
 }
@@ -287,6 +288,10 @@ export function toolTarget(tool: string, input: Payload): string | undefined {
   const path = str(input.file_path) ?? str(input.notebook_path) ?? str(input.path)
   let t: string | undefined
   if (tool === 'Bash') t = str(input.command)?.slice(0, 40)
+  else if (tool === 'apply_patch') {
+    const file = /\*\*\* (?:Update|Add|Delete) File:\s*(.+)/.exec(str(input.command) ?? '')?.[1]
+    t = file ? displayPath(file.trim()) : undefined
+  }
   else if (tool === 'WebFetch') { try { t = new URL(String(input.url)).host } catch { t = undefined } }
   else if (tool === 'Agent' || tool === 'Task') t = str(input.subagent_type) ?? str(input.description)
   else if (tool === 'WebSearch') t = str(input.query)
@@ -330,6 +335,11 @@ export function permissionAsk(payload: Payload, now: number): Ask | undefined {
   const tool = str(payload.tool_name)
   if (!tool || OWN_DIALOG.has(tool)) return undefined
   const input = (payload.tool_input ?? {}) as Payload
+  if (typeof payload.turn_id === 'string') {
+    const { description: _description, ...callInput } = input
+    const preview = askPreview(input)
+    return { id: `${payload.turn_id}.${callKey(tool, callInput)}`, kind: 'permission', codex: true, tool: cut(tool, 60)!, ...(preview ? { preview } : {}), options: ['Yes', 'No'] }
+  }
   const sugg = Array.isArray(payload.permission_suggestions) ? payload.permission_suggestions[0] as Payload : undefined
   const always = alwaysLabel(sugg)
   const preview = askPreview(input)
@@ -394,6 +404,7 @@ export function askKeys(ask: Ask, picked: Choice): string[] | string {
   if (ask.kind === 'permission') {
     const i = picked[0]
     if (picked.length !== 1 || typeof i !== 'number' || !(i >= 0 && i < ask.options.length)) return bad
+    if (ask.codex) return [i === 0 ? 'y' : '\x1b']
     return [i === ask.options.length - 1 ? '\x1b' : String(i + 1)]
   }
   const qs = ask.questions ?? []
@@ -429,7 +440,7 @@ const LIMIT_TEXT = 'Paused: usage limit. It continues by itself after the limit 
 const NO_ASK = { question: undefined, ask: undefined, asks: undefined, plan: undefined }
 const PLAN_READY = 'Plan ready for your approval'
 const planOpen = (p: ChatProgress) => !!p.plan && [...(p.tools ?? [])].reverse().find(t => t.role === 'lead')?.tool === 'ExitPlanMode'
-const askText = (a: Ask) => a.kind === 'question' ? a.questions![0].question : a.kind === 'select' ? a.preview ?? a.tool : `Claude needs your permission to use ${a.tool}`
+const askText = (a: Ask) => a.kind === 'question' ? a.questions![0].question : a.kind === 'select' ? a.preview ?? a.tool : `${a.codex ? 'Codex' : 'Claude'} needs your permission to use ${a.tool}`
 /** The terminal shows waiting prompts one at a time, oldest first; ask is that one. */
 function withAsks(p: ChatProgress, asks: Ask[]): ChatProgress {
   const q = asks.slice(-MAX_ASKS)
@@ -496,6 +507,20 @@ export function step(prev: ChatProgress | undefined, payload: Payload, now: numb
   const sessionId = str(payload.session_id)
   const event = str(payload.hook_event_name)
   if (!sessionId || !event) return prev
+  if (payload.codex_run !== undefined) {
+    const call = ['PreToolUse', 'PostToolUse', 'PostToolUseFailure'].includes(event)
+    if (!call && event !== 'SessionStart') return prev
+    const codexRun = str(payload.codex_run), roleRun = str(payload.role_run)
+    if (!prev || !codexRun || !roleRun) return prev
+    // shortcut: jobs of one role bind in start order (oldest free row at the run's SessionStart); a run whose codex exec starts out of order swaps rows.
+    const live = (r: RoleStep) => r.state === 'active' && !!prev.running?.includes(r.id)
+    const row = prev.roles.find(r => live(r) && r.codex === codexRun) ?? prev.roles.find(r => live(r) && r.role === roleRun && !r.codex)
+    if (!row) return prev
+    const before = { ...prev, roles: prev.roles.map(r => r === row ? { ...r, codex: codexRun } : r) }
+    if (!call) return before
+    const reduced = step(before, { ...payload, agent_id: row.id, agent_type: roleRun, codex_run: undefined }, now)
+    return reduced && { ...reduced, state: prev.state, question: prev.question, ask: prev.ask, asks: prev.asks, waiting: prev.waiting, plan: prev.plan }
+  }
   if (event === 'SessionEnd') return undefined
   // A score can land after its chat ended; it says nothing runs.
   if (event === 'SwitchboardCovered' && !prev) return undefined

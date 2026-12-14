@@ -8,12 +8,12 @@ import fs from 'fs'
 import { syncBuiltinESMExports } from 'module'
 import * as os from 'os'
 import * as path from 'path'
-import { claudeBinary, claudeCall, codexState, setupState, setupSteps, type SetupKit } from '../src/hub/setup'
+import { claudeBinary, claudeCall, codexProfileText, codexState, setupState, setupSteps, writeCodexProfile, type SetupKit } from '../src/hub/setup'
 // @ts-expect-error plain .mjs, no types
 import { commandFor, expand, installOwnSkills, installSkills, keyFor, mcpConfig, mirrorAllSkills, mirrorSkill, readKey, refreshSkills, storeKey } from '../kit/setup-run.mjs'
 
 const KIT: SetupKit = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'kit', 'setup.json'), 'utf8'))
-const fresh = { plugins: [], marketplaces: [], mcps: [], plain: [] as string[], skills: [] as string[], agentsSkills: [] as string[], codex: { plugins: [] as string[], marketplaces: [] as string[], mcps: [] as string[] }, key21st: false, modsDir: '/ext/kit/mods', skillsDir: '/ext/kit/skills' }
+const fresh = { plugins: [], marketplaces: [], mcps: [], plain: [] as string[], codex: { plugins: [] as string[], marketplaces: [] as string[], mcps: [] as string[] }, key21st: false, modsDir: '/ext/kit/mods', skillsDir: '/ext/kit/skills' }
 const steps = (o = {}) => setupSteps(KIT, { ...fresh, ...o })
 const runs = (o = {}) => steps(o).flatMap(s => (s.run ? [s.run.join(' ')] : []))
 const text = (o = {}) => JSON.stringify(steps(o))
@@ -102,22 +102,15 @@ describe('setup steps', () => {
     assert.equal(k({ key21st: true, platform: 'linux' }), 1)
   })
 
-  it('fetches each skill repo with only the skills not already there', () => {
+  it('hands the runner every skill repo, which adds missing skills and updates old copies itself', () => {
     const sk = KIT.skills ?? []
-    const kit = (o = {}) => steps(o).filter(s => s.skills && sk.some(k => k.repo === s.skills!.repo))
-    assert.deepEqual(kit().map(s => s.skills), sk)
-    const [first, ...rest] = sk
-    const some = kit({ skills: [first.names[0]], agentsSkills: [first.names[0]] })
-    assert.deepEqual(some[0], { label: first.repo, skills: { repo: first.repo, names: first.names.slice(1) } })
-    const all = sk.flatMap(k => k.names)
-    assert.deepEqual(kit({ skills: all, agentsSkills: all }), [])
-    assert.ok(rest.length > 0)
+    assert.deepEqual(steps().filter(s => s.skills && sk.some(k => k.repo === s.skills!.repo)).map(s => s.skills), sk)
+    assert.ok(sk.length > 1)
   })
 
   it('hands the runner the bundled own skills, which it adds or refreshes itself', () => {
     assert.deepEqual(KIT.own, ['aar', 'deep-research', 'harden', 'animation-styles', 'improve-system', 'awwwards', 'crowd-ab', 'model-bench', 'self-improve', 'stages', 'gemini', 'phone', 'accessibility', 'click-path-audit', 'accessible-motion', 'toolchain', 'memory-fix', 'goal', 'local-draft', 'adjust'])
     assert.deepEqual(steps().filter(s => s.own), [{ label: 'Switchboard skills', own: { from: '/ext/kit/skills', names: ['aar', 'deep-research', 'harden', 'animation-styles', 'improve-system', 'awwwards', 'crowd-ab', 'model-bench', 'self-improve', 'stages', 'gemini', 'phone', 'accessibility', 'click-path-audit', 'accessible-motion', 'toolchain', 'memory-fix', 'goal', 'local-draft', 'adjust'] } }])
-    assert.equal(steps({ skills: ['aar', 'animation-styles'] }).filter(s => s.own).length, 1)
     assert.ok(fs.existsSync(path.join(__dirname, '..', 'kit', 'skills', 'animation-styles', 'SKILL.md')))
   })
 
@@ -180,8 +173,9 @@ describe('setup steps', () => {
     const bin = '~/.local/bin/scrapling-mcp'
     assert.ok(s.some(x => x.run?.join(' ') === `claude mcp add --scope user scrapling -- ${bin}` && x.needs?.join() === 'uv'))
     assert.ok(s.some(x => x.run?.join(' ') === `codex mcp add scrapling -- ${bin}` && x.needs?.join() === 'uv,codex'))
-    const done = steps({ mcps: ['scrapling'], codex: { ...fresh.codex, mcps: ['scrapling'] }, skills: ['scrapling-official'], agentsSkills: ['scrapling-official'] })
-    assert.ok(!done.some(x => x.skills?.names.includes('scrapling-official') || x.run?.includes('scrapling')))
+    const done = steps({ mcps: ['scrapling'], codex: { ...fresh.codex, mcps: ['scrapling'] } })
+    assert.ok(!done.some(x => x.run?.includes('scrapling')))
+    assert.ok(done.some(x => x.skills?.names.includes('scrapling-official')))
   })
 
   it('installs agent-browser everywhere and agent-desktop on macOS and Windows with npm, skipped when already on PATH', () => {
@@ -243,6 +237,10 @@ describe('setup steps', () => {
     assert.ok(KIT.skills?.some(k => k.repo === 'caldoai/skills' && k.names.includes('untangle-codebase')))
   })
 
+  it('installs security-audit from cloudflare/security-audit-skill', () => {
+    assert.ok(KIT.skills?.some(k => k.repo === 'cloudflare/security-audit-skill' && !k.path && k.names.includes('security-audit')))
+  })
+
   it('installs ui-sdk from vercel-labs/ui, where it lives under packages/core/skills', () => {
     assert.ok(KIT.skills?.some(k => k.repo === 'vercel-labs/ui' && k.path === 'packages/core/skills' && k.names.includes('ui-sdk')))
   })
@@ -253,12 +251,6 @@ describe('setup steps', () => {
       assert.match(md, /cdn\.jsdelivr\.net\/npm\/@ui-sdk\/web@<exact version>\/browser\/web\.js/, role)
       assert.match(md, /never the unpinned ui-sdk\.dev\/web\.js/, role)
     }
-  })
-
-  it('fetches a skill again when only Codex lacks it', () => {
-    const [first] = KIT.skills ?? []
-    const all = first.names
-    assert.deepEqual(steps({ skills: all, agentsSkills: all.slice(1) }).find(s => s.skills?.repo === first.repo)?.skills?.names, [all[0]])
   })
 
   it('carries no absolute path from this machine', () => {
@@ -337,10 +329,59 @@ describe('setup runner', () => {
     fs.mkdirSync(mine, { recursive: true })
     fs.writeFileSync(path.join(mine, 'SKILL.md'), 'my own')
     const r = await installSkills({ repo: 'a/b', names: ['one', 'two', 'three', 'gone'] }, { home, clone: fake, scan: passed, log: () => {} })
-    assert.deepEqual(r, { added: ['one', 'two'], flagged: [], kept: ['three'], missing: ['gone'], refused: [], codex: ['one', 'two', 'three'] })
+    assert.deepEqual(r, { added: ['one', 'two'], refreshed: [], flagged: [], kept: ['three'], missing: ['gone'], refused: [], codex: ['one', 'two', 'three'] })
     assert.match(fs.readFileSync(path.join(home, '.claude', 'skills', 'two', 'SKILL.md'), 'utf8'), /body renamed/)
     assert.ok(fs.existsSync(path.join(home, '.claude', 'skills', 'one', 'refs', 'x.md')))
     assert.equal(fs.readFileSync(path.join(mine, 'SKILL.md'), 'utf8'), 'my own')
+    fs.rmSync(home, { recursive: true, force: true })
+  })
+
+  it('updates a copy that only holds files upstream once had, and keeps one with files of its own', async () => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-skills-'))
+    const put = (f: string, s: string) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, s) }
+    const md = (n: string, v: string) => `---\nname: ${n}\n---\n${v}\n`
+    const v1 = (root: string) => {
+      for (const n of ['stale', 'edited', 'current', 'junklink']) put(path.join(root, n, 'SKILL.md'), md(n, 'v1'))
+      put(path.join(root, 'stale', 'gone.md'), 'dropped upstream')
+    }
+    const fake = (_repo: string, dir: string) => {
+      const git = (...a: string[]) => execFileSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...a])
+      fs.mkdirSync(dir, { recursive: true })
+      git('init', '-q')
+      v1(path.join(dir, 'skills'))
+      git('add', '-A')
+      git('commit', '-qm', 'v1')
+      fs.rmSync(path.join(dir, 'skills', 'stale', 'gone.md'))
+      put(path.join(dir, 'skills', 'stale', 'SKILL.md'), md('stale', 'v2'))
+      put(path.join(dir, 'skills', 'stale', 'refs', 'new.md'), 'new')
+      put(path.join(dir, 'skills', 'edited', 'SKILL.md'), md('edited', 'v2'))
+      put(path.join(dir, 'skills', 'junklink', 'SKILL.md'), md('junklink', 'v2'))
+      git('add', '-A')
+      git('commit', '-qm', 'v2')
+      return ''
+    }
+    const mine = path.join(home, '.claude', 'skills'), codex = path.join(home, '.agents', 'skills')
+    v1(mine)
+    put(path.join(mine, 'stale', '.DS_Store'), 'junk')
+    put(path.join(mine, 'edited', 'notes.md'), 'my own')
+    fs.symlinkSync(path.join(home, 'nowhere'), path.join(mine, 'edited', 'dangling'))
+    fs.symlinkSync(path.join(home, 'nowhere'), path.join(mine, 'junklink', '.DS_Store'))
+    assert.equal(mirrorSkill('stale', home), true)
+    const lines: string[] = []
+    const r = await installSkills({ repo: 'a/b', names: ['stale', 'edited', 'current', 'junklink'] }, { home, clone: fake, scan: passed, log: (l: string) => lines.push(l) })
+    assert.deepEqual([r.added, r.refreshed, r.kept, r.refused], [[], ['stale'], ['edited', 'current', 'junklink'], []])
+    assert.ok(fs.lstatSync(path.join(mine, 'junklink', '.DS_Store')).isSymbolicLink())
+    assert.ok(fs.lstatSync(path.join(mine, 'edited', 'dangling')).isSymbolicLink())
+    const read = (f: string) => fs.readFileSync(f, 'utf8')
+    assert.equal(read(path.join(mine, 'stale', 'SKILL.md')), md('stale', 'v2'))
+    assert.equal(read(path.join(mine, 'stale', 'refs', 'new.md')), 'new')
+    assert.ok(!fs.existsSync(path.join(mine, 'stale', 'gone.md')))
+    assert.equal(read(path.join(codex, 'stale', 'SKILL.md')), md('stale', 'v2'))
+    assert.equal(read(path.join(mine, 'edited', 'SKILL.md')), md('edited', 'v1'))
+    assert.equal(read(path.join(mine, 'edited', 'notes.md')), 'my own')
+    assert.deepEqual(fs.readdirSync(mine).filter(f => f.startsWith('.')), [])
+    assert.ok(lines.includes('Updated skill stale'))
+    assert.ok(lines.includes('edited: has files upstream never had, kept.'))
     fs.rmSync(home, { recursive: true, force: true })
   })
 
@@ -654,7 +695,7 @@ describe('setup runner', () => {
     assert.match(out, /claude plugin install superpowers@superpowers-dev/)
     assert.match(out, /copy .*mods/)
     assert.match(out, /Set up done/)
-    assert.match(out, /git clone --depth 1 https:\/\/github.com\/emilkowalski\/skills.git/)
+    assert.match(out, /git clone --filter=blob:none https:\/\/github.com\/emilkowalski\/skills.git/)
     assert.match(out, /copy aar deep-research harden animation-styles improve-system awwwards crowd-ab model-bench self-improve stages gemini phone accessibility click-path-audit accessible-motion toolchain memory-fix goal local-draft adjust from .* to ~\/.claude\/skills and ~\/.agents\/skills/)
     assert.match(out, /claude mcp remove --scope user 21st/)
     assert.match(out, /claude mcp add-json --scope user 21st .*"type":"http"/)
@@ -685,19 +726,37 @@ describe('claude call', () => {
   })
 })
 
+describe('codex profile', () => {
+  it('turns off only the installed GATED plugins', () => {
+    assert.equal(codexProfileText(['bland@bland', 'superpowers@superpowers-dev', 'marketing-skills@marketingskills']),
+      '[plugins."bland@bland"]\nenabled = false\n\n[plugins."marketing-skills@marketingskills"]\nenabled = false\n')
+    assert.equal(codexProfileText(['superpowers@superpowers-dev']), '')
+  })
+  it('writes switchboard.config.toml from config.toml and rewrites it only on change', () => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-cxprof-'))
+    try {
+      fs.writeFileSync(path.join(home, 'config.toml'), '[plugins."aws-core@claude-plugins-official"]\nenabled = true\n\n[plugins."ponytail@ponytail"]\nenabled = true\n')
+      writeCodexProfile(home)
+      const file = path.join(home, 'switchboard.config.toml')
+      assert.equal(fs.readFileSync(file, 'utf8'), '[plugins."aws-core@claude-plugins-official"]\nenabled = false\n')
+      fs.utimesSync(file, new Date(0), new Date(0))
+      writeCodexProfile(home)
+      assert.equal(fs.statSync(file).mtimeMs, 0)
+    } finally { fs.rmSync(home, { recursive: true, force: true }) }
+  })
+})
+
 describe('setup state', () => {
   it('reads installed plugins, marketplaces and user mcps, empty when missing', () => {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-setup-'))
-    assert.deepEqual(setupState(home), { plugins: [], marketplaces: [], mcps: [], plain: [], skills: [], agentsSkills: [], codex: { plugins: [], marketplaces: [], mcps: [] } })
+    assert.deepEqual(setupState(home), { plugins: [], marketplaces: [], mcps: [], plain: [], codex: { plugins: [], marketplaces: [], mcps: [] } })
     fs.mkdirSync(path.join(home, '.claude', 'plugins'), { recursive: true })
     fs.writeFileSync(path.join(home, '.claude', 'plugins', 'installed_plugins.json'), JSON.stringify({ version: 2, plugins: { 'a@b': [] } }))
     fs.writeFileSync(path.join(home, '.claude', 'plugins', 'known_marketplaces.json'), JSON.stringify({ b: { source: {} } }))
     fs.writeFileSync(path.join(home, '.claude.json'), JSON.stringify({ mcpServers: { slack: {} } }))
-    fs.mkdirSync(path.join(home, '.claude', 'skills', 'animate'), { recursive: true })
-    fs.mkdirSync(path.join(home, '.agents', 'skills', 'animate'), { recursive: true })
     fs.mkdirSync(path.join(home, '.codex'), { recursive: true })
     fs.writeFileSync(path.join(home, '.codex', 'config.toml'), 'model = "x"\n[mcp_servers.figma]\nurl = "u"\n[mcp_servers.figma.env]\nA = "b"\n[mcp_servers."my-srv"]\n[plugins."github@openai-curated"]\nenabled = true\n[marketplaces.superpowers-dev]\nsource = "x"\n[projects."/x"]\n')
-    assert.deepEqual(setupState(home), { plugins: ['a@b'], marketplaces: ['b'], mcps: ['slack'], plain: [], skills: ['animate'], agentsSkills: ['animate'], codex: { plugins: ['github@openai-curated'], marketplaces: ['superpowers-dev'], mcps: ['figma', 'my-srv'] } })
+    assert.deepEqual(setupState(home), { plugins: ['a@b'], marketplaces: ['b'], mcps: ['slack'], plain: [], codex: { plugins: ['github@openai-curated'], marketplaces: ['superpowers-dev'], mcps: ['figma', 'my-srv'] } })
     // A key written into the config in plain text counts as missing, so the next run replaces it.
     fs.writeFileSync(path.join(home, '.claude.json'), JSON.stringify({ mcpServers: { a: { headers: { 'x-api-key': 'k1' } }, b: { headers: { 'x-api-key': '${API_KEY_21ST}' } }, c: { headersHelper: 'node x' } } }))
     assert.deepEqual(setupState(home).mcps, ['b', 'c'])

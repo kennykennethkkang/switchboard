@@ -171,7 +171,7 @@ const HOOK_EVENTS = [
 ]
 
 // Mirrors CODEX_HOOK_EVENTS in extension/src/hook-entries.ts.
-const CODEX_HOOK_EVENTS = ['SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'Stop']
+const CODEX_HOOK_EVENTS = ['SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'Stop', 'PermissionRequest']
 const CODEX_HOOKS_PATH = path.join(process.env.CODEX_HOME || path.join(os.homedir(), '.codex'), 'hooks.json')
 
 function hookPath(h) {

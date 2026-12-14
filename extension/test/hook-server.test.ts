@@ -98,14 +98,17 @@ test('a Codex role run gets the edit guard but makes no chat of its own', async 
   const server = new HookServer()
   const port = await server.start()
   const seen: string[] = []
+  const codex: { session: string; run: string; event: string }[] = []
   server.onRaw(({ payload }) => seen.push(String(payload.session_id)))
+  server.onCodexRun(({ payload }) => codex.push({ session: String(payload.session_id), run: String(payload.codex_run), event: String(payload.hook_event_name) }))
   const post = (body: object) => fetch(`http://127.0.0.1:${port}/`, {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'x-switchboard-token': hub.token }, body: JSON.stringify(body),
   })
   try {
-    assert.equal((await post({ session_id: 'role', hook_event_name: 'Stop', cwd: '/r', role_run: 'engineer-codex' })).status, 200)
+    assert.equal((await post({ session_id: 'role', hook_event_name: 'Stop', cwd: '/r', role_run: 'engineer-codex', role_parent: 'lead', transcript_path: '/tmp/c.jsonl' })).status, 200)
     assert.equal((await post({ session_id: 'chat', hook_event_name: 'Stop', cwd: '/r' })).status, 200)
     assert.deepEqual(seen, ['chat'])
+    assert.deepEqual(codex, [{ session: 'lead', run: 'role', event: 'Stop' }])
   } finally {
     server.dispose()
   }

@@ -10,7 +10,7 @@ export const EFFORTS: Array<[Effort, string]> = [['low', 'Low'], ['medium', 'Med
 /** Only Claude and Codex get picks; the gear's Codex list. */
 export const MODELS: Partial<Record<AiId, Array<[string, string]>>> = {
   claude: [['fable', 'Fable'], ['opus', 'Opus'], ['sonnet', 'Sonnet'], ['haiku', 'Haiku']],
-  codex: [['gpt-6-luna', 'gpt-6-luna'], ['gpt-5.6-terra', 'gpt-5.6-terra'], ['gpt-5.6-luna', 'gpt-5.6-luna']],
+  codex: [['gpt-6-luna', 'gpt-6-luna'], ['gpt-6.3-astra', 'gpt-6.3-astra'], ['gpt-5.6-terra', 'gpt-5.6-terra'], ['gpt-5.6-luna', 'gpt-5.6-luna']],
 }
 /** A model menu plus any alias family the new model watch found that the menu lacks (model-watch.ts). */
 export const withFamilies = <T extends string>(list: Array<[T, string]>, ids?: Record<string, string>): Array<[T, string]> =>

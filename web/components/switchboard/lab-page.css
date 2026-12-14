@@ -98,3 +98,5 @@
 .lab-pick .hub-select { max-width: 220px; }
 @media (pointer: coarse) { .lab-seg > button, .lab-btn, .lab-link, .lab-num, .lab-pick .hub-select, .lab-add { min-height: 44px; } .lab-card .hub-switch { min-height: 44px; } }
 @media (prefers-reduced-motion: reduce) { .lab-saved, .lab-group, .lab-mix > span { transition: none; } }
+
+@media (max-width: 760px) and (pointer: coarse) { .lab-text { font-size: 16px; } }

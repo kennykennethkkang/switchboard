@@ -2,7 +2,7 @@
  * VS Code side of screen.ts: follows every terminal's shell executions into a headless screen and answers the
  * Screen routes for the chats whose terminal this window holds. Needs VS Code's shell integration (1.93 and
  * up); a chat started before this window loaded shows the screen the last window saved (saveScreens), not a live one,
- * and one run by Codex (no shell around it) has none.
+ * and a Codex chat on Windows (no shell around it) has none.
  */
 import * as vscode from 'vscode'
 import * as os from 'os'

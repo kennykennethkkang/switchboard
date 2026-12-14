@@ -204,7 +204,7 @@ export function ChatPicture({ chat, progress, stuckItems, all = [], live, instan
   const cost = [live?.costUsd !== undefined ? `$${live.costUsd.toFixed(2)}` : '', live?.tokens ? `${Math.round(live.tokens / 1000)}k tokens` : ''].filter(Boolean).join(' · ')
   const role = e?.current?.role
   const notes = [
-    progress?.limited ? limitLine(limits, autoContinue, Date.now(), autoResume) : '',
+    progress?.limited ? limitLine(limits, autoContinue, Date.now(), autoResume, chat.ai === 'codex') : '',
     ...(progress ? hookNotes(progress) : []),
   ].filter(Boolean)
 

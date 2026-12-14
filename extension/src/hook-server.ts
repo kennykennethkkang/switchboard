@@ -97,6 +97,9 @@ export class HookServer implements vscode.Disposable {
   /** Every hook payload as Claude Code sent it, for the hub's chat progress. A mirror is a chat another window owns. */
   readonly onRaw = this._onRaw.event
 
+  private readonly _onCodexRun = new vscode.EventEmitter<{ payload: Record<string, unknown>; mirror: boolean }>()
+  readonly onCodexRun = this._onCodexRun.event
+
   constructor(port?: number) {
     this.port = port ?? 0
   }
@@ -169,6 +172,7 @@ export class HookServer implements vscode.Disposable {
                   const p = parsed as HookPayload
                   if (!mirror) reply = this.guard(p)
                   if (p.hook_event_name === 'PostToolUse') for (const f of editedFiles(p)) noteEdit(this.edits, editor(p), p.cwd!, f)
+                  if (p.role_run && p.role_parent) this._onCodexRun.fire({ payload: { ...p, session_id: p.role_parent, codex_run: p.session_id }, mirror })
                   // A role run is a subagent of a chat, not a chat. A refused closing question never opens, so it must not notify.
                   if (!(parsed as HookPayload).role_run && !(reply && p.tool_name === 'AskUserQuestion')) this.handleHook(parsed as HookPayload, mirror)
                 }
@@ -475,5 +479,6 @@ export class HookServer implements vscode.Disposable {
     this.sessionState.clear()
     this._onEvent.dispose()
     this._onRaw.dispose()
+    this._onCodexRun.dispose()
   }
 }

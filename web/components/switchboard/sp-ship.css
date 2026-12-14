@@ -88,3 +88,20 @@
 .sp-bar > i { background: var(--ion, var(--hub-primary)); }
 .sp-chat { border-color: var(--ion-edge, var(--hub-hair)); }
 
+/* Phone: short stats, chats scroll in one row, Next keeps its link on one line, a changed file shows its name over its folder. */
+@media (max-width: 760px) and (pointer: coarse) {
+  .sp-detail .pk-stats > div { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 10px; padding: 6px 12px; }
+  .sp-detail .pk-stats > div > dd:not(.pk-hint) { grid-row: 1 / span 2; font-size: 22px; }
+  .sp-detail .pk-stats > div > dt { font: 500 12px/1.25 var(--hub-sans); letter-spacing: 0; text-transform: none; overflow-wrap: normal; }
+  .sp-detail .pk-stats > div:not(:has(> .pk-hint)) > dt { grid-row: 1 / span 2; }
+  .sp-chats { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .sp-chats::-webkit-scrollbar { display: none; }
+  .sp-chats > li { flex: none; }
+  .sp-next { align-items: center; padding-block: 4px; }
+  .sp-next > span { flex: 1 1 0; min-width: 0; }
+  .sp-detail .sp-next > .hub-link { flex: none; min-height: 44px; white-space: nowrap; }
+  .sp-work li > .hub-fold { min-height: 44px; }
+  /* changes.tsx sets these inline */
+  .sp-work li > .hub-fold span[title] { flex-direction: column-reverse !important; align-items: flex-start; }
+  .sp-work li > .hub-fold span[title] > span:not(:last-child) { font-size: 12px; color: var(--hub-ash); }
+}

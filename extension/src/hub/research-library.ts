@@ -24,6 +24,8 @@ export const LIST_MAX = 100
 const SEEN = '.seen.json'
 const ASKS = '.asks.json'
 const TRASH = '.trash'
+const PDFS = '.pdfs.json'
+const PDF_FRESH_MS = 120_000
 const LOCK_MS = 1000
 const log = createLogger('research-library')
 const SUMMARY_MAX = 240
@@ -144,14 +146,68 @@ function scan(base: string, seen: Set<string>, cap = LIST_MAX): ResearchItem[] {
 
 /** Every run in the library, newest first, capped at LIST_MAX. */
 export function listResearch(root: string): ResearchItem[] {
-  const asks = readAsks(root)
+  const asks = readAsks(root), pdfs = readPdfs(root)
   let of: Record<string, string> = {}
   try {
     of = JSON.parse(fs.readFileSync(path.join(root, '.folders.json'), 'utf8')).of ?? {}
   } catch {}
   return scan(root, readSeen(root)).map(item => {
     const itemAsks = asks.filter(a => a.id === item.id).map(({ id: _id, ...a }) => a)
-    return { ...item, file: path.join(root, item.id), folder: of[item.id], ...(itemAsks.length ? { asks: itemAsks } : {}) }
+    const itemPdfs = (pdfs[item.id] ?? []).filter(f => fs.existsSync(f))
+    return { ...item, file: path.join(root, item.id), folder: of[item.id], ...(itemAsks.length ? { asks: itemAsks } : {}), ...(itemPdfs.length ? { pdfs: itemPdfs } : {}) }
+  })
+}
+
+function readPdfs(root: string): Record<string, string[]> {
+  try { return JSON.parse(fs.readFileSync(path.join(root, PDFS), 'utf8')) } catch { return {} }
+}
+
+/** Pins PDFs to a report in .pdfs.json. True when one was new. */
+export function linkResearchPdfs(root: string, id: string, files: string[]): boolean {
+  locate(root, id)
+  return withLock(path.join(root, '.pdfs.lock'), () => {
+    const all = readPdfs(root), had = all[id] ?? []
+    const add = files.filter(f => !had.includes(f))
+    if (!add.length) return false
+    all[id] = [...had, ...add]
+    atomic(path.join(root, PDFS), JSON.stringify(all))
+    return true
+  }, LOCK_MS)
+}
+
+const real = (f: string) => { try { return fs.realpathSync(f) } catch { return undefined } }
+
+/** PDF paths a Bash, Write or REPL call names, inside the library or the chat's folder (links resolved). */
+export function pdfPaths(p: Record<string, unknown>, root: string): string[] {
+  if (!['Bash', 'Write', 'REPL'].includes(String(p.tool_name))) return []
+  const input = (p.tool_input ?? {}) as Record<string, unknown>
+  const text = Object.values(input).filter(v => typeof v === 'string').join('\n')
+  if (!/\.pdf\b/i.test(text)) return []
+  const cwd = typeof p.cwd === 'string' && path.isAbsolute(p.cwd) ? p.cwd : undefined
+  const roots = [root, cwd].map(r => r && real(r)).filter((r): r is string => !!r).map(r => r + path.sep)
+  const named = [...text.matchAll(/"([^"\n]+?\.pdf)"|'([^'\n]+?\.pdf)'/gi)].map(m => m[1] ?? m[2])
+  named.push(...(text.match(/[^\s'"`=(),;<>|]+\.pdf\b/gi) ?? []))
+  const out = new Set<string>()
+  for (const m of named) {
+    const raw = m.startsWith('~/') ? path.join(os.homedir(), m.slice(2)) : m
+    if (!path.isAbsolute(raw) && !cwd) continue
+    const file = real(path.resolve(cwd ?? '/', raw))
+    if (file && roots.some(r => file.startsWith(r))) out.add(file)
+  }
+  return [...out]
+}
+
+/** Modified time of each file, 0 when it is missing. */
+export const pdfStamps = (files: string[]): Record<string, number> => Object.fromEntries(files.map(f => { try { return [f, fs.statSync(f).mtimeMs] } catch { return [f, 0] } }))
+
+/** The PDFs a finished call wrote: changed since its PreToolUse stamps, else (no stamps) changed in the last two minutes. */
+export function pdfsWritten(p: Record<string, unknown>, root: string, before?: Record<string, number>, now = Date.now()): string[] {
+  if (p.hook_event_name !== 'PostToolUse') return []
+  return pdfPaths(p, root).filter(f => {
+    try {
+      const s = fs.statSync(f)
+      return s.isFile() && (before ? s.mtimeMs !== (before[f] ?? 0) : now - s.mtimeMs < PDF_FRESH_MS)
+    } catch { return false }
   })
 }
 

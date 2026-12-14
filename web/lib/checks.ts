@@ -31,11 +31,12 @@ export function ciLine(c: CiRun): string {
 }
 
 /** When the used-up limit resets, and who continues the chat then (hub-service.ts retries when Auto resume is on, unless Claude Code's own auto-continue is). */
-export function limitLine(limits: Limit[], autoContinue: boolean, now = Date.now(), autoResume = true): string {
+export function limitLine(limits: Limit[], autoContinue: boolean, now = Date.now(), autoResume = true, codex = false): string {
   const at = Math.max(...limits.filter(l => l.percentUsed >= 100).map(l => resetAt(l.resetsAt) ?? NaN).filter(Number.isFinite))
   const when = Number.isFinite(at) ? `Resets ${resetText(at, now)}. ` : ''
-  return when + (autoContinue ? 'Auto-continue is on, so Claude Code picks it up then.'
-    : autoResume ? `Auto-continue is off; Switchboard sends it again a minute after${when ? '' : ' the reset'}.`
+  // Codex has no auto-continue setting of its own.
+  return when + (autoContinue && !codex ? 'Auto-continue is on, so Claude Code picks it up then.'
+    : autoResume ? `${codex ? '' : 'Auto-continue is off; '}Switchboard sends it again a minute after${when ? '' : ' the reset'}.`
     : 'Auto resume is off; send the chat a message after the reset to go on.')
 }
 

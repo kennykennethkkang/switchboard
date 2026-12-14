@@ -21,6 +21,7 @@ export const Ico = {
   move: <svg {...P}><path d="M2 8h9M8 4.5 11.5 8 8 11.5M14 3v10" /></svg>,
   check: <svg {...P}><path d="M3 8.5 6.5 12 13 4.5" /></svg>,
   send: <svg {...P}><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" /></svg>,
+  doc: <svg {...P}><path d="M4 1.8h5L12.5 5.3v8.9H4zM9 1.8v3.5h3.5" /></svg>,
   tray: <svg {...P}><path d="M2.5 9.5 4 3.5h8l1.5 6M2.5 9.5v3h11v-3h-3.2a2.3 2.3 0 0 1-4.6 0z" /></svg>,
 }
 
@@ -382,6 +383,9 @@ export function Report({ r, onBack, onChat, backLabel, siblings }: { r: Research
           </span>
         </div>
       </header>
+      {!!r.pdfs?.length && <div className="rl-pdfs" role="group" aria-label="PDFs of this report">
+        {r.pdfs.map(f => <button key={f} type="button" className="rl-btn rl-pdf" title={`Open ${f}`} onClick={() => command({ type: 'hub-research-pdf', id: r.id, file: f })}>{Ico.doc}<span>{f.split(/[\\/]/).pop()}</span></button>)}
+      </div>}
       {(level || trust.findings > 0 || trust.missing > 0 || !!trust.dead) && <div className="rl-trust" role="group" aria-label="How far to trust this report">
         <Conf level={level} />
         {trust.findings > 0 && <span className="rl-trust-item" data-ok={trust.cited === trust.findings || undefined}>{Ico.check}<b>{trust.cited} of {trust.findings}</b> findings cited</span>}

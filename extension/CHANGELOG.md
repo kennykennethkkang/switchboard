@@ -1,5 +1,56 @@
 # Changelog
 
+## 0.21.268
+
+- Codex chats and engineer-codex/qa-codex runs start with -p switchboard: ~/.codex/switchboard.config.toml turns off the gated plugins (marketing-skills, aws-core, bland, auth0, playwright, founder, claude-seo), about 8k fewer characters on every Codex request.
+- Codex tool map says where the off plugins' SKILL.md files are.
+- Kit: engineer-codex and qa-codex take a `Brief file: <path>` line and append that file to the prompt; the rules say to brief Codex roles by file; researcher Reports stay under 3000 characters
+
+## 0.21.267
+
+- Codex chats resume on their own after a usage limit: the limit is read from Codex's turn end, timed by Codex's windows or its "try again at" time, and the continue is typed into the chat's terminal or sent with codex resume
+- Codex auto pause: a second pause banner with Codex labels and its own off switch, a held mark on paused Codex chats, and a Codex pause notice on the phone
+- A Codex chat card shows its limit line with the Codex reset
+- Token costs know gpt-6.3-astra
+
+## 0.21.266
+
+- Codex picks gain gpt-6.3-astra and the Persistent effort (gear Codex menus, role rows, New chat)
+- A Codex job tab marks a failed step in red: a command Codex reports failed shows "failed, exit N", a failed file change shows "failed to edit"
+
+## 0.21.265
+
+- Set up installs Cloudflare's security-audit skill (cloudflare/security-audit-skill, MIT) into ~/.claude/skills and ~/.agents/skills; credited in README, NOTICE and Credits.
+- Settings and other selects are 44px tall on touch phones: WebKit kept them 26px under its native select style, so phones now draw the arrow themselves
+
+## 0.21.264
+
+- Two windows on the same folder no longer both open a tab for one Codex job: the first window to claim the run opens it
+
+## 0.21.263
+
+- Set up updates the skills it fetches from other repos: a copy is replaced with the repo's current one only when every file in it is one the repo once had, so a copy you edited stays
+
+## 0.21.262
+
+- Phone: one-row header with a round New chat button, solid tab bar with badges on the icon corner, usage strip at the page end
+- Phone: Chats shows the list or the open chat, Back closes the chat
+- Phone: compact stat tiles on Plan, Ship, Live and Map; Plan tabs share the width; Ship files show name over folder; 16px fields so iOS does not zoom
+
+## 0.21.261
+
+- Research: PDFs a chat makes are pinned to their report and open from a button on it
+- Codex jobs open a terminal tab with the brief, Codex's messages, commands with output and changed files, closing when the job ends
+- The Live role row and map desk of a Codex job show its current step
+- Codex chat permissions (Bypass, Ask, Auto), with Codex approval prompts as cards
+- A Codex chat started from Switchboard runs in a shell, so its Screen tab works on Mac and Linux
+
+## 0.21.260
+
+- Research runs show live on the Research page: researchers, searches and pages read, then the report as it is written. The separate Research editor tab no longer opens
+- A Research-space chat shows on the Research page from its first search, before it writes anything, and the map's Research island names it
+- Ship's research tracker opens the run on the Research page, or a project chat's research under that chat
+
 ## 0.21.259
 
 - Done today lists what each approved chat did: its standup Done items fold under the row on Home, phone included

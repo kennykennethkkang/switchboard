@@ -176,11 +176,17 @@ export class HubService {
   private readonly inboxes = new Map<string, InboxItem[]>()
   private readonly polled = new Map<string, number>()
   // When each limited chat gets its continue prompt, and its folder for a resume; kept in retriesFile so a window reload still sends it.
-  private readonly retries = new Map<string, { due: number; cwd?: string; agents?: CutAgent[]; paused?: boolean; at?: number }>()
+  private readonly retries = new Map<string, { due: number; cwd?: string; agents?: CutAgent[]; paused?: boolean; at?: number; ai?: 'codex' }>()
   private limitsFile?: string
   private codexFile?: string
+  // Chats this window put in the Codex pause, so a save drops its own that left and keeps other windows'.
+  private readonly codexMine = new Set<string>()
+  /** Whether this window owns a Codex chat's terminal; the panel sets it to codexTied. */
+  codexOwns: (sessionId: string) => boolean = id => this.owned.has(id)
   // A pause ended by hand: no new one until this reset passes.
   private pauseOff = -Infinity
+  // The same for a Codex pause, kept in codex-limits.json so it never reaches the usage-meter mod.
+  private codexOff = -Infinity
   private readonly changed = new TypedEventEmitter<HubState>()
   readonly onChange = this.changed.event
   private readonly handoffs = new TypedEventEmitter<Handoff>()
@@ -282,11 +288,11 @@ export class HubService {
       // One from an older window (a bare due time, no folder) cannot be resumed, and would hold auto-start: dropped.
       for (const [id, v] of Object.entries(JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown>)) {
         this.retryKeys.add(id)
-        const r = (v ?? {}) as { due?: unknown; cwd?: unknown; agents?: unknown; paused?: unknown; at?: unknown }
+        const r = (v ?? {}) as { due?: unknown; cwd?: unknown; agents?: unknown; paused?: unknown; at?: unknown; ai?: unknown }
         const agents = Array.isArray(r.agents) ? (r.agents as CutAgent[]).filter(a => typeof a?.id === 'string') : []
         // A retry saved with no folder gets it from the chat's transcript; with none found it is dropped, and the chat's History row has Resume.
         const cwd = typeof r.cwd === 'string' ? r.cwd : cwdFromTranscript(projects, id)
-        if (typeof r.due === 'number' && cwd && Date.now() - r.due < PROGRESS_STALE_MS) this.retries.set(id, { due: r.due, cwd, ...(agents.length ? { agents } : {}), ...(r.paused === true ? { paused: true, at: num(r.at) ?? r.due } : {}) })
+        if (typeof r.due === 'number' && cwd && Date.now() - r.due < PROGRESS_STALE_MS) this.retries.set(id, { due: r.due, cwd, ...(agents.length ? { agents } : {}), ...(r.paused === true ? { paused: true, at: num(r.at) ?? r.due } : {}), ...(r.ai === 'codex' ? { ai: 'codex' as const } : {}) })
       }
     } catch { /* none yet, or broken: start empty */ }
     // Links and Kenneth's unlinks beside it, so a reload does not read as an unlink to a waiting chat.
@@ -303,7 +309,12 @@ export class HubService {
     this.limitsFile = path.join(path.dirname(file), 'limits.json')
     // Codex limits are account-wide: kept apart from limits.json so they never reach a pause.
     this.codexFile = path.join(path.dirname(file), 'codex-limits.json')
-    try { this.state = { ...this.state, codexKept: limitsOf(JSON.parse(fs.readFileSync(this.codexFile, 'utf8')).windows).filter(l => !isClaudeLimit(l)) } } catch { /* none yet */ }
+    try {
+      const k = JSON.parse(fs.readFileSync(this.codexFile, 'utf8')) as { windows?: unknown; pause?: LimitPause; paused?: unknown; pauseOff?: unknown }
+      this.codexOff = num(k.pauseOff) ?? -Infinity
+      this.state = { ...this.state, codexKept: limitsOf(k.windows).filter(l => !isClaudeLimit(l)) }
+      if (k.paused === true && k.pause && Array.isArray(k.pause.chats)) this.state = { ...this.state, codexPause: k.pause }
+    } catch { /* none yet */ }
     this.approveLog = path.join(path.dirname(file), 'approve.log')
     try {
       const k = JSON.parse(fs.readFileSync(this.limitsFile, 'utf8')) as { at?: unknown; windows?: unknown; out?: KeptLimits['out']; pause?: LimitPause }
@@ -329,7 +340,7 @@ export class HubService {
     if (!p || !((news && k.paused !== true) || (p.resumeAt ?? Infinity) <= this.pauseOff)) return
     // Ended elsewhere: this window's held chats go on now, same as a resume here.
     const now = Date.now()
-    for (const r of this.retries.values()) if (r.paused) r.due = Math.min(r.due, now)
+    for (const r of this.retries.values()) if (r.paused && !r.ai) r.due = Math.min(r.due, now)
     this.saveRetries()
     this.state = { ...this.state, pause: undefined }
   }
@@ -342,6 +353,38 @@ export class HubService {
     const pauseAt = this.state.controls.switchboard.pauseAt === undefined ? 99 : this.state.controls.switchboard.pauseAt
     const off = Number.isFinite(this.pauseOff) ? { pauseOff: this.pauseOff } : {}
     try { writeJsonAtomic(this.limitsFile, { ...k, pauseAt, phone: this.state.controls.switchboard.phone === true, ...off, ...(this.state.pause ? { pause: this.state.pause, paused: true } : {}) }) } catch (err) { log.warn('Limits not kept:', err) }
+  }
+
+  /** syncOff for a Codex pause, from codex-limits.json: another window's Resume now or Cancel lifts it here too. */
+  private syncCodex(now = Date.now()): { pause?: LimitPause; paused?: unknown } {
+    if (!this.codexFile) return {}
+    let k: { pauseOff?: unknown; paused?: unknown; pause?: LimitPause } = {}
+    try { k = JSON.parse(fs.readFileSync(this.codexFile, 'utf8')) } catch { return {} }
+    const off = num(k.pauseOff)
+    if (off === undefined) return k
+    const news = off > this.codexOff
+    this.codexOff = Math.max(this.codexOff, off)
+    const p = this.state.codexPause
+    if (!p || !((news && k.paused !== true) || (p.resumeAt ?? Infinity) <= this.codexOff)) return k
+    for (const r of this.retries.values()) if (r.paused && r.ai === 'codex') r.due = Math.min(r.due, now)
+    this.saveRetries()
+    this.codexMine.clear()
+    this.state = { ...this.state, codexPause: undefined }
+    this.emit(now)
+    return k
+  }
+
+  /** codex-limits.json: the Codex windows and the Codex pause the Codex PreToolUse guard holds on. Synced first, so it never lowers pauseOff or revives an ended pause. */
+  private saveCodex(now = Date.now()): void {
+    if (!this.codexFile) return
+    const disk = this.syncCodex(now)
+    const mine = this.state.codexPause
+    // Another window's pause still running on disk keeps its chats; this window's own come from its state.
+    const theirs = disk.paused === true && Array.isArray(disk.pause?.chats) && (disk.pause!.resumeAt ?? Infinity) > Math.max(now, this.codexOff) ? disk.pause : undefined
+    const pause = mine ?? theirs
+    const chats = [...(theirs?.chats ?? []).filter(c => !this.codexMine.has(c.sessionId) && !mine?.chats.some(m => m.sessionId === c.sessionId)), ...(mine?.chats ?? [])]
+    const off = Number.isFinite(this.codexOff) ? { pauseOff: this.codexOff } : {}
+    try { writeJsonAtomic(this.codexFile, { windows: this.state.codexKept ?? [], ...off, ...(pause ? { pause: { ...pause, chats }, paused: true } : {}) }) } catch (err) { log.warn('Codex limits not kept:', err) }
   }
 
   /** A chat's own usage hold from the mod: it joins the pause the panel shows, or leaves it. */
@@ -363,14 +406,17 @@ export class HubService {
     this.saveLimits()
   }
 
-  /** A feed's codex windows replace the kept ones of the same kind; meter only, never read by a pause. */
-  noteCodex(live: Limit[]): void {
+  /** A feed's codex windows replace the kept ones of the same kind; at pauseAt they pause this window's busy Codex chats, never a Claude one. */
+  noteCodex(live: Limit[], now = Date.now()): void {
     const fed = live.filter(l => !isClaudeLimit(l))
     if (!fed.length) return
     const codexKept = [...(this.state.codexKept ?? []).filter(k => !fed.some(l => l.kind === k.kind)), ...fed]
     if (JSON.stringify(codexKept) === JSON.stringify(this.state.codexKept)) return
     this.state = { ...this.state, codexKept }
-    if (this.codexFile) try { writeJsonAtomic(this.codexFile, { windows: codexKept }) } catch (err) { log.warn('Codex limits not kept:', err) }
+    this.syncCodex(now)
+    const due = !this.state.codexPause && pauseDue(codexKept, this.state.controls.switchboard.pauseAt === undefined ? 99 : this.state.controls.switchboard.pauseAt, resetMs, now)
+    if (due && (due.resetsAt ?? Infinity) > this.codexOff) this.startCodexPause(due, now)
+    else this.saveCodex(now)
   }
 
   noteCodexAccount(account: { windows: Limit[]; daily: { day: string; tokens: number }[]; resets?: number }): void {
@@ -413,8 +459,8 @@ export class HubService {
   }
 
   /** The phone notice for the pause, once per machine: every window runs the same pause. */
-  private ringPause(resumed: boolean): void {
-    if (this.state.pause && this.state.controls.switchboard.phone) phonePause(this.state.pause, resumed, this.limitsFile && path.dirname(this.limitsFile))
+  private ringPause(resumed: boolean, p = this.state.pause): void {
+    if (p && this.state.controls.switchboard.phone) phonePause(p, resumed, this.limitsFile && path.dirname(this.limitsFile))
   }
 
   /** Paused chats in resume order. */
@@ -426,7 +472,7 @@ export class HubService {
   endPause(resume: boolean, now = Date.now()): void {
     if (resume) this.ringPause(true)
     this.pauseOff = this.state.pause?.resumeAt ?? now
-    for (const [id, r] of this.retries) if (r.paused) { if (resume) r.due = now; else this.retries.delete(id) }
+    for (const [id, r] of this.retries) if (r.paused && !r.ai) { if (resume) r.due = now; else this.retries.delete(id) }
     this.saveRetries()
     this.state = { ...this.state, pause: undefined }
     this.saveLimits()
@@ -436,6 +482,34 @@ export class HubService {
   /** Lifts the pause once its reset passed; the retries send the prompts. */
   pauseTick(now = Date.now()): void {
     if (this.state.pause && now >= (this.state.pause.resumeAt ?? Infinity)) { this.ringPause(true); this.pauseOff = this.state.pause.resumeAt!; this.state = { ...this.state, pause: undefined }; this.saveLimits(); this.emit(now) }
+    if (this.state.codexPause) this.syncCodex(now)
+    const cp = this.state.codexPause
+    if (cp && now >= (cp.resumeAt ?? Infinity)) { this.ringPause(true, cp); this.codexOff = cp.resumeAt!; this.codexMine.clear(); this.state = { ...this.state, codexPause: undefined }; this.saveCodex(now); this.emit(now) }
+  }
+
+  /** startPause for Codex windows: this window's busy Codex chats, held through codex-limits.json. */
+  private startCodexPause(due: { kind: string; percent: number; resetsAt?: number }, now: number): void {
+    const resumeAt = (due.resetsAt ?? now + RETRY_MS) + 60_000
+    const busy = (id: string) => { const p = this.state.progress.find(x => x.sessionId === id); return !p || (p.state !== 'done' && p.state !== 'idle') || !!p.running?.length }
+    const chats = this.state.chats.filter(c => c.live && c.ai === 'codex' && c.status !== 'idle' && this.codexOwns(c.sessionId) && busy(c.sessionId))
+    for (const c of chats) { this.retries.set(c.sessionId, { due: resumeAt, cwd: c.cwd, paused: true, at: now, ai: 'codex' }); this.codexMine.add(c.sessionId) }
+    this.saveRetries()
+    this.state = { ...this.state, codexPause: { kind: due.kind, percent: Math.floor(due.percent), resumeAt, chats: chats.map(c => ({ sessionId: c.sessionId, ...(c.name ? { name: c.name } : {}) })) } }
+    log.info(`Codex usage at ${Math.floor(due.percent)}%: paused ${chats.length} chat(s) until ${new Date(resumeAt).toISOString()}`)
+    this.saveCodex(now)
+    this.ringPause(false, this.state.codexPause)
+  }
+
+  /** endPause for the Codex pause; its pauseOff stays in codex-limits.json. */
+  endCodexPause(resume: boolean, now = Date.now()): void {
+    if (resume) this.ringPause(true, this.state.codexPause)
+    this.codexOff = Math.max(this.codexOff, this.state.codexPause?.resumeAt ?? now)
+    for (const [id, r] of this.retries) if (r.paused && r.ai === 'codex') { if (resume) r.due = now; else this.retries.delete(id) }
+    this.saveRetries()
+    this.codexMine.clear()
+    this.state = { ...this.state, codexPause: undefined }
+    this.saveCodex(now)
+    this.emit(now)
   }
 
   private saveLinks(): void {
@@ -575,8 +649,10 @@ export class HubService {
     const printOnly = () => !this.state.chats.some(c => c.sessionId === id) && printRun(tailOf(payload.transcript_path))
     // Only the owning window retries, or each window would send it. A limited chat that ends keeps it (goneDue resumes it),
     // unless cleared or logged out: that process goes on under a new id.
-    if (payload.hook_event_name === 'StopFailure' && next?.limited && LIMITS.has(next.limited.error)) this.limitHit(`${str(payload.last_assistant_message) ?? ''} ${str(payload.error_details) ?? ''}`, now)
-    if (payload.hook_event_name === 'StopFailure' && next?.limited && LIMITS.has(next.limited.error)) { if (!mirror && !printOnly() && (this.resumeOn() || this.state.pause)) { this.retries.set(id, { due: this.resetAt(now), cwd: payload.cwd, ...cutAgents(next) }); this.saveRetries() } }
+    // A Codex hit (ai: 'codex', fed from its rollout) never reaches Claude's limits.json out.
+    const said = `${str(payload.last_assistant_message) ?? ''} ${str(payload.error_details) ?? ''}`, codex = payload.ai === 'codex'
+    if (payload.hook_event_name === 'StopFailure' && next?.limited && LIMITS.has(next.limited.error) && !codex) this.limitHit(said, now)
+    if (payload.hook_event_name === 'StopFailure' && next?.limited && LIMITS.has(next.limited.error)) { if (!mirror && !printOnly() && (this.resumeOn() || (codex ? this.state.codexPause : this.state.pause))) { this.retries.set(id, { due: this.resetAt(now, codex ? said : undefined), cwd: payload.cwd, ...cutAgents(next), ...(codex ? { ai: 'codex' as const } : {}) }); this.saveRetries() } }
     else if (!next?.limited && (payload.hook_event_name !== 'SessionEnd' || payload.reason === 'clear' || payload.reason === 'logout') && this.retries.delete(id)) this.saveRetries()
     // Claude Code can exit at the limit with no StopFailure: an end whose transcript stops on the limit error queues it too.
     // A closed tab or /exit is the user's.
@@ -711,8 +787,13 @@ export class HubService {
     return this.state.controls.switchboard.autoResume !== false
   }
 
-  /** A minute past the latest reset of a used-up limit, else RETRY_MS from now. */
-  private resetAt(now: number): number {
+  /** A minute past the latest reset of a used-up limit, else RETRY_MS from now. codexText: a Codex hit, timed by the Codex windows, then its own "try again at". */
+  private resetAt(now: number, codexText?: string): number {
+    if (codexText !== undefined) {
+      const at = (this.state.codexKept ?? []).filter(l => l.percentUsed >= 100).map(l => resetMs(l.resetsAt)).filter(t => t > now)
+      const told = limitReset(codexText, now)
+      return at.length ? Math.max(...at) + 60_000 : told ? told + 60_000 : now + RETRY_MS
+    }
     const told = this.state.limitsKept?.out?.resetsAt
     if (told && told > now) return told + 60_000
     const at = this.state.live.flatMap(s => s.limits).filter(l => isClaudeLimit(l) && l.percentUsed >= 100).map(l => resetMs(l.resetsAt)).filter(Number.isFinite)
@@ -1060,11 +1141,11 @@ export class HubService {
   }
 
   /** Due retries of chats with no live process and a quiet mod: dropped here, so the caller resumes each once. */
-  goneDue(live: (sessionId: string) => boolean, now = Date.now()): { sessionId: string; cwd: string; agents?: CutAgent[]; paused?: boolean }[] {
+  goneDue(live: (sessionId: string) => boolean, now = Date.now()): { sessionId: string; cwd: string; agents?: CutAgent[]; paused?: boolean; ai?: 'codex' }[] {
     const out = [...this.retries].filter(([id, r]) => r.cwd && now >= r.due && !live(id) && now - (this.polled.get(id) ?? -Infinity) >= POLL_GONE_MS)
     for (const [id] of out) this.retries.delete(id)
     if (out.length) this.saveRetries()
-    return out.map(([sessionId, r]) => ({ sessionId, cwd: r.cwd!, ...(r.agents ? { agents: r.agents } : {}), ...(r.paused ? { paused: true } : {}) }))
+    return out.map(([sessionId, r]) => ({ sessionId, cwd: r.cwd!, ...(r.agents ? { agents: r.agents } : {}), ...(r.paused ? { paused: true } : {}), ...(r.ai ? { ai: r.ai } : {}) }))
   }
 
   /** A limited chat is waiting on its reset. */

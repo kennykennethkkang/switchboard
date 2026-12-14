@@ -38,15 +38,15 @@ import { refreshWeb, smartSwitch } from './hub/hub-panel'
 import { checkAsked } from './hub/coverage'
 import { markReloading, postLocal, readWindows } from './hub/dev'
 import { chatEnded, chatFinished, chatMissed, chatResumed } from './hub/todo'
+import { codexJobHook, disposeCodexJobs } from './hub/codex-jobs'
 import { holdForUpdate, keepAarQueue, queueAar } from './hub/learn'
 import { stopChatServers } from './hub/reap'
 import { noteTab } from './hub/tabs'
 import type { ChatProgress, ChatState } from './hub/types'
 import { saveResearch, wireWatcherToPanel } from './session-runtime'
 import { smartHook } from './hub/smart-tools'
-import { researchHook } from './hub/research-window'
 import { ResearchCapture, captureSaved, type Captured } from './hub/research-capture'
-import { LIBRARY, bindResearchAsk, readResearch, removeResearchAsk } from './hub/research-library'
+import { LIBRARY, bindResearchAsk, linkResearchPdfs, listResearch, pdfPaths, pdfStamps, pdfsWritten, readResearch, removeResearchAsk } from './hub/research-library'
 import { autoFileResearch, listFolders, researchState } from './hub/research-folders'
 import { researchTarget, stripResearchInstructions } from './hub/research-question'
 import { RESEARCH_ROOT, saveResearchMemory } from './hub/research'
@@ -63,6 +63,8 @@ function keepResearch(c: Captured): void {
     const chat = hub.get().chats.find(x => x.sessionId === c.sessionId)?.name ?? 'chat'
     const { item, created } = captureSaved(c, { root: LIBRARY, projects: hub.get().projects.map(p => p.path), chat, scrub: redact })
     removeDraft(path.join(RESEARCH_ROOT, '.drafts'), c.sessionId)
+    const waiting = pdfsWaiting.get(c.sessionId)
+    if (item && waiting) { pdfsWaiting.delete(c.sessionId); if (linkResearchPdfs(LIBRARY, item.id, waiting) && !created) hub.set(researchState(LIBRARY)) }
     if (!created || !item) return
     hub.set(researchState(LIBRARY))
     if (c.addsTo === item.id && item.project) {
@@ -72,6 +74,33 @@ function keepResearch(c: Captured): void {
     if (item.id !== c.addsTo && listFolders(LIBRARY).auto) void autoFileResearch(LIBRARY, item, quickAsk).then(() => hub.set(researchState(LIBRARY))).catch(err => log.warn('Research organize failed:', err))
     notifyResearchDone(item.question)
   } catch (err) { log.warn('Research save failed:', err) }
+}
+
+// PDF mtimes at PreToolUse by tool_use_id, and PDFs made before their run's report was saved, by session.
+const pdfStampsAt = new Map<string, Record<string, number>>()
+const pdfsWaiting = new Map<string, string[]>()
+
+/** A PDF a chat just made goes on its report: the one it adds to, else the one it wrote, else the one it saves next. */
+function pinResearchPdfs(payload: Record<string, unknown>): void {
+  const sid = payload.session_id, call = String(payload.tool_use_id ?? '')
+  if (typeof sid !== 'string') return
+  try {
+    if (payload.hook_event_name === 'SessionEnd') { pdfsWaiting.delete(sid); return }
+    if (payload.hook_event_name === 'PreToolUse') {
+      const files = pdfPaths(payload, LIBRARY)
+      if (files.length && call) pdfStampsAt.set(call, pdfStamps(files))
+      // a failed call sends no PostToolUse
+      if (pdfStampsAt.size > 200) pdfStampsAt.delete(pdfStampsAt.keys().next().value!)
+      return
+    }
+    const before = pdfStampsAt.get(call)
+    pdfStampsAt.delete(call)
+    const files = pdfsWritten(payload, LIBRARY, before)
+    if (!files.length) return
+    const id = researchCapture.reportOf(sid) ?? listResearch(LIBRARY).find(r => r.sessionId === sid)?.id
+    if (!id) { pdfsWaiting.set(sid, [...new Set([...(pdfsWaiting.get(sid) ?? []), ...files])].slice(-20)); return }
+    if (linkResearchPdfs(LIBRARY, id, files)) hub.set(researchState(LIBRARY))
+  } catch (err) { log.warn('Research PDF pin failed:', err) }
 }
 
 /** Events the session watcher already owns end-to-end via the transcript parser.
@@ -151,7 +180,6 @@ export async function startClaudeRuntime(
       const change = hub.hook(payload, Date.now(), mirror)
       if (!mirror) smartHook(hub, payload).catch(err => log.warn('Smart toggle failed:', err))
       if (!mirror) smartSwitch(payload).catch(err => log.warn('Smart switch failed:', err))
-      if (!mirror) researchHook(payload)
       if (process.platform === 'darwin') try { noteTab(payload) } catch (err) { log.warn('Tab not recorded:', err) }
       if (payload.hook_event_name === 'UserPromptSubmit') {
         const prompt = String(payload.prompt ?? '')
@@ -164,6 +192,7 @@ export async function startClaudeRuntime(
       // Every window folds the hooks, mirror or not, so each sees the prompt and the Stop; the claim keeps the save to one window.
       const done = researchCapture.hook(payload)
       if (done) keepResearch(done)
+      if (!mirror) pinResearchPdfs(payload)
       // Every window, mirror or not: each fills the Source Control boxes of the repos it has open.
       fillBoxes(hub.get().progress.find(p => p.sessionId === payload.session_id))
       if (!change) return
@@ -175,6 +204,11 @@ export async function startClaudeRuntime(
       else notify(change)
     }
     hookServer.onRaw(onHook)
+    hookServer.onCodexRun(({ payload, mirror }) => {
+      hub.hook(payload, Date.now(), mirror)
+      try { codexJobHook(payload, mirror) } catch (err) { log.warn('Codex job tab failed:', err) }
+    })
+    context.subscriptions.push({ dispose: disposeCodexJobs })
     context.subscriptions.push(hub.onMissed(m => {
       log.info(`Chat ${String(m.payload.session_id).slice(0, 8)}: ${m.payload.hook_event_name} made up, its hook was missed`)
       onHook(m)
