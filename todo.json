@@ -80,10 +80,14 @@
   {
    "id": "3f101b8a",
    "text": "From chat 'To-do 339: Smart select v2' (83236675, 5a6389cb): smart select's Jev tool set at chat start changes by about 1 borderline tool between identical runs (74 of 106 replayed prompts; no needed tool was ever one of them). Fix it, for example by caching Jev's answer per prompt or adding a dead band around the 0.3 cutoff in extension/src/hub/smart-tools.ts jevStart, test-first. Measure before and after with the jevStart replay (twice per prompt, plus once with Jev down) on the labelled set in .switchboard/stages/2026-12-14-smart-select-83236675-a6f8-480b-b066-54f5fa75d25b/04_fresh/output; see memory smart-select-audit.",
-   "at": 1797275946712,
+   "at": 1797275953562,
    "from": "5a6389cb-b8e3-43c1-8e1f-19ace9def939",
    "name": "To-do 339: Smart select v2",
-   "short": "From chat 'To-do 339:"
+   "short": "From chat 'To-do 339:",
+   "chat": "5ed47c06-a4dc-4565-a7b0-c217a1880b9d",
+   "host": "62903adf5e340f87",
+   "run": 340,
+   "auto": true
   }
  ],
  "removed": {
@@ -877,7 +881,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 339,
+ "seq": 340,
  "streak": 130,
  "ticked": [
   {
