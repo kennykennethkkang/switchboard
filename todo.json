@@ -69,14 +69,13 @@
   {
    "id": "461b176b",
    "text": "Live check of Codex's own screen for role jobs (chat Codex Terminal View Setup), once Codex has room (5h limit reset 2026-12-14 5:24 AM) and the release is installed: run one engineer-codex job from a Claude chat, watch the 'Codex engineer' tab show the real Codex screen, type into it, confirm the lead gets the Report; then one job from a devcontainer chat (its socket path may not connect from the host; the tab should then close quietly).",
-   "at": 1797248430600,
-   "chat": "0b2ac6ab-4974-4d0d-9d3e-6a791d0bcfd6",
-   "host": "62903adf5e340f87",
+   "at": 1797253143031,
    "from": "e46c6979-a765-4785-b840-9b5b59397893",
    "name": "Codex Terminal View Setup",
    "short": "Live check of Codex's own screen for role jobs (chat...",
    "run": 338,
-   "auto": true
+   "auto": true,
+   "stopped": true
   },
   {
    "id": "2da7a837",
@@ -883,11 +882,11 @@
   {
    "id": "233c7b36",
    "text": "After the worktree codex-terminal-view-setup-0096 merges into main (read Ship's merge.text in /hub/state, never poll main): release Codex's own screen for engineer-codex and qa-codex jobs (chat Codex Terminal View Setup). Bump, package and install the extension first (activation writes ~/.claude/switchboard/codex-screen.py), check the file exists, then install the agents (claude-mods kit/agents engineer-codex.md and qa-codex.md, line 'python3 ~/.claude/switchboard/codex-screen.py codex exec'). CHANGELOG line: Codex jobs now run in Codex's own terminal screen; the job tab attaches live (type to steer, Esc stops), the Report still returns to the lead. claude-mods needs its own commit for the two agent files.",
+   "at": 1797252995645,
+   "by": "0b2ac6ab-4974-4d0d-9d3e-6a791d0bcfd6",
    "from": "e46c6979-a765-4785-b840-9b5b59397893",
    "name": "Codex Terminal View Setup",
-   "short": "After the worktree codex-terminal-view-setup-0096 merges...",
-   "at": 1797252995645,
-   "by": "0b2ac6ab-4974-4d0d-9d3e-6a791d0bcfd6"
+   "short": "After the worktree codex-terminal-view-setup-0096 merges..."
   },
   {
    "id": "0d9c8525",
