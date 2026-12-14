@@ -76,18 +76,6 @@
    "run": 338,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "2da7a837",
-   "text": "Smart select: prove every pick is right (tools on/off, ponytail level, model, effort, loop, subagent picks). Kenneth saw needed tools off, too many tools on, and wrong level or model picks. Build a labelled case set from real first prompts, score the picks, fix each wrong class at the root test-first, and keep going until a fresh round of 30+ new prompts finds no problem. Two leads are already verified: the hook classifier and the Live page classifier disagree, and the Run indefinitely text makes every Goal chat \"audit\". Brief file: /Users/kennykennethkkang/Documents/GitHub/clearcard/.switchboard/stages/2026-12-14-ui-tools-research-c0e8e297-b2f2-49cc-95cd-7cbe3b853d30/03_handoff/output/brief-smart-select.md (filed by clearcard chat c0e8e297)",
-   "at": 1797253205592,
-   "from": "c0e8e297-b2f2-49cc-95cd-7cbe3b853d30",
-   "name": "UI UX Tools Research Task",
-   "short": "Smart select:",
-   "chat": "83236675-a6f8-480b-b066-54f5fa75d25b",
-   "host": "62903adf5e340f87",
-   "run": 339,
-   "auto": true
   }
  ],
  "removed": {
@@ -865,7 +853,8 @@
   "265b06ed": 1797236803430,
   "e8cea7f5": 1797238910263,
   "0d9c8525": 1797239689903,
-  "233c7b36": 1797252995645
+  "233c7b36": 1797252995645,
+  "2da7a837": 1797258800239
  },
  "order": {
   "ids": [
@@ -883,6 +872,17 @@
  "seq": 339,
  "streak": 130,
  "ticked": [
+  {
+   "id": "2da7a837",
+   "text": "Smart select: prove every pick is right (tools on/off, ponytail level, model, effort, loop, subagent picks). Kenneth saw needed tools off, too many tools on, and wrong level or model picks. Build a labelled case set from real first prompts, score the picks, fix each wrong class at the root test-first, and keep going until a fresh round of 30+ new prompts finds no problem. Two leads are already verified: the hook classifier and the Live page classifier disagree, and the Run indefinitely text makes every Goal chat \"audit\". Brief file: /Users/kennykennethkkang/Documents/GitHub/clearcard/.switchboard/stages/2026-12-14-ui-tools-research-c0e8e297-b2f2-49cc-95cd-7cbe3b853d30/03_handoff/output/brief-smart-select.md (filed by clearcard chat c0e8e297)",
+   "from": "c0e8e297-b2f2-49cc-95cd-7cbe3b853d30",
+   "name": "UI UX Tools Research Task",
+   "short": "Smart select:",
+   "run": 339,
+   "auto": true,
+   "at": 1797258800239,
+   "by": "83236675-a6f8-480b-b066-54f5fa75d25b"
+  },
   {
    "id": "233c7b36",
    "text": "After the worktree codex-terminal-view-setup-0096 merges into main (read Ship's merge.text in /hub/state, never poll main): release Codex's own screen for engineer-codex and qa-codex jobs (chat Codex Terminal View Setup). Bump, package and install the extension first (activation writes ~/.claude/switchboard/codex-screen.py), check the file exists, then install the agents (claude-mods kit/agents engineer-codex.md and qa-codex.md, line 'python3 ~/.claude/switchboard/codex-screen.py codex exec'). CHANGELOG line: Codex jobs now run in Codex's own terminal screen; the job tab attaches live (type to steer, Esc stops), the Report still returns to the lead. claude-mods needs its own commit for the two agent files.",
@@ -975,17 +975,6 @@
    "from": "87cbb7d5-effe-4d1d-a33f-5a3411f84c49",
    "why": "later",
    "run": 329,
-   "auto": true
-  },
-  {
-   "id": "e9d8d511",
-   "text": "From chat video-harness-swarm-switchboard-fix-0775: each Codex PreToolUse and PostToolUse starts two node processes (hook.js and claude-mods kit/codex-hooks.mjs, about 230 to 310 ms each, about 22 tool calls per run). First measure whether Codex runs matching hooks in parallel (scratch CODEX_HOME with timestamped logger hooks); merge them into one process only if they run serially.",
-   "at": 1797108927578,
-   "by": "575c8cae-8f1d-478f-9b3f-5321c238524a",
-   "from": "87cbb7d5-effe-4d1d-a33f-5a3411f84c49",
-   "name": "Video Harness Swarm Switchboard Fix",
-   "short": "From chat video-harness-swarm-switchboard-fix-0775:",
-   "run": 328,
    "auto": true
   }
  ]
