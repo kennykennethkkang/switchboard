@@ -65,6 +65,14 @@
    "run": 332,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "0d9c8525",
+   "text": "After the worktree risk-assessment-tool-setup-0aae merges into main (read Ship's merge.text in /hub/state, never poll main): release it. Bump the version, add a CHANGELOG line (new risk-assess kit skill; Run indefinitely rounds run it before the done line; usage-meter 0.6.18), package and install. From chat Risk Assessment Tool Setup.",
+   "at": 1797236973899,
+   "from": "d16c3a38-8091-49e8-b867-b128c26c4fa5",
+   "name": "Risk Assessment Tool Setup",
+   "short": "After the worktree risk-assessment-tool-setup-0aae..."
   }
  ],
  "removed": {
@@ -860,13 +868,13 @@
   {
    "id": "265b06ed",
    "text": "Memory health leftovers (from To-do 334, memory consolidation chat ae1f952a): run the memory-fix skill's judgment steps on 4 items. Stale: Armasu memory armasu-tryon-api.md (check against Armasu code and git; update, supersede or report). Unproven over 14 days: claude-mods memory rc-session-end-signal.md, switchboard memory learn-added-claims-check.md and subagent-bash-stuck-before-hooks.md (prove in code, git or the note's chat and drop the status line plus add the MEMORY.md line, else move to archive/). Gold check before and after.",
+   "at": 1797236803430,
+   "by": "e256e84c-52bc-471f-ad19-07a22b974b80",
    "from": "ae1f952a-2f5e-4372-ae86-c40a848f0406",
    "name": "To-do 334: Memory consolidation",
    "short": "Memory health leftovers (from To-do 334, memory...",
    "run": 335,
-   "auto": true,
-   "at": 1797236803430,
-   "by": "e256e84c-52bc-471f-ad19-07a22b974b80"
+   "auto": true
   },
   {
    "id": "095645e1",
