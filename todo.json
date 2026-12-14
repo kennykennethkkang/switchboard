@@ -80,10 +80,14 @@
   {
    "id": "ff2008cc",
    "text": "After the worktree codex-cli-parity-mods-6b8c merges into main (read Ship's merge.text in /hub/state): release it (bump, CHANGELOG line 'Codex footer: Switchboard Codex chats show the to-do, what waits on you, running roles, Claude and Codex usage, ponytail level and mods on, through Codex 0.177's custom status line', package, install), then open a Switchboard Codex chat and check the footer shows (chat 'Codex CLI parity mods').",
-   "at": 1797283691150,
+   "at": 1797292733232,
    "from": "b98c18b1-5573-45b1-8a57-f27428273e8e",
    "name": "Codex CLI parity mods",
-   "short": "After the worktree codex-cli-parity-mods-6b8c merges..."
+   "short": "After the worktree codex-cli-parity-mods-6b8c merges...",
+   "chat": "403592fa-a9dd-4d10-98c9-2f782903024c",
+   "host": "62903adf5e340f87",
+   "run": 341,
+   "auto": true
   }
  ],
  "removed": {
@@ -878,7 +882,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 340,
+ "seq": 341,
  "streak": 130,
  "ticked": [
   {
