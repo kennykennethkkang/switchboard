@@ -76,18 +76,6 @@
    "run": 338,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "3f101b8a",
-   "text": "From chat 'To-do 339: Smart select v2' (83236675, 5a6389cb): smart select's Jev tool set at chat start changes by about 1 borderline tool between identical runs (74 of 106 replayed prompts; no needed tool was ever one of them). Fix it, for example by caching Jev's answer per prompt or adding a dead band around the 0.3 cutoff in extension/src/hub/smart-tools.ts jevStart, test-first. Measure before and after with the jevStart replay (twice per prompt, plus once with Jev down) on the labelled set in .switchboard/stages/2026-12-14-smart-select-83236675-a6f8-480b-b066-54f5fa75d25b/04_fresh/output; see memory smart-select-audit.",
-   "at": 1797275953562,
-   "from": "5a6389cb-b8e3-43c1-8e1f-19ace9def939",
-   "name": "To-do 339: Smart select v2",
-   "short": "From chat 'To-do 339:",
-   "chat": "5ed47c06-a4dc-4565-a7b0-c217a1880b9d",
-   "host": "62903adf5e340f87",
-   "run": 340,
-   "auto": true
   }
  ],
  "removed": {
@@ -866,7 +854,8 @@
   "e8cea7f5": 1797238910263,
   "0d9c8525": 1797239689903,
   "233c7b36": 1797252995645,
-  "2da7a837": 1797258800239
+  "2da7a837": 1797258800239,
+  "3f101b8a": 1797276822640
  },
  "order": {
   "ids": [
@@ -884,6 +873,17 @@
  "seq": 340,
  "streak": 130,
  "ticked": [
+  {
+   "id": "3f101b8a",
+   "text": "From chat 'To-do 339: Smart select v2' (83236675, 5a6389cb): smart select's Jev tool set at chat start changes by about 1 borderline tool between identical runs (74 of 106 replayed prompts; no needed tool was ever one of them). Fix it, for example by caching Jev's answer per prompt or adding a dead band around the 0.3 cutoff in extension/src/hub/smart-tools.ts jevStart, test-first. Measure before and after with the jevStart replay (twice per prompt, plus once with Jev down) on the labelled set in .switchboard/stages/2026-12-14-smart-select-83236675-a6f8-480b-b066-54f5fa75d25b/04_fresh/output; see memory smart-select-audit.",
+   "from": "5a6389cb-b8e3-43c1-8e1f-19ace9def939",
+   "name": "To-do 339: Smart select v2",
+   "short": "From chat 'To-do 339:",
+   "run": 340,
+   "auto": true,
+   "at": 1797276822640,
+   "by": "5ed47c06-a4dc-4565-a7b0-c217a1880b9d"
+  },
   {
    "id": "2da7a837",
    "text": "Smart select: prove every pick is right (tools on/off, ponytail level, model, effort, loop, subagent picks). Kenneth saw needed tools off, too many tools on, and wrong level or model picks. Build a labelled case set from real first prompts, score the picks, fix each wrong class at the root test-first, and keep going until a fresh round of 30+ new prompts finds no problem. Two leads are already verified: the hook classifier and the Live page classifier disagree, and the Run indefinitely text makes every Goal chat \"audit\". Brief file: /Users/kennykennethkkang/Documents/GitHub/clearcard/.switchboard/stages/2026-12-14-ui-tools-research-c0e8e297-b2f2-49cc-95cd-7cbe3b853d30/03_handoff/output/brief-smart-select.md (filed by clearcard chat c0e8e297)",
@@ -977,16 +977,6 @@
    "why": "later",
    "short": "Check if Codex runs hooks in parallel before merging them",
    "run": 330,
-   "auto": true
-  },
-  {
-   "id": "58725f2a-ok",
-   "text": "To-do d55df56f: cap the length of researcher reports.",
-   "at": 1797109930109,
-   "by": "0ab9f264-28d6-462c-ac98-f0ad9e77d45c",
-   "from": "87cbb7d5-effe-4d1d-a33f-5a3411f84c49",
-   "why": "later",
-   "run": 329,
    "auto": true
   }
  ]
