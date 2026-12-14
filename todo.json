@@ -65,18 +65,6 @@
    "run": 332,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "0d9c8525",
-   "text": "After the worktree risk-assessment-tool-setup-0aae merges into main (read Ship's merge.text in /hub/state, never poll main): release it. Bump the version, add a CHANGELOG line (new risk-assess kit skill; Run indefinitely rounds run it before the done line; usage-meter 0.6.18), package and install. From chat Risk Assessment Tool Setup.",
-   "at": 1797239528941,
-   "from": "d16c3a38-8091-49e8-b867-b128c26c4fa5",
-   "name": "Risk Assessment Tool Setup",
-   "short": "After the worktree risk-assessment-tool-setup-0aae...",
-   "chat": "122eaf1b-65df-4528-8d46-d0caf06ae8ea",
-   "host": "62903adf5e340f87",
-   "run": 337,
-   "auto": true
   }
  ],
  "removed": {
@@ -852,7 +840,8 @@
   "6603de34": 1797150869748,
   "095645e1": 1797231080582,
   "265b06ed": 1797236803430,
-  "e8cea7f5": 1797238910263
+  "e8cea7f5": 1797238910263,
+  "0d9c8525": 1797239689903
  },
  "order": {
   "ids": [
@@ -870,6 +859,17 @@
  "seq": 337,
  "streak": 130,
  "ticked": [
+  {
+   "id": "0d9c8525",
+   "text": "After the worktree risk-assessment-tool-setup-0aae merges into main (read Ship's merge.text in /hub/state, never poll main): release it. Bump the version, add a CHANGELOG line (new risk-assess kit skill; Run indefinitely rounds run it before the done line; usage-meter 0.6.18), package and install. From chat Risk Assessment Tool Setup.",
+   "from": "d16c3a38-8091-49e8-b867-b128c26c4fa5",
+   "name": "Risk Assessment Tool Setup",
+   "short": "After the worktree risk-assessment-tool-setup-0aae...",
+   "run": 337,
+   "auto": true,
+   "at": 1797239689903,
+   "by": "122eaf1b-65df-4528-8d46-d0caf06ae8ea"
+  },
   {
    "id": "e8cea7f5",
    "text": "extension/test/hub.test.ts \"Codex usage limit: shows the limit and queues a Codex retry a minute past the 100% Codex window\" fails whenever the real ~/.claude/switchboard/codex-limits.json shows Codex at 100% (seen 2026-12-14 on untouched HEAD 363bdc8 from chat Codex Terminal View Setup). Make the test use a scratch limits file instead of the live one.",
@@ -964,17 +964,6 @@
    "name": "Video Harness Swarm Switchboard Fix",
    "short": "From chat video-harness-swarm-switchboard-fix-0775:",
    "run": 327,
-   "auto": true
-  },
-  {
-   "id": "e46e2a54",
-   "text": "From chat video-harness-swarm-switchboard-fix-0775: engineer-codex and qa-codex wrappers re-type each brief with the Write tool (about 265k Sonnet output tokens a week, 28% of wrapper output). Let the lead write the brief to a file and pass only \"Brief file: <path>\"; the wrapper then writes only the header and appends the file in Bash. Edit claude-mods kit/agents/engineer-codex.md, qa-codex.md and the lead line in kit/rules.md; measure with /tmp-style replay of subagents/*.jsonl Write sizes.",
-   "at": 1797108083640,
-   "by": "a9f9b8f8-2a32-437c-b863-17de0d5043f1",
-   "from": "87cbb7d5-effe-4d1d-a33f-5a3411f84c49",
-   "name": "Video Harness Swarm Switchboard Fix",
-   "short": "From chat video-harness-swarm-switchboard-fix-0775:",
-   "run": 326,
    "auto": true
   }
  ]
