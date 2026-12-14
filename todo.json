@@ -76,6 +76,14 @@
    "run": 338,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "3f101b8a",
+   "text": "From chat 'To-do 339: Smart select v2' (83236675, 5a6389cb): smart select's Jev tool set at chat start changes by about 1 borderline tool between identical runs (74 of 106 replayed prompts; no needed tool was ever one of them). Fix it, for example by caching Jev's answer per prompt or adding a dead band around the 0.3 cutoff in extension/src/hub/smart-tools.ts jevStart, test-first. Measure before and after with the jevStart replay (twice per prompt, plus once with Jev down) on the labelled set in .switchboard/stages/2026-12-14-smart-select-83236675-a6f8-480b-b066-54f5fa75d25b/04_fresh/output; see memory smart-select-audit.",
+   "at": 1797275946712,
+   "from": "5a6389cb-b8e3-43c1-8e1f-19ace9def939",
+   "name": "To-do 339: Smart select v2",
+   "short": "From chat 'To-do 339:"
   }
  ],
  "removed": {
@@ -875,13 +883,13 @@
   {
    "id": "2da7a837",
    "text": "Smart select: prove every pick is right (tools on/off, ponytail level, model, effort, loop, subagent picks). Kenneth saw needed tools off, too many tools on, and wrong level or model picks. Build a labelled case set from real first prompts, score the picks, fix each wrong class at the root test-first, and keep going until a fresh round of 30+ new prompts finds no problem. Two leads are already verified: the hook classifier and the Live page classifier disagree, and the Run indefinitely text makes every Goal chat \"audit\". Brief file: /Users/kennykennethkkang/Documents/GitHub/clearcard/.switchboard/stages/2026-12-14-ui-tools-research-c0e8e297-b2f2-49cc-95cd-7cbe3b853d30/03_handoff/output/brief-smart-select.md (filed by clearcard chat c0e8e297)",
+   "at": 1797258800239,
+   "by": "83236675-a6f8-480b-b066-54f5fa75d25b",
    "from": "c0e8e297-b2f2-49cc-95cd-7cbe3b853d30",
    "name": "UI UX Tools Research Task",
    "short": "Smart select:",
    "run": 339,
-   "auto": true,
-   "at": 1797258800239,
-   "by": "83236675-a6f8-480b-b066-54f5fa75d25b"
+   "auto": true
   },
   {
    "id": "233c7b36",
