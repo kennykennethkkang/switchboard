@@ -65,6 +65,14 @@
    "run": 332,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "265b06ed",
+   "text": "Memory health leftovers (from To-do 334, memory consolidation chat ae1f952a): run the memory-fix skill's judgment steps on 4 items. Stale: Armasu memory armasu-tryon-api.md (check against Armasu code and git; update, supersede or report). Unproven over 14 days: claude-mods memory rc-session-end-signal.md, switchboard memory learn-added-claims-check.md and subagent-bash-stuck-before-hooks.md (prove in code, git or the note's chat and drop the status line plus add the MEMORY.md line, else move to archive/). Gold check before and after.",
+   "at": 1797236465352,
+   "from": "ae1f952a-2f5e-4372-ae86-c40a848f0406",
+   "name": "To-do 334: Memory consolidation",
+   "short": "Memory health leftovers (from To-do 334, memory..."
   }
  ],
  "removed": {
@@ -859,11 +867,11 @@
   {
    "id": "095645e1",
    "text": "Memory consolidation: 10 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-14-4a904e5a.md. Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
+   "at": 1797231080582,
+   "by": "ae1f952a-2f5e-4372-ae86-c40a848f0406",
    "short": "Memory consolidation:",
    "run": 334,
-   "auto": true,
-   "at": 1797231080582,
-   "by": "ae1f952a-2f5e-4372-ae86-c40a848f0406"
+   "auto": true
   },
   {
    "id": "94eca4d9",
