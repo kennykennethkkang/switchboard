@@ -164,7 +164,7 @@ const VAR_RE = /\$\{?\w*(KEY|TOKEN|SECRET|PASS|CRED|AUTH)|\$\{?\w*_PAT\b/i
 /** The forwarder script's text; exported for the test that runs it. */
 export function getHookScriptContent(): string {
   return `#!/usr/bin/env node
-// Switchboard hook forwarder v15, installed by the Switchboard VS Code extension.
+// Switchboard hook forwarder v16, installed by the Switchboard VS Code extension.
 // Claude Code invokes this as a command hook. It reads a discovery directory to
 // find live extension instances, checks their PIDs, and forwards the event via
 // HTTP POST. Dead instances are cleaned up automatically.
@@ -183,6 +183,7 @@ export function getHookScriptContent(): string {
 // v13: reads only window files.
 // v14: forwards to the matching standalone app instances too.
 // v15: panel.secret counts as a secret.
+// v16: a role run in Codex's own screen (codex-screen.py) carries role_screen, the screen's socket.
 //
 // Discovery dir: ~/.claude/switchboard/
 // Discovery file: {workspace-hash}-{pid}.json  →  { port, pid, workspace }
@@ -235,6 +236,7 @@ process.stdin.on('end', () => {
   if (process.env.SWITCHBOARD_ROLE_RUN) {
     ev.role_run = process.env.SWITCHBOARD_ROLE_RUN;
     if (process.env.CLAUDE_CODE_SESSION_ID) ev.role_parent = process.env.CLAUDE_CODE_SESSION_ID;
+    if (process.env.SWITCHBOARD_CODEX_SCREEN) ev.role_screen = process.env.SWITCHBOARD_CODEX_SCREEN;
     input = JSON.stringify(ev);
   }
   // A learn run Switchboard started headless: the hub drops it, so it never shows as a chat.

@@ -33,6 +33,8 @@ interface HookPayload {
   role_run?: string
   /** The Claude chat whose Bash started the role run (its CLAUDE_CODE_SESSION_ID). */
   role_parent?: string
+  /** A role run in Codex's own screen: the socket its job tab attaches to (codex-screen.py). */
+  role_screen?: string
   session_id: string
   transcript_path?: string
   cwd?: string

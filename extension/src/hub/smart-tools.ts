@@ -9,8 +9,10 @@ import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import { execFile } from 'child_process'
+import { createHash } from 'crypto'
 import { writeJsonAtomic } from '../fs-utils'
 import { JEV } from './picker'
+import { ownWords } from './smart-pick'
 import type { ChatProfile, Installed, SmartRecord } from './types'
 import type { HubService } from './hub-service'
 import { ALWAYS, CLOSE_OUT, FLAGGED, GATED, onDemandExtras, PROFILES, toolInventory, cleanProfile, defaultProfile, readProfiles, saveProfile } from './tools'
@@ -23,12 +25,14 @@ export const DESIGN_SKILLS = [
   'web-design-guidelines', 'accessibility', 'dataviz', 'awwwards', 'brandkit', 'imagegen-frontend-web', 'imagegen-frontend-mobile',
   'image-to-code-skill', 'gsap-scrolltrigger',
 ]
-const DESIGN = /\b(ui|ux|(re)?design(er|ing)?|css|(re)?styl(e|es|ing)|layout|frontend|front-end|animat\w*|motion|typography|colou?rs?|theme|landing page|components?|tailwind|figma|mockups?|dashboard|responsive|hover|transitions?|visual|screens?)\b/i
+// Not inside a path or file name (DESIGN.md, /hub/chat/screen, ai-component-audit), nor "confirm on screen".
+const DESIGN = /(?<![\/.\w-])(ui\/ux|ui|ux|(re)?design(er|ing)?|css|(re)?styl(e|es|ing)|layout|frontend|front-end|animat\w*|motion|typography|colou?rs?|theme|landing page|components?|tailwind|figma|mockups?|dashboard|responsive|hover|transitions?|visual|(?<!\bon (the )?)screens?)\b(?![\w-]*[\/.]\w)/i
 const PIXEL = /\b(pixel[- ]?art|sprites?|game juice)\b/i
 // Keyword rules for the rest: regex, then the short names (plugin before the @, or skill) it turns on.
 const RULES: Array<[RegExp, string, string[]]> = [
   [/\b(seo|serp|search console|sitemaps?|schema markup|backlinks?|hreflang|core web vitals|ai overviews?|rich results?|bing webmaster)\b/i, 'SEO words', ['claude-seo']],
-  [/\b(aws|lambda|s3|ec2|cloudformation|cdk|bedrock|dynamodb|cloudwatch|aws amplify)\b/i, 'AWS words', ['aws-core']],
+  // Not a file or setting name (aws-prefs.json).
+  [/(?<![\/.\w-])(aws|lambda|s3|ec2|cloudformation|cdk|bedrock|dynamodb|cloudwatch|aws amplify)\b(?![\w-]*[\/.]\w|-)/i, 'AWS words', ['aws-core']],
   [/\b(bland|voice agents?|phone calls?|bland pathways?|conversational pathways?)\b/i, 'Bland words', ['bland']],
   [/\b(seo|marketing|copywriting|ad copy|ad creative|pricing page|cold email|email sequence|launch post|conversion rate|growth (hacking|marketing|loops?)|competitor (analysis|profiling|research)|onboarding emails?)\b/i, 'marketing words', ['marketing-skills']],
   [/\b(pricing strategy|pitch deck|fundrais(e|ing)|go-to-market|gtm plan|mvp scope|validate (the|my|an?) idea|investor update|unit economics|user personas?)\b/i, 'founder words', ['founder']],
@@ -36,6 +40,8 @@ const RULES: Array<[RegExp, string, string[]]> = [
   [/\b(scrapling|scrap(?:e|ing)|crawl(?:er|ing)?|anti-bot)\b/i, 'scraping words', ['mcp:scrapling']],
   [/\b(charts?|graphs?|plots?|dataviz)\b/i, 'chart words', ['dataviz']],
   [/\bjev\b/i, 'Jev words', ['claude-x-jev']],
+  // Not inside a link or path (02_research/, research-library.tsx), nor the Research window or the researcher role.
+  [/(?<![\/.\w-])research(?!ers?\b)\w*\b(?![\w-]*[\/.]\w)(?!\s+(windows?|tabs?|pages?|panels?|chats?|library|components?|views?|folders?)\b)/i, 'research words', ['deep-research']],
   [/\bauth0\b/i, 'Auth0 words', ['auth0']],
   [/\b(artifact tool|claude artifacts?|publish\w* (it |this |that )?(as )?an? artifact)\b|claude\.ai\/(code\/)?artifact\//i, 'Artifact words', ['Artifact']],
   [/\b(ultracode|multi-agent workflow|(use|run|as|with) a workflow|fan out (the )?agents|orchestrate\b.{0,40}\bsubagents)\b/i, 'workflow words', ['Workflow']],
@@ -44,8 +50,6 @@ const RULES: Array<[RegExp, string, string[]]> = [
   [/(^|\s)\/feedback\b|\bfeedback (about|on|for|to) (claude code|anthropic)\b/i, 'feedback words', ['SendFeedback']],
   [/\b(an?|the|full|new) (google |claude )?doc(ument)?\b/i, 'document words', ['mcp:claude.ai Claude Docs', 'mcp:claude.ai Google Drive']],
 ]
-// Switchboard's own Run indefinitely text ("add components", "UI or UX") rides in the prompt; it is not the user's ask.
-const OWN_TEXT = /Run indefinitely is on[\s\S]*?`Run indefinitely: done`\.?/g
 const CODE_ON = /\bcode ?mode (on|enabled)\b/i
 const CODE_OFF = /\b(code ?mode (off|disabled)|without code ?mode|no code ?mode)\b/i
 const CHROME = /\b(claude[- ]in[- ]chrome|computer[- ]use|(signed|logged)[- ]in (chrome|browser|accounts?)|chrome profiles?|(control|drive) (my|the|kenneth'?s) (mac|screen|desktop)|(scroll|brows)\w* (through )?(my |kenneth'?s |his |her |their )?(instagram|tiktok|facebook|linkedin|twitter|x\.com|gmail|feed|reels|inbox))\b/i
@@ -80,7 +84,7 @@ export function indexPick(text: string, index: string, inv: Installed[]): string
 
 /** What a prompt or a role needs: the design set for design words or the designer role, then the keyword rules. */
 export function pickTools(text: string, role: string | undefined, inv: Installed[], index = ''): Pick[] {
-  text = text.replace(OWN_TEXT, '')
+  text = ownWords(text)
   const out = new Map<string, Pick>()
   const word = DESIGN.exec(text)?.[0]
   const design = role === 'designer' ? 'designer role' : word ? `design words: "${word.toLowerCase()}"` : ''
@@ -97,6 +101,12 @@ export function pickTools(text: string, role: string | undefined, inv: Installed
   for (const i of inv.filter(i => i.kind === 'mcp')) {
     const server = i.name.replace(/^mcp:(claude\.ai )?/, '').toLowerCase()
     if (!out.has(i.name) && new RegExp(`(^|[^\\w-])${server.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\w-])`).test(low)) out.set(i.name, asPick(i, 'named in the message'))
+  }
+  // A skill the message names ("use the adjust skill", "/adjust", "runs crowd-ab"), so Jev cannot turn it off.
+  for (const i of usable(inv).filter(i => i.kind === 'skill')) {
+    const n = short(i.name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const verb = n.includes('-') ? `|\\b(runs?|running|use[sd]?|using|with|via|calls?|invoke[sd]?)\\s+(the\\s+)?${n}\\b` : ''
+    if (!out.has(i.name) && new RegExp(`\\b${n} skill\\b(?!\\.\\w)|(^|\\s)/${n}\\b${verb}`, 'i').test(text)) out.set(i.name, asPick(i, 'named in the message'))
   }
   return [...out.values()]
 }
@@ -148,8 +158,23 @@ const PRESET = { name: 'switchboard-tools', model: 'typesafe/jev-1.13', descript
 // The 32k-token context holds about this many one-line questions.
 const JEV_MAX = 250
 
+/** Jev's answer kept per task and tool list, so the same prompt always gets the same tools: Jev's scores move about 0.04 between calls and tools sit all along the 0.3 cutoff. A failed answer is asked again. */
+export function memoAsk(ask: JevAsk, max = 50): JevAsk {
+  const seen = new Map<string, ReturnType<JevAsk>>()
+  return (task, items) => {
+    const key = createHash('sha1').update(JSON.stringify([task, items])).digest('hex')
+    const hit = seen.get(key)
+    if (hit) return hit
+    const drop = () => { if (seen.get(key) === got) seen.delete(key) }
+    const got = ask(task, items).then(r => { if (!r) drop(); return r }, err => { drop(); throw err })
+    seen.set(key, got)
+    if (seen.size > max) seen.delete(seen.keys().next().value!)
+    return got
+  }
+}
+
 /** One Jev request: a noul question per tool, all answered in parallel on the same task (about 0.6 s for 180); undefined when Jev is missing, slow or fails. */
-const viaJev: JevAsk = async (task, items) => {
+const viaJev: JevAsk = memoAsk(async (task, items) => {
   if (!fs.existsSync(JEV)) return undefined
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-tools-'))
   try {
@@ -169,7 +194,7 @@ const viaJev: JevAsk = async (task, items) => {
     }
     return Object.keys(res).length ? res : undefined
   } finally { fs.rmSync(dir, { recursive: true, force: true }) }
-}
+})
 
 /**
  * A new chat's profile from its first message: Jev says per plugin, enabled skill, MCP server and built-in tool whether the task needs it.
@@ -188,8 +213,10 @@ export async function jevStart(start: ChatProfile, text: string, inv: Installed[
     for (const [n, v] of Object.entries(prec)) for (const m of [q.plugins, q.skills, q.extras ?? {}]) if (n in m) m[n] = v === 'always'
     return { profile: q, why }
   }
-  if (!text.trim()) return out(base)
-  const cand = usable(inv).filter(i => i.kind !== 'asset' && !i.held && !fixed.has(i.name) && !prec[i.name] && !CLOSE_OUT.includes(short(i.name)) && !(i.kind === 'plugin' && (ALWAYS.includes(short(i.name)) || Object.hasOwn(GATED, short(i.name)))))
+  text = ownWords(text)
+  if (!text) return out(base)
+  // Workflow goes on only for the user's own workflow words (a regex pick above), never on a Jev guess.
+  const cand = usable(inv).filter(i => i.kind !== 'asset' && !i.held && i.name !== 'Workflow' && !fixed.has(i.name) && !prec[i.name] && !CLOSE_OUT.includes(short(i.name)) && !(i.kind === 'plugin' && (ALWAYS.includes(short(i.name)) || Object.hasOwn(GATED, short(i.name)))))
   let got: Record<string, number> | undefined
   try { got = cand.length ? await ask(text, cand.map(i => ({ name: i.name, about: (i.description ?? '').replace(/\s+/g, ' ').slice(0, 200) }))) : undefined } catch { got = undefined }
   if (!got) return out(base)

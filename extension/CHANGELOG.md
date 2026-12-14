@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.21.272
+
+- Smart select tools: the same first message always gets the same tools. Jev's answer is kept per message and tool list until the window reloads; before, about one borderline tool flipped between identical starts (replay of 106 prompts: 106 stable, was 38)
+
+## 0.21.271
+
+- Smart select: the terminal, the subagent model rows and the Live page share one task label, read from your own words only, so To-do and Run indefinitely text no longer makes every goal chat "audit"; close-out talk, releases and question-only prompts get their own labels
+- Smart select tools: words inside links, paths and file names turn nothing on (DESIGN.md, aws-prefs.json), a skill named in the message stays on, memory-fix and crowd-ab stay on like aar and humanizer, and Jev can no longer turn Workflow on
+- New chat loop: a bare daily, weekly or monthly no longer starts a scheduled chat
+- Kit: smart-select 0.1.6 and usage-meter 0.6.19 use the same task label as Switchboard; usage-meter keeps learned subagent models inside the role's range
+
+## 0.21.270
+
+- Codex jobs run in Codex's own terminal screen: the job tab attaches live (type to steer, Esc stops), and the Report still returns to the lead. Activation installs the bridge at ~/.claude/switchboard/codex-screen.py
+- Kit: engineer-codex and qa-codex start Codex through codex-screen.py and print the log tail when Codex exits non-zero or writes no Report; engineer-codex uses gpt-6.3-astra
+
+## 0.21.269
+
+- Kit: new risk-assess skill scores how risky a change is (breaking surface, blast radius, scope) with a script
+- Run indefinitely rounds run risk-assess before the done line (usage-meter 0.6.18)
+
 ## 0.21.268
 
 - Codex chats and engineer-codex/qa-codex runs start with -p switchboard: ~/.codex/switchboard.config.toml turns off the gated plugins (marketing-skills, aws-core, bland, auth0, playwright, founder, claude-seo), about 8k fewer characters on every Codex request.

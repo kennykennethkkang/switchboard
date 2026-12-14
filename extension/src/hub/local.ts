@@ -559,6 +559,7 @@ export async function pluginMcp(claude = CLAUDE): Promise<Connection[]> {
 const OWN_AUTHORS: Record<string, string> = Object.fromEntries([
   ...['accessibility', 'click-path-audit'].map(n => [n, 'ECC (Affaan Mustafa)']),
   ...['accessible-motion'].map(n => [n, 'Dylan Tarre']),
+  ...['risk-assess'].map(n => [n, 'sd0xdev']),
 ])
 
 function kitSources(): Record<string, string> {

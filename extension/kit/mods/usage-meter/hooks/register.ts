@@ -8,7 +8,7 @@ import { ASK, ASK_RULE, EDITS, ERRORS_KEPT, FRESH, KEEP, KEPT_TOOLS, OWN, RECALL
 import { POLL_MS, cwdOf, homeDir, norm, post } from './hub'
 import { carryGoal, indefiniteAsk, indefiniteDenial, indefiniteStop } from './indefinite'
 import { fiveHour, heldNow, holdTick, noteActive } from './limits'
-import { LADDER, additive, agentModel, alias, endRun, level, pickRun, pickable, readLearn, spawnModel } from './model'
+import { LADDER, additive, agentModel, alias, endRun, level, pickRun, pickable, readLearn, roleModels, spawnModel } from './model'
 import { redact } from './redact'
 import { ROLE_OPTIONS, appendRows, classify, finalRow, pickRow, readSmart, smartPick } from './smart'
 import { offerResearch } from './research'
@@ -33,7 +33,7 @@ async function smartModel($: EngineInterface, e: { prompt: string; model?: strin
   if (!now) return undefined
   if (!smart || !base || level(base) < 0 || !pickable(role)) return { task, pick: alias(now), why: 'model from the agent file' }
   const why = pickRun({ text: e.prompt, role, ai: 'claude', base }).reason
-  const p = smartPick('model', task, alias(now), why, LADDER, await readSmart($))
+  const p = smartPick('model', task, alias(now), why, roleModels(role), await readSmart($))
   return { task, pick: p.pick, why: p.why, model: p.pick !== alias(now) ? p.pick : undefined }
 }
 

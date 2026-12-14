@@ -28,6 +28,8 @@ test('loop texts', () => {
 
 test('autoLoop: a schedule, a check-back, a keep-going word, else turn', () => {
   assert.equal(autoLoop('Every weekday at 9am, triage new issues', 'other').mode, 'proactive')
+  for (const t of ['send me a weekly report of spend', 'back it up nightly']) assert.equal(autoLoop(t, 'other').mode, 'proactive', t)
+  for (const t of ['I need this to get out of the chase monthly fee', 'Inside of daily fit the number of days is not centered']) assert.equal(autoLoop(t, 'fix').mode, 'turn', t)
   assert.equal(autoLoop('Keep an eye on CI every 2 hours', 'other').mode, 'timer')
   assert.equal(autoLoop('Keep an eye on CI every 3 hours', 'other').everyMin, 180)
   assert.equal(autoLoop('Fix the login bug until all tests pass', 'fix').mode, 'goal')
@@ -50,7 +52,7 @@ test('autoLoop: the learned table overrides the rule only with 5+ rows and a cle
 })
 
 test('autoLoop tuning: off keeps words, fixed uses a task rule, learn uses settings thresholds', () => {
-  const stats = { loop: { fix: { goal: { n: 4, useful: 4 } } } }
+  const stats = { loop: { fix: { goal: { n: 4, useful: 4 }, turn: { n: 4, useful: 2 } } } }
   const off = autoLoop('Fix the login bug', 'fix', stats, { kinds: { loop: { mode: 'off', rules: { fix: 'goal' } } } })
   assert.equal(off.mode, 'turn')
   assert.equal(off.rule, 'turn')

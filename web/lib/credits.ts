@@ -8,6 +8,7 @@ export const CREDITS: Credit[] = [
   { name: 'aar-loop', by: 'Cooper Simson', license: 'MIT', what: 'The aar skill' },
   { name: 'claude-skill-awwwards', by: 'Thomas Pons', license: 'MIT', url: 'https://github.com/tponscr-debug/claude-skill-awwwards', what: 'The awwwards rubric' },
   { name: 'Motion skills', by: 'Dylan Tarre', license: 'MIT', what: 'accessible-motion' },
+  { name: 'sd0x-dev-flow', by: 'sd0xdev', license: 'MIT', url: 'https://github.com/sd0xdev/sd0x-dev-flow', what: 'risk-assess' },
   { name: 'stitch-skills', by: 'Google', license: 'Apache 2.0', url: 'https://github.com/google-labs-code/stitch-skills', what: 'extract-design-md, extract-static-html, taste-design' },
   { name: 'Leonxlnx skills', by: 'Leonxlnx', license: 'MIT', url: 'https://github.com/Leonxlnx', what: 'image-to-code, imagegen-skills' },
   { name: 'web-design-guidelines', by: 'Vercel', license: 'see source', what: 'The web-design-guidelines skill' },

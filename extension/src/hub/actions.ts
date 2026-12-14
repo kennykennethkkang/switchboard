@@ -13,6 +13,7 @@ import { hub, resetMs, type Handoff } from './hub-service'
 import type { AiId, ChatProfile, ChatRow, NewChatAi } from './types'
 import { autoOn, autoPick, fiveHour, keywordRole, labelTask, pickRun, scoreTask, withUltrathink, type Effort } from './picker'
 import { logPick, readPick, type PickRow } from './picks'
+import { ownWords } from './smart-pick'
 import { logDrafts, readLearned, readSettings, smartRun, type SmartDraft } from './smart-select'
 import { ensureResearchRoot, isResearch } from './research'
 import { stripResearchInstructions } from './research-question'
@@ -163,7 +164,7 @@ export type Run = { ai: AiId; model?: string; effort?: string; ultracode: boolea
  * Codex's from its rows). auto false (or unset with the gear's switch off), or no task yet, picks nothing. unattended: a To-do run.
  */
 export async function resolveRun(want: NewChatAi, text: string | undefined, folder: string, o: RunOpts = {}, unattended = false): Promise<Run> {
-  const goal = text?.trim() ?? '', s = hub.get(), preset = presetFor(folder, 'route')
+  const goal = ownWords(text ?? ''), s = hub.get(), preset = presetFor(folder, 'route')
   const picking = autoOn(o.auto, s.controls.switchboard.autoPick) && !!goal
   // One Jev call gives the role and the difficulty.
   const labels = want === 'auto' || picking ? await labelTask(goal, preset) : {}
@@ -375,7 +376,7 @@ export async function saveChatTools(sessionId: string, p: ChatProfile): Promise<
 }
 
 /** Sent to a chat when Run indefinitely goes on; the mod's Stop block and question denials do the rest. */
-export const INDEFINITE_TEXT = 'Run indefinitely is on for this chat. Ask every question you need now, in one AskUserQuestion round; after that you will not be able to ask. Then keep building and checking on your own: audit for bugs, errors, user problems and hard-to-use parts, fix them, add components that would help, run the checks, repeat. Never commit. When nothing is left you can improve, end with the line `Run indefinitely: done`.'
+export const INDEFINITE_TEXT = 'Run indefinitely is on for this chat. Ask every question you need now, in one AskUserQuestion round; after that you will not be able to ask. Then keep building and checking on your own: audit for bugs, errors, user problems and hard-to-use parts, fix them, add components that would help, run the checks and the risk-assess skill, repeat. Never commit. When nothing is left you can improve, end with the line `Run indefinitely: done`.'
 
 /** Run indefinitely on or off for one chat: the flag lives in its saved profile and in indefinite.json. True when it just went on. */
 export async function setIndefinite(sessionId: string, on: boolean): Promise<boolean> {

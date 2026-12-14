@@ -93,6 +93,9 @@ describe('usageLine and roundText', () => {
     assert.ok(t.startsWith(INDEFINITE_ROUND))
     assert.match(t, /gate `npm test` failed[\s\S]*boom/)
   })
+  it('runs risk-assess before the done line', () => {
+    assert.match(INDEFINITE_ROUND, /risk-assess skill[^`]*`Run indefinitely: done`/)
+  })
 })
 
 import { goalFor, goalCheck } from '../src/hub/indefinite'

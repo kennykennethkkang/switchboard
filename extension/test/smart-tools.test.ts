@@ -50,6 +50,7 @@ test('pickTools: other rules by keyword, nothing for a plain task, never a flagg
   assert.deepEqual(names(pickTools('Work out a pricing strategy for the app', undefined, founder)), ['founder@emotix'])
   assert.deepEqual(names(pickTools('Draft the pitch deck before we fundraise', undefined, founder)), ['founder@emotix'])
   assert.deepEqual(pickTools('Fix the off by one in the parser', undefined, inv), [])
+  assert.deepEqual(pickTools('~/.claude/switchboard/aws-prefs.json browsers maps the folder; aws-prefs maps clearcard to Default', undefined, inv), [])
   assert.ok(!names(pickTools('security review of the UI', 'designer', inv)).includes('security-guidance@claude-code-plugins'))
 })
 
@@ -151,9 +152,40 @@ test('withGoal: a first message naming AWS starts the chat with aws-core on; a h
   for (const t of ['fix growth of the array', 'dedupe competitors in the engine', 'trace the code pathways', 'amplify the log signal']) assert.deepEqual(withGoal(d, t, inv), d, t)
 })
 
+// actions.ts needs vscode, so its text is read from the source.
+const INDEFINITE_TEXT = /INDEFINITE_TEXT = '([^']+)'/.exec(fs.readFileSync(path.join(__dirname, '../src/hub/actions.ts'), 'utf8'))![1]
+
+test('pickTools: a skill the message names stays on', () => {
+  const inv: Installed[] = [{ kind: 'skill', name: 'adjust', enabled: true }, { kind: 'skill', name: 'risk-assess', enabled: true }]
+  assert.deepEqual(names(pickTools('Use the adjust skill to handle this saved research report.', undefined, inv)), ['adjust'])
+  assert.deepEqual(names(pickTools('then /risk-assess the change', undefined, inv)), ['risk-assess'])
+  assert.deepEqual(pickTools('adjust the padding on the risk page', undefined, inv), [])
+  assert.deepEqual(pickTools('which adjust SKILL.md item 3 now names', undefined, inv), [])
+  const named: Installed[] = [{ kind: 'skill', name: 'crowd-ab', enabled: true }, { kind: 'skill', name: 'self-improve', enabled: true }]
+  assert.deepEqual(names(pickTools('each round runs crowd-ab on every option', undefined, named)), ['crowd-ab'])
+  assert.deepEqual(pickTools('the crowd-ab winner from chat 1447c5f1', undefined, named), [])
+  assert.deepEqual(pickTools('Undo: cp ~/.claude/self-improve/runs/x/previous.md kit/rules.md', undefined, named), [])
+})
+
+test('pickTools: a design word inside a path or file name picks nothing', () => {
+  for (const t of ['check GET /hub/chat/screen gives 200', 'it adds 51 DESIGN.md brand entries to extension/kit/design-md', 'add the sentence to qa.md and designer.md', 'after the ai-component-audit worktree is committed'])
+    assert.deepEqual(pickTools(t, undefined, inv), [], t)
+  assert.ok(names(pickTools('improve the UI/UX of the settings', undefined, inv)).includes('animate'))
+  assert.deepEqual(pickTools('fix the rows, then confirm on screen', undefined, inv), [])
+  assert.ok(names(pickTools('the settings screen flickers', undefined, inv)).includes('animate'))
+})
+
+test('pickTools: research selects deep-research only in the user prompt', () => {
+  const inv: Installed[] = [{ kind: 'skill', name: 'deep-research', enabled: true }]
+  assert.deepEqual(names(pickTools('research', undefined, inv)), ['deep-research'])
+  assert.deepEqual(pickTools('fix the parser (filed by research)', undefined, inv), [])
+  assert.deepEqual(pickTools('look at https://example.com/research and web/components/research-library.tsx', undefined, inv), [])
+  assert.deepEqual(names(pickTools('the research tab is broken, do some research.', undefined, inv)), ['deep-research'])
+  assert.deepEqual(pickTools("check the Research window's 3 waiting chats come back", undefined, inv), [])
+  assert.deepEqual(pickTools('researcher reports have no length cap', undefined, inv), [])
+})
+
 test('pickTools: Switchboard\'s Run indefinitely text picks nothing, the user\'s own words still do', async () => {
-  // actions.ts needs vscode, so its text is read from the source.
-  const INDEFINITE_TEXT = /INDEFINITE_TEXT = '([^']+)'/.exec(fs.readFileSync(path.join(__dirname, '../src/hub/actions.ts'), 'utf8'))![1]
   const { INDEFINITE_ROUND, goalRound } = await import('../src/hub/indefinite')
   assert.match(INDEFINITE_TEXT, /add components/)
   const inv: Installed[] = [{ kind: 'skill', name: 'apple-design', enabled: true }, { kind: 'plugin', name: 'aws-core@x', enabled: true }]
@@ -172,7 +204,7 @@ test('withGoal: claude-seo starts off and SEO words turn it on', () => {
   assert.equal(withGoal(d, 'fix the flaky unit test', seo).plugins['claude-seo@agricidaniel-claude-seo'], false)
 })
 
-import { jevStart, readPrecedence, setPrecedence } from '../src/hub/smart-tools'
+import { jevStart, memoAsk, readPrecedence, setPrecedence } from '../src/hub/smart-tools'
 import { toolsNote } from '../src/hub/tools'
 
 const jinv: Installed[] = [
@@ -186,6 +218,22 @@ const jinv: Installed[] = [
 ]
 const scores = (m: Record<string, number>) => async () => m
 const defaultProfile = (inv: Installed[]) => makeDefaultProfile(inv, path.join(os.tmpdir(), `smart-home-${process.pid}`))
+
+test('jevStart: asks only about the user prompt and skips an empty prompt', async () => {
+  const tasks: string[] = []
+  for (const text of [`fix the parser\n\n${INDEFINITE_TEXT}`, INDEFINITE_TEXT]) {
+    await jevStart(defaultProfile(jinv), text, jinv, {}, async task => { tasks.push(task); return {} })
+  }
+  assert.deepEqual(tasks, ['fix the parser'])
+})
+
+test('jevStart: crowd-ab and memory-fix stay on at a zero score', async () => {
+  const inv: Installed[] = [...jinv, { kind: 'skill', name: 'crowd-ab', enabled: true }, { kind: 'skill', name: 'memory-fix', enabled: true }]
+  const { profile } = await jevStart(defaultProfile(inv), 'fix the parser', inv, {}, scores({ 'crowd-ab': 0, 'memory-fix': 0, phone: 0 }))
+  assert.equal(profile.skills['crowd-ab'], true)
+  assert.equal(profile.skills['memory-fix'], true)
+  assert.equal(profile.skills.phone, false)
+})
 
 test('jevStart: confident no goes off, yes and unsure stay on, ALWAYS and precedence win', async () => {
   const r = await jevStart(defaultProfile(jinv), 'fix the parser', jinv, { 'keepme@x': 'always', 'nope@x': 'never' }, scores({ 'chart-kit@x': 0.9, 'sound@x': 0.05, 'phone': 0.1, 'keepme@x': 0.01 }))
@@ -213,6 +261,31 @@ test('jevStart: regex picks stay on over a Jev no; empty message and Jev failure
   assert.deepEqual(down.profile, defaultProfile(jinv))
   const boom = await jevStart(defaultProfile(jinv), 'fix the parser', jinv, {}, async () => { throw new Error('x') })
   assert.deepEqual(boom.profile, defaultProfile(jinv))
+})
+
+test('jevStart: the same prompt keeps its tools while Jev\'s scores jitter; a failed answer is asked again', async () => {
+  let calls = 0
+  const jitter = memoAsk(async () => ({ 'sound@x': calls++ % 2 ? 0.31 : 0.29 }))
+  const sound = async (ask: typeof jitter, text = 'fix the parser') => (await jevStart(defaultProfile(jinv), text, jinv, {}, ask)).profile.plugins['sound@x']
+  const [a, b] = await Promise.all([sound(jitter), sound(jitter)])
+  assert.equal(b, a)
+  assert.equal(await sound(jitter), a)
+  assert.equal(calls, 1)
+  await sound(jitter, 'fix the lexer')
+  assert.equal(calls, 2)
+  let up = false
+  const flaky = memoAsk(async () => up ? { 'sound@x': 0.1 } : undefined)
+  assert.equal(await sound(flaky), true)
+  up = true
+  assert.equal(await sound(flaky), false)
+})
+
+test('jevStart: Jev never turns Workflow on, the user\'s workflow words do', async () => {
+  const inv: Installed[] = [{ kind: 'builtin', name: 'Workflow', enabled: true }]
+  const base = defaultProfile(inv)
+  assert.equal(base.extras?.Workflow, false)
+  assert.equal((await jevStart(base, 'Run ab tests along with mirofish', inv, {}, scores({ Workflow: 0.95 }))).profile.extras?.Workflow, false)
+  assert.equal((await jevStart(base, 'use a workflow to fan out the review', inv, {}, scores({ Workflow: 0.01 }))).profile.extras?.Workflow, true)
 })
 
 test('jevStart: scrapling needs a sure Jev score and stays off when Jev is down or unsure', async () => {
@@ -284,7 +357,8 @@ const DOCS = 'mcp:claude.ai Claude Docs'
 test('jevStart: a built-in goes on only at 0.7, an MCP server off only under 0.3, precedence wins', async () => {
   const at = async (m: Record<string, number>, prec: Record<string, 'always' | 'never'> = {}) => jevStart(defaultProfile(xinv), 'fix the parser', xinv, prec, scores(m))
   const r = await at({ Artifact: 0.69, Workflow: 0.71, 'mcp:posthog': 0.29, [DOCS]: 0.31 })
-  assert.deepEqual(r.profile.extras, { Artifact: false, Workflow: true, 'mcp:posthog': false, [DOCS]: false })
+  assert.deepEqual(r.profile.extras, { Artifact: false, Workflow: false, 'mcp:posthog': false, [DOCS]: false })
+  assert.equal((await at({ Artifact: 0.7 })).profile.extras?.Artifact, true)
   assert.match(r.why.Artifact, /^Jev: 69% likely to be needed, goes on at 70%$/)
   assert.equal(r.why['mcp:posthog'], 'Jev: not needed (0.29)')
   assert.deepEqual((await at({ Artifact: 0.1, 'mcp:posthog': 0.1 }, { Artifact: 'always', 'mcp:posthog': 'always', [DOCS]: 'never' })).profile.extras, { Artifact: true, Workflow: false, 'mcp:posthog': true, [DOCS]: false })

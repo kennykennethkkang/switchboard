@@ -87,6 +87,10 @@ const ROLES: Record<string, { base: string; floor: string; ceil: string; eMin: s
   growth: { base: 'opus', floor: 'sonnet', ceil: 'opus', eMin: 'medium', eMax: 'high' },
 }
 export const pickable = (role: string) => role in ROLES
+export function roleModels(role: string) {
+  const { floor, ceil } = ROLES[Object.hasOwn(ROLES, role) ? role : 'lead']!
+  return LADDER.slice(level(floor), level(ceil) + 1)
+}
 const HARD = [
   /\b(architect\w*|algorith\w*|state machine|protocol|design (a|an|the) (system|schema|api))\b/i,
   /\b(race|races|concurren\w*|deadlock\w*|atomic\w*)\b/i,

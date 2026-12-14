@@ -29,8 +29,9 @@ export const INDEFINITE = path.join(os.homedir(), '.claude', 'switchboard', 'ind
 export const FLAGGED: string[] = ['security-guidance@claude-code-plugins']
 // Plugins every chat keeps, by the name before the @.
 export const ALWAYS = ['superpowers', 'ponytail', 'code-review', 'context7']
-// What every chat's close-out calls (kit rules.md: aar, a humanizer pass on outward prose), so smart select never turns them off.
-export const CLOSE_OUT = ['aar', 'humanizer']
+// Smart select keeps the tools the kit rules require: aar and humanizer at close-out,
+// memory-fix when aar's health check finds anything, and crowd-ab before any design question.
+export const CLOSE_OUT = ['aar', 'humanizer', 'memory-fix', 'crowd-ab']
 // Big niche bundles, off in a new chat so the rest of the skill listing keeps its descriptions.
 // Smart turns one on from its keywords (smart-tools.ts RULES), tool_on any time. Short name -> what it is for.
 export const GATED: Record<string, string> = { 'marketing-skills': 'SEO, copy, ads, pricing, launches', 'aws-core': 'AWS services', bland: 'voice agents and phone calls', founder: 'startup pricing, pitch decks, go-to-market, fundraising', playwright: 'browser automation over MCP, when agent-browser is not enough', auth0: 'adding Auth0 sign-in to an app', 'claude-seo': 'SEO audits, schema, sitemaps, AI search visibility' }

@@ -32,8 +32,8 @@ End with a Report: Status (done, done with concerns, blocked), Found (verified p
 d='D' b='B'
 trap 'rm -rf "$d"' EXIT; trap 'exit 1' INT TERM HUP
 [ -z "$b" ] || cat -- "$b" >> "$d/prompt" || { echo "brief file unreadable: $b"; exit 1; }
-SWITCHBOARD_ROLE_RUN=qa-codex codex exec -m gpt-5.6-luna -c model_reasoning_effort=high --skip-git-repo-check --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust -p switchboard --color never -o "$d/last" - < "$d/prompt" > "$d/log" 2>&1
-echo "codex exit $?"; cat "$d/last" 2>/dev/null || tail -40 "$d/log"; rm -rf "$d"
+SWITCHBOARD_ROLE_RUN=qa-codex python3 ~/.claude/switchboard/codex-screen.py codex exec -m gpt-5.6-luna -c model_reasoning_effort=high --skip-git-repo-check --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust -p switchboard --color never -o "$d/last" - < "$d/prompt" > "$d/log" 2>&1
+s=$?; echo "codex exit $s"; [ "$s" = 0 ] && [ -s "$d/last" ] && cat "$d/last" || tail -40 "$d/log"; rm -rf "$d"
 ```
 
 If the job may run past 10 minutes, start the step 3 command with run_in_background and wait for its exit notice instead.

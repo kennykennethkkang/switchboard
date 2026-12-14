@@ -77,6 +77,7 @@ describe('codexOf and withCodex', () => {
   it('read and rewrite the command line of the real kit file, not its description', () => {
     assert.deepEqual(codexOf(KIT_QA), { model: 'gpt-5.6-luna', effort: 'high' })
     assert.doesNotMatch(KIT_QA, /codex exec[^\n]*--ephemeral/)
+    assert.match(KIT_QA, /^SWITCHBOARD_ROLE_RUN=qa-codex python3 ~\/\.claude\/switchboard\/codex-screen\.py codex exec /m)
     assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '..', 'kit', 'agents', 'engineer-codex.md'), 'utf8'), /codex exec[^\n]*--ephemeral/)
     const next = withCodex(KIT_QA, 'gpt-5.6-terra', 'default') ?? ''
     assert.deepEqual(codexOf(next), { model: 'gpt-5.6-terra', effort: undefined })

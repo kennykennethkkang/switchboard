@@ -1315,7 +1315,7 @@ describe('Codex usage limit', () => {
   const hitCodex = (h: HubService, at = now) => h.hook({ session_id: 'x', cwd: '/r', hook_event_name: 'StopFailure', error: 'rate_limit', last_assistant_message: msg, ai: 'codex' }, at)
   const read = (dir: string, name: string) => { try { return JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8')) } catch { return {} } }
 
-  it('shows the limit and queues a Codex retry a minute past the 100% Codex window, never touching Claude out', () => {
+  it('shows the limit and queues a Codex retry a minute past the 100% Codex window, never touching Claude out', t => {
     const { h, dir, file } = setup()
     h.noteCodex([{ kind: 'codex_five_hour', percentUsed: 100, resetsAt: new Date(reset).toISOString() }])
     hitCodex(h)
@@ -1323,6 +1323,7 @@ describe('Codex usage limit', () => {
     assert.equal(h.get().limitsKept?.out, undefined)
     assert.equal(read(dir, 'limits.json').out, undefined)
     assert.deepEqual(h.goneDue(() => false, reset), [], 'not before the reset')
+    t.mock.method(Date, 'now', () => reset + 60_000) // keepRetries drops retries over a day old by the wall clock
     const k = new HubService(); k.keepRetries(file)
     assert.deepEqual(k.goneDue(() => false, reset + 60_000), [{ sessionId: 'x', cwd: '/r', ai: 'codex' }], 'kept with its AI')
   })

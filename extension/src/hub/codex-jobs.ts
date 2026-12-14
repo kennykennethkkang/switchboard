@@ -1,9 +1,12 @@
 import type * as vscode from 'vscode'
 import * as fs from 'fs'
+import * as net from 'net'
 import * as os from 'os'
 import * as path from 'path'
+import { StringDecoder } from 'string_decoder'
 import { fileURLToPath } from 'url'
 import { readJsonOr, readNewFileLines, withLock, writeJsonAtomic } from '../fs-utils'
+import { copyChanged } from './questions'
 
 const ESC = '\u001b'
 const DIM = `${ESC}[2m`
@@ -24,7 +27,9 @@ type Job = {
   terminal: vscode.Terminal
   output: vscode.EventEmitter<string>
   watcher?: fs.FSWatcher
-  poll: NodeJS.Timeout
+  poll?: NodeJS.Timeout
+  /** Codex's own screen, when the run is in codex-screen.py; the tab then shows it instead of the rollout feed. */
+  screen?: net.Socket
   quiet: NodeJS.Timeout
   close?: NodeJS.Timeout
   offset: number
@@ -105,6 +110,21 @@ export function shouldOpenCodexJob(found: boolean, takes: boolean, mirror: boole
   return found ? takes : !mirror
 }
 
+/** One message to codex-screen.py: a type byte, the body length, the body. */
+function screenFrame(kind: 'i' | 'r', body: Buffer): Buffer {
+  const head = Buffer.alloc(5)
+  head.write(kind)
+  head.writeUInt32BE(body.length, 1)
+  return Buffer.concat([head, body])
+}
+
+const sizeFrame = (d: { columns: number; rows: number }) => {
+  const body = Buffer.alloc(4)
+  body.writeUInt16BE(d.columns)
+  body.writeUInt16BE(d.rows, 2)
+  return screenFrame('r', body)
+}
+
 /** Two windows on one folder can both take the lead chat: the first to claim the run opens its tab. */
 export function claimCodexJob(file: string, run: string, now = Date.now()): boolean {
   return withLock(`${file}.lock`, () => {
@@ -119,6 +139,7 @@ function closeJob(job: Job): void {
   if (job.closed) return
   job.closed = true
   job.watcher?.close()
+  job.screen?.destroy()
   clearInterval(job.poll)
   clearTimeout(job.quiet)
   if (job.close) clearTimeout(job.close)
@@ -173,10 +194,11 @@ function read(job: Job, cwd?: string): void {
 function start(payload: Record<string, unknown>, mirror: boolean): void {
   const run = String(payload.codex_run ?? ''), chatId = String(payload.session_id ?? '')
   const role = String(payload.role_run ?? ''), file = String(payload.transcript_path ?? '')
+  const screen = typeof payload.role_screen === 'string' && path.isAbsolute(payload.role_screen) ? payload.role_screen : undefined
   if (!run || !chatId || !file || !roles.has(role)) return
-  // codex exec resume: the same rollout keeps its tab, even one about to close.
+  // codex exec resume: the same rollout keeps its tab, even one about to close; a new screen gets a new tab.
   const old = jobs.get(run)
-  if (old?.file === file) { clearTimeout(old.close); old.close = undefined; touch(old); return }
+  if (old?.file === file && !screen && !old.screen) { clearTimeout(old.close); old.close = undefined; touch(old); return }
   if (old) closeJob(old)
 
   const vscode = require('vscode') as typeof import('vscode')
@@ -189,16 +211,29 @@ function start(payload: Record<string, unknown>, mirror: boolean): void {
   let job: Job
   const pty: vscode.Pseudoterminal = {
     onDidWrite: output.event,
-    open: () => {
+    open: size => {
       job.opened = true
       for (const text of job.pending.splice(0)) output.fire(text)
+      if (size) job.screen?.write(sizeFrame(size))
     },
     close: () => closeJob(job),
+    handleInput: data => { job.screen?.write(screenFrame('i', Buffer.from(data))) },
+    setDimensions: size => { job.screen?.write(sizeFrame(size)) },
   }
   const terminal = vscode.window.createTerminal({ name: title, pty, isTransient: true, iconPath: new vscode.ThemeIcon('terminal') })
-  job = { run, file, terminal, output, offset: 0, brief: false, closed: false, opened: false, pending: [], poll: setInterval(() => read(job, vscode.workspace.workspaceFolders?.[0]?.uri.fsPath), POLL_MS), quiet: setTimeout(() => closeJob(job), QUIET_MS) }
+  job = { run, file, terminal, output, offset: 0, brief: false, closed: false, opened: false, pending: [], quiet: setTimeout(() => closeJob(job), QUIET_MS) }
   jobs.set(run, job)
   terminal.show(true)
+  if (screen) {
+    const decoder = new StringDecoder('utf8')
+    job.screen = net.createConnection(screen)
+    job.screen.on('data', bytes => { touch(job); write(job, decoder.write(bytes)) })
+    // The screen keeps its last frame; the tab closes like a finished feed.
+    job.screen.on('close', () => closeAfter(job))
+    job.screen.on('error', () => { /* close follows */ })
+    return
+  }
+  job.poll = setInterval(() => read(job, vscode.workspace.workspaceFolders?.[0]?.uri.fsPath), POLL_MS)
   const watchDir = path.dirname(file)
   try { job.watcher = fs.watch(watchDir, (_event, name) => { if (!name || String(name) === path.basename(file)) read(job, vscode.workspace.workspaceFolders?.[0]?.uri.fsPath) }) } catch { /* polling waits for the rollout file */ }
   read(job, vscode.workspace.workspaceFolders?.[0]?.uri.fsPath)
@@ -212,11 +247,19 @@ export function codexJobHook(payload: Record<string, unknown>, mirror: boolean):
   const job = jobs.get(run)
   if (!job) return
   touch(job)
+  // Codex's own screen shows these; a line written into it would break the frame.
+  if (job.screen) return
   if (event === 'PreToolUse' && payload.tool_name === 'Bash') {
     const command = record(payload.tool_input).command
     if (typeof command === 'string') write(job, line(`> running: ${clean(command)}`))
   }
   if (event === 'Stop') finish(job, 'Job stopped')
+}
+
+/** Copies codex-screen.py, which the engineer-codex and qa-codex roles run Codex through, to ~/.claude/switchboard. */
+export function installCodexScreen(ext: string, home = os.homedir()): void {
+  copyChanged(path.join(ext, 'codex'), path.join(home, '.claude', 'switchboard'), ['codex-screen.py'])
+  fs.chmodSync(path.join(home, '.claude', 'switchboard', 'codex-screen.py'), 0o755)
 }
 
 export function disposeCodexJobs(): void {

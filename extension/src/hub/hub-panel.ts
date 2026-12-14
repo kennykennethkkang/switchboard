@@ -53,6 +53,7 @@ import { askKeys } from './progress'
 import { stillShown } from './recover-ask'
 import { liveScreen } from './screen'
 import { answerQuestion, choiceProblem, installAsk } from './questions'
+import { installCodexScreen } from './codex-jobs'
 import { claudeCall } from './setup'
 import { tryHarden } from './harden'
 import { quickAsk, waitsOn } from './brain'
@@ -319,6 +320,7 @@ export function startHub(context: vscode.ExtensionContext): void {
   if (process.platform === 'darwin' && installedBuild) installKeeper(path.join(extensionPath, 'keeper')).catch(err => log.warn('App keeper not installed:', err))
   syncKit()
   setupAsk(context.extensionPath)
+  try { installCodexScreen(context.extensionPath) } catch (err) { log.warn('Codex screen not installed:', err) }
   try { installVoice(path.join(extensionPath, 'voice')) } catch (err) { log.warn('Voice scripts not copied:', err) }
   voice = voiceBox(macVoice({ log: m => log.info(m) }), {
     show: (v, problem) => hub.set({ voice: v, ...(problem ? { jarvis: { q: 'Voice', at: Date.now(), answer: problem } } : {}) }),

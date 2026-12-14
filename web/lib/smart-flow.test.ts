@@ -41,7 +41,7 @@ test('learned check matches the runtime on ties and offered options', () => {
   const m = [{ kind: 'model', task: 'fix', pick: 'haiku', n: 40, useful: 40 }, { kind: 'model', task: 'fix', pick: 'sonnet', n: 10, useful: 2 }]
   assert.equal(learnedCheck(m, 'model', 'fix', 'sonnet', 5, 0.15).best, undefined)
   assert.match(checkText(learnedCheck(m, 'model', 'fix', 'sonnet', 5, 0.15), 5, 0.15), /No other option in range judged yet/)
-  const pt = [{ kind: 'ponytail', task: 'fix', pick: 'lite', n: 6, useful: 6 }, { kind: 'ponytail', task: 'fix', pick: 'ultra', n: 6, useful: 6 }]
+  const pt = [{ kind: 'ponytail', task: 'fix', pick: 'full', n: 6, useful: 2 }, { kind: 'ponytail', task: 'fix', pick: 'lite', n: 6, useful: 6 }, { kind: 'ponytail', task: 'fix', pick: 'ultra', n: 6, useful: 6 }]
   assert.equal(learnedCheck(pt, 'ponytail', 'fix', 'full', 5, 0.15).best?.pick, 'lite')
 })
 

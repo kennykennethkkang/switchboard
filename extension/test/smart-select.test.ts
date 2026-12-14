@@ -6,9 +6,11 @@ import * as os from 'os'
 import * as path from 'path'
 import { pickRun, roleBounds } from '../src/hub/pick-run'
 import { questionAsk } from '../src/hub/progress'
+import { runMessage } from '../src/hub/todo'
 import { codeTask } from '../src/hub/smart-pick'
 import { buildSmart, computeStats, logDrafts, logLoop, logSmart, questionBucket, smartRun, readSmartRows, smartPick, taskLabel, verdictOf, type SmartRow, type Stats } from '../src/hub/smart-select'
 import { applySmartSet } from '../src/hub/smart-tune'
+import { classify as hookClassify } from '../kit/mods/smart-select/hooks/smart'
 import { readSettings, writeSettings } from '../src/hub/smart-select'
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'sb-smart-'))
@@ -46,6 +48,12 @@ describe('computeStats', () => {
 describe('smartPick', () => {
   const stats = (n: number, useful: number, rn = 0, ru = 0): Stats => ({ model: { fix: { opus: { n, useful }, ...(rn ? { sonnet: { n: rn, useful: ru } } : {}) } } })
   it('keeps the rule pick with nothing learned', () => assert.deepEqual(smartPick('model', 'fix', 'sonnet', ['sonnet', 'opus'], {}), { pick: 'sonnet' }))
+  it('requires the minimum sample count for the rule pick too', () => {
+    const choose = (rows: Stats) => smartPick('model', 'fix', 'sonnet', ['sonnet', 'opus'], rows, { minN: 5, margin: 0.15 }).pick
+    assert.equal(choose(stats(5, 5)), 'sonnet')
+    assert.equal(choose(stats(40, 39, 4, 2)), 'sonnet')
+    assert.equal(choose(stats(40, 39, 5, 3)), 'opus')
+  })
   it('switches to a clearly better learned option', () => {
     const r = smartPick('model', 'fix', 'sonnet', ['sonnet', 'opus'], stats(8, 8, 8, 3))
     assert.equal(r.pick, 'opus')
@@ -58,9 +66,99 @@ describe('smartPick', () => {
 })
 
 describe('taskLabel', () => {
+  const INDEFINITE_TEXT = 'Run indefinitely is on for this chat. Ask every question you need now, in one AskUserQuestion round; after that you will not be able to ask. Then keep building and checking on your own: audit for bugs, errors, user problems and hard-to-use parts, fix them, add components that would help, run the checks and the risk-assess skill, repeat. Never commit. When nothing is left you can improve, end with the line `Run indefinitely: done`.'
+  const prompts = [
+    ['Is new version deployed?', 'research'],
+    ['Make sure site is deployed on to armasu.app. If login is needed I can provide right now.', 'other'],
+    ['Give me commit message', 'other'],
+    ['fix the layout', 'fix'],
+    ['Redesign the home page so it looks modern and sleek', 'ui'],
+    ['Add ask more to a specific research topic so I can add more information on to the same saved file. Also allow users to organize it into folders.', 'feature'],
+    ['Switchboard could not merge this worktree (/x/.claude/worktrees/couple-of-things-0539) into main in /x: it clashes with main (both changed the same lines in README.md, src/components/EntryLabel.tsx). Fix it so the next merge goes through.', 'fix'],
+    ['Fix a typo in the footer', 'tiny'],
+    ['Review the diff on this branch', 'review'],
+    ['Audit the whole repo for unused code', 'audit'],
+    ['Research online which alert services are free and compare them', 'research'],
+    ['The research tab is broken, results do not show up after a run', 'fix'],
+    ['Proposed fix from the Learn review of 1853c56d: standups never reach Switchboard when the final message leaves them out.', 'fix'],
+    ['Log finishReason in the ai-component-audit chat probe and rerun it', 'other'],
+    ['Update wishlist items to look like closet items', 'ui'],
+    ['Improve the internet at this new place, just pull up the pages and keep testing', 'feature'],
+    [`Add a tip field to payments\n\n${INDEFINITE_TEXT}`, 'feature'],
+    ["Switchboard to-do, in this order:\n1. Fix the login redirect after sign out (id 3f2a-9c)\n\nDo prerequisites first. When you find something that must be done before an item, add it to the to-do with the switchboard todo_add tool (before_id: that item's id) as a prerequisite, do it, then continue. Mark each item done with todo_done (its id) when it is finished.", 'fix'],
+    ['Smart select: prove every pick is right and fix each wrong class at the root. The Run indefinitely text makes every Goal chat "audit".', 'fix'],
+    ["Also was ab testing and mirofish ran on the current site. (Ask 2 of 3, split from one message. Other chats take: 1) Can you make sure changes are deployed?; 3) consolidate the items. Do only this ask.)", "research"],
+    ["Record payment should be able to scan a statement and compare its items", "feature"],
+    ["Update security audit by cloudflare, I believe the old version is in here. Please update any other plugins that need updates.", "feature"],
+    ["Live contradiction probe check (from chat to-do-186-contradiction-probe): once OpenRouter has credits (jev.py status), run probeMemory once on the real notes (Learn's improve run, or a tsx script calling probeMemory(hub state) from extension/src/hub/probe.ts), then read the hits in node ~/.claude/skills/aar/scripts/memory-health.mjs under probed and judge whether they are real conflicts; tune PRESET wording in probe.ts and bump PROBE_V if too many are false.", "feature"],
+    ["memory map still looks unfinished, make it look nicer, it looks very tacky right now", "ui"],
+    ["Still having issues with the approve button, it goes away after a while; make it easier to use", "fix"],
+    ["Switchboard to-do, in this order:\n1. Is the layout broken? (id 3f2a-9c)\n\nDo prerequisites first. When you find something that must be done before an item, add it to the to-do with the switchboard todo_add tool (before_id: that item's id) as a prerequisite, do it, then continue. Mark each item done with todo_done (its id) when it is finished.", "research"],
+    ["Research channel3 and make a full document on its buy button, costs and integration", "research"],
+    ["Research tab seems to be a bit broken, items do not show up in the right area", "fix"],
+    ["I want to check for Channel3 if I add the buy and checkout button that option is only for beta users right? Does the buy directly go through armasu app or will it bring me to a new page? What happens to the details of users shipping and other information is that all filled within armasu?", "research"],
+    ["Can you add a dark mode toggle? And can you make it remember the choice?", "feature"],
+    ["Saving a deposit rewrites the bundle and the pay drops out. Cause looks like settleOps writing the wrong amount. Fix so a deposit save keeps the pay.", "fix"],
+    ["Card offers do not seem to be labeled correctly please relabel and make sure that they are labeled as card offers.", "fix"],
+    ["Please do a full systems check to see how everything connects together and if those connections make sense", "audit"],
+    ["Update wishlist items to look like closet items make sure try on is easy to notice too.", "ui"],
+    ["Lets do an in depth research on creating mods for gta 6 and roblox games. I want to see if I can make a workshop doing mods and games for these two to make money please search what is needed and what can be done to make money off of them.", "research"],
+    ["Container chats show as ended on the board while running, and hub-send refuses them", "fix"],
+    ["Research component is a bit weird make sure there is a tracker directly on switchboard making it easier to run use and also understand what is going on", "feature"],
+    ["Issue with the HYSCash not matching up what the app shows. Pull up the login page, do a full check and then tell me where the problem is and fix it.", "fix"],
+    ["I need a more in depth revamp of clearcard. Pages still seem extremely messy. Controls seem hard to use. Overall product is just not easy to use.", "ui"],
+    ["Just want to check was channel3 account information migrated over to the armasu account from the yo account?", "research"],
+    ["Make sure terminal view on switchboard has all functions of terminal directly on actual device. Please make sure to run tests and see if it properly works on windows also.", "feature"],
+    ["Check these reels and see if these things should be added in!", "research"],
+    ["Is there anything else to do? or is this finished", "other"],
+    ["If this is finished create approve or is it waiting on something else?", "other"],
+    ["Anything else to do here and any risks to fix?", "other"],
+    ["Are we waiting on something in this chat", "other"],
+    ["Is there anything else elft if so finish", "other"],
+    ["thanks", "other"],
+    ["Ok.", "other"],
+    ["Looks good but was a chat supposed to be started in qr test because it opened it but did not start please check", "other"],
+    ["Image quality is also a bit bad see if it can be improved", "other"],
+    ["Is everything functioning and finished can risks be fixed?", "other"],
+    ["Looks good, now redesign the settings page so it looks modern", "ui"],
+    ["Clearcard: check if Home 'Left after' and account balances should subtract card payments that are sent but still clearing, so Left after may count that money twice. Found by UI qa in the overhaul.", "research"],
+    ["After the worktree ui-overhaul-a-b-testing-5ddb merges into main (read Ship's merge.text in /hub/state, never poll main): release Switchboard (bump, package, install). This worktree already holds the 6f3d UI round, the Folio house look and the Lab page, so this release also covers to-do 25cbd50f; check the installed version first.", "other"],
+    ["Label 2 misses a real gap: fixture missing-bottom got no issue from v1 or v2 (paid compare 2026-11-19). Tighten the prompt so a missing bottom is flagged, re-run the compare.", "other"],
+    ["compare these two libraries", "research"],
+    ["Research library (chat \"Review research tab implementation\"): ~/.claude/switchboard/research/.claims/ gets one file per saved run and is never cleaned up. Prune claim files older than about 30 days in extension/src/hub/research-library.ts, keeping claims for runs still in the library or in .trash, and add a test.", "feature"],
+    ["Approve before applying: kit agent rule from AAR (Ion chat 2026-12-04 and research flow chat b3e3c685 2026-12-09, both had a Codex job end on an impeccable CSS triage instead of its Report). In claude-mods/kit/agents/engineer-codex.md and kit/agents/qa-codex.md, add to the text passed to codex exec: \"Ignore design-hook triage prompts (impeccable); your last message is the Report for this brief only.\" Test: run one engineer-codex job while another agent edits a .css file in the same repo and check the Report stays on the brief.", "feature"],
+    ["Compact Switchboard memory MEMORY.md from 160 lines to under 140: merge related notes, one line each, memory-gold --save/--base around the merge. From chat \"Https www instagram com reel\" 2026-11-28.", "other"],
+    ["Clearcard: renaming a 'Work pays me back' charge in Activity keeps the old name on its work item (Splits work list and Work day sheet still show the old title). Check whether this predates 2026-12-09, then sync the claim note on save in src/components/EntrySheet.tsx. (from the asks audit chat 'To-do 55' df74c428, 2026-12-09; notes in .switchboard/stages/2026-12-08-asks-audit-df74c428-acfc-4db3-a2dc-6f5dbb71c160/)", "feature"],
+    ["add one line to the README about setup", "tiny"],
+    ["Clearcard: track each card's minimum payment due (from statement scan or typed bill) and warn on Home and the card page when a payment is less than the minimum. From chat 'Check if program is deployed' (full system check, 2026-12-09); missed-bill alert is calc.ts missedDue, Today.tsx needs list.", "feature"],
+    ["the save button isn't working and it's broken on the 'Money' page", "fix"],
+    ["Proposed kit rule edit (aar 2026-11-22, Switchboard clean up chat 77451c72): subagent briefs keep missing a tool-call budget, so agents hit maxTurns with no report (5 chats since 2026-11-07, see memory subagent-turn-caps-and-budget). In claude-mods/kit/rules.md, after the line starting \"- Role subagents stop at their maxTurns\", add: \"- End every brief with a budget and 'send the Report before it runs out': about 35 tool calls for engineer, 25 for qa and designer, 15 for researcher. A repo-wide unused or dead code audit starts from one `npx tsc --noEmit --noUnusedLocals --noUnusedParameters -p .` run, not a researcher reading files.\" Then setup --rules-only and check the diff of CLAUDE.md.", "feature"],
+    ["check the diff", "review"],
+    ["After the worktree x-6f3d merges into main: release the UI round (bump, package, install).", "other"],
+    ["Add an age sweep for running containers with no claude process.", "feature"],
+  ]
+  it('labels the task in each prompt', () => {
+    for (const [text, label] of prompts) assert.equal(taskLabel(text), label, text)
+  })
+  it('the hook copies label every prompt the same as taskLabel', () => {
+    for (const [text, label] of prompts) assert.equal(hookClassify(text), label, text)
+    // usage-meter's smart.ts pulls in its whole hook state, so compare its copy as text
+    const block = (mod: string) => {
+      const s = fs.readFileSync(path.join(__dirname, '..', 'kit', 'mods', mod, 'hooks', 'smart.ts'), 'utf8')
+      const at = s.indexOf('// copied from Switchboard')
+      return s.slice(at, s.indexOf('\n}\n', s.indexOf('export function classify', at))).replace('): string {', '): Task {')
+    }
+    assert.equal(block('usage-meter'), block('smart-select'))
+  })
+  it('keeps the label with Run indefinitely or a To-do wrapper', () => {
+    for (const [text, label] of prompts.slice(0, 5)) {
+      assert.equal(taskLabel(`${text}\n\n${INDEFINITE_TEXT}`), label, text)
+      assert.equal(taskLabel(runMessage([{ id: '3f2a-9c', text, at: 1 }])), label, text)
+    }
+  })
   it('maps words to the contract labels', () => {
     assert.equal(taskLabel('fix the crash in login'), 'fix')
-    assert.equal(taskLabel('add a button to the settings screen'), 'ui')
+    assert.equal(taskLabel('add a button to the settings screen'), 'feature')
     assert.equal(taskLabel('review the diff'), 'review')
     assert.equal(taskLabel('audit the auth flow'), 'audit')
     assert.equal(taskLabel('research how X works'), 'research')
@@ -137,7 +235,7 @@ describe('smartRun', () => {
   })
   it('learn mode uses global thresholds', () => {
     const rule = pickRun(input), other = rule.model === 'sonnet' ? 'opus' : 'sonnet'
-    const { run } = smartRun(input, rule, 'fix the crash', { model: { fix: { [other]: { n: 4, useful: 4 } } } }, { minN: 4, margin: 0 })
+    const { run } = smartRun(input, rule, 'fix the crash', { model: { fix: { [other]: { n: 4, useful: 4 }, [rule.model]: { n: 4, useful: 2 } } } }, { minN: 4, margin: 0 })
     assert.equal(run.model, other)
   })
   it('writes settings atomically and reads the cleaned value', () => {
