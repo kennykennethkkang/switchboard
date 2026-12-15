@@ -8,6 +8,7 @@ import * as path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { checkInput, toSchema, fromContent, fromChoice, pickWindow } from './ask-core.mjs'
 import { checkText, waitStep, NO_HUB } from './chats.mjs'
+import { footerTree } from './footer.mjs'
 
 const DECLINED = 'The user declined to answer. Decide yourself and say what you decided.'
 const TOOL = {
@@ -68,9 +69,8 @@ const alive = pid => {
 }
 
 /** workspace: only that folder's window, for a retry; the reload may change its pid and port, never its folder. */
-function findWindow(workspace) {
+function findWindow(workspace, cwd = cwdOf()) {
   const dir = path.join(os.homedir(), '.claude', 'switchboard')
-  let cwd = process.env.CLAUDE_PROJECT_DIR || process.cwd()
   try { cwd = fs.realpathSync(cwd) } catch { /* keep as is */ }
   const files = []
   try {
@@ -93,14 +93,79 @@ const DISCUSS_TOOL = {
   description: 'Hold a discussion with the other AI (Claude asks Codex, Codex asks Claude), headless and read-only in this folder. Returns the transcript and an Agreed on / Disagreed on summary. A turn can take minutes.',
   inputSchema: { type: 'object', properties: { question: { type: 'string' }, with: { type: 'string', enum: ['claude', 'codex'], description: 'Defaults to the other AI' }, rounds: { type: 'integer', minimum: 1, maximum: 3 }, context: { type: 'string', description: 'Facts the other AI needs; no secrets' } }, required: ['question'] },
 }
+const FOOTER = { uri: 'ui://switchboard/footer', name: 'footer', mimeType: 'application/json' }
 const CODEX_TOOLS = [
   { name: 'chats_check', description: "This project's other live chats: name, AI, state, current task, the file each is editing, and its last report line.", inputSchema: { type: 'object', properties: {} } },
   { name: 'chats_wait', description: 'Wait for other live chats in this project to finish (names or session ids from chats_check). Returns their reports when done, or after about four minutes with "still waiting"; then call it again. Continue on your own when the result says so; otherwise stop and ask the user.', inputSchema: { type: 'object', properties: { chats: { type: 'array', items: { type: 'string' } }, reason: { type: 'string' } }, required: ['chats', 'reason'] } },
   { name: 'hub_ask', description: "Ask Switchboard's brain about this project's other live chats: who is on what, which files they are editing, what to pick up next. One short paid Haiku call per question; it knows nothing outside this project.", inputSchema: { type: 'object', properties: { question: { type: 'string' } }, required: ['question'] } },
   { name: 'hub_recall', description: 'Search Switchboard memory, the knowledge graph of memory notes and the vault, before researching a topic. Answers the best matching notes and how they relate (supersedes, depends-on, part-of, contradicts, related). Free and local.', inputSchema: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] } },
+  {
+    name: 'statusline', title: 'Switchboard', description: 'Switchboard chat status and usage in the Codex footer.',
+    inputSchema: { type: 'object', properties: {} },
+    _meta: { 'openai/ui': { entrypoints: [{ type: 'statusline', resourceUri: FOOTER.uri }] } },
+  },
 ]
 const hubUrl = (win, p, more = '') => `http://127.0.0.1:${win.port}/hub${p}?token=${encodeURIComponent(win.hubToken)}${more}`
 const stateOf = win => fetch(hubUrl(win, '/state'), { signal: AbortSignal.timeout(3000) }).then(r => (r.ok ? r.json() : undefined), () => undefined)
+
+const footerCache = new Map()
+function footerState(cwd = cwdOf()) {
+  const cached = footerCache.get(cwd) ?? {}
+  const now = Date.now()
+  if (!cached.at || now - cached.at >= 3000) {
+    cached.at = now
+    footerCache.set(cwd, cached)
+    const win = findWindow(undefined, cwd)
+    if (win) {
+      cached.pending = fetch(hubUrl(win, '/state', '&fields=chats,progress'), { signal: AbortSignal.timeout(1250) })
+        .then(r => r.ok ? r.json() : undefined)
+        .then(state => { if (state) cached.state = state; return cached.state })
+        .catch(() => cached.state)
+    }
+  }
+  return cached.state ?? cached.pending
+}
+
+function readJson(...parts) {
+  try { return JSON.parse(fs.readFileSync(path.join(os.homedir(), ...parts), 'utf8')) } catch { return undefined }
+}
+
+function readPonytail(id) {
+  if (typeof id !== 'string' || !id) return
+  let fd
+  try {
+    const file = id.replace(/[^\w.-]/g, '_') + '-select.jsonl'
+    fd = fs.openSync(path.join(os.homedir(), '.claude', 'switchboard', 'smart-picks.d', file), 'r')
+    const size = fs.fstatSync(fd).size
+    const buf = Buffer.alloc(Math.min(size, 64 * 1024))
+    const n = fs.readSync(fd, buf, 0, buf.length, size - buf.length)
+    let pick
+    const finals = new Map()
+    for (const line of buf.toString('utf8', 0, n).split('\n')) {
+      let row
+      try { row = JSON.parse(line) } catch { continue }
+      if (!row?.key || (row.session != null && row.session !== id)) continue
+      if (row.t === 'pick' && row.kind === 'ponytail' && row.session === id) pick = row
+      else if (row.t === 'final' && typeof row.final === 'string') finals.set(row.key, row.final)
+    }
+    return finals.get(pick?.key) ?? pick?.pick
+  } catch { return undefined } finally { if (fd !== undefined) fs.closeSync(fd) }
+}
+
+async function readFooter(snapshot) {
+  const { thread, account } = snapshot ?? {}
+  const state = await footerState(thread?.workspace?.cwd)
+  const match = rows => thread?.id && Array.isArray(rows) && rows.find(r => r?.sessionId === thread.id)
+  let guard
+  try { guard = JSON.parse(fs.readFileSync(path.join(process.env.CODEX_HOME || path.join(os.homedir(), '.codex'), 'switchboard-guard', 'guard-mods.json'), 'utf8')) } catch { /* no Codex guard installed */ }
+  return footerTree({
+    chat: match(state?.chats), progress: match(state?.progress),
+    claudeLimits: readJson('.claude', 'switchboard', 'limits.json'),
+    rateLimits: account?.rate_limits, codexLimits: readJson('.claude', 'switchboard', 'codex-limits.json'),
+    ponytail: readPonytail(thread?.id),
+    mods: [...(Array.isArray(guard) ? guard : []), 'chat-wait', 'side-pane', 'smart-select'], now: Date.now(),
+  })
+}
 
 async function chats(msg) {
   const win = findWindow()
@@ -290,7 +355,15 @@ rl.on('line', l => {
   }
   if (m.method === 'initialize') {
     canElicit = !!m.params?.capabilities?.elicitation
-    return out({ id: m.id, result: { protocolVersion: m.params?.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: 'switchboard', version: '1' } } })
+    return out({ id: m.id, result: { protocolVersion: m.params?.protocolVersion, capabilities: { tools: {}, ...(CODEX ? { resources: {} } : {}) }, serverInfo: { name: 'switchboard', version: '1' } } })
+  }
+  if (CODEX && m.method === 'resources/list') return out({ id: m.id, result: { resources: [FOOTER] } })
+  if (CODEX && m.method === 'resources/templates/list') return out({ id: m.id, result: { resourceTemplates: [] } })
+  if (CODEX && m.method === 'resources/read') {
+    const { uri, mimeType } = FOOTER
+    if (m.params?.uri !== uri) return out({ id: m.id, error: { code: -32002, message: 'Unknown resource' } })
+    return void readFooter(m.params._meta?.['com.openai/codex-statusline-state']).catch(() => null)
+      .then(tree => out({ id: m.id, result: { contents: [{ uri, mimeType, text: JSON.stringify(tree) }] } }))
   }
   if (m.method === 'tools/list') return out({ id: m.id, result: { tools: [TOOL, ...TODO_TOOLS, DISCUSS_TOOL, ...(CODEX ? CODEX_TOOLS : [])] } })
   if (m.method === 'tools/call') {
@@ -298,6 +371,7 @@ rl.on('line', l => {
     if (m.params?.name === 'tool_on') return void toolOn(m).catch(err => reply(m.id, `tool_on failed: ${err.message}`, true))
     if (m.params?.name === 'sweep') return void sweep(m).catch(err => reply(m.id, `sweep failed: ${err.message}`, true))
     const n = m.params?.name
+    if (CODEX && n === 'statusline') return reply(m.id, 'Switchboard status is shown in the Codex footer.')
     if (n === 'discuss') return void discuss(m).catch(err => reply(m.id, `discuss failed: ${err.message}`, true))
     if (CODEX && (n === 'chats_check' || n === 'chats_wait')) return void chats(m).catch(err => reply(m.id, `${n} failed: ${err.message}`, true))
     if (CODEX && (n === 'hub_ask' || n === 'hub_recall')) return void brain(m).catch(err => reply(m.id, `${n} failed: ${err.message}`, true))

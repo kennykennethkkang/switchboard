@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.21.273
+
+- Codex footer: Switchboard Codex chats show the to-do, what waits on you, running roles, Claude and Codex usage, ponytail level and mods on, through Codex 0.177's custom status line
+
 ## 0.21.272
 
 - Smart select tools: the same first message always gets the same tools. Jev's answer is kept per message and tool list until the window reloads; before, about one borderline tool flipped between identical starts (replay of 106 prompts: 106 stable, was 38)

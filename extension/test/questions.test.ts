@@ -216,10 +216,12 @@ describe('ask install', () => {
     fs.writeFileSync(path.join(from, 'ask-core.mjs'), 'core')
     fs.writeFileSync(path.join(from, 'ask-server.mjs'), 'server')
     fs.writeFileSync(path.join(from, 'chats.mjs'), 'chats')
+    fs.writeFileSync(path.join(from, 'footer.mjs'), 'footer')
     const added: string[] = []
     const server = installAsk(from, home, s => added.push(s))
     assert.equal(server, path.join(home, '.claude', 'switchboard', 'ask', 'ask-server.mjs'))
     assert.equal(fs.readFileSync(server, 'utf8'), 'server')
+    assert.equal(fs.readFileSync(path.join(path.dirname(server), 'footer.mjs'), 'utf8'), 'footer')
     assert.deepEqual(added, [server])
     fs.writeFileSync(path.join(home, '.claude.json'), JSON.stringify({ mcpServers: { switchboard: {} } }))
     fs.writeFileSync(path.join(from, 'ask-server.mjs'), 'server 2')

@@ -153,9 +153,12 @@ export function codexState(file: string): CodexState {
   return { plugins: tables('plugins'), marketplaces: tables('marketplaces'), mcps: tables('mcp_servers'), ...(ask && !/^args\s*=.*--codex/m.test(ask) ? { askOld: true as const } : {}) }
 }
 
-/** Profile text that turns off the installed GATED plugins, as a new Claude chat starts without them. */
-export const codexProfileText = (plugins: string[]) =>
-  plugins.filter(id => Object.hasOwn(GATED, id.split('@')[0])).map(id => `[plugins."${id}"]\nenabled = false\n`).join('\n')
+/** Enable the Switchboard footer and turn off installed GATED plugins. */
+export const codexProfileText = (plugins: string[]) => [
+  '[features]\ntui_extensions_statusline = true\n',
+  '[tui]\nstatus_line_provider = { server = "switchboard", tool = "statusline" }\n',
+  ...plugins.filter(id => Object.hasOwn(GATED, id.split('@')[0])).map(id => `[plugins."${id}"]\nenabled = false\n`),
+].join('\n')
 
 /** Writes <codex home>/switchboard.config.toml from config.toml's plugins; Switchboard's Codex runs pass -p switchboard. */
 export function writeCodexProfile(home: string): void {

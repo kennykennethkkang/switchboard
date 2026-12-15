@@ -211,7 +211,7 @@ describe('ask-server', () => {
     } finally { s.child.kill(); srv.close() }
   })
 
-  it('Codex mode adds chats_check, chats_wait, hub_ask and hub_recall, backed by the hub', T, async () => {
+  it('Codex mode adds chat tools and the status line backed by the hub', T, async () => {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), 'ask-'))
     const state = { chats: [{ sessionId: 'sess1', cwd: home, live: true, ai: 'codex' }, { sessionId: 'peer1234', name: 'engineer', cwd: home, live: true, ai: 'claude' }], progress: [{ sessionId: 'peer1234', state: 'working', tasks: [{ subject: 'Fix it', status: 'in_progress' }] }], live: [], links: [] }
     const { srv, seen } = await fakeWindow(home, home, (res, _n) => { res.writeHead(200); res.end('x') })
@@ -237,9 +237,11 @@ describe('ask-server', () => {
       return lines.find(l => l.id === id)!
     }
     try {
-      await call(1, 'initialize', { protocolVersion: '2025-06-18', capabilities: {} })
-      const names = (await call(2, 'tools/list')).result.tools.map((t: { name: string }) => t.name)
-      assert.deepEqual(names.slice(-5), ['discuss', 'chats_check', 'chats_wait', 'hub_ask', 'hub_recall'])
+      const init = await call(1, 'initialize', { protocolVersion: '2025-06-18', capabilities: {} })
+      assert.deepEqual(init.result.capabilities.resources, {})
+      const tools = (await call(2, 'tools/list')).result.tools
+      const names = tools.map((t: { name: string }) => t.name)
+      assert.deepEqual(names.slice(-6), ['discuss', 'chats_check', 'chats_wait', 'hub_ask', 'hub_recall', 'statusline'])
       const check = (await call(3, 'tools/call', { name: 'chats_check', arguments: {} })).result.content[0].text
       assert.match(check, /engineer \(peer1234, claude\): working, task: Fix it/)
       assert.equal((await call(4, 'tools/call', { name: 'chats_wait', arguments: { chats: ['nobody'], reason: 'r' } })).result.content[0].text.split('\n')[0], 'No live chat in this project matches nobody. Live ones:')
@@ -247,7 +249,67 @@ describe('ask-server', () => {
       assert.equal((await call(6, 'tools/call', { name: 'hub_recall', arguments: {} })).result.isError, true)
       const ask = seen.find(r => r.url?.startsWith('/hub/ask'))!
       assert.match(ask.url!, /token=tok.*&q=who%3F/)
+
+      const uri = 'ui://switchboard/footer'
+      const tool = tools.at(-1)
+      assert.equal(tool.title, 'Switchboard')
+      assert.deepEqual(tool._meta, { 'openai/ui': { entrypoints: [{ type: 'statusline', resourceUri: uri }] } })
+      assert.deepEqual((await call(7, 'resources/list')).result.resources, [{ uri, name: 'footer', mimeType: 'application/json' }])
+      assert.deepEqual((await call(8, 'resources/templates/list')).result.resourceTemplates, [])
+      assert.ok((await call(9, 'resources/read', { uri: 'ui://other' })).error)
+      assert.equal((await call(10, 'tools/call', { name: 'statusline' })).result.content[0].type, 'text')
+      Object.assign(state.chats[1], { name: 'To-do 7: Parser' })
+      Object.assign(state.progress[0], { question: 'Ready?' })
+      const thread = { id: 'peer1234', workspace: { cwd: home } }
+      const params = { uri, _meta: { 'com.openai/codex-statusline-state': { thread } } }
+      const [one, two] = await Promise.all([call(11, 'resources/read', params), call(12, 'resources/read', params)])
+      const { contents } = one.result
+      assert.equal(contents.length, 1)
+      assert.equal(contents[0].uri, uri)
+      assert.equal(contents[0].mimeType, 'application/json')
+      assert.equal(JSON.parse(contents[0].text).type, 'col')
+      assert.match(contents[0].text, /To-do 7.*Ready\?.*3 mods on/)
+      assert.doesNotMatch(contents[0].text, /ponytail/)
+      assert.deepEqual(two.result.contents, contents)
+      thread.id = 'sess1'
+      const other = (await call(13, 'resources/read', params)).result.contents[0].text
+      assert.doesNotMatch(other, /Parser|Ready/)
+      assert.equal(seen.filter(r => r.url === '/hub/state?token=tok&fields=chats,progress').length, 1)
     } finally { c.kill(); srv.close() }
+  })
+
+  it('reads the footer without a hub, including changes to local usage and guard mods', T, async () => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'ask-'))
+    const s = start(home, home, { SWITCHBOARD_AI: 'codex', CODEX_HOME: path.join(home, 'cx') })
+    const read = async (id: number, rate_limits: object[] = []) => {
+      const snapshot = { thread: { id: 'a/b.c', workspace: { cwd: home } }, account: { rate_limits } }
+      s.send({ id, method: 'resources/read', params: { uri: 'ui://switchboard/footer', _meta: { 'com.openai/codex-statusline-state': snapshot } } })
+      return (await s.next(m => m.id === id)).result.contents[0].text
+    }
+    try {
+      assert.equal(await read(1), 'null')
+      const dir = path.join(home, '.claude', 'switchboard')
+      const guard = path.join(home, 'cx', 'switchboard-guard')
+      fs.mkdirSync(dir, { recursive: true })
+      fs.mkdirSync(guard, { recursive: true })
+      fs.writeFileSync(path.join(guard, 'guard-mods.json'), '["paid-guard"]')
+      fs.writeFileSync(path.join(dir, 'limits.json'), JSON.stringify({ windows: [{ kind: 'seven_day', percentUsed: 12 }] }))
+      fs.writeFileSync(path.join(dir, 'codex-limits.json'), JSON.stringify({ windows: [{ kind: 'codex_five_hour', percentUsed: 27 }] }))
+      const picks = path.join(dir, 'smart-picks.d')
+      fs.mkdirSync(picks)
+      const file = path.join(picks, 'a_b.c-select.jsonl')
+      const pick = { t: 'pick', kind: 'ponytail', session: 'a/b.c', key: 'first', pick: 'lite' }
+      fs.writeFileSync(file, JSON.stringify(pick) + '\n' + 'x'.repeat(64 * 1024) + '\n')
+      assert.doesNotMatch(await read(2), /ponytail/)
+      fs.appendFileSync(file, [
+        pick, { ...pick, key: 'last', pick: 'full' }, { ...pick, kind: 'model' },
+        { ...pick, session: 'a_b.c' }, { t: 'final', key: 'first', final: 'off' },
+      ].map(row => JSON.stringify(row)).join('\n') + '\n')
+      assert.match(await read(4), /Claude.*12%.*Codex.*27%.*ponytail full.*4 mods on/)
+      fs.appendFileSync(file, '{"t":"final","key":"last","final":"ultra"}\n{')
+      assert.match(await read(5), /ponytail ultra.*4 mods on/)
+      assert.match(await read(3, [{ limit_id: 'codex', primary_limit: { used_percent: 58 } }]), /Codex.*58%/)
+    } finally { s.child.kill(); fs.rmSync(home, { recursive: true, force: true }) }
   })
 
   it('without Codex mode the mod tools are not listed, and discuss posts the question with this AI as from', T, async () => {

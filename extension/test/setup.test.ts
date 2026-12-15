@@ -727,10 +727,11 @@ describe('claude call', () => {
 })
 
 describe('codex profile', () => {
+  const footer = '[features]\ntui_extensions_statusline = true\n\n[tui]\nstatus_line_provider = { server = "switchboard", tool = "statusline" }\n'
   it('turns off only the installed GATED plugins', () => {
     assert.equal(codexProfileText(['bland@bland', 'superpowers@superpowers-dev', 'marketing-skills@marketingskills']),
-      '[plugins."bland@bland"]\nenabled = false\n\n[plugins."marketing-skills@marketingskills"]\nenabled = false\n')
-    assert.equal(codexProfileText(['superpowers@superpowers-dev']), '')
+      footer + '\n[plugins."bland@bland"]\nenabled = false\n\n[plugins."marketing-skills@marketingskills"]\nenabled = false\n')
+    assert.equal(codexProfileText(['superpowers@superpowers-dev']), footer)
   })
   it('writes switchboard.config.toml from config.toml and rewrites it only on change', () => {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-cxprof-'))
@@ -738,7 +739,7 @@ describe('codex profile', () => {
       fs.writeFileSync(path.join(home, 'config.toml'), '[plugins."aws-core@claude-plugins-official"]\nenabled = true\n\n[plugins."ponytail@ponytail"]\nenabled = true\n')
       writeCodexProfile(home)
       const file = path.join(home, 'switchboard.config.toml')
-      assert.equal(fs.readFileSync(file, 'utf8'), '[plugins."aws-core@claude-plugins-official"]\nenabled = false\n')
+      assert.equal(fs.readFileSync(file, 'utf8'), footer + '\n[plugins."aws-core@claude-plugins-official"]\nenabled = false\n')
       fs.utimesSync(file, new Date(0), new Date(0))
       writeCodexProfile(home)
       assert.equal(fs.statSync(file).mtimeMs, 0)
