@@ -82,6 +82,14 @@
    "from": "c0796e07-fa25-4181-aa7e-14f58b5bdc8a",
    "name": "To-do 343: Local-only A/B and sim mode for all Switchboard chats",
    "short": "Lab page, Testing style card at 1280 px with the guide..."
+  },
+  {
+   "id": "00ef38f8",
+   "text": "Proposed kit rule edit (aar of To-do 343, chat c0796e07): claude-mods/kit/rules.md, the \"- Code Mode:\" bullet. Replace \"Never await the ask bare:\" with \"An open ask holds every Poll event, its own race timeout included, until it is answered or closes at 2 hours, so a pick whose Recommended option is cheap to flip goes in the reply as decided, not asked. Never await the ask bare:\". Proof: c0796e07 (2026-12-15) raced the ask with sleep(540000), but the race's 16:05:09 event was held until the ask closed at 18:05:09, then a re-ask froze it to 20:05:25 (4 h 10 min idle); 3c5bfdcc (2026-11-26) lost 4 h on bare awaited asks; CLAUDE.md already says decide what a sensible default settles. Memory: claude-code-mode.md \"Open ask freezes the queue\". Approve before applying; check with a Code Mode chat that dispatches a raced ask and reads queue-operation rows.",
+   "at": 1797370858682,
+   "from": "c0796e07-fa25-4181-aa7e-14f58b5bdc8a",
+   "name": "To-do 343: Local-only A/B and sim mode for all Switchboard chats",
+   "short": "Proposed kit rule edit (aar of To-do 343, chat c0796e07):"
   }
  ],
  "removed": {
