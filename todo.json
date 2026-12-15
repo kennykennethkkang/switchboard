@@ -76,22 +76,11 @@
    "run": 338,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "13135709",
-   "text": "After the worktree switchboard-auto-deploy-and-onboarding-g-1f12 merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, CHANGELOG, package, install). CHANGELOG lines: Deploy now and Auto deploy per site on Ship (runs after a clean push to the default branch, else a Skipped run with the reason); A/B testing switch per project in the Lab, and chat briefs say A/B on or off; Guide panel and Help list every feature with Show me, opens once for new users. From chat 'switchboard auto deploy and onboarding guide'.",
-   "at": 1797327786438,
-   "from": "bb74d1b8-ea78-444c-9347-5eed4f0b4814",
-   "name": "Switchboard auto-deploy and onboarding guide",
-   "short": "After the worktree switchboard-auto-deploy-and-onboarding...",
-   "chat": "8b51b181-b3dc-4208-bc16-7ef0558bfc3d",
-   "host": "62903adf5e340f87",
-   "run": 342,
-   "auto": true
   }
  ],
  "removed": {
   "11422331": 1795595213248,
+  "13135709": 1797327977905,
   "17305482": 1795986515827,
   "17474366": 1794509875435,
   "21110263": 1796062631038,
@@ -887,6 +876,17 @@
  "streak": 130,
  "ticked": [
   {
+   "id": "13135709",
+   "text": "After the worktree switchboard-auto-deploy-and-onboarding-g-1f12 merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, CHANGELOG, package, install). CHANGELOG lines: Deploy now and Auto deploy per site on Ship (runs after a clean push to the default branch, else a Skipped run with the reason); A/B testing switch per project in the Lab, and chat briefs say A/B on or off; Guide panel and Help list every feature with Show me, opens once for new users. From chat 'switchboard auto deploy and onboarding guide'.",
+   "from": "bb74d1b8-ea78-444c-9347-5eed4f0b4814",
+   "name": "Switchboard auto-deploy and onboarding guide",
+   "short": "After the worktree switchboard-auto-deploy-and-onboarding...",
+   "run": 342,
+   "auto": true,
+   "at": 1797327977905,
+   "by": "8b51b181-b3dc-4208-bc16-7ef0558bfc3d"
+  },
+  {
    "id": "ff2008cc",
    "text": "After the worktree codex-cli-parity-mods-6b8c merges into main (read Ship's merge.text in /hub/state): release it (bump, CHANGELOG line 'Codex footer: Switchboard Codex chats show the to-do, what waits on you, running roles, Claude and Codex usage, ponytail level and mods on, through Codex 0.177's custom status line', package, install), then open a Switchboard Codex chat and check the footer shows (chat 'Codex CLI parity mods').",
    "at": 1797292901106,
@@ -979,17 +979,6 @@
    "name": "Video Harness Swarm Switchboard Fix",
    "short": "After the worktree video-harness-swarm-switchboard-fix-07...",
    "run": 333,
-   "auto": true
-  },
-  {
-   "id": "4e699979",
-   "text": "After the worktree codex-auto-pause-resume-parity-e738 merges into main (read Ship's merge.text in /hub/state, never poll main): release Codex auto pause and auto resume (bump, package, install, CHANGELOG line), then check it live: a Codex chat at its usage limit shows the limit warning with the Codex reset, gets its continue a minute after the reset, and the Codex pause banner shows at the pause threshold. Also check the guard copy in ~/.codex/switchboard-guard holds only the paused chats. From chat 'Codex auto pause resume parity'; change note .switchboard/changes/2026-12-12-codex-auto-pause-resume-parity-e738.md.",
-   "at": 1797110634953,
-   "by": "5162ad02-5d6b-45fd-8da3-0bd561594011",
-   "from": "c332f00d-1104-4dea-af84-ee5dfaec4feb",
-   "name": "Codex auto pause resume parity",
-   "short": "After the worktree codex-auto-pause-resume-parity-e738...",
-   "run": 331,
    "auto": true
   }
  ]
