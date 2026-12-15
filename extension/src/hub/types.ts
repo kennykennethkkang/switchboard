@@ -112,7 +112,12 @@ export type TestAgreement = { tool: TestTool; kind: TestKind; agreed: number; to
 /** One finished test from runs.jsonl; rate is the winner's head-to-head share, 0 to 1; picked is Kenneth's own pick, once recorded. */
 export type TestLabRun = { id: string; at: number; tool: TestTool; project?: string; kind?: TestKind; goal?: string; labels: string[]; winner?: string; rate?: number; n: number; cost?: number; picked?: string }
 /** The Lab page: saved profiles, the plan per project and kind, how each tool agreed with past picks, what that taught, recent runs. */
-export type TestLab = { profiles: TestProfile[]; plans: { project: string; plans: TestPlan[] }[]; agreement: TestAgreement[]; lessons: { at: number; text: string }[]; runs: TestLabRun[] }
+export type TestLab = { profiles: TestProfile[]; plans: { project: string; plans: TestPlan[] }[]; agreement: TestAgreement[]; lessons: { at: number; text: string }[]; runs: TestLabRun[]; /** Projects with screen files, where A/B testing is on until their own profile turns it off. */ screens?: string[]; /** Why crowd-ab or MiroFish cannot run yet; a tool absent here is ready. */ missing?: { crowd?: string; mirofish?: string } }
+/** Where a project's site or app goes live, found from its files (deploy.ts). auto: deploy each new commit pushed to the default branch; on unless turned off. actions: a GitHub Actions workflow already deploys on push, so the button only starts it again. */
+export type Deploy = { project: string; path: string; kind: 'script' | 'firebase' | 'wrangler' | 'vercel' | 'netlify' | 'fly' | 'actions'; label: string; command: string; auto: boolean; last?: DeployRun }
+/** One deploy; why: the Deploy button or an auto deploy after a push; sha: the commit it deployed; tail: the last lines it printed. */
+export type DeployRun = { id: string; at: number; why: 'button' | 'auto'; sha?: string; state: 'running' | 'done' | 'failed' | 'lost'; code?: number; tail: string[] }
+
 /** A test started from Live (test-run.ts): tail holds the last lines its program printed. */
 export type TestLiveRun = { id: string; tool: 'crowd' | 'mirofish'; project: string; goal: string; labels: string[]; at: number; state: 'running' | 'done' | 'failed' | 'stopped' | 'lost'; code?: number; tail: string[] }
 /** A full chat whose handoff waits on its running subagents (Claude) or open turn (Codex). next: the fresh chat's version, like v2. */
@@ -299,6 +304,8 @@ export type HubState = {
   testLab?: TestLab
   /** Tests started from Live, newest first; an older extension sends none. */
   testRuns?: TestLiveRun[]
+  /** Projects with a site or app to deploy (deploy.ts); an older extension sends none. */
+  deploys?: Deploy[]
   /** Agents, jobs and processes that look stuck (stuck.ts), snoozed ones left out; an older extension sends none. */
   stuck?: StuckItem[]
   /** Chats the usage meter thinks are worth a research run: a score from 0 to 1 and a one-line reason, newest last; an older extension sends none. */

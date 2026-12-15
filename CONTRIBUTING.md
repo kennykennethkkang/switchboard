@@ -33,6 +33,7 @@ Before your first contribution can be merged, you must sign the [Contributor Lic
 - Provide a clear description of what the PR does and why
 - Reference any related issues
 - Ensure existing functionality is not broken
+- A new page, button or setting gets a step in `web/lib/guide.ts`, the in-app guide and Help list; `web/lib/guide.test.ts` fails for a page with no step
 
 ## Code of Conduct
 

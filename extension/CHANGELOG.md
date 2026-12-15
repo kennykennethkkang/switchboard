@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.21.274
+
+- Deploy now and Auto deploy per site on Ship: an auto deploy runs after a clean push to the default branch, else it logs a Skipped run with the reason
+- A/B testing switch per project in the Lab, and chat briefs say A/B on or off
+- Guide panel and Help list every feature with Show me; the guide opens once for new users
+- Kit: the rules skip crowd-ab and the MiroFish sim when the brief says A/B testing is off
+
 ## 0.21.273
 
 - Codex footer: Switchboard Codex chats show the to-do, what waits on you, running roles, Claude and Codex usage, ponytail level and mods on, through Codex 0.177's custom status line

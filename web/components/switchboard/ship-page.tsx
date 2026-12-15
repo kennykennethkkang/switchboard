@@ -1,14 +1,16 @@
 'use client'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import type { HubState, ShipRepo, ShipTree } from '@/lib/hub-types'
+import type { Deploy, HubState, ShipRepo, ShipTree } from '@/lib/hub-types'
 import type { HubCommand } from '@/lib/vscode-bridge'
 import { repoLine, shipOf, treeLine, treeState } from '@/lib/ship-list'
+import { deployFor, deployLine, skipped } from '@/lib/deploy'
 import { chipOf, type Card } from './chat-cards'
 import { PageStats, Sec } from './page-kit'
 import { ShipTrees } from './ship-trees'
 import { Branch } from './worktree-merge'
 import './worktree-merge.css'
 import './sp-ship.css'
+import './ship-deploy.css'
 
 type Pick = { repo: ShipRepo; tree?: ShipTree }
 type Props = {
@@ -36,6 +38,30 @@ function Row({ r, pick, onPick }: { r: ShipRepo; pick?: Pick; onPick: (id: strin
         })}
       </ul>}
     </li>
+  )
+}
+
+/** The repo's site: what deploys it, auto deploy, Deploy now, and the last run. */
+function ShipDeploy({ d, send }: { d?: Deploy; send: (c: HubCommand) => void }) {
+  if (!d) return <p className="sp-deploy-none">No site found. A deploy script in package.json, firebase.json or wrangler.toml adds one.</p>
+  const run = d.last, going = run?.state === 'running'
+  return (
+    <section className="sp-deploy" aria-labelledby="sp-deploy-h">
+      <div className="sp-deploy-top">
+        <h3 id="sp-deploy-h">Site</h3>
+        <span className="sp-deploy-what"><span>{d.label}</span>{d.command && <code>{d.command}</code>}</span>
+        {d.command && <button type="button" className="hub-btn primary sp-deploy-go" disabled={going} onClick={() => send({ type: 'hub-deploy', path: d.path })}>{going ? 'Deploying...' : 'Deploy now'}</button>}
+      </div>
+      {d.kind === 'actions'
+        ? <p className="sp-deploy-hint">GitHub deploys each push.{d.command ? ' Deploy now runs the workflow again.' : ''}</p>
+        : <label className="sp-deploy-auto-row">
+            <button type="button" role="switch" className="hub-switch sp-deploy-auto" aria-checked={d.auto} aria-label="Auto deploy" aria-describedby="sp-deploy-auto-h" onClick={() => send({ type: 'hub-deploy-auto', path: d.path, on: !d.auto })}><span aria-hidden /></button>
+            <span><b>Auto deploy</b><small id="sp-deploy-auto-h">Deploys each push to the default branch</small></span>
+          </label>}
+      {run && (run.tail.length
+        ? <details className="sp-deploy-last" data-s={skipped(run) ? 'skipped' : run.state}><summary><i aria-hidden />{deployLine(run)}</summary><pre>{run.tail.join('\n')}</pre></details>
+        : <p className="sp-deploy-last" data-s={skipped(run) ? 'skipped' : run.state}><i aria-hidden />{deployLine(run)}</p>)}
+    </section>
   )
 }
 
@@ -83,6 +109,7 @@ function Detail({ hub, cards, pick, onPick, onChat, phone, send, dev, terminals,
         ]),
       ]} />
       <p className="sp-next"><b>Next</b><span>{next}</span>{!tree && files > 3 && <button type="button" className="hub-link" onClick={() => document.getElementById('hub-git')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })}>Go to commit</button>}</p>
+      {!tree && <ShipDeploy d={deployFor(hub.deploys, row)} send={send} />}
       {top && trees}
       <div className="sp-work">{changes}<div id="hub-git" className="sp-work">{git}</div></div>
       {!top && trees}

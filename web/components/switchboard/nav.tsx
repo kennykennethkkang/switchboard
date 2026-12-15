@@ -109,7 +109,7 @@ export function Nav({ page, go, counts, onFind, findKey, simple, onCoder }: { pa
         </a>)}
         {onCoder && <CoderSwitch simple={simple} onCoder={onCoder} className="nav-more-coder" />}
       </div></>, document.body)}
-      {help && <Help findKey={findKey} onClose={() => setHelp(false)} />}
+      {help && createPortal(<Help findKey={findKey} simple={simple} onClose={() => setHelp(false)} />, document.body)}
     </nav>
   )
 }

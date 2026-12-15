@@ -59,6 +59,7 @@ import './look.css'
 import './ion.css'
 import { CardStages } from './stages'
 import { FirstRunCard, SimpleHome, ViewChoice, type Step } from './simple-home'
+import { Guide } from './guide'
 import { readyChat, ticked } from '@/lib/simple-home'
 import { follows } from '@/lib/open-chat'
 import { ResearchOffers, ResearchTracker } from './research-offer'
@@ -484,6 +485,7 @@ export function Switchboard() {
       {mapView}
       {coder && isMap(page) && <MapBar page={page} go={go} onBack={() => go(back.current)} />}
       {chatView}
+      <Guide page={view} go={go} coder={!!coder} firstRun={hub.firstRun} />
       <WorkbenchSignal adjust={isDemo ? undefined : hub.adjust ?? NO_ADJUST} path={hub.projects[0]?.path} />
       <ResearchSignal items={hub.research} folders={hub.researchFolders} send={send} demo={isDemo} go={go} page={view} />
     </div>

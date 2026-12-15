@@ -1,29 +1,49 @@
 'use client'
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { useDialog } from '@/hooks/use-dialog'
+import { GUIDE, guideGroups } from '@/lib/guide'
+import { showGuide } from './guide'
 
-/** A short how-it-works, from the rail's Help and the account menu. */
-export function Help({ onClose, findKey }: { onClose: () => void; findKey: string }) {
+/** How it works plus every feature, from the rail's Help and the account menu. simple: Coder-only features get a tag, not Show me. */
+export function Help({ onClose, findKey, simple }: { onClose: () => void; findKey: string; simple?: boolean }) {
   const dlg = useRef<HTMLDialogElement>(null)
   useDialog(dlg)
+  const [q, setQ] = useState('')
+  const words = q.trim().toLowerCase()
+  const groups = guideGroups(GUIDE.filter(s => !words || `${s.title} ${s.text}`.toLowerCase().includes(words)))
+  // Close first so the dialog hands focus back before the guide takes it.
+  const guide = (id?: string) => { onClose(); setTimeout(() => showGuide(id)) }
   return (
-    <dialog ref={dlg} className="hub help" aria-labelledby="help-t" onClose={() => { if (!dlg.current?.open) onClose() }} onClick={e => { if (e.target === dlg.current) dlg.current?.close() }}>
+    <dialog ref={dlg} className="hub help gd-help" aria-labelledby="help-t" onClose={() => { if (!dlg.current?.open) onClose() }} onClick={e => { if (e.target === dlg.current) dlg.current?.close() }}>
       <h2 id="help-t">How Switchboard works</h2>
-      <p className="help-lead">Give Claude a job, then come back when it needs you.</p>
+      <p className="help-lead">Give Claude a job, then come back when it needs you. {findKey} finds any chat or command.</p>
       <ol>
         <li><b>Start a chat.</b> Press New chat and say what you want done.</li>
         <li><b>It works on its own.</b> Now shows what is running.</li>
         <li><b>It asks when it needs you.</b> Questions and finished work wait under Needs you.</li>
         <li><b>You approve.</b> Look over the change, then Approve. Nothing is committed until you press Commit.</li>
       </ol>
-      <h3>Where things are</h3>
-      <dl>
-        <dt>Sign in and updates</dt><dd>The account button, or Settings.</dd>
-        <dt>Find</dt><dd>{findKey} finds any chat or command.</dd>
-        <dt>Coder view</dt><dd>Adds Live, Ship, Map, models and every setting.</dd>
-        <dt>Loops</dt><dd>Under a chat's title: Turn, Goal, Timer or Proactive. Hover one to see what it is for and when it stops.</dd>
-        <dt>Sync</dt><dd>GitHub sync copies memory, the vault and settings to your other computers every 15 minutes. Re-sync rules, in Settings, rewrites your Claude rules and roles from the kit now.</dd>
-      </dl>
+      <div className="gd-h-bar">
+        <h3>Every feature</h3>
+        <button type="button" className="hub-btn primary sm" onClick={() => guide()}>Open the guide</button>
+      </div>
+      <input type="search" className="gd-h-q" placeholder="Filter features" aria-label="Filter features" value={q} onChange={e => setQ(e.target.value)} />
+      <div className="gd-h-list">
+        {groups.map(([label, items]) => (
+          <section key={label} aria-label={label}>
+            <h4>{label}</h4>
+            <ul>{items.map(s => (
+              <li key={s.id} className="gd-h-row">
+                <span><b>{s.title}</b>{s.text}</span>
+                {s.coder && simple
+                  ? <span className="gd-tag">Coder view</span>
+                  : <button type="button" className="hub-btn sm" aria-label={`Show me: ${s.title}`} onClick={() => guide(s.id)}>Show me</button>}
+              </li>
+            ))}</ul>
+          </section>
+        ))}
+        {!groups.length && <p className="help-lead">Nothing matches.</p>}
+      </div>
       <div className="help-acts"><button type="button" className="hub-btn" autoFocus onClick={() => dlg.current?.close()}>Close</button></div>
     </dialog>
   )

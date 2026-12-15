@@ -27,6 +27,7 @@ import { LocalModelsPoller } from './local-models'
 import { crowdLive, dismissCrowd } from './crowd-live'
 import { readLab } from './test-lab'
 import { readRuns } from './test-run'
+import { readDeploys } from './deploy'
 import { sourceChecks } from './source-check'
 import type { AiId, Ask, CacheKeep, ChatLink, ChatUnlink, ChatProgress, ChatRow, ChatState, DeviceAsk, HandoffWait, HubState, InboxDraft, InboxItem, JevRun, KeptLimits, Limit, LimitPause, Server, SessionLive, StuckItem } from './types'
 import { isTabCommand } from './window-tabs'
@@ -554,7 +555,7 @@ export class HubService {
 
   // crowd-ab runs take a minute or two, so the card reads Jev's run files every 2s and only pushes a change.
   private crowd?: ReturnType<typeof setInterval>
-  startCrowd(read = () => crowdLive()): void {
+  startCrowd(read = () => crowdLive(), deploysFor = readDeploys): void {
     if (this.crowd) return
     let last = ''
     const tick = () => {
@@ -568,6 +569,10 @@ export class HubService {
       } catch (err) { log.warn('Test Lab not read:', err) }
       const testRuns = readRuns()
       if (JSON.stringify(testRuns) !== JSON.stringify(this.state.testRuns ?? [])) this.set({ testRuns })
+      if (this.state.deploys?.some(d => d.last?.state === 'running')) {
+        const deploys = deploysFor(this.state.projects)
+        if (JSON.stringify(deploys) !== JSON.stringify(this.state.deploys)) this.set({ deploys })
+      }
     }
     tick()
     this.crowd = setInterval(tick, 2000)

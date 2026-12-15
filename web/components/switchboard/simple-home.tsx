@@ -10,6 +10,7 @@ import { guidedHome, needsToggleLabel, readyChat } from '@/lib/simple-home'
 import { Pick } from './gear'
 import type { Card } from './chat-cards'
 import { DidList } from './now-page'
+import { showGuide } from './guide'
 import './layout.css'
 import './simple-home.css'
 
@@ -57,6 +58,7 @@ export function FirstRunCard({ run, onStep, onHide, compact, ready }: { run: Fir
       <h2 id="fr-h">{next ? 'Get set up' : 'You are set up'}</h2>
       <span className="fr-n">{done} of {STEPS.length}</span>
       <span className="fr-bar" aria-hidden><b style={{ transform: `scaleX(${done / STEPS.length})` }} /></span>
+      <button type="button" className="hub-link" onClick={() => showGuide()}>Open the guide</button>
       <button type="button" className="hub-btn sm fr-hide" onClick={onHide}>{next ? 'Hide' : 'Done'}</button>
     </div>
   )

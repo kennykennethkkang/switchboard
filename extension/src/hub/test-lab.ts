@@ -1,7 +1,9 @@
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
-import type { TestLab, TestLabRun, TestPlan, TestProfile, TestTool } from './types'
+import { git } from './git'
+import { runMissing } from './test-run'
+import type { Project, TestLab, TestLabRun, TestPlan, TestProfile, TestTool } from './types'
 import { agreement, clampProfile, isObj, isTestProfile, KINDS, lessons, plan, preset, TOOLS } from './test-plan'
 export { agreement, clampProfile, isTestProfile, lessons, plan, preset } from './test-plan'
 
@@ -41,11 +43,26 @@ const testRuns = (dir: string): TestLabRun[] => {
     .sort((a, b) => b.at - a.at).slice(0, 20)
 }
 
+const screenCache = new Map<string, { at: number; found: boolean }>()
+export async function screenProjects(projects: Project[], now = Date.now()): Promise<string[]> {
+  const names: string[] = []
+  for (const p of projects) {
+    if (p.kind !== 'repo') continue
+    let hit = screenCache.get(p.path)
+    if (!hit || now - hit.at >= 600_000) {
+      const files = await git(p.path, ['ls-files', '-z'])
+      hit = { at: now, found: files.out.split('\0').some(f => /\.(tsx|jsx|vue|svelte|html|css|scss|swift|kt|dart|storyboard|xib)$/i.test(f)) }
+      screenCache.set(p.path, hit)
+    }
+    if (hit.found) names.push(p.name)
+  }
+  return names
+}
+
 const labs = new Map<string, { stamp: string; lab: TestLab }>()
 const stampOf = (dir: string) => ['profiles.json', 'runs.jsonl'].map(f => { try { const s = fs.statSync(path.join(dir, f)); return `${s.mtimeMs}:${s.size}` } catch { return '-' } }).join('|')
 
-function materialize(dir: string, data: Stored, now: number): TestLab {
-  labs.delete(dir)
+function materialize(dir: string, data: Stored, now: number, screens = labs.get(dir)?.lab.screens ?? []): TestLab {
   const runs = testRuns(dir), agree = agreement(runs), freshLessons = lessons(agree, runs, now), previous = new Map(data.lessons.map(x => [x.text, x.at])), next: Stored = {
     profiles: data.profiles,
     plans: data.profiles.map(p => ({ project: p.project, plans: KINDS.map(kind => plan(p, kind, agree)) })),
@@ -56,16 +73,16 @@ function materialize(dir: string, data: Stored, now: number): TestLab {
   try { current = fs.readFileSync(file, 'utf8') } catch { /* first save */ }
   const encoded = `${JSON.stringify(next, null, 2)}\n`
   if (current !== encoded) writeAtomic(file, next)
-  return { ...next, agreement: agree, runs }
+  const lab = { ...next, agreement: agree, runs, screens, missing: { crowd: runMissing('crowd'), mirofish: runMissing('mirofish') } }
+  labs.set(dir, { stamp: stampOf(dir), lab })
+  return lab
 }
 
 // the hub calls this every 2 s tick: unchanged files give back the last result
-export function readLab(dir = TESTING, now = Date.now()): TestLab {
+export function readLab(dir = TESTING, now = Date.now(), screens?: string[]): TestLab {
   const hit = labs.get(dir)
-  if (hit && hit.stamp === stampOf(dir)) return hit.lab
-  const lab = materialize(dir, storedOf(dir), now)
-  labs.set(dir, { stamp: stampOf(dir), lab })
-  return lab
+  if (!screens && hit && hit.stamp === stampOf(dir)) return hit.lab
+  return materialize(dir, storedOf(dir), now, screens)
 }
 export function saveProfile(profile: TestProfile, dir = TESTING, now = Date.now()): TestLab {
   const p = clampProfile(profile), data = storedOf(dir), profiles = data.profiles.filter(x => x.project !== p.project)

@@ -100,3 +100,7 @@
 @media (prefers-reduced-motion: reduce) { .lab-saved, .lab-group, .lab-mix > span { transition: none; } }
 
 @media (max-width: 760px) and (pointer: coarse) { .lab-text { font-size: 16px; } }
+
+/* A/B switch: tool setup problems under it */
+.lab-ab-warn { display: grid; gap: 4px; margin: 0 0 12px; padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--hub-yellow) 50%, var(--hub-hair)); border-radius: 10px; background: var(--hub-yellow-soft); font: 400 12px/1.5 var(--hub-sans); color: var(--hub-body); overflow-wrap: anywhere; }
+.lab-ab-warn b { font-weight: 600; color: var(--hub-ink); }

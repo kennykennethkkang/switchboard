@@ -366,3 +366,12 @@ test('accepting several suggestions in one tick keeps every row', () => {
   assert.equal(added.length, before + ids.length)
   assert.equal(new Set(added.map(t => t.id)).size, added.length)
 })
+
+test('demo deploy runs from the button, then finishes; auto deploy toggles', () => {
+  const at = '/Users/k/GitHub/Armasu'
+  const h = demoApply(demoHub(), { type: 'hub-deploy', path: at })
+  const run = h.deploys?.find(d => d.path === at)?.last
+  assert.equal(run?.state, 'running')
+  assert.equal(demoTick(h, run!.at + 5000).deploys?.find(d => d.path === at)?.last?.state, 'done')
+  assert.equal(demoApply(h, { type: 'hub-deploy-auto', path: at, on: false }).deploys?.find(d => d.path === at)?.auto, false)
+})

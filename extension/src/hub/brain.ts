@@ -122,6 +122,17 @@ export function brief(state: HubState, cwd: string, self: string, now = Date.now
   const sites = state.servers.filter(s => inside(s.folder, home.cwd)).map(s => `http://localhost:${s.port}`)
 
   const lines: string[] = []
+  const lab = state.testLab, project = home.project
+  if (lab) {
+    const own = lab.profiles.find(p => p.project === project)
+    const profile = own ?? (lab.screens?.includes(project) ? lab.profiles.find(p => p.project === '*') : undefined)
+    const tools: string[] = [], crowd = profile?.crowd, sim = profile?.mirofish
+    if (crowd?.on) tools.push(`crowd-ab (${crowd.personas} personas${crowd.panel ? `, haiku panel ${crowd.panelSize}` : ''})`)
+    if (sim?.on) tools.push(`a MiroFish sim (${sim.agents} agents, ${sim.rounds} rounds, --tier ${sim.tier})`)
+    lines.push(tools.length
+      ? `A/B testing is on for ${project} (${profile?.app} app): before a design question, run ${tools.join(' and ')} with --project ${project}.`
+      : `A/B testing is off for ${project}: skip crowd-ab and MiroFish before design questions.`)
+  }
   if (others.length) {
     lines.push('Other chats in this project:')
     for (const s of others) lines.push(`- ${nameOf(s)}${s.prompt ? `: "${s.prompt.slice(0, 120)}"` : ''}${s.file ? ` (in ${rel(s.file)})` : ''}`)

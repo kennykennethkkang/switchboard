@@ -42,6 +42,9 @@ export type HubCommand =
   /** Live: start a crowd-ab or MiroFish run with the project's Lab profile, or stop one. */
   | { type: 'hub-test-run'; tool: 'crowd' | 'mirofish'; project: string; goal: string; options: { label: string; text: string }[] }
   | { type: 'hub-test-stop'; id: string }
+  /** Ship: deploy a project's site now, or turn its auto deploy on or off; path is a project root listed in hub deploys. */
+  | { type: 'hub-deploy'; path: string }
+  | { type: 'hub-deploy-auto'; path: string; on: boolean }
   | { type: 'hub-research-dismiss'; sessionId: string }
   | { type: 'hub-research-reveal'; id: string }
   /** Reads a saved research run; research-read comes back with the same reqId. */

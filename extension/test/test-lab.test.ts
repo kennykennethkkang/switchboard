@@ -1,9 +1,11 @@
+import { execFileSync } from 'child_process'
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
-import { agreement, clampProfile, deleteProfile, lessons, plan, preset, readLab, recordPick, saveProfile } from '../src/hub/test-lab'
+import { agreement, clampProfile, deleteProfile, lessons, plan, preset, readLab, recordPick, saveProfile, screenProjects } from '../src/hub/test-lab'
+import { runMissing } from '../src/hub/test-run'
 import { commandProblem } from '../src/hub/routes'
 import type { TestLabRun, TestProfile } from '../src/hub/types'
 
@@ -11,6 +13,24 @@ const dir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'test-lab-'))
 const run = (overrides: Partial<TestLabRun> = {}): TestLabRun => ({ id: 'r1', at: 1, tool: 'jev', kind: 'layout', labels: ['A', 'B'], winner: 'A', n: 10, ...overrides })
 
 describe('Test Lab', () => {
+  it('counts tracked screens only in repos and refreshes after ten minutes', async t => {
+    const d = dir(), projects = [{ path: d, kind: 'repo' as const, name: 'site', isOpen: true }]
+    t.after(() => fs.rmSync(d, { recursive: true, force: true }))
+    execFileSync('git', ['init', '-q', d])
+    fs.writeFileSync(path.join(d, 'View.SWIFT'), '')
+    assert.deepEqual(await screenProjects(projects, 1), [])
+    execFileSync('git', ['-C', d, 'add', 'View.SWIFT'])
+    assert.deepEqual(await screenProjects(projects, 2), [])
+    const screens = await screenProjects(projects, 600002)
+    assert.deepEqual(screens, ['site'])
+    assert.deepEqual(await screenProjects([{ ...projects[0], kind: 'project' }]), [])
+    const lab = readLab(d, 600002, screens)
+    assert.deepEqual(lab.screens, ['site'])
+    assert.equal(lab.missing?.crowd, runMissing('crowd'))
+    assert.equal(lab.missing?.mirofish, runMissing('mirofish'))
+    assert.deepEqual(saveProfile(preset('site', 'web'), d).screens, ['site'])
+  })
+
   it('seeds app presets with device mix and tool defaults', () => {
     assert.deepEqual(preset('site', 'web').crowd.device, { phone: 55, desktop: 35, tablet: 10 })
     assert.equal(preset('docs', 'copy').mirofish.on, false)

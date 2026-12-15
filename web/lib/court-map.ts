@@ -11,6 +11,7 @@ import { chatSmart } from './smart'
 import { chatRun, raiseLine, raisesFor, stageView } from './stages-ui'
 import { liveDrafts } from './research-draft'
 import { budgetOf, minutesLeft } from './research-budget'
+import { deployTasks } from './deploy'
 import { armoryList, gardenList, keyList, mapList, memoryTally, studyList, todoList, towerList, uploadList, uploadSummary, type Item } from './court-places'
 
 export type CourtState = Shown
@@ -114,9 +115,11 @@ export function buildCourt(h: HubState, stage?: { w: number; h: number }, mem?: 
 
   // Homes: window islands first (here at the top), then the AI pavilions.
   const homes = new Map<string, { n: CourtNode; a: number }>()
+  const deploying = deployTasks(h.deploys)
   realms.forEach((g, i) => {
     const w = g.window, n: CourtNode = { ...box(`win:${w?.workspace ?? ''}`, 'window', spot(at(i), R), ISLE, w?.name ?? 'Other'), parent: 'council', window: w?.workspace ?? '' }
     if (w) Object.assign(n, { color: w.color, here: g.here })
+    if (w && deploying.has(w.workspace)) n.task = deploying.get(w.workspace)
     homes.set(`win:${n.window}`, { n, a: at(i) }); nodes.push(n); link(council, n)
   })
   const pav = new Map<string, CourtNode>()

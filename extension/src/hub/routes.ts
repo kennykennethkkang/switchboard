@@ -31,6 +31,7 @@
  * POST /hub/upload  ?cwd=&name=&session=: the body streamed to uploads/ (handleUpload, not handleHub); answers {path} (token in the x-switchboard-token header or the query)
  * Anything outside /hub answers undefined and stays with the hook handler.
  */
+import { isAbsolute } from 'path'
 import { askBrain, askContext, brief, quickAsk } from './brain'
 import { discuss, runCli, type Ai, type Spawn } from './discuss'
 import { touch } from './idle'
@@ -80,6 +81,7 @@ const text = (body: string): HubReply => ({ status: 200, body, contentType: 'tex
 
 type Check = (v: unknown) => boolean
 type HubCommand = Extract<WebviewToExtensionMessage, { type: `hub-${string}` }>
+const deployPath: Check = v => typeof v === 'string' && v.length <= 1000 && isAbsolute(v) && !/[\0\r\n]/.test(v)
 const str: Check = v => typeof v === 'string'
 // Run and sim ids end up in file names.
 const slug: Check = v => typeof v === 'string' && /^[\w-]{1,80}$/.test(v)
@@ -130,6 +132,8 @@ const SHAPES: { [T in HubCommand['type']]: { [K in Exclude<keyof Extract<HubComm
   'hub-test-profile': { profile: isTestProfile },
   'hub-test-profile-delete': { project: v => typeof v === 'string' && v.length > 0 && v.length <= 120 && !/[\/\\\0\r\n]/.test(v) },
   'hub-test-pick': { run: slug, picked: v => typeof v === 'string' && v.length > 0 && v.length <= 500 },
+  'hub-deploy': { path: deployPath },
+  'hub-deploy-auto': { path: deployPath, on: bool },
   'hub-test-run': {
     tool: oneOf('crowd', 'mirofish'),
     project: v => typeof v === 'string' && v.length > 0 && v.length <= 120 && !/[\/\\\0\r\n]/.test(v),
@@ -278,7 +282,7 @@ export function commandProblem(c: unknown): string | undefined {
 // hub-sweep-approve stays open: the ask server sends it, and Kenneth confirms it in a modal (sweep.ts confirmApprove).
 // hub-env-setup writes saved keys into a project's env file, hub-tool-add installs a repo, hub-auto-merge merges into main, hub-update-reload cuts off every chat.
 // hub-dev-start and hub-todo-run stay open: a chat can run a dev server or start a peer chat (todo_add) on its own.
-const PANEL_ONLY = new Set(['hub-git', 'hub-key-save', 'hub-key-test', 'hub-key-remove', 'hub-setting', 'hub-approve', 'hub-open-url', 'hub-device', 'hub-env-setup', 'hub-tool-add', 'hub-auto-merge', 'hub-update-reload', 'hub-research-reveal', 'hub-research-pdf'])
+const PANEL_ONLY = new Set(['hub-git', 'hub-deploy', 'hub-deploy-auto', 'hub-key-save', 'hub-key-test', 'hub-key-remove', 'hub-setting', 'hub-approve', 'hub-open-url', 'hub-device', 'hub-env-setup', 'hub-tool-add', 'hub-auto-merge', 'hub-update-reload', 'hub-research-reveal', 'hub-research-pdf'])
 
 // The header keeps the token out of URLs; ?token= stays for older windows and mods. A header, when sent, is the only one read.
 const tokenOf = (u: URL, header?: string) => header ?? u.searchParams.get('token')

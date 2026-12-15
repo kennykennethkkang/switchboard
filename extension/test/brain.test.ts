@@ -10,6 +10,7 @@ import * as os from 'os'
 import * as path from 'path'
 import assert from 'node:assert/strict'
 import { board, brief, editGuard, noteEdit, quickAskArgs, redact, suggest, waitsOn, withBrief } from '../src/hub/brain'
+import { preset } from '../src/hub/test-plan'
 import { emptyHub } from '../src/hub/hub-service'
 import type { ChatProgress, HubState, SessionLive, StarredChat } from '../src/hub/types'
 
@@ -75,6 +76,24 @@ describe('brain rules', () => {
 })
 
 describe('brain brief', () => {
+  it('puts the screen default first and honors explicit profiles even without screens', () => {
+    const def = preset('*', 'web'), own = preset('Armasu', 'phone')
+    const line = (profiles: typeof def[], screens: string[]) => brief(state([chat('other', '/w/Armasu')], {
+      testLab: { profiles, screens, runs: [], plans: [], agreement: [], lessons: [] },
+    }), '/w/Armasu/app', 'me', NOW).split('\n')[1]
+    const off = 'A/B testing is off for Armasu: skip crowd-ab and MiroFish before design questions.'
+    assert.equal(line([def], []), off)
+    assert.equal(line([def], ['Armasu']), 'A/B testing is on for Armasu (web app): before a design question, run crowd-ab (1000 personas, haiku panel 30) and a MiroFish sim (20 agents, 10 rounds, --tier auto) with --project Armasu.')
+    own.crowd.on = false
+    own.mirofish.tier = 'local'
+    assert.equal(line([def, own], []), 'A/B testing is on for Armasu (phone app): before a design question, run a MiroFish sim (20 agents, 10 rounds, --tier local) with --project Armasu.')
+    own.mirofish.on = false
+    assert.equal(line([def, own], ['Armasu']), off)
+    own.crowd.on = true
+    own.crowd.panel = false
+    assert.equal(line([own], []), 'A/B testing is on for Armasu (phone app): before a design question, run crowd-ab (1000 personas) with --project Armasu.')
+  })
+
   const plan = { name: 'p.md', tasks: [{ title: '22 Ship it', done: 0, total: 3 }] }
   const live = [
     chat('me', '/w/Armasu'),

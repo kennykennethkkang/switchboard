@@ -155,11 +155,16 @@ export function LabPage({ lab, projects, send }: { lab?: TestLab; projects: Proj
   const [draft, setDraft] = useState<TestProfile | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const profiles = lab?.profiles ?? []
-  const base = profiles.find(p => p.project === sel) ?? profiles.find(p => p.project === '*')
+  const screens = lab?.screens ?? []
+  const star = profiles.find(p => p.project === '*')
+  const own = profiles.find(p => p.project === sel)
+  // A project with screens and no profile of its own runs on the default; editing it saves its own.
+  const base = own ?? (star && screens.includes(sel) ? { ...star, project: sel } : star)
   const p = draft && draft.project === base?.project ? draft : base
   useEffect(() => () => clearTimeout(timer.current), [])
   useEffect(() => { setDraft(null) }, [sel])
-  const free = useMemo(() => projects.filter(x => !profiles.some(q => q.project === x.name)), [projects, profiles])
+  const listed = useMemo(() => [...profiles.map(x => x.project), ...screens.filter(s => !profiles.some(q => q.project === s))], [profiles, screens])
+  const free = useMemo(() => projects.filter(x => !listed.includes(x.name)), [projects, listed])
   if (!lab || !base || !p) return <div className="lab"><p className="lab-empty">No test profiles yet.</p></div>
 
   // a pending text save is replaced by the next change, which carries the draft, so both edits land
@@ -180,13 +185,16 @@ export function LabPage({ lab, projects, send }: { lab?: TestLab; projects: Proj
   }
   const plans = (lab.plans.find(x => x.project === p.project) ?? lab.plans.find(x => x.project === '*'))?.plans ?? []
   const dev = p.crowd.device
+  const ab = p.crowd.on || p.mirofish.on
+  const abHint = p.project === '*' ? 'Default for projects with screens' : screens.includes(p.project) ? 'Suggested: on, it has screens' : 'Suggested: off, no screens found'
+  const missing = [['Crowd test', lab.missing?.crowd], ['MiroFish', lab.missing?.mirofish]].filter((m): m is [string, string] => !!m[1])
   const runs = lab.runs.filter(r => sel === '*' || r.project === sel || !r.project)
 
   return (
     <div className="lab pk-page" key={p.project}>
       <div className="lab-projects">
         <div className="lab-seg" role="radiogroup" aria-label="Project">
-          {profiles.map(x => <button key={x.project} type="button" role="radio" aria-checked={x.project === sel} onClick={() => setSel(x.project)}>{name(x.project)}</button>)}
+          {listed.map(x => <button key={x} type="button" role="radio" aria-checked={x === sel} onClick={() => setSel(x)}>{name(x)}</button>)}
         </div>
         {free.length > 0 && (
           <select className="hub-select lab-add" aria-label="Add project" value="" onChange={e => e.target.value && add(e.target.value)}>
@@ -212,7 +220,11 @@ export function LabPage({ lab, projects, send }: { lab?: TestLab; projects: Proj
         </div>
 
         <div className="lab-col">
-          <Card id="lab-h-style" title={`Testing style: ${name(p.project)}`} aside={p.project !== '*' ? <button type="button" className="lab-link" onClick={() => { send({ type: 'hub-test-profile-delete', project: p.project }); setSel('*') }}>Remove</button> : undefined}>
+          <Card id="lab-h-style" title={`Testing style: ${name(p.project)}`} aside={own && p.project !== '*' ? <button type="button" className="lab-link" onClick={() => { send({ type: 'hub-test-profile-delete', project: p.project }); setSel('*') }}>Remove</button> : undefined}>
+            <Row label="A/B testing" hint={abHint}>
+              <button type="button" role="switch" className="hub-switch lab-ab" aria-checked={ab} aria-label="A/B testing" onClick={() => save({ ...p, crowd: { ...p.crowd, on: !ab }, mirofish: { ...p.mirofish, on: !ab } })}><span aria-hidden /></button>
+            </Row>
+            {missing.length > 0 && <p className="lab-ab-warn">{missing.map(([t, why]) => <span key={t}><b>{t} cannot run yet.</b> {why}</span>)}</p>}
             <Row label="App type" hint="Sets the device mix"><Choice label="App type" options={APPS} value={p.app} onChange={setApp} /></Row>
             <Row label="Audience" stack>
               <textarea className="lab-text" aria-label="Audience" rows={2} defaultValue={p.audience} onChange={e => save({ ...p, audience: e.target.value }, 600)} />

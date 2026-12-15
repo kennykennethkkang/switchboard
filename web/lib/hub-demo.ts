@@ -6,7 +6,7 @@ import type { HubCommand } from './vscode-bridge'
 import { holdOf, runIds, type Held } from './todo'
 import { projectName, splitVersion } from './archive'
 import { looksMulti } from './split-plan'
-import type { Ask, ChangedFile, ChatLink, ChatProfile, ChatProgress, HubState, RepoView, TodoItem, TodoList, ToolCall, ShipRepo, ShipTree, TestAgreement, TestApp, TestLab, TestPlan, TestProfile } from './hub-types'
+import type { Ask, ChangedFile, ChatLink, ChatProfile, ChatProgress, HubState, RepoView, TodoItem, TodoList, ToolCall, ShipRepo, ShipTree, TestAgreement, TestApp, TestLab, TestPlan, TestProfile, Deploy } from './hub-types'
 import { applySmartSet } from '../../extension/src/hub/smart-tune'
 import { KINDS as LAB_KINDS, lessons as labLessons, plan as labPlan, preset as labPreset } from '../../extension/src/hub/test-plan'
 import { isShipId, shipOf } from './ship-list'
@@ -24,6 +24,15 @@ const LAB_AGREE: TestAgreement[] = [
 const labPlans = (p: TestProfile): TestPlan[] => LAB_KINDS.map(k => labPlan(p, k, LAB_AGREE))
 const labProfile = (project: string, app: TestApp, audience: string, over: (p: TestProfile) => TestProfile = p => p): TestProfile =>
   over({ ...labPreset(project, app), audience, updatedAt: Date.now() - 3 * 86400e3 })
+// Armasu deployed after a push, GogoOrder deploys from GitHub Actions, switchboard is deploying now.
+const demoDeploys = (now: number): Deploy[] => [
+  { project: 'Armasu', path: '/Users/k/GitHub/Armasu', kind: 'firebase', label: 'Firebase Hosting', command: 'firebase deploy', auto: true, last: { id: 'dep-armasu', at: now - 25 * 60e3, why: 'auto', sha: 'a41c9e2f', state: 'done', code: 0, tail: ['=== Deploying to armasu-shop...', 'i  hosting[armasu-shop]: found 42 files in dist', 'i  hosting[armasu-shop]: file upload complete', 'i  hosting[armasu-shop]: releasing new version...', '+  Deploy complete!', 'Hosting URL: https://armasu-shop.web.app'] } },
+  { project: 'GogoOrder', path: '/Users/k/Documents/GitHub/GogoOrder', kind: 'actions', label: 'GitHub Actions deploys on push (deploy.yml)', command: 'gh workflow run deploy.yml', auto: true },
+  { project: 'switchboard', path: '/Users/k/GitHub/switchboard', kind: 'script', label: 'Deploy script in package.json', command: 'pnpm run deploy', auto: true, last: { id: 'dep-sb', at: now - 50e3, why: 'auto', sha: '0d3da10c', state: 'running', tail: ['> switchboard-site@1.4.0 deploy', '> next build && wrangler pages deploy out', 'Creating an optimized production build...', 'Compiled successfully in 14.2s'] } },
+]
+const DEPLOY_DONE = ['Uploading 38 files', '+  Deploy complete!']
+// A run from the button finishes after a few seconds; the seeded auto run keeps going so the map has one.
+const deployEnds = (d: Deploy, now: number) => d.last?.state === 'running' && d.last.why === 'button' && now - d.last.at >= 4000
 const demoTestLab = (now: number): TestLab => {
   const profiles = [
     labProfile('*', 'web', 'Anyone who builds with AI agents.'),
@@ -42,6 +51,8 @@ const demoTestLab = (now: number): TestLab => {
       { id: 'run-1701', at: now - 26 * 3600e3, tool: 'jev', project: 'Armasu', kind: 'flow', goal: 'Check out in under a minute', labels: ['One page', 'Steps'], winner: 'Steps', rate: 0.582, n: 1000, cost: 0.05, picked: 'Steps' },
       { id: 'run-1690', at: now - 2 * 86400e3, tool: 'jev', project: 'Switchboard', kind: 'copy', goal: 'Understand what Approve does', labels: ['Approve merges it', 'Merge button'], n: 1000, cost: 0.1, picked: 'Approve merges it' },
     ],
+    screens: ['Switchboard', 'Armasu', 'GogoOrder'],
+    missing: { mirofish: 'MiroFish is not installed. Clone it to ~/Documents/GitHub/MiroFish.' },
   }
 }
 
@@ -463,6 +474,7 @@ function baseHub(now: number): HubState {
         markdown: '# Phone calls for design picks\n\nMost agents said a call is fine for a real choice and annoying for anything the agent could settle itself.\n\n## Where it worked\n\n1. Picking between two finished designs\n2. Approving a paid step\n\n---\n\nKeep calls rare and say the choice in the first sentence.' },
     ],
     testLab: demoTestLab(now),
+    deploys: demoDeploys(now),
     testRuns: [{ id: 'mirofish-demo', tool: 'mirofish', project: 'Switchboard', goal: 'Which Live layout helps people see what is running?', labels: ['Seed 1'], at: now - 18 * 60e3, state: 'running', tail: ['tier auto: local (qwen3-mirofish), 0 failures in the last 5 runs', '1/6 upload seeds', '2/6 build graph: 41 entities', '3/6 make 20 agents', '4/6 prepare config', '5/6 run 10 rounds', 'round 7/10: 23 posts, 61 actions'] }],
     crowdAb: { run: 'demo-crowd', startedAt: now - 50e3, lastAt: now - 1e3, items: 2000, done: 1340, ended: false, votes: [{ label: 'List', n: 402 }, { label: 'Map', n: 188 }], noPreference: 80, feed: [
       { at: now - 1e3, who: '65+, tablet, low vision', option: 'List', appeal: 3.4, reason: 'accessible' },
@@ -807,6 +819,7 @@ function demoMergeStep(h: HubState, now: number): HubState {
 }
 
 export function demoTick(h: HubState, now: number): HubState {
+  if (h.deploys?.some(d => deployEnds(d, now))) h = { ...h, deploys: h.deploys.map(d => deployEnds(d, now) && d.last ? { ...d, last: { ...d.last, state: 'done', code: 0, tail: [...d.last.tail, ...DEPLOY_DONE] } } : d) }
   if (shipMerge) h = demoMergeStep(h, now)
   if (h.pause?.resumeAt && now >= h.pause.resumeAt) h = { ...h, pause: undefined }
   // Pure, since strict mode runs state updaters twice.
@@ -1284,6 +1297,8 @@ export function demoApply(h: HubState, c: HubCommand): HubState {
     case 'hub-test-pick': return h.testLab ? { ...h, testLab: { ...h.testLab, runs: h.testLab.runs.map(r => r.id === c.run ? { ...r, picked: c.picked } : r) } } : h
     case 'hub-test-run': return { ...h, testRuns: [{ id: `${c.tool}-${Date.now().toString(36)}`, tool: c.tool, project: c.project, goal: c.goal, labels: c.options.map(o => o.label), at: Date.now(), state: 'running', tail: [c.tool === 'crowd' ? 'Estimated cost $0.05 for 1000 personas. Running a 10 persona pilot.' : '1/6 upload seeds'] }, ...(h.testRuns ?? [])] }
     case 'hub-test-stop': return { ...h, testRuns: h.testRuns?.map(r => r.id === c.id ? { ...r, state: 'stopped' } : r) }
+    case 'hub-deploy': return { ...h, deploys: h.deploys?.map(d => d.path !== c.path || !d.command || d.last?.state === 'running' ? d : { ...d, last: { id: `dep-${Date.now().toString(36)}`, at: Date.now(), why: 'button', state: 'running', tail: [`$ ${d.command}`] } }) }
+    case 'hub-deploy-auto': return { ...h, deploys: h.deploys?.map(d => d.path === c.path ? { ...d, auto: c.on } : d) }
     case 'hub-awake': return { ...h, awake: c.on }
     // The demo has no processes: Stop and Dismiss both take the item off.
     case 'hub-stuck-stop':

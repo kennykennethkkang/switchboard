@@ -124,6 +124,9 @@ export type WebviewToExtensionMessage =
   /** Live: start a crowd-ab or MiroFish run with the project's Lab profile, or stop one. */
   | { type: 'hub-test-run'; tool: 'crowd' | 'mirofish'; project: string; goal: string; options: { label: string; text: string }[] }
   | { type: 'hub-test-stop'; id: string }
+  /** Ship: deploy a project's site now, or turn its auto deploy on or off; path is a project root listed in hub deploys. */
+  | { type: 'hub-deploy'; path: string }
+  | { type: 'hub-deploy-auto'; path: string; on: boolean }
   /** Kenneth turned down the Research mode offer for this chat. */
   | { type: 'hub-research-dismiss'; sessionId: string }
   /** The home's Research tracker: open this chat's research tab. */

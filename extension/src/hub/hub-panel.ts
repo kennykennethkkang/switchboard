@@ -67,7 +67,8 @@ import { keptSecret, PANEL_SECRET } from './lan'
 import { forgetAccessNote, syncAccessNote } from './access-note'
 import { Posters, tickWork } from './posters'
 import { fieldsJson } from './state-json'
-import { deleteProfile, recordPick, saveProfile } from './test-lab'
+import { deleteProfile, readLab, recordPick, saveProfile, screenProjects } from './test-lab'
+import { checkDeploys, deployCommand, readDeploys } from './deploy'
 import { readRuns, runMissing, startRun, stopRun } from './test-run'
 import { holdForLoad } from './load'
 import { kitHash, rulesState, syncRules, type SyncResult } from './rules'
@@ -365,10 +366,23 @@ export function startHub(context: vscode.ExtensionContext): void {
   })
   const home = path.join(os.homedir(), '.claude')
   context.subscriptions.push({ dispose: watchTools([path.join(home, 'settings.json'), PROFILES, path.join(home, 'skills')], () => { refreshTools().catch(err => log.warn('Tools refresh failed:', err)) }) })
+  const scanRepos = single(async () => {
+    const { projects } = hub.get()
+    await Promise.all([
+      screenProjects(projects).then(screens => hub.set({ testLab: readLab(undefined, Date.now(), screens) })),
+      checkDeploys(projects).finally(() => hub.set({ deploys: readDeploys(hub.get().projects) })),
+    ])
+  })
+  const scan = () => { void scanRepos(true).catch(err => log.warn('Project scan failed:', err)) }
+  const repoTimer = setInterval(scan, REPOS_EVERY_MS)
+  context.subscriptions.push({ dispose: () => clearInterval(repoTimer) })
   const guarded = new Set<string>()
   refreshProjects = async () => {
     const { repos, claude } = await projectFolders(REPO_ROOTS)
-    hub.set({ projects: mergeProjects(repos, claude, workspace()) })
+    const projects = mergeProjects(repos, claude, workspace())
+    const changed = JSON.stringify(projects) !== JSON.stringify(hub.get().projects)
+    hub.set({ projects })
+    if (changed) scan()
     // Once per repo per window; a hook failure never touches the list.
     for (const r of repos) if (!guarded.has(r)) { guarded.add(r); try { excludeSwitchboard(r) } catch (err) { log.warn('Exclude failed:', r, err) } installGuard(r).catch(err => log.warn('Git guard failed:', r, err)) }
   }
@@ -1294,6 +1308,11 @@ export function handleHubMessage(m: WebviewToExtensionMessage): boolean | string
       try { hub.set({ testLab: deleteProfile(m.project) }); return true } catch (err) { return refuse((err as Error).message) }
     case 'hub-test-pick':
       try { hub.set({ testLab: recordPick(m.run, m.picked) }); return true } catch (err) { return refuse((err as Error).message) }
+    case 'hub-deploy':
+    case 'hub-deploy-auto':
+      return deployCommand(hub.get().deploys ?? [], m)
+        .finally(() => hub.set({ deploys: readDeploys(hub.get().projects) }))
+        .then(() => true, err => refuse((err as Error).message))
     case 'hub-test-run':
       if (m.tool === 'crowd' && m.options.length < 2) return refuse('A crowd test needs 2 to 4 options.')
       {

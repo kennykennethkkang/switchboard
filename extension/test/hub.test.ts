@@ -377,12 +377,21 @@ describe('hub state and command routes', () => {
     assert.match(r.body, /unknown command/)
   })
 
+  it('checks deploy paths and the auto switch', () => {
+    for (const type of ['hub-deploy', 'hub-deploy-auto']) {
+      assert.equal(commandProblem({ type, path: '/p', on: false }), undefined)
+      for (const path of ['p', '/a\n', '/b\r', '/c\0', '/' + 'x'.repeat(1000), null]) assert.ok(commandProblem({ type, path, on: true }))
+    }
+    assert.ok(commandProblem({ type: 'hub-deploy-auto', path: '/p', on: 'yes' }))
+  })
+
   it('takes panel-only commands only with panel.secret, never the hubToken chats can read', () => {
     const h = new HubService()
     const ran: string[] = []
     h.runner = c => { ran.push(c.type); return true }
     const post = (token: string, c: unknown) => (handleHub(h, 'POST', `/hub/command?token=${token}`, JSON.stringify(c)) as { status: number }).status
-    const panelOnly = [{ type: 'hub-approve', sessionId: 's1' }, { type: 'hub-open-url', url: 'https://example.com' }, { type: 'hub-git', path: '/p', op: 'push' }, { type: 'hub-device', id: 'd1', allow: true },
+    const panelOnly = [{ type: 'hub-deploy', path: '/p' }, { type: 'hub-deploy-auto', path: '/p', on: true },
+      { type: 'hub-approve', sessionId: 's1' }, { type: 'hub-open-url', url: 'https://example.com' }, { type: 'hub-git', path: '/p', op: 'push' }, { type: 'hub-device', id: 'd1', allow: true },
       { type: 'hub-env-setup', folder: '/p' }, { type: 'hub-tool-add', repo: 'a/b' }, { type: 'hub-auto-merge', repo: '/p', on: true }, { type: 'hub-update-reload' }]
     // Before the panel sets it, nothing passes as the panel.
     assert.deepEqual(panelOnly.map(c => post(h.token, c)), panelOnly.map(() => 403))
