@@ -59,11 +59,11 @@
    "id": "4a20fdf3",
    "text": "Release Switchboard for To-do 343 (Local models only switch) once Ship merges worktree to-do-343-local-only-a-b-and-sim-mode-fo-13ff: read Ship's merge.text in /hub/state, never poll main. Bump, plain vsce package (claude-mods kit changed: crowd-ab.mjs, claude-x-jev jev.py, rules.md; diff -rq the unzipped last vsix against the new one for other chats' ride-alongs), install, move the vsix into claude-mods/kit. CHANGELOG bullets are under ## Unreleased in the worktree (Lab switch; Live tier; Kit: jev.py local, crowd-ab, paid-guard 0.2.4, rules); if the merge drops them, take them from that chat's last Commit message. Proof: grep 'hub-test-local' in the installed dist/extension.js.map.",
    "at": 1797377536020,
+   "chat": "7c55cff8-02cb-44f9-b1ee-eeca8741bd15",
+   "host": "62903adf5e340f87",
    "from": "c0796e07-fa25-4181-aa7e-14f58b5bdc8a",
    "name": "To-do 343: Local-only A/B and sim mode for all Switchboard chats",
    "short": "Release Switchboard for To-do 343 (Local models only...",
-   "chat": "7c55cff8-02cb-44f9-b1ee-eeca8741bd15",
-   "host": "62903adf5e340f87",
    "run": 344,
    "auto": true
   },
@@ -82,6 +82,14 @@
    "from": "c0796e07-fa25-4181-aa7e-14f58b5bdc8a",
    "name": "To-do 343: Local-only A/B and sim mode for all Switchboard chats",
    "short": "Proposed kit rule edit (aar of To-do 343, chat c0796e07):"
+  },
+  {
+   "id": "02b597a9",
+   "text": "Shared Ollama queue for local model jobs (from chat To-do 343: Local-only A/B and sim mode, 2026-12-15). With Local models only on, every chat's Jev (jev.py, qwen3:4b-instruct-2507) and MiroFish sims (sb-pilot.py, qwen3-mirofish) share one Ollama slot (MAX_LOADED_MODELS=1, NUM_PARALLEL=1). A Jev run beside a sim makes Ollama swap models on each call: a 30-item pilot did 7 items in 25 min, sim profiles took 10 min each. Add a cross-chat lock or queue (for example a lock file under ~/.claude/switchboard/ with owner pid and model) so a local job waits for the other model's job to finish, prints that it is waiting, and drops a stale lock whose pid is gone. Cover jev.py local mode, crowd-ab and sb-pilot local tier, with tests, and README lines in claude-mods and MiroFish SETUP-KENNETH.md.",
+   "at": 1797377787190,
+   "from": "c0796e07-fa25-4181-aa7e-14f58b5bdc8a",
+   "name": "To-do 343: Local-only A/B and sim mode for all Switchboard chats",
+   "short": "Shared Ollama queue for local model jobs (from chat..."
   }
  ],
  "removed": {
