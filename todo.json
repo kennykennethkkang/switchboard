@@ -76,6 +76,14 @@
    "run": 338,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "13135709",
+   "text": "After the worktree switchboard-auto-deploy-and-onboarding-g-1f12 merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, CHANGELOG, package, install). CHANGELOG lines: Deploy now and Auto deploy per site on Ship (runs after a clean push to the default branch, else a Skipped run with the reason); A/B testing switch per project in the Lab, and chat briefs say A/B on or off; Guide panel and Help list every feature with Show me, opens once for new users. From chat 'switchboard auto deploy and onboarding guide'.",
+   "at": 1797327541087,
+   "from": "bb74d1b8-ea78-444c-9347-5eed4f0b4814",
+   "name": "Switchboard auto-deploy and onboarding guide",
+   "short": "After the worktree switchboard-auto-deploy-and-onboarding..."
   }
  ],
  "removed": {
@@ -877,13 +885,13 @@
   {
    "id": "ff2008cc",
    "text": "After the worktree codex-cli-parity-mods-6b8c merges into main (read Ship's merge.text in /hub/state): release it (bump, CHANGELOG line 'Codex footer: Switchboard Codex chats show the to-do, what waits on you, running roles, Claude and Codex usage, ponytail level and mods on, through Codex 0.177's custom status line', package, install), then open a Switchboard Codex chat and check the footer shows (chat 'Codex CLI parity mods').",
+   "at": 1797292901106,
+   "by": "403592fa-a9dd-4d10-98c9-2f782903024c",
    "from": "b98c18b1-5573-45b1-8a57-f27428273e8e",
    "name": "Codex CLI parity mods",
    "short": "After the worktree codex-cli-parity-mods-6b8c merges...",
    "run": 341,
-   "auto": true,
-   "at": 1797292901106,
-   "by": "403592fa-a9dd-4d10-98c9-2f782903024c"
+   "auto": true
   },
   {
    "id": "3f101b8a",
