@@ -58,10 +58,14 @@
   {
    "id": "59da1eda",
    "text": "Local-only A/B and sim mode for all Switchboard chats (asked by Kenneth in clearcard chat \"didn-t-i-say-to-do-5509\", 2026-12-15). 1) Add a toggle (Switchboard settings or Lab page, default on, global across projects) \"Run A/B tests and MiroFish on local models only\". 2) With it on, crowd-ab's 1000-persona Jev run must use a local Ollama model on this Mac instead of OpenRouter (Jev today only calls the OpenRouter Decisions API, claude-x-jev/scripts/jev.py); keep the same per-persona rating shape, position-bias rotation and verdict rule, and bench it against past Jev runs for agreement. Installed: qwen3:4b-instruct-2507, qwen3-mirofish, gemma3:12b. Machine is 16 GB RAM with ~11 GB swap often in use, so size the batch and concurrency for that and measure wall time for 1000 personas x 4 options. 3) MiroFish sb-pilot: with the toggle on, use --tier local only (no free/gemini/paid OpenRouter tiers, no --important spend), and fix the \"local tier skipped: swap in use\" stop so it waits or lowers load instead. 4) Block OpenRouter for all chats: paid-guard and jev.py refuse OpenRouter calls while the toggle is on, and kit rules/skills (crowd-ab SKILL.md, CLAUDE.md rules, claude-x-jev, Jev presets like route/findings) say local only. Update READMEs. Check: a crowd-ab run and a sb-pilot run finish with zero OpenRouter requests (watch the network or the key's usage). Context: today's Clearcard redesign A/B lost its Jev vote to OpenRouter HTTP 402; option texts in /tmp/cc-ab/redesign-5509/opt1..4.txt can be the first local run.",
-   "at": 1797349858044,
+   "at": 1797349876198,
    "from": "54ff9806-7879-4d6b-9cb9-66a35a5be5b1",
    "name": "Didn't I say to do",
-   "short": "Local-only A/B and sim mode for all Switchboard chats..."
+   "short": "Local-only A/B and sim mode for all Switchboard chats...",
+   "chat": "c0796e07-fa25-4181-aa7e-14f58b5bdc8a",
+   "host": "62903adf5e340f87",
+   "run": 343,
+   "auto": true
   }
  ],
  "removed": {
@@ -860,7 +864,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 342,
+ "seq": 343,
  "streak": 130,
  "ticked": [
   {
