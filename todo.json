@@ -74,6 +74,14 @@
    "from": "c0796e07-fa25-4181-aa7e-14f58b5bdc8a",
    "name": "To-do 343: Local-only A/B and sim mode for all Switchboard chats",
    "short": "Release Switchboard for To-do 343 (Local models only..."
+  },
+  {
+   "id": "5c5d5a04",
+   "text": "Lab page, Testing style card at 1280 px with the guide panel open: the App type label and its hint 'Sets the device mix' overlap the Desktop/Web/Phone/Game/Copy/Skill segmented control (label squeezed to one word per line). Seen by To-do 343's UI qa in /tmp/qa17-guide-1280.png; that chat did not touch the card. Make the Row stack or the control wrap so nothing overlaps, check at 390 and 1280 with the guide open and closed.",
+   "at": 1797370027458,
+   "from": "c0796e07-fa25-4181-aa7e-14f58b5bdc8a",
+   "name": "To-do 343: Local-only A/B and sim mode for all Switchboard chats",
+   "short": "Lab page, Testing style card at 1280 px with the guide..."
   }
  ],
  "removed": {
