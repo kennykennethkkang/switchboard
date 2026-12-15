@@ -13,28 +13,6 @@
    "stopped": true
   },
   {
-   "id": "25cbd50f",
-   "text": "After the worktree i-want-to-update-switchboard-6f3d merges into main: release the UI round (bump, package, install). Check the merge first: main has web/lib/phone-nav.ts and the \"## Unreleased\" UI block in extension/CHANGELOG.md. Main was 0.21.227 on 2026-11-30.",
-   "at": 1796113182277,
-   "from": "c2c9d777-3ec2-449a-85fe-1fd74ee94fc1",
-   "name": "I want to update switchboard",
-   "short": "After the worktree i-want-to-update-switchboard-6f3d...",
-   "run": 249,
-   "auto": true,
-   "stopped": true
-  },
-  {
-   "id": "9496408b",
-   "text": "After the worktree ui-overhaul-a-b-testing-5ddb merges into main (read Ship's merge.text in /hub/state, never poll main): release Switchboard (bump, package, install). This worktree already holds the 6f3d UI round, the Folio house look and the Lab page, so this release also covers to-do 25cbd50f; check the installed version first.",
-   "at": 1796155145846,
-   "from": "9362d705-2cf4-424f-b706-8140be086336",
-   "name": "UI Overhaul A B Testing",
-   "short": "After the worktree ui-overhaul-a-b-testing-5ddb merges...",
-   "run": 253,
-   "auto": true,
-   "stopped": true
-  },
-  {
    "id": "c6915eac",
    "text": "Approve before applying: kit rule from Learn AAR (clearcard chats 994898e4 on 2026-12-05 and 6b44bd92 on 2026-12-06, both hit it). Target: claude-mods/kit/rules.md, the code task order bullet (line 16, 'The gate is the repo's checks ... run by the lead'). Append this sentence: \"End a gate with one `echo <check>=$?` per check and nothing after; a trailing `grep -c` over a clean log prints 0, exits 1 and reads as a failed gate.\" Why: both chats ended the gate with `command grep -c \"error\" lint.log`, and done-check and the REPL reported a failure on an all-green gate. It happened again even with memory note gate-exit-codes-not-grep-count in place.",
    "at": 1796627514163,
@@ -857,7 +835,9 @@
   "233c7b36": 1797252995645,
   "2da7a837": 1797258800239,
   "3f101b8a": 1797276822640,
-  "ff2008cc": 1797292901106
+  "ff2008cc": 1797292901106,
+  "25cbd50f": 1797328062989,
+  "9496408b": 1797328062989
  },
  "order": {
   "ids": [
@@ -876,15 +856,39 @@
  "streak": 130,
  "ticked": [
   {
+   "id": "9496408b",
+   "text": "After the worktree ui-overhaul-a-b-testing-5ddb merges into main (read Ship's merge.text in /hub/state, never poll main): release Switchboard (bump, package, install). This worktree already holds the 6f3d UI round, the Folio house look and the Lab page, so this release also covers to-do 25cbd50f; check the installed version first.",
+   "from": "9362d705-2cf4-424f-b706-8140be086336",
+   "name": "UI Overhaul A B Testing",
+   "short": "After the worktree ui-overhaul-a-b-testing-5ddb merges...",
+   "run": 253,
+   "auto": true,
+   "stopped": true,
+   "at": 1797328062989,
+   "by": "8b51b181-b3dc-4208-bc16-7ef0558bfc3d"
+  },
+  {
+   "id": "25cbd50f",
+   "text": "After the worktree i-want-to-update-switchboard-6f3d merges into main: release the UI round (bump, package, install). Check the merge first: main has web/lib/phone-nav.ts and the \"## Unreleased\" UI block in extension/CHANGELOG.md. Main was 0.21.227 on 2026-11-30.",
+   "from": "c2c9d777-3ec2-449a-85fe-1fd74ee94fc1",
+   "name": "I want to update switchboard",
+   "short": "After the worktree i-want-to-update-switchboard-6f3d...",
+   "run": 249,
+   "auto": true,
+   "stopped": true,
+   "at": 1797328062989,
+   "by": "8b51b181-b3dc-4208-bc16-7ef0558bfc3d"
+  },
+  {
    "id": "13135709",
    "text": "After the worktree switchboard-auto-deploy-and-onboarding-g-1f12 merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, CHANGELOG, package, install). CHANGELOG lines: Deploy now and Auto deploy per site on Ship (runs after a clean push to the default branch, else a Skipped run with the reason); A/B testing switch per project in the Lab, and chat briefs say A/B on or off; Guide panel and Help list every feature with Show me, opens once for new users. From chat 'switchboard auto deploy and onboarding guide'.",
+   "at": 1797327977905,
+   "by": "8b51b181-b3dc-4208-bc16-7ef0558bfc3d",
    "from": "bb74d1b8-ea78-444c-9347-5eed4f0b4814",
    "name": "Switchboard auto-deploy and onboarding guide",
    "short": "After the worktree switchboard-auto-deploy-and-onboarding...",
    "run": 342,
-   "auto": true,
-   "at": 1797327977905,
-   "by": "8b51b181-b3dc-4208-bc16-7ef0558bfc3d"
+   "auto": true
   },
   {
    "id": "ff2008cc",
@@ -959,26 +963,6 @@
    "name": "To-do 334: Memory consolidation",
    "short": "Memory health leftovers (from To-do 334, memory...",
    "run": 335,
-   "auto": true
-  },
-  {
-   "id": "095645e1",
-   "text": "Memory consolidation: 10 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-14-4a904e5a.md. Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
-   "at": 1797231080582,
-   "by": "ae1f952a-2f5e-4372-ae86-c40a848f0406",
-   "short": "Memory consolidation:",
-   "run": 334,
-   "auto": true
-  },
-  {
-   "id": "94eca4d9",
-   "text": "After the worktree video-harness-swarm-switchboard-fix-0775 merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, package, install). CHANGELOG lines: \"Codex chats and engineer-codex/qa-codex runs start with -p switchboard: ~/.codex/switchboard.config.toml turns off the gated plugins (marketing-skills, aws-core, bland, auth0, playwright, founder, claude-seo), about 8k fewer characters on every Codex request.\" and \"Codex tool map says where the off plugins' SKILL.md files are.\" The claude-mods kit/agents and kit/kit.mjs edits ship with it.",
-   "at": 1797116572652,
-   "by": "3591af26-29d6-4e3d-adbc-5ea741addc44",
-   "from": "87cbb7d5-effe-4d1d-a33f-5a3411f84c49",
-   "name": "Video Harness Swarm Switchboard Fix",
-   "short": "After the worktree video-harness-swarm-switchboard-fix-07...",
-   "run": 333,
    "auto": true
   }
  ]
