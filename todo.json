@@ -76,18 +76,6 @@
    "run": 338,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "ff2008cc",
-   "text": "After the worktree codex-cli-parity-mods-6b8c merges into main (read Ship's merge.text in /hub/state): release it (bump, CHANGELOG line 'Codex footer: Switchboard Codex chats show the to-do, what waits on you, running roles, Claude and Codex usage, ponytail level and mods on, through Codex 0.177's custom status line', package, install), then open a Switchboard Codex chat and check the footer shows (chat 'Codex CLI parity mods').",
-   "at": 1797292733232,
-   "from": "b98c18b1-5573-45b1-8a57-f27428273e8e",
-   "name": "Codex CLI parity mods",
-   "short": "After the worktree codex-cli-parity-mods-6b8c merges...",
-   "chat": "403592fa-a9dd-4d10-98c9-2f782903024c",
-   "host": "62903adf5e340f87",
-   "run": 341,
-   "auto": true
   }
  ],
  "removed": {
@@ -867,7 +855,8 @@
   "0d9c8525": 1797239689903,
   "233c7b36": 1797252995645,
   "2da7a837": 1797258800239,
-  "3f101b8a": 1797276822640
+  "3f101b8a": 1797276822640,
+  "ff2008cc": 1797292901106
  },
  "order": {
   "ids": [
@@ -885,6 +874,17 @@
  "seq": 341,
  "streak": 130,
  "ticked": [
+  {
+   "id": "ff2008cc",
+   "text": "After the worktree codex-cli-parity-mods-6b8c merges into main (read Ship's merge.text in /hub/state): release it (bump, CHANGELOG line 'Codex footer: Switchboard Codex chats show the to-do, what waits on you, running roles, Claude and Codex usage, ponytail level and mods on, through Codex 0.177's custom status line', package, install), then open a Switchboard Codex chat and check the footer shows (chat 'Codex CLI parity mods').",
+   "from": "b98c18b1-5573-45b1-8a57-f27428273e8e",
+   "name": "Codex CLI parity mods",
+   "short": "After the worktree codex-cli-parity-mods-6b8c merges...",
+   "run": 341,
+   "auto": true,
+   "at": 1797292901106,
+   "by": "403592fa-a9dd-4d10-98c9-2f782903024c"
+  },
   {
    "id": "3f101b8a",
    "text": "From chat 'To-do 339: Smart select v2' (83236675, 5a6389cb): smart select's Jev tool set at chat start changes by about 1 borderline tool between identical runs (74 of 106 replayed prompts; no needed tool was ever one of them). Fix it, for example by caching Jev's answer per prompt or adding a dead band around the 0.3 cutoff in extension/src/hub/smart-tools.ts jevStart, test-first. Measure before and after with the jevStart replay (twice per prompt, plus once with Jev down) on the labelled set in .switchboard/stages/2026-12-14-smart-select-83236675-a6f8-480b-b066-54f5fa75d25b/04_fresh/output; see memory smart-select-audit.",
@@ -978,17 +978,6 @@
    "name": "Codex auto pause resume parity",
    "short": "After the worktree codex-auto-pause-resume-parity-e738...",
    "run": 331,
-   "auto": true
-  },
-  {
-   "id": "d671345f-ok",
-   "text": "To-do e9d8d511: check if Codex runs its hooks in parallel before merging the two hook processes.",
-   "at": 1797110102112,
-   "by": "5a57c1f5-eb37-45db-88be-1d37ecbdb7e3",
-   "from": "87cbb7d5-effe-4d1d-a33f-5a3411f84c49",
-   "why": "later",
-   "short": "Check if Codex runs hooks in parallel before merging them",
-   "run": 330,
    "auto": true
   }
  ]
