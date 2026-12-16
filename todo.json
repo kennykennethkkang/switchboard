@@ -54,18 +54,6 @@
    "run": 338,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "6e515b7c",
-   "text": "Release Switchboard (next patch after 0.21.275) once Ship merges worktree make-sure-switchboard-reads-how-05af (chat \"Make sure switchboard reads how\", read Ship merge.text, never poll main). Plain vsce package so the kit picks up claude-mods usage-meter 0.6.20 and the engineer-codex/qa-codex agent lines. CHANGELOG lines: \"Auto pick no longer starts code work on Codex while a Codex 5h or week window is over 85%\"; \"A Codex chat that stops on its usage limit with over an hour to wait (or an unknown wait) continues in a fresh Claude chat; shorter waits still resume on Codex\"; \"A context-full Codex chat hands off to Claude when Codex is near its limit\"; \"Codex jobs that stop on the usage limit report blocked instead of returning a half-done message as the Report\"; \"usage-meter 0.6.20: engineer-codex and qa-codex starts are held back while Codex is over 85% or just hit its limit in the chat, and Codex reset times in epoch seconds are read right\".",
-   "at": 1797382547790,
-   "chat": "bf68a8d0-c85b-447c-b255-4a470cbfbb0f",
-   "host": "62903adf5e340f87",
-   "from": "a2ee4829-43cd-476a-a41a-f08e695bbad4",
-   "name": "Make sure switchboard reads how",
-   "short": "Release Switchboard (next patch after 0.21.275) once...",
-   "run": 349,
-   "auto": true
   }
  ],
  "removed": {
@@ -861,7 +849,8 @@
   "02b597a9": 1797382248625,
   "086385bf": 1797382532160,
   "735d617f": 1797382541758,
-  "991123fd": 1797382623907
+  "991123fd": 1797382623907,
+  "6e515b7c": 1797382697418
  },
  "order": {
   "ids": [
@@ -880,16 +869,23 @@
  "streak": 130,
  "ticked": [
   {
+   "id": "6e515b7c",
+   "text": "Release Switchboard (next patch after 0.21.275) once Ship merges worktree make-sure-switchboard-reads-how-05af (chat \"Make sure switchboard reads how\", read Ship merge.text, never poll main). Plain vsce package so the kit picks up claude-mods usage-meter 0.6.20 and the engineer-codex/qa-codex agent lines. CHANGELOG lines: \"Auto pick no longer starts code work on Codex while a Codex 5h or week window is over 85%\"; \"A Codex chat that stops on its usage limit with over an hour to wait (or an unknown wait) continues in a fresh Claude chat; shorter waits still resume on Codex\"; \"A context-full Codex chat hands off to Claude when Codex is near its limit\"; \"Codex jobs that stop on the usage limit report blocked instead of returning a half-done message as the Report\"; \"usage-meter 0.6.20: engineer-codex and qa-codex starts are held back while Codex is over 85% or just hit its limit in the chat, and Codex reset times in epoch seconds are read right\".",
+   "from": "a2ee4829-43cd-476a-a41a-f08e695bbad4",
+   "name": "Make sure switchboard reads how",
+   "short": "Release Switchboard (next patch after 0.21.275) once...",
+   "run": 349,
+   "auto": true,
+   "at": 1797382697418,
+   "by": "bf68a8d0-c85b-447c-b255-4a470cbfbb0f"
+  },
+  {
    "id": "991123fd",
    "text": "Ship usage-meter 0.6.22 (To-do 348, chat 3bc666dc: Switchboard's stop notice for a silent background job now also shows on the lead's next tool call) in the next Switchboard release. It is live on this Mac from the plugin cache already; the VSIX copy in extension/kit/mods/usage-meter needs a build that copies claude-mods/usage-meter (a CLAUDE_MODS_KIT=/nonexistent package skips it). CHANGELOG line: 'usage-meter 0.6.22: when Switchboard stops a silent background job, the chat sees it on its next tool call instead of after its turn ends.'",
    "at": 1797382623907,
    "from": "3bc666dc-77cc-4675-9864-1549e474653c",
    "name": "To-do 348: Background job stop notice reaches the chat too late.",
-   "short": "Ship usage-meter 0.6.22 (To-do 348, chat 3bc666dc:",
-   "shipped": {
-    "sha": "CHANGEL",
-    "subject": "Auto pick no longer starts code work on Codex while a Codex 5h or week window is over 85%"
-   }
+   "short": "Ship usage-meter 0.6.22 (To-do 348, chat 3bc666dc:"
   },
   {
    "id": "735d617f",
@@ -974,18 +970,6 @@
    "name": "UI Overhaul A B Testing",
    "short": "After the worktree ui-overhaul-a-b-testing-5ddb merges...",
    "run": 253,
-   "auto": true,
-   "stopped": true
-  },
-  {
-   "id": "25cbd50f",
-   "text": "After the worktree i-want-to-update-switchboard-6f3d merges into main: release the UI round (bump, package, install). Check the merge first: main has web/lib/phone-nav.ts and the \"## Unreleased\" UI block in extension/CHANGELOG.md. Main was 0.21.227 on 2026-11-30.",
-   "at": 1797328062989,
-   "by": "8b51b181-b3dc-4208-bc16-7ef0558bfc3d",
-   "from": "c2c9d777-3ec2-449a-85fe-1fd74ee94fc1",
-   "name": "I want to update switchboard",
-   "short": "After the worktree i-want-to-update-switchboard-6f3d...",
-   "run": 249,
    "auto": true,
    "stopped": true
   }
