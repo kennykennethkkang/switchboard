@@ -878,7 +878,8 @@
   "a13a4e1b": 1797379473380,
   "fba9e8ee": 1797379473380,
   "4a20fdf3": 1797380059696,
-  "5c5d5a04": 1797380502368
+  "5c5d5a04": 1797380502368,
+  "3558bdc5": 1797381774570
  },
  "order": {
   "ids": [
@@ -1006,5 +1007,6 @@
    "name": "Codex Terminal View Setup",
    "short": "After the worktree codex-terminal-view-setup-0096 merges..."
   }
- ]
+ ],
+ "cleared": 1
 }
