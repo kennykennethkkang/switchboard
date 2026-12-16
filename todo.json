@@ -58,10 +58,14 @@
   {
    "id": "1b0f79b0",
    "text": "Release the Firebase deploy account fix from chat 'Fix deploy button problem' once Ship merges worktree fix-deploy-button-problem-a7c6: CHANGELOG line 'Deploy now and auto deploy pick the signed-in Firebase account that owns the project and pin it to the folder, so a second account no longer fails with a permission error.' Bump, package, install.",
-   "at": 1797410895798,
+   "at": 1797410904833,
    "from": "91b13926-bf5d-482e-a835-ad9289c308f7",
    "name": "Fix deploy button problem",
-   "short": "Release the Firebase deploy account fix from chat 'Fix..."
+   "short": "Release the Firebase deploy account fix from chat 'Fix...",
+   "chat": "c689168f-e7ee-4938-ba79-551e59118fa5",
+   "host": "62903adf5e340f87",
+   "run": 352,
+   "auto": true
   }
  ],
  "removed": {
@@ -876,7 +880,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 351,
+ "seq": 352,
  "streak": 130,
  "ticked": [
   {
