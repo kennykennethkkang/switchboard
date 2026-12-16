@@ -54,6 +54,14 @@
    "run": 338,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "bbeb5e93",
+   "text": "Release the research Archive and duplicate fix (chat 'Allow users to delete research items or archive', worktree allow-users-to-delete-research-0561) once Ship's merge.text in /hub/state shows that worktree merged: bump the patch version, CHANGELOG bullets: 'Research: Archive and Unarchive on a report; archived reports leave the lists and show under Archived in the folder rail' and 'Research: a chat that rewrites its report for the same question replaces the saved report instead of saving a second copy', then package and install.",
+   "at": 1797409096738,
+   "from": "22f2f746-192e-4e8e-a574-a93c5ba83244",
+   "name": "Allow users to delete research",
+   "short": "Release the research Archive and duplicate fix (chat..."
   }
  ],
  "removed": {
@@ -873,14 +881,14 @@
   {
    "id": "ba82a31b-ok",
    "text": "To-do 991123fd puts usage-meter 0.6.22 in the next Switchboard VSIX.",
+   "at": 1797386896595,
+   "by": "6c63af45-6471-4d39-9d4f-c68ac464756e",
    "from": "3bc666dc-77cc-4675-9864-1549e474653c",
    "name": "To-do 348: Background job stop notice reaches the chat too late.",
    "why": "later",
    "short": "Ship usage-meter 0.6.22 in next Switchboard VSIX",
    "run": 350,
-   "auto": true,
-   "at": 1797386896595,
-   "by": "6c63af45-6471-4d39-9d4f-c68ac464756e"
+   "auto": true
   },
   {
    "id": "6e515b7c",
