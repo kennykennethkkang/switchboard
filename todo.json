@@ -54,19 +54,6 @@
    "run": 338,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "ba82a31b-ok",
-   "text": "To-do 991123fd puts usage-meter 0.6.22 in the next Switchboard VSIX.",
-   "at": 1797385803722,
-   "from": "3bc666dc-77cc-4675-9864-1549e474653c",
-   "name": "To-do 348: Background job stop notice reaches the chat too late.",
-   "why": "later",
-   "short": "Ship usage-meter 0.6.22 in next Switchboard VSIX",
-   "chat": "6c63af45-6471-4d39-9d4f-c68ac464756e",
-   "host": "62903adf5e340f87",
-   "run": 350,
-   "auto": true
   }
  ],
  "removed": {
@@ -864,7 +851,8 @@
   "735d617f": 1797382541758,
   "991123fd": 1797382623907,
   "6e515b7c": 1797382697418,
-  "ba82a31b": 1797385792618
+  "ba82a31b": 1797385792618,
+  "ba82a31b-ok": 1797386896595
  },
  "order": {
   "ids": [
@@ -882,6 +870,18 @@
  "seq": 350,
  "streak": 130,
  "ticked": [
+  {
+   "id": "ba82a31b-ok",
+   "text": "To-do 991123fd puts usage-meter 0.6.22 in the next Switchboard VSIX.",
+   "from": "3bc666dc-77cc-4675-9864-1549e474653c",
+   "name": "To-do 348: Background job stop notice reaches the chat too late.",
+   "why": "later",
+   "short": "Ship usage-meter 0.6.22 in next Switchboard VSIX",
+   "run": 350,
+   "auto": true,
+   "at": 1797386896595,
+   "by": "6c63af45-6471-4d39-9d4f-c68ac464756e"
+  },
   {
    "id": "6e515b7c",
    "text": "Release Switchboard (next patch after 0.21.275) once Ship merges worktree make-sure-switchboard-reads-how-05af (chat \"Make sure switchboard reads how\", read Ship merge.text, never poll main). Plain vsce package so the kit picks up claude-mods usage-meter 0.6.20 and the engineer-codex/qa-codex agent lines. CHANGELOG lines: \"Auto pick no longer starts code work on Codex while a Codex 5h or week window is over 85%\"; \"A Codex chat that stops on its usage limit with over an hour to wait (or an unknown wait) continues in a fresh Claude chat; shorter waits still resume on Codex\"; \"A context-full Codex chat hands off to Claude when Codex is near its limit\"; \"Codex jobs that stop on the usage limit report blocked instead of returning a half-done message as the Report\"; \"usage-meter 0.6.20: engineer-codex and qa-codex starts are held back while Codex is over 85% or just hit its limit in the chat, and Codex reset times in epoch seconds are read right\".",
@@ -974,18 +974,6 @@
    "short": "Local-only A/B and sim mode for all Switchboard chats...",
    "run": 343,
    "auto": true
-  },
-  {
-   "id": "9496408b",
-   "text": "After the worktree ui-overhaul-a-b-testing-5ddb merges into main (read Ship's merge.text in /hub/state, never poll main): release Switchboard (bump, package, install). This worktree already holds the 6f3d UI round, the Folio house look and the Lab page, so this release also covers to-do 25cbd50f; check the installed version first.",
-   "at": 1797328062989,
-   "by": "8b51b181-b3dc-4208-bc16-7ef0558bfc3d",
-   "from": "9362d705-2cf4-424f-b706-8140be086336",
-   "name": "UI Overhaul A B Testing",
-   "short": "After the worktree ui-overhaul-a-b-testing-5ddb merges...",
-   "run": 253,
-   "auto": true,
-   "stopped": true
   }
  ]
 }
