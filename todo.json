@@ -90,6 +90,13 @@
    "from": "c0796e07-fa25-4181-aa7e-14f58b5bdc8a",
    "name": "To-do 343: Local-only A/B and sim mode for all Switchboard chats",
    "short": "Shared Ollama queue for local model jobs (from chat..."
+  },
+  {
+   "id": "735d617f",
+   "text": "Background job stop notice reaches the chat too late (from Learn review of To-do 343, c0796e07, 2026-12-15). Switchboard's 30 min silent-job stopper (extension/src/hub/stuck.ts fixText, sent from hub-panel.ts ~line 1131 via sendToChat) delivers \"Switchboard stopped background job: no new output for 30 min\" as a typed prompt, which waits for the turn end. In c0796e07 the jobs died with exit 144 at 21:37:48 and the notice arrived at 00:03:47, after Approve; the chat spent 35 min hunting a peer chat for the kill. Fix: also surface the stop mid-turn (e.g. tool.call hook additionalContext on the chat's next tool call, the way repo-rules notes arrive), and test that a stop during a running turn shows up on the next tool call.",
+   "at": 1797379684444,
+   "from": "2fdbca46-a5c0-4e99-a140-67584cf23514",
+   "short": "Background job stop notice reaches the chat too late..."
   }
  ],
  "removed": {
@@ -1005,6 +1012,5 @@
    "run": 336,
    "auto": true
   }
- ],
- "cleared": 3
+ ]
 }
