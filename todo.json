@@ -59,10 +59,10 @@
    "id": "735d617f",
    "text": "Background job stop notice reaches the chat too late (from Learn review of To-do 343, c0796e07, 2026-12-15). Switchboard's 30 min silent-job stopper (extension/src/hub/stuck.ts fixText, sent from hub-panel.ts ~line 1131 via sendToChat) delivers \"Switchboard stopped background job: no new output for 30 min\" as a typed prompt, which waits for the turn end. In c0796e07 the jobs died with exit 144 at 21:37:48 and the notice arrived at 00:03:47, after Approve; the chat spent 35 min hunting a peer chat for the kill. Fix: also surface the stop mid-turn (e.g. tool.call hook additionalContext on the chat's next tool call, the way repo-rules notes arrive), and test that a stop during a running turn shows up on the next tool call.",
    "at": 1797382262745,
-   "from": "2fdbca46-a5c0-4e99-a140-67584cf23514",
-   "short": "Background job stop notice reaches the chat too late...",
    "chat": "3bc666dc-77cc-4675-9864-1549e474653c",
    "host": "62903adf5e340f87",
+   "from": "2fdbca46-a5c0-4e99-a140-67584cf23514",
+   "short": "Background job stop notice reaches the chat too late...",
    "run": 348,
    "auto": true
   },
@@ -73,6 +73,14 @@
    "from": "a2ee4829-43cd-476a-a41a-f08e695bbad4",
    "name": "Make sure switchboard reads how",
    "short": "Release Switchboard (next patch after 0.21.275) once..."
+  },
+  {
+   "id": "086385bf",
+   "text": "Ship usage-meter 0.6.21 (To-do 348, chat 3bc666dc: Switchboard's stop notice for a silent background job now also shows on the lead's next tool call) in the next Switchboard release. It is live on this Mac from the plugin cache already; the VSIX copy in extension/kit/mods/usage-meter needs a build that copies claude-mods/usage-meter (a CLAUDE_MODS_KIT=/nonexistent package skips it). CHANGELOG line: 'usage-meter 0.6.21: when Switchboard stops a silent background job, the chat sees it on its next tool call instead of after its turn ends.'",
+   "at": 1797382440104,
+   "from": "3bc666dc-77cc-4675-9864-1549e474653c",
+   "name": "To-do 348: Background job stop notice reaches the chat too late.",
+   "short": "Ship usage-meter 0.6.21 (To-do 348, chat 3bc666dc:"
   }
  ],
  "removed": {
