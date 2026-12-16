@@ -882,10 +882,10 @@
   {
    "id": "991123fd",
    "text": "Ship usage-meter 0.6.22 (To-do 348, chat 3bc666dc: Switchboard's stop notice for a silent background job now also shows on the lead's next tool call) in the next Switchboard release. It is live on this Mac from the plugin cache already; the VSIX copy in extension/kit/mods/usage-meter needs a build that copies claude-mods/usage-meter (a CLAUDE_MODS_KIT=/nonexistent package skips it). CHANGELOG line: 'usage-meter 0.6.22: when Switchboard stops a silent background job, the chat sees it on its next tool call instead of after its turn ends.'",
+   "at": 1797382623907,
    "from": "3bc666dc-77cc-4675-9864-1549e474653c",
    "name": "To-do 348: Background job stop notice reaches the chat too late.",
    "short": "Ship usage-meter 0.6.22 (To-do 348, chat 3bc666dc:",
-   "at": 1797382623907,
    "shipped": {
     "sha": "CHANGEL",
     "subject": "Auto pick no longer starts code work on Codex while a Codex 5h or week window is over 85%"
