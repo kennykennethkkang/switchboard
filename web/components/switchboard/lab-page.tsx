@@ -186,6 +186,7 @@ export function LabPage({ lab, projects, send }: { lab?: TestLab; projects: Proj
   const plans = (lab.plans.find(x => x.project === p.project) ?? lab.plans.find(x => x.project === '*'))?.plans ?? []
   const dev = p.crowd.device
   const ab = p.crowd.on || p.mirofish.on
+  const local = lab.localOnly !== false
   const abHint = p.project === '*' ? 'Default for projects with screens' : screens.includes(p.project) ? 'Suggested: on, it has screens' : 'Suggested: off, no screens found'
   const missing = [['Crowd test', lab.missing?.crowd], ['MiroFish', lab.missing?.mirofish]].filter((m): m is [string, string] => !!m[1])
   const runs = lab.runs.filter(r => sel === '*' || r.project === sel || !r.project)
@@ -220,6 +221,11 @@ export function LabPage({ lab, projects, send }: { lab?: TestLab; projects: Proj
         </div>
 
         <div className="lab-col">
+          <Card id="lab-h-local" title="Every project">
+            <Row label="Local models only" hint="Jev and MiroFish run on Ollama; no chat can reach OpenRouter">
+              <button type="button" role="switch" className="hub-switch lab-local" aria-checked={local} aria-label="Local models only" onClick={() => { send({ type: 'hub-test-local', on: !local }); flashSaved(true) }}><span aria-hidden /></button>
+            </Row>
+          </Card>
           <Card id="lab-h-style" title={`Testing style: ${name(p.project)}`} aside={own && p.project !== '*' ? <button type="button" className="lab-link" onClick={() => { send({ type: 'hub-test-profile-delete', project: p.project }); setSel('*') }}>Remove</button> : undefined}>
             <Row label="A/B testing" hint={abHint}>
               <button type="button" role="switch" className="hub-switch lab-ab" aria-checked={ab} aria-label="A/B testing" onClick={() => save({ ...p, crowd: { ...p.crowd, on: !ab }, mirofish: { ...p.mirofish, on: !ab } })}><span aria-hidden /></button>

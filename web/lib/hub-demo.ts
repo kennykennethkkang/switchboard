@@ -1293,6 +1293,7 @@ export function demoApply(h: HubState, c: HubCommand): HubState {
       const profiles = h.testLab.profiles.some(x => x.project === p.project) ? h.testLab.profiles.map(x => x.project === p.project ? p : x) : [...h.testLab.profiles, p]
       return { ...h, testLab: { ...h.testLab, profiles, plans: profiles.map(x => ({ project: x.project, plans: labPlans(x) })) } }
     }
+    case 'hub-test-local': return h.testLab ? { ...h, testLab: { ...h.testLab, localOnly: c.on } } : h
     case 'hub-test-profile-delete': return h.testLab && c.project !== '*' ? { ...h, testLab: { ...h.testLab, profiles: h.testLab.profiles.filter(x => x.project !== c.project), plans: h.testLab.plans.filter(x => x.project !== c.project) } } : h
     case 'hub-test-pick': return h.testLab ? { ...h, testLab: { ...h.testLab, runs: h.testLab.runs.map(r => r.id === c.run ? { ...r, picked: c.picked } : r) } } : h
     case 'hub-test-run': return { ...h, testRuns: [{ id: `${c.tool}-${Date.now().toString(36)}`, tool: c.tool, project: c.project, goal: c.goal, labels: c.options.map(o => o.label), at: Date.now(), state: 'running', tail: [c.tool === 'crowd' ? 'Estimated cost $0.05 for 1000 personas. Running a 10 persona pilot.' : '1/6 upload seeds'] }, ...(h.testRuns ?? [])] }

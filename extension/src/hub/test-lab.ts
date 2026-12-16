@@ -8,7 +8,7 @@ import { agreement, clampProfile, isObj, isTestProfile, KINDS, lessons, plan, pr
 export { agreement, clampProfile, isTestProfile, lessons, plan, preset } from './test-plan'
 
 const TESTING = path.join(os.homedir(), '.claude', 'switchboard', 'testing')
-type Stored = { profiles: TestProfile[]; plans: { project: string; plans: TestPlan[] }[]; lessons: { at: number; text: string }[] }
+type Stored = { profiles: TestProfile[]; plans: { project: string; plans: TestPlan[] }[]; lessons: { at: number; text: string }[]; localOnly?: boolean }
 type Row = Record<string, unknown>
 
 const cache = new Map<string, { stamp: string; rows: Row[] }>()
@@ -31,7 +31,7 @@ const writeAtomic = (file: string, value: unknown) => {
 const storedOf = (dir: string): Stored => {
   try {
     const value = JSON.parse(fs.readFileSync(path.join(dir, 'profiles.json'), 'utf8')) as Stored
-    if (Array.isArray(value.profiles)) return { profiles: value.profiles.filter(isTestProfile).map(clampProfile), plans: Array.isArray(value.plans) ? value.plans : [], lessons: Array.isArray(value.lessons) ? value.lessons.filter(x => isObj(x) && typeof x.text === 'string' && typeof x.at === 'number') : [] }
+    if (Array.isArray(value.profiles)) return { profiles: value.profiles.filter(isTestProfile).map(clampProfile), plans: Array.isArray(value.plans) ? value.plans : [], lessons: Array.isArray(value.lessons) ? value.lessons.filter(x => isObj(x) && typeof x.text === 'string' && typeof x.at === 'number') : [], ...(typeof value.localOnly === 'boolean' ? { localOnly: value.localOnly } : {}) }
   } catch { /* seed the default */ }
   return { profiles: [preset('*', 'web')], plans: [], lessons: [] }
 }
@@ -67,13 +67,14 @@ function materialize(dir: string, data: Stored, now: number, screens = labs.get(
     profiles: data.profiles,
     plans: data.profiles.map(p => ({ project: p.project, plans: KINDS.map(kind => plan(p, kind, agree)) })),
     lessons: freshLessons.map(x => ({ ...x, at: previous.get(x.text) ?? x.at })),
+    localOnly: data.localOnly,
   }
   const file = path.join(dir, 'profiles.json')
   let current = ''
   try { current = fs.readFileSync(file, 'utf8') } catch { /* first save */ }
   const encoded = `${JSON.stringify(next, null, 2)}\n`
   if (current !== encoded) writeAtomic(file, next)
-  const lab = { ...next, agreement: agree, runs, screens, missing: { crowd: runMissing('crowd'), mirofish: runMissing('mirofish') } }
+  const lab = { ...next, localOnly: next.localOnly !== false, agreement: agree, runs, screens, missing: { crowd: runMissing('crowd'), mirofish: runMissing('mirofish') } }
   labs.set(dir, { stamp: stampOf(dir), lab })
   return lab
 }
@@ -89,6 +90,9 @@ export function saveProfile(profile: TestProfile, dir = TESTING, now = Date.now(
   profiles.push({ ...p, updatedAt: now })
   return materialize(dir, { ...data, profiles }, now)
 }
+/** Lab's local models only switch; jev.py, crowd-ab, sb-pilot and paid-guard read the same key, absent meaning on. */
+export const localOnly = (dir = TESTING) => storedOf(dir).localOnly !== false
+export const saveLocalOnly = (on: boolean, dir = TESTING, now = Date.now()): TestLab => materialize(dir, { ...storedOf(dir), localOnly: on }, now)
 export function deleteProfile(project: string, dir = TESTING, now = Date.now()): TestLab {
   if (project === '*') throw new Error('The default profile cannot be deleted')
   return materialize(dir, { ...storedOf(dir), profiles: storedOf(dir).profiles.filter(p => p.project !== project) }, now)

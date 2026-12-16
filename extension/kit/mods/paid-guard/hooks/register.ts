@@ -1,4 +1,5 @@
 // Holds paid tool calls to a spend policy: ones whose provider confirms a hard limit (key limit or prepaid balance) run, metered ones run under a monthly cap, the rest ask.
+// While Switchboard Lab's Local only switch is on (the default), OpenRouter calls are refused outright and Jev runs pass, since jev.py then uses Ollama.
 import type { EngineInterface, Register } from 'claude-code'
 
 type Spend = { key: string; what: string }
@@ -17,12 +18,13 @@ const AWS_CHANGE = {
   }),
 }
 const AWS_SPEND: Spend = { key: 'aws', what: 'an AWS change (may cost money)' }
+const JEV_RUN: Spend = { key: 'openrouter', what: 'a Jev run (OpenRouter credit)' }
 
 const BASH: { test: { test(s: string): boolean }; spend: Spend }[] = [
   { test: /\bbland\s+(call|sms|batch)\s+(send|create)\b|api\.bland\.ai/, spend: { key: 'bland', what: 'a Bland call or text (Bland credit)' } },
   { test: /openrouter\.ai\/api/, spend: { key: 'openrouter', what: 'an OpenRouter request (OpenRouter credit)' } },
   // Jev runs that call OpenRouter (status makes one tiny call, left out).
-  { test: /\bjev\.py\s+(ask|route|match|gate|tune|bench)\b/, spend: { key: 'openrouter', what: 'a Jev run (OpenRouter credit)' } },
+  { test: /\bjev\.py\s+(ask|route|match|gate|tune|bench)\b/, spend: JEV_RUN },
   { test: /thenewblack\.ai|\/api\/closet\/virtualtryon/, spend: { key: 'newblack', what: 'a NewBlack try-on render (render credit)' } },
   { test: /\/api\/fitoftheday\/(preview|generate)/, spend: { key: 'fit', what: 'a fit of the day render or generation (Gemini, shop searches, render credit)' } },
   { test: /\/api\/shop\/(search|image-search|brands|product)/, spend: { key: 'shop', what: 'a paid Channel3 shop search' } },
@@ -217,10 +219,22 @@ async function decide($: EngineInterface, spend: Spend) {
   return ok
 }
 
+// On unless the Lab saved it off; a missing file reads as on, like jev.py and sb-pilot.
+async function localOnly($: EngineInterface) {
+  const home = norm((await $.env.get('HOME')) ?? (await $.env.get('USERPROFILE')) ?? '')
+  const lab = await readJson($, `${home}/.claude/switchboard/testing/profiles.json`)
+  return !isObj(lab) || lab.localOnly !== false
+}
+
 export const register: Register = on => {
   on('tool.call', async ($, e, next) => {
     const spend = spendOf(String(e.tool), e as unknown as Record<string, unknown>)
     if (!spend) return next(e)
+    if (spend.key === 'openrouter' && await localOnly($)) {
+      if (spend === JEV_RUN) return next(e)
+      await report($, 'refused', `${spend.what} (Local only)`).catch(() => undefined)
+      return { deny: `paid-guard: Local only is on in Switchboard's Lab, so ${spend.what} is blocked. The user can turn Local only off on the Lab page.` }
+    }
     if (!(await decide($, spend))) return { deny: `paid-guard: the user did not allow ${spend.what}.` }
     const out = await next(e)
     // Out of credit: check again on the next call instead of waiting out the 10 min.

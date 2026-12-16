@@ -231,8 +231,17 @@ export function pythonRun(args, options, run = spawnSync, platform = process.pla
   const result = run('py', ['-3', ...args], options)
   return result.error?.code === 'ENOENT' ? run('python', args, options) : result
 }
-export function jevUp(script = JEV, keyFile = JEV_KEY, envKey = process.env.OPENROUTER_API_KEY, run = spawnSync, platform = process.platform) {
+// Lab's "local models only" switch: on unless profiles.json says false. Then jev.py runs on Ollama, never OpenRouter.
+// The user record's home, never HOME or SB_TESTING_DIR: the same file jev.py and paid-guard read.
+const LAB = path.join(os.userInfo().homedir, '.claude', 'switchboard', 'testing')
+export function localOnly(dir = LAB) {
+  try { return JSON.parse(fs.readFileSync(path.join(dir, 'profiles.json'), 'utf8')).localOnly !== false } catch { return true }
+}
+export function jevUp(script = JEV, keyFile = JEV_KEY, envKey = process.env.OPENROUTER_API_KEY, run = spawnSync, platform = process.platform, local = localOnly()) {
   if (!fs.existsSync(script)) return false
+  // jev.py status checks Ollama and its model with one tiny local call, which also loads the model for the run.
+  // No timeout: it may wait in the Ollama queue behind a MiroFish sim, and says so on stderr.
+  if (local) return pythonRun([script, 'status'], { stdio: ['ignore', 'ignore', 'inherit'] }, run, platform).status === 0
   if (envKey?.trim()) return true
   try { if (fs.readFileSync(keyFile, 'utf8').trim()) return true } catch {}
   if (platform !== 'darwin') return false
@@ -285,7 +294,8 @@ function runJev(ps, texts, labels, call, goal, dir, tag) {
   if (r.status !== 0) throw new Error('jev.py failed')
   const rows = fs.readFileSync(out, 'utf8').trim().split('\n').map(l => JSON.parse(l))
   const cost = rows.reduce((s, x) => s + (x._cost || 0), 0)
-  return { votes: votesFromRatings(rows, texts.length), cost, errors: rows.filter(x => x._error).length }
+  const lat = rows.map(x => x._latency_s).filter(Number.isFinite).sort((a, b) => a - b)
+  return { votes: votesFromRatings(rows, texts.length), cost, errors: rows.filter(x => x._error).length, lat: lat[lat.length >> 1] ?? 0 }
 }
 
 // wait out a busy machine before spawning more claude -p voters, at most budget.ms per run:
@@ -336,7 +346,8 @@ async function main() {
   a.project ||= projectName()
   if (a.plan) { printPlan(a.project, a.kind); return }
   const { profile } = lab(a.project)
-  const usePanel = a.panel || !jevUp()
+  const local = localOnly()
+  const usePanel = a.panel || !jevUp(JEV, JEV_KEY, process.env.OPENROUTER_API_KEY, spawnSync, process.platform, local)
   const panelSize = profile?.crowd?.panelSize ?? 30
   if (profile?.crowd) {
     // personas and cap size the Jev crowd; the panel has its own size
@@ -357,7 +368,8 @@ async function main() {
   const ps = personas(n, a.seed, texts.length, a.device, a.balanced)
   if (usePanel) {
     const capNote = n < requestedN ? ` (capped from ${requestedN})` : ''
-    console.log(`Jev ${a.panel ? 'skipped' : 'unavailable'}: haiku panel of ${n}${capNote} via claude -p (subscription usage, no $ cost). A winner needs Jev too.`)
+    const why = a.panel ? 'skipped' : local ? 'unavailable (Local only is on and Ollama or its model is not ready; see python3 jev.py status)' : 'unavailable'
+    console.log(`Jev ${why}: haiku panel of ${n}${capNote} via claude -p (subscription usage, no $ cost). A winner needs Jev too.`)
     if (a.dryRun) return
     const votes = await runPanel(ps, texts, labels, a.goal, liveStart(n, call))
     fs.writeFileSync(path.join(dir, 'votes.json'), JSON.stringify(votes, null, 1))
@@ -368,12 +380,14 @@ async function main() {
     return
   }
   fs.writeFileSync(path.join(dir, 'crowd-ab.json'), JSON.stringify(preset(), null, 1))
-  console.log(`Estimate before pilot: ${n * texts.length} calls x ~$${GUESS_PER_CALL} = ~$${(n * texts.length * GUESS_PER_CALL).toFixed(3)} (cap $${a.cap})`)
+  console.log(local ? `Local only: ${n * texts.length} ratings on the local model, no $ cost` : `Estimate before pilot: ${n * texts.length} calls x ~$${GUESS_PER_CALL} = ~$${(n * texts.length * GUESS_PER_CALL).toFixed(3)} (cap $${a.cap})`)
   if (a.dryRun) return
   const pilotN = Math.min(10, n)
   const pilot = runJev(ps.slice(0, pilotN), texts, labels, call, a.goal, dir, 'pilot')
   const est = pilot.cost / pilotN * n
-  console.log(`Pilot: ${pilotN} personas cost $${pilot.cost.toFixed(5)}; full run estimate $${est.toFixed(3)}`)
+  // median, not the pilot's wall time: its first call per option loads the model and the option text (2026-12-15: 55 min guessed, 19 ran)
+  console.log(local ? `Pilot: ${pilot.lat.toFixed(2)} s per rating; full run about ${Math.ceil(pilot.lat * (n - pilotN) * texts.length / 60)} min`
+    : `Pilot: ${pilotN} personas cost $${pilot.cost.toFixed(5)}; full run estimate $${est.toFixed(3)}`)
   if (est > a.cap) { console.log(`Over cap $${a.cap}; stopping. Lower --n or raise --cap.`); process.exit(2) }
   const rest = n > pilotN ? runJev(ps.slice(pilotN), texts, labels, call, a.goal, dir, 'main') : { votes: [], cost: 0, errors: 0 }
   const votes = [...pilot.votes, ...rest.votes]

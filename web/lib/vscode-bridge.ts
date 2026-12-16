@@ -37,6 +37,7 @@ export type HubCommand =
   | { type: 'hub-smart-set'; kind?: SmartTunedKind; task?: string; mode?: SmartMode; value?: string | null; minN?: number; margin?: number; reset?: boolean }
   /** Test Lab: save one project's testing style, drop it, or record Kenneth's own pick for a finished run. */
   | { type: 'hub-test-profile'; profile: TestProfile }
+  | { type: 'hub-test-local'; on: boolean }
   | { type: 'hub-test-profile-delete'; project: string }
   | { type: 'hub-test-pick'; run: string; picked: string }
   /** Live: start a crowd-ab or MiroFish run with the project's Lab profile, or stop one. */

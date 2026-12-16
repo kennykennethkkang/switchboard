@@ -1,5 +1,5 @@
 // Each Live process as ordered steps lit from real state; FlowSteps draws them.
-import type { CrowdLive, LocalModel, MirofishState, TestLiveRun, TestProfile } from './hub-types'
+import type { CrowdLive, LocalModel, MirofishState, TestLab, TestLiveRun, TestProfile } from './hub-types'
 import { crowdStory, eta } from './live-story'
 import { summaryLine, type SourceRun } from './source-check'
 
@@ -70,6 +70,12 @@ export function crowdRunSteps(r: TestLiveRun, p?: TestProfile['crowd']): Step[] 
   const at = furthest(r.tail, [[/^Estimate before pilot/, 1], [/^Over cap/, 1], [/^Pilot:/, 2], [/haiku panel/i, 2], [/^Spent \$/, 5]])
   if (r.state === 'running' && r.tail.some(l => /^Over cap/.test(l))) return light(steps, 1, 'bad', 'Over the cost cap')
   return fromTail(r, steps, Math.max(0, at))
+}
+
+/** A project's profile, else the default; Local models only runs every MiroFish sim on the local tier, whatever the profile says. */
+export function labProfile(lab: TestLab | undefined, project: string): TestProfile | undefined {
+  const p = lab?.profiles.find(x => x.project === project) ?? lab?.profiles.find(x => x.project === '*')
+  return p && lab?.localOnly !== false ? { ...p, mirofish: { ...p.mirofish, tier: 'local' } } : p
 }
 
 function mfBase(p?: TestProfile['mirofish']): Step[] {

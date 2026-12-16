@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { CrowdLive, MirofishState, TestLiveRun, TestProfile } from './hub-types'
-import { brief, crowdRunSteps, crowdSettings, crowdSteps, light, localSteps, mirofishRunSteps, mirofishSettings, mirofishSteps, runSteps, sourceSteps, type Step } from './live-flow'
+import { brief, crowdRunSteps, crowdSettings, crowdSteps, labProfile, light, localSteps, mirofishRunSteps, mirofishSettings, mirofishSteps, runSteps, sourceSteps, type Step } from './live-flow'
 
 const crowd = (over: Partial<CrowdLive> = {}): CrowdLive => ({ run: 'r', startedAt: 0, lastAt: 50_000, items: 2000, done: 1340, ended: false, votes: [{ label: 'List', n: 402 }, { label: 'Map', n: 188 }], noPreference: 80, feed: [], ...over })
 const sim = (over: Partial<MirofishState> = {}): MirofishState => ({ simId: 's', step: 'rounds', round: 7, rounds: 10, percent: 70, etaMs: 460_000, reportReady: false, ...over })
@@ -125,4 +125,13 @@ test('settings read the profile in words', () => {
   assert.equal(m.People, '2 named people')
   assert.match(m['Model tier'], /^Local/)
   assert.match(crowdSteps(undefined, p.crowd)[0].detail ?? '', /10% phone/)
+})
+
+test('Local models only shows the local MiroFish tier on every profile', () => {
+  const p: TestProfile = { project: '*', app: 'desktop', audience: '', updatedAt: 0, crowd: { on: true, personas: 10000, orders: 'both', panel: true, panelSize: 60, device: { phone: 10, desktop: 80, tablet: 10 }, cap: 5, verdict: 'all-agree' }, mirofish: { on: false, agents: 30, rounds: 12, tier: 'local', people: 'Maya\nTheo\n' }, react: { noWinner: 'report', regression: 'flag', reasonRepeat: 5, showTop2: true } }
+  const lab = { profiles: [p, { ...p, project: 'App', mirofish: { ...p.mirofish, tier: 'free' as const } }], plans: [], agreement: [], lessons: [], runs: [] }
+  assert.equal(labProfile({ ...lab, localOnly: false }, 'App')?.mirofish.tier, 'free')
+  assert.equal(labProfile(lab, 'App')?.mirofish.tier, 'local')
+  assert.equal(labProfile({ ...lab, localOnly: true }, 'Other')?.project, '*')
+  assert.equal(labProfile(undefined, 'App'), undefined)
 })

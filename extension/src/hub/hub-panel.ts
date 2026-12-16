@@ -67,7 +67,7 @@ import { keptSecret, PANEL_SECRET } from './lan'
 import { forgetAccessNote, syncAccessNote } from './access-note'
 import { Posters, tickWork } from './posters'
 import { fieldsJson } from './state-json'
-import { deleteProfile, readLab, recordPick, saveProfile, screenProjects } from './test-lab'
+import { deleteProfile, readLab, recordPick, saveLocalOnly, saveProfile, screenProjects } from './test-lab'
 import { checkDeploys, deployCommand, readDeploys } from './deploy'
 import { readRuns, runMissing, startRun, stopRun } from './test-run'
 import { holdForLoad } from './load'
@@ -1304,6 +1304,8 @@ export function handleHubMessage(m: WebviewToExtensionMessage): boolean | string
       } catch (err) { return refuse((err as Error).message) }
     case 'hub-test-profile':
       try { hub.set({ testLab: saveProfile(m.profile) }); return true } catch (err) { return refuse((err as Error).message) }
+    case 'hub-test-local':
+      try { hub.set({ testLab: saveLocalOnly(m.on) }); return true } catch (err) { return refuse((err as Error).message) }
     case 'hub-test-profile-delete':
       try { hub.set({ testLab: deleteProfile(m.project) }); return true } catch (err) { return refuse((err as Error).message) }
     case 'hub-test-pick':

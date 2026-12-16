@@ -7,6 +7,7 @@ import { execFile } from 'child_process'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
+import { localOnly } from './test-lab'
 import type { AiStatus, AutoPick } from './types'
 
 /** Whether a run gets the auto pick: its own auto (New chat, the Start popover) wins, else the gear's Auto pick per task, on unless false. */
@@ -47,8 +48,14 @@ export function pickAi(o: { text: string; codexReady: boolean; label?: string })
   return { ai: 'codex', reason: `${WHY[role]}, and Codex benched best on those` }
 }
 
-/** Codex is on PATH and not signed out. Its 5h usage never blocks it: pickCodexRun only holds xhigh back. */
+/** Codex is on PATH and not signed out. Its usage is codexFull's call. */
 export const codexUsable = (ais: AiStatus[]) => { const c = ais.find(a => a.id === 'codex'); return !!c?.installed && c.signedIn !== false }
+
+/** Over this percent of a Codex window, a Codex run may stop on the limit halfway. Keep in step with usage-meter codex-first.ts CODEX_FULL. */
+export const CODEX_FULL = 85
+/** A Codex 5h or week window over CODEX_FULL and not past its reset. */
+export const codexFull = (windows: Array<{ kind?: string; percentUsed: number; resetsAt?: string }>, reset: (v?: string) => number, now = Date.now()) =>
+  windows.some(w => (w.kind === 'codex_five_hour' || w.kind === 'codex_seven_day') && w.percentUsed > CODEX_FULL && !(reset(w.resetsAt) <= now))
 
 type Run = (preset: string, input: string) => Promise<string | undefined>
 const viaJev: Run = (preset, input) => new Promise(done => execFile('python3', [JEV, 'ask', '--preset', preset, '--input', input],
@@ -85,13 +92,13 @@ export async function jevLabels(task: string, preset: string, run: Run = viaJev,
 /** Jev's role for the task, or undefined when unsure, missing or slower than ms. */
 export const jevRole = async (task: string, preset: string, run: Run = viaJev, ms = 2000) => (await jevLabels(task, preset, run, ms)).role
 
-/** Jev's labels when the project has a route preset and the skill is installed, else none. */
-export const labelTask = (text: string, preset?: string): Promise<JevLabels> => (preset && fs.existsSync(JEV) && text.trim() ? jevLabels(text, preset) : Promise.resolve({}))
+/** Jev's labels when the project has a route preset and the skill is installed, else none. Local models only skips Jev: a cold local model misses the 2 s window. */
+export const labelTask = (text: string, preset?: string): Promise<JevLabels> => (preset && fs.existsSync(JEV) && text.trim() && !localOnly() ? jevLabels(text, preset) : Promise.resolve({}))
 
 /** The full pick: Jev when the project has a route preset and the skill is installed, else the keywords. labels: already fetched, so the call is not made twice. */
-export async function autoPick(text: string, ais: AiStatus[], preset?: string, labels?: JevLabels): Promise<AutoPick> {
+export async function autoPick(text: string, ais: AiStatus[], preset?: string, labels?: JevLabels, codexOut = false): Promise<AutoPick> {
   const label = (labels ?? await labelTask(text, preset)).role
-  return pickAi({ text, codexReady: codexUsable(ais), label })
+  return pickAi({ text, codexReady: codexUsable(ais) && !codexOut, label })
 }
 
 /** The first message with Claude Code's ultrathink keyword once at the end; a slash command keeps its line as typed. */

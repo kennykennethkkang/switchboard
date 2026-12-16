@@ -200,6 +200,8 @@ describe('handoff notes', () => {
     assert.match(note, /^# Handoff: Armasu, 2026-10-27 09:05 UTC\n/)
     assert.match(note, /Folder: \/u\/Armasu\nBranch: main\nPlan: \/u\/Armasu\/p\.md\n/)
     assert.ok(note.includes('x'.repeat(500)) && !note.includes('x'.repeat(501)))
+    assert.match(note, /filled its context/)
+    assert.match(codexNote({ project: 'A', cwd: '/a', branch: 'main', why: 'Stopped on the limit.' }), /\nStopped on the limit\.\n/)
   })
 })
 

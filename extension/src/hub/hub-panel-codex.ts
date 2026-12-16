@@ -20,6 +20,8 @@ import { readGroups } from './split'
 import { sweepContainers } from './devcontainer'
 import { autoMergeOn, cleanWorktree, endedMerges, endedWorktrees, gitOp, liveIn, mainOf, mergeDue, mergeOnEnd, queueEnded, sweepChats, triedLately, worktreeDirs, type MergeClock } from './git'
 import { learnTick, usageOk } from './learn'
+import { codexFull } from './picker'
+import { CLAUDE_AFTER_MS, codexWait } from './limit-pause'
 import { holdForLoad, releaseHeld } from './load'
 import { rememberChats } from './reap'
 import { codeTask } from './smart-pick'
@@ -125,7 +127,12 @@ export function codexPanel(d: {
       if (c.ai !== 'codex' || !c.live || c.status !== 'idle' || c.updatedAt === undefined || !file || limitRead.get(c.sessionId) === c.updatedAt) continue
       limitRead.set(c.sessionId, c.updatedAt)
       const { limit } = lastCodexTurn(await rolloutLines(file, c.updatedAt))
-      if (limit) hub.hook({ session_id: c.sessionId, cwd: c.cwd, hook_event_name: 'StopFailure', error: 'rate_limit', last_assistant_message: limit, ai: 'codex' }, Date.now(), !codexTied(c.sessionId))
+      if (!limit || d.state().handedOff.has(c.sessionId)) continue
+      hub.hook({ session_id: c.sessionId, cwd: c.cwd, hook_event_name: 'StopFailure', error: 'rate_limit', last_assistant_message: limit, ai: 'codex' }, Date.now(), !codexTied(c.sessionId))
+      // A long wait for the reset: Claude finishes the task instead of the chat sitting on Codex.
+      const wait = codexWait(limit, hub.get().codexKept ?? [], resetMs)
+      if (!codexTied(c.sessionId) || (wait !== undefined && wait <= CLAUDE_AFTER_MS)) continue
+      await handCodexOff(c, 'claude', "The old Codex chat stopped on Codex's usage limit. Read the plan and the repo state, then finish its task here.")
     }
   }
 
@@ -332,25 +339,37 @@ export function codexPanel(d: {
     hub.setCodexWaits(held.map(c => ({ sessionId: c.sessionId, tasks: 1, next: `v${chainVersion(c.name) + 1}`, since: d.state().codexBusySince.get(c.sessionId) ?? Date.now() })))
     for (const c of due) {
       d.state().codexBusySince.delete(c.sessionId)
-      d.state().handedOff.add(c.sessionId)
-      void d.store()?.update(d.handedKey, [...d.state().handedOff].slice(-200))
-      const project = projectName(c.cwd)
-      const plan = await newestPlanFile(c.cwd)
-      const file = codexFiles.get(c.sessionId)
-      const prompt = file ? lastCodexPrompt(await rolloutLines(file)) : undefined
-      const note = path.join(os.homedir(), '.claude', 'handoffs', project, handoffFile(project, planLabel(plan), c.sessionId))
-      try {
-        await fs.promises.mkdir(path.dirname(note), { recursive: true })
-        const goal = goalFor(c.cwd, c.sessionId)
-        await fs.promises.writeFile(note, codexNote({ project, cwd: c.cwd, branch: headBranch(c.cwd) ?? 'unknown', plan, prompt }) + (goal ? `\n${goalHandoffLine(goal)}\n` : ''))
-      } catch (err) {
-        // Unmarked, so the next refresh tries again.
-        d.state().handedOff.delete(c.sessionId)
-        log.warn('A Codex handoff note could not be written:', err)
-        continue
-      }
-      if (await continueInFreshChat({ sessionId: c.sessionId, cwd: c.cwd, note, plan, name: c.name, ai: 'codex' }, ws)) d.state().closingCodex.add(c.sessionId)
+      // A full context with Codex near its limit too: the fresh chat would stop on the limit, so Claude takes it.
+      await handCodexOff(c, codexFull([...hub.get().live.flatMap(l => l.limits), ...(hub.get().codexKept ?? [])], resetMs) ? 'claude' : 'codex')
     }
+  }
+
+  /** Continues a Codex chat in a fresh chat on ai from a handoff note; the old one closes once idle. */
+  async function handCodexOff(c: ChatRow, ai: 'codex' | 'claude', why?: string): Promise<boolean> {
+    // The context-full and limit paths both run each refresh: the first one wins.
+    if (d.state().handedOff.has(c.sessionId)) return false
+    d.state().handedOff.add(c.sessionId)
+    void d.store()?.update(d.handedKey, [...d.state().handedOff].slice(-200))
+    const project = projectName(c.cwd)
+    const plan = await newestPlanFile(c.cwd)
+    const file = codexFiles.get(c.sessionId)
+    const prompt = file ? lastCodexPrompt(await rolloutLines(file)) : undefined
+    const note = path.join(os.homedir(), '.claude', 'handoffs', project, handoffFile(project, planLabel(plan), c.sessionId))
+    try {
+      await fs.promises.mkdir(path.dirname(note), { recursive: true })
+      const goal = goalFor(c.cwd, c.sessionId)
+      await fs.promises.writeFile(note, codexNote({ project, cwd: c.cwd, branch: headBranch(c.cwd) ?? 'unknown', plan, prompt, why }) + (goal ? `\n${goalHandoffLine(goal)}\n` : ''))
+    } catch (err) {
+      // Unmarked, so the next refresh tries again.
+      d.state().handedOff.delete(c.sessionId)
+      log.warn('A Codex handoff note could not be written:', err)
+      return false
+    }
+    if (!(await continueInFreshChat({ sessionId: c.sessionId, cwd: c.cwd, note, plan, name: c.name, ai }, workspace()))) return false
+    d.state().closingCodex.add(c.sessionId)
+    // A retry would resume the old chat at the reset and run the task twice.
+    hub.dropRetry(c.sessionId)
+    return true
   }
   return { refreshChats, runInNewChat }
 }

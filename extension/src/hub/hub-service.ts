@@ -1153,6 +1153,11 @@ export class HubService {
     return out.map(([sessionId, r]) => ({ sessionId, cwd: r.cwd!, ...(r.agents ? { agents: r.agents } : {}), ...(r.paused ? { paused: true } : {}), ...(r.ai ? { ai: r.ai } : {}) }))
   }
 
+  /** A chat handed to a fresh one: resuming it after the reset would run the task twice. */
+  dropRetry(sessionId: string): void {
+    if (this.retries.delete(sessionId)) this.saveRetries()
+  }
+
   /** A limited chat is waiting on its reset. */
   retrying(): boolean {
     return this.retries.size > 0

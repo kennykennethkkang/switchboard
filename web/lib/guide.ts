@@ -29,7 +29,7 @@ export const GUIDE: GuideStep[] = [
   { id: 'ship', page: 'ship', coder: true, title: 'Ship', text: 'Pick a repo or worktree, then commit, push or merge it, with or without a chat.', target: '.sp-list, ' + PAGE },
   { id: 'deploy', page: 'ship', coder: true, title: 'Deploy', text: 'Deploy now puts the site live. Auto deploy is on until you switch it off: each push to the default branch goes live.', target: '.sp-deploy-go, .sp-deploy-auto, .sp-deploy', where: 'On Ship, pick a repo that has a deploy target.' },
   { id: 'map', page: 'map-board', coder: true, title: 'Map', text: 'Agents shows chats at work. Code shows how the files connect. Memory shows what Claude remembers.', target: '.map-modes' },
-  { id: 'lab', page: 'lab', coder: true, title: 'Lab and A/B tests', text: 'How each project is tested and what past tests taught. With A/B testing on, chats test design options on crowd-ab and MiroFish before they ask you.', target: '.lab-ab, ' + PAGE, open: ['.pk-seg button', 'Setup'] },
+  { id: 'lab', page: 'lab', coder: true, title: 'Lab and A/B tests', text: 'How each project is tested and what past tests taught. With A/B testing on, chats test design options on crowd-ab and MiroFish before they ask you. Local models only, on by default, runs both on Ollama on this Mac and blocks OpenRouter for every chat.', target: '.lab-ab, ' + PAGE, open: ['.pk-seg button', 'Setup'] },
 ]
 
 /** Steps by page title in list order; the three map modes share Map. */

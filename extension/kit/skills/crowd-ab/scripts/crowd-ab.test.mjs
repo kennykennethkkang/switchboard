@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { wilson, aggregate, decode, personas, report, votesFromRatings, parseDevice, pythonRun, jevUp, loadOk } from './crowd-ab.mjs'
+import { wilson, aggregate, decode, personas, report, votesFromRatings, parseDevice, pythonRun, jevUp, loadOk, localOnly } from './crowd-ab.mjs'
 
 const v = (pick, n, seg = { age: '25-34', device: 'phone' }, reason = 'clearer') => Array.from({ length: n }, () => ({ pick, reason, seg }))
 
@@ -18,12 +18,30 @@ test('Jev readiness checks credentials without running a live status call', asyn
   fs.writeFileSync(script, '')
   fs.writeFileSync(keyFile, 'present')
   const calls = []
-  assert.equal(jevUp(script, keyFile, '', (...args) => { calls.push(args); return { status: 0 } }, 'darwin'), true)
+  assert.equal(jevUp(script, keyFile, '', (...args) => { calls.push(args); return { status: 0 } }, 'darwin', false), true)
   assert.deepEqual(calls, [])
   fs.writeFileSync(keyFile, '  \n')
-  assert.equal(jevUp(script, keyFile, '', () => ({ status: 1 }), 'darwin'), false)
-  assert.equal(jevUp(script, path.join(dir, 'missing'), ' ', (...args) => { calls.push(args); return { status: 0 } }, 'darwin'), true)
+  assert.equal(jevUp(script, keyFile, '', () => ({ status: 1 }), 'darwin', false), false)
+  assert.equal(jevUp(script, path.join(dir, 'missing'), ' ', (...args) => { calls.push(args); return { status: 0 } }, 'darwin', false), true)
   assert.deepEqual(calls[0].slice(0, 2), ['security', ['find-generic-password', '-s', 'switchboard', '-a', 'OPENROUTER_API_KEY']])
+  fs.rmSync(dir, { recursive: true, force: true })
+})
+
+test('Local only asks jev.py status for Ollama instead of looking for an OpenRouter key', async () => {
+  const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path')
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'jev-local-'))
+  const script = path.join(dir, 'jev.py')
+  fs.writeFileSync(script, '')
+  const calls = []
+  assert.equal(jevUp(script, path.join(dir, 'key'), 'sk-present', (...args) => { calls.push(args); return { status: 1 } }, 'darwin', true), false)
+  assert.deepEqual(calls.map(c => c.slice(0, 2)), [['python3', [script, 'status']]])
+  assert.equal(calls[0][2].timeout, undefined)  // a wait in the Ollama queue must not read as Ollama down
+  assert.equal(jevUp(script, path.join(dir, 'key'), '', () => ({ status: 0 }), 'darwin', true), true)
+  assert.equal(localOnly(dir), true)
+  fs.writeFileSync(path.join(dir, 'profiles.json'), JSON.stringify({ localOnly: false, profiles: [] }))
+  assert.equal(localOnly(dir), false)
+  fs.writeFileSync(path.join(dir, 'profiles.json'), JSON.stringify({ localOnly: true, profiles: [] }))
+  assert.equal(localOnly(dir), true)
   fs.rmSync(dir, { recursive: true, force: true })
 })
 

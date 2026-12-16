@@ -36,6 +36,16 @@ export function limitReset(text: string, now = Date.now()): number | undefined {
   return at
 }
 
+// A Codex chat stopped on its limit waits on Codex up to this long; a longer or unknown wait hands it to Claude.
+export const CLAUDE_AFTER_MS = 60 * 60_000
+
+/** Time until Codex works again after a limit stop: the later of the message's reset and any Codex window at 99% or over. undefined when neither says. */
+export function codexWait(text: string, windows: Limit[], resetMs: (v?: string) => number, now = Date.now()): number | undefined {
+  const told = limitReset(text, now)
+  const resets = [...(told === undefined ? [] : [told]), ...windows.filter(w => w.kind.startsWith('codex_') && w.percentUsed >= 99).map(w => resetMs(w.resetsAt))].filter(t => t > now)
+  return resets.length ? Math.max(...resets) - now : undefined
+}
+
 /** The window at or past pct, with its reset; undefined below it or with the pause off (pct null). */
 export function pauseDue(windows: Limit[], pct: number | null | undefined, resetMs: (v?: string) => number, now = Date.now()): { kind: string; percent: number; resetsAt?: number } | undefined {
   if (pct === null || pct === undefined) return undefined

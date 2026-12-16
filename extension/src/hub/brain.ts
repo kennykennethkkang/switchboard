@@ -128,9 +128,10 @@ export function brief(state: HubState, cwd: string, self: string, now = Date.now
     const profile = own ?? (lab.screens?.includes(project) ? lab.profiles.find(p => p.project === '*') : undefined)
     const tools: string[] = [], crowd = profile?.crowd, sim = profile?.mirofish
     if (crowd?.on) tools.push(`crowd-ab (${crowd.personas} personas${crowd.panel ? `, haiku panel ${crowd.panelSize}` : ''})`)
-    if (sim?.on) tools.push(`a MiroFish sim (${sim.agents} agents, ${sim.rounds} rounds, --tier ${sim.tier})`)
+    const local = lab.localOnly !== false
+    if (sim?.on) tools.push(`a MiroFish sim (${sim.agents} agents, ${sim.rounds} rounds, --tier ${local ? 'local' : sim.tier})`)
     lines.push(tools.length
-      ? `A/B testing is on for ${project} (${profile?.app} app): before a design question, run ${tools.join(' and ')} with --project ${project}.`
+      ? `A/B testing is on for ${project} (${profile?.app} app): before a design question, run ${tools.join(' and ')} with --project ${project}.${local ? ' Local models only is on: Jev and MiroFish run on Ollama and OpenRouter is blocked, so pass no --important.' : ''}`
       : `A/B testing is off for ${project}: skip crowd-ab and MiroFish before design questions.`)
   }
   if (others.length) {

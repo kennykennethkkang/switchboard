@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { CrowdLive, HubState, LocalModel, MirofishReport, MirofishState, Project, SwitchboardControls, TestLab, TestLiveRun } from '@/lib/hub-types'
-import { brief, crowdRunSteps, crowdSettings, crowdSteps, localSteps, mirofishRunSteps, mirofishSettings, mirofishSteps, runSteps, sourceSteps, type Step } from '@/lib/live-flow'
+import { brief, crowdRunSteps, crowdSettings, crowdSteps, labProfile, localSteps, mirofishRunSteps, mirofishSettings, mirofishSteps, runSteps, sourceSteps, type Step } from '@/lib/live-flow'
 import { crowdStory, localModelStory, mfRunning, mirofishStory, type Story } from '@/lib/live-story'
 import { runningChecks } from '@/lib/source-check'
 import type { SmartState } from '@/lib/smart'
@@ -154,7 +154,7 @@ function RunForm({ lab, send, onStarted }: { lab?: TestLab; send: Send; onStarte
   const [opts, setOpts] = useState<Opt[]>([{ label: 'A', text: '' }, { label: 'B', text: '' }])
   const min = tool === 'crowd' ? 2 : 1
   const shown = opts
-  const prof = lab?.profiles.find(p => p.project === project) ?? lab?.profiles.find(p => p.project === '*')
+  const prof = labProfile(lab, project)
   const ready = goal.trim() && shown.length >= min && shown.every(o => o.label.trim() && o.text.trim())
   const set = (i: number, o: Partial<Opt>) => setOpts(opts.map((x, j) => j === i ? { ...x, ...o } : x))
   const uses = prof && (tool === 'crowd'
@@ -297,7 +297,7 @@ function Process({ id, title, why, live, steps, settings, onSetup }: { id: strin
 
 function HowView({ lab, mirofish, crowd, localModels = [], sourceChecks = [], testRuns = [], onSetup }: Pick<Props, 'lab' | 'mirofish' | 'crowd' | 'localModels' | 'sourceChecks' | 'testRuns'> & { onSetup: () => void }) {
   const [project, setProject] = useState('*')
-  const prof = lab?.profiles.find(p => p.project === project) ?? lab?.profiles.find(p => p.project === '*')
+  const prof = labProfile(lab, project)
   // live state first, else the newest run started here, so a lit step is always real
   const cRun = testRuns.find(r => r.tool === 'crowd' && r.state === 'running'), mRun = testRuns.find(r => r.tool === 'mirofish' && r.state === 'running')
   const check = sourceChecks.find(r => !r.done) ?? sourceChecks[0], model = localModels[0], run = testRuns[0]
@@ -317,7 +317,7 @@ function HowView({ lab, mirofish, crowd, localModels = [], sourceChecks = [], te
         live={run?.state === 'running'} steps={runSteps(run)} settings={run ? [['Newest run', `${run.goal} (${RUN_PILL[run.state].toLowerCase()})`]] : undefined} onSetup={onSetup} />
       <Process id="sc" title="Source check" why="How far to trust the links behind an answer. Every link gets a score and a band with its reasons."
         live={!!check && !check.done} steps={sourceSteps(check)} settings={[['Sources', 'Up to 12 per check'], ['Kept here', 'Checks from the last 7 days']]} />
-      <Process id="local" title="Local model" why="A model in this Mac's RAM, for $0 runs. MiroFish uses it on the local tier."
+      <Process id="local" title="Local model" why="A model in this Mac's RAM, for $0 runs. MiroFish uses it on the local tier, and Jev while Local models only is on."
         live={!!model} steps={localSteps(model)} settings={prof ? [['MiroFish tier', prof.mirofish.tier === 'local' ? 'Local: always this model' : prof.mirofish.tier === 'auto' ? 'Auto: local when past runs did best with it and RAM allows' : 'Free: not used']] : undefined} onSetup={onSetup} />
     </div>
   )

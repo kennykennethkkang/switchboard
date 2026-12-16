@@ -78,12 +78,13 @@ describe('brain rules', () => {
 describe('brain brief', () => {
   it('puts the screen default first and honors explicit profiles even without screens', () => {
     const def = preset('*', 'web'), own = preset('Armasu', 'phone')
-    const line = (profiles: typeof def[], screens: string[]) => brief(state([chat('other', '/w/Armasu')], {
-      testLab: { profiles, screens, runs: [], plans: [], agreement: [], lessons: [] },
+    const line = (profiles: typeof def[], screens: string[], localOnly = false) => brief(state([chat('other', '/w/Armasu')], {
+      testLab: { profiles, screens, runs: [], plans: [], agreement: [], lessons: [], localOnly },
     }), '/w/Armasu/app', 'me', NOW).split('\n')[1]
     const off = 'A/B testing is off for Armasu: skip crowd-ab and MiroFish before design questions.'
     assert.equal(line([def], []), off)
     assert.equal(line([def], ['Armasu']), 'A/B testing is on for Armasu (web app): before a design question, run crowd-ab (1000 personas, haiku panel 30) and a MiroFish sim (20 agents, 10 rounds, --tier auto) with --project Armasu.')
+    assert.equal(line([def], ['Armasu'], true), 'A/B testing is on for Armasu (web app): before a design question, run crowd-ab (1000 personas, haiku panel 30) and a MiroFish sim (20 agents, 10 rounds, --tier local) with --project Armasu. Local models only is on: Jev and MiroFish run on Ollama and OpenRouter is blocked, so pass no --important.')
     own.crowd.on = false
     own.mirofish.tier = 'local'
     assert.equal(line([def, own], []), 'A/B testing is on for Armasu (phone app): before a design question, run a MiroFish sim (20 agents, 10 rounds, --tier local) with --project Armasu.')

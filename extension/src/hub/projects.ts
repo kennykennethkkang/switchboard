@@ -274,11 +274,11 @@ export function crossNote(o: { from: AiId; project: string; cwd: string; asked?:
 }
 
 /** The note Switchboard writes for a full Codex chat, which has no usage mod to write one. */
-export function codexNote(o: { project: string; cwd: string; branch: string; plan?: string; prompt?: string }, now = Date.now()): string {
+export function codexNote(o: { project: string; cwd: string; branch: string; plan?: string; prompt?: string; why?: string }, now = Date.now()): string {
   return [
     `# Handoff: ${o.project}, ${stamp(now).replace('T', ' ')} UTC`, '',
     `Folder: ${o.cwd}`, `Branch: ${o.branch}`, `Plan: ${o.plan ?? 'none'}`, '',
     '## Last prompt', '', (o.prompt ?? '(none found)').slice(0, 500), '',
-    'The old Codex chat filled its context. Read the plan and the repo state, then carry on with the open tasks.', '',
+    o.why ?? 'The old Codex chat filled its context. Read the plan and the repo state, then carry on with the open tasks.', '',
   ].join('\n')
 }

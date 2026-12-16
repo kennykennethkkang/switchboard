@@ -66,6 +66,15 @@ describe('codex-screen', { skip: process.platform === 'win32' }, () => {
     fs.rmSync(dir, { recursive: true, force: true })
   })
 
+  it('fails a turn that ended on the usage limit, even with a message from before it', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cs-'))
+    const run = bridge(dir, ['exec', '--limit', '-o', path.join(dir, 'last'), '-'], 'brief limit')
+    assert.equal(await run.exit, 1)
+    assert.match(run.out(), /Its last message:\nhalf done\nYou've hit your usage limit[^\n]*\n$/)
+    assert.equal(fs.existsSync(path.join(dir, 'last')), false)
+    fs.rmSync(dir, { recursive: true, force: true })
+  })
+
   it('runs plain from the home folder, which it never trusts', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cs-'))
     const run = bridge(dir, ['exec', '-o', path.join(dir, 'last'), '-'], 'brief home', {}, os.homedir())

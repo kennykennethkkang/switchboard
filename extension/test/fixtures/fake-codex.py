@@ -20,6 +20,9 @@ sys.stdout.flush()
 if '--stuck' in argv:
     time.sleep(600)
 put({'type': 'event_msg', 'payload': {'type': 'task_started'}})
+if '--limit' in argv:
+    put({'type': 'event_msg', 'payload': {'type': 'task_complete', 'last_agent_message': 'half done', 'error': {'message': "You've hit your usage limit. Try again at 6:47 AM.", 'codex_error_info': 'usage_limit_exceeded'}}})
+    time.sleep(600)
 if '--abort' in argv:
     put({'type': 'event_msg', 'payload': {'type': 'turn_aborted', 'reason': 'interrupted'}})
     time.sleep(600)

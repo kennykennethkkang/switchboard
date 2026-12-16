@@ -130,6 +130,7 @@ const SHAPES: { [T in HubCommand['type']]: { [K in Exclude<keyof Extract<HubComm
     reset: opt(bool),
   },
   'hub-test-profile': { profile: isTestProfile },
+  'hub-test-local': { on: bool },
   'hub-test-profile-delete': { project: v => typeof v === 'string' && v.length > 0 && v.length <= 120 && !/[\/\\\0\r\n]/.test(v) },
   'hub-test-pick': { run: slug, picked: v => typeof v === 'string' && v.length > 0 && v.length <= 500 },
   'hub-deploy': { path: deployPath },
@@ -282,7 +283,7 @@ export function commandProblem(c: unknown): string | undefined {
 // hub-sweep-approve stays open: the ask server sends it, and Kenneth confirms it in a modal (sweep.ts confirmApprove).
 // hub-env-setup writes saved keys into a project's env file, hub-tool-add installs a repo, hub-auto-merge merges into main, hub-update-reload cuts off every chat.
 // hub-dev-start and hub-todo-run stay open: a chat can run a dev server or start a peer chat (todo_add) on its own.
-const PANEL_ONLY = new Set(['hub-git', 'hub-deploy', 'hub-deploy-auto', 'hub-key-save', 'hub-key-test', 'hub-key-remove', 'hub-setting', 'hub-approve', 'hub-open-url', 'hub-device', 'hub-env-setup', 'hub-tool-add', 'hub-auto-merge', 'hub-update-reload', 'hub-research-reveal', 'hub-research-pdf'])
+const PANEL_ONLY = new Set(['hub-git', 'hub-deploy', 'hub-deploy-auto', 'hub-key-save', 'hub-key-test', 'hub-key-remove', 'hub-setting', 'hub-approve', 'hub-open-url', 'hub-device', 'hub-env-setup', 'hub-tool-add', 'hub-auto-merge', 'hub-update-reload', 'hub-research-reveal', 'hub-research-pdf', 'hub-test-local'])
 
 // The header keeps the token out of URLs; ?token= stays for older windows and mods. A header, when sent, is the only one read.
 const tokenOf = (u: URL, header?: string) => header ?? u.searchParams.get('token')

@@ -12,6 +12,7 @@ import { execFile } from 'child_process'
 import { createHash } from 'crypto'
 import { writeJsonAtomic } from '../fs-utils'
 import { JEV } from './picker'
+import { localOnly } from './test-lab'
 import { ownWords } from './smart-pick'
 import type { ChatProfile, Installed, SmartRecord } from './types'
 import type { HubService } from './hub-service'
@@ -173,9 +174,9 @@ export function memoAsk(ask: JevAsk, max = 50): JevAsk {
   }
 }
 
-/** One Jev request: a noul question per tool, all answered in parallel on the same task (about 0.6 s for 180); undefined when Jev is missing, slow or fails. */
+/** One Jev request: a noul question per tool, all answered in parallel on the same task (about 0.6 s for 180); undefined when Jev is missing, slow or fails, or Local models only is on (180 local answers miss the 3 s window). */
 const viaJev: JevAsk = memoAsk(async (task, items) => {
-  if (!fs.existsSync(JEV)) return undefined
+  if (!fs.existsSync(JEV) || localOnly()) return undefined
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-tools-'))
   try {
     const used = items.slice(0, JEV_MAX)

@@ -5,7 +5,9 @@ description: Use when the user says "crowd ab", "1000 AI users", "synthetic user
 
 # Crowd A/B
 
-A panel of synthetic users votes between 2 to 4 options. Default 1000 personas through Jev (claude-x-jev), about $0.05 for two short options. It is a cheap sniff test of preference, not a measure of real conversion.
+A panel of synthetic users votes between 2 to 4 options. Default 1000 personas through Jev (claude-x-jev). It is a cheap sniff test of preference, not a measure of real conversion.
+
+While Switchboard Lab's Local models only switch is on (the default), jev.py rates on Ollama (qwen3 4b) and nothing reaches OpenRouter: $0, about 0.28 s a rating, so 1000 personas x 4 options take about 20 minutes on a 16 GB Mac. With it off, Jev runs on OpenRouter at about $0.05 for two short options.
 
 ## When to run
 
@@ -40,8 +42,8 @@ What it does, so you do not redo it by hand:
 - Builds N personas varied by age, tech skill, device, accessibility needs, intent and patience (seeded, repeatable).
 - Jev: rates each option alone per persona (5 level appeal score plus the main reason from a fixed list: clearer, faster, trust, looks, accessible, familiar, none), one call per persona per option. The persona's pick is the higher score; scores within 0.15 of a level count as no preference. Never ask Jev to pick between options shown side by side: in a 1000 persona test it chose whichever was shown first 99.4% of the time. Jev returns labels only, never prose, so reasons are categories.
 - Haiku panel: shows all options in a shuffled order per persona so position bias cancels, and reports how often the option shown first won (near 50% for two options means no bias; far off means the panel is reading position, not content).
-- Prints a cost estimate, runs a 10 persona pilot, extrapolates the real cost and stops if it is over `--cap` (default $1).
-- Fallback when Jev or its OpenRouter key is missing (or `--panel`): 30 personas via `claude -p --model haiku`, 4 at a time, with a one-line free text reason each. A fallback without `--panel` caps `--n` at the profile's `panelSize`, or 30 when unset. Stops on "hit your" usage limits. A winner needs Jev too: follow Deciding a winner.
+- Prints a cost estimate, runs a 10 persona pilot, extrapolates the real cost and stops if it is over `--cap` (default $1). Under Local only it prints the rating count and the pilot's time estimate instead.
+- Fallback when Jev or its OpenRouter key is missing, under Local only when Ollama or its model is not ready (`python3 <claude-x-jev>/scripts/jev.py status` says which), or with `--panel`: 30 personas via `claude -p --model haiku`, 4 at a time, with a one-line free text reason each. A fallback without `--panel` caps `--n` at the profile's `panelSize`, or 30 when unset. Stops on "hit your" usage limits. A winner needs Jev too: follow Deciding a winner.
 - Live in Switchboard: every rating (Jev) or pick (haiku panel) lands in `~/.claude/switchboard/jev/<run>.jsonl`, and the Plan tab's Crowd A/B card shows the running vote share and the newest ratings as they come in.
 
 ## Deciding a winner
@@ -68,6 +70,7 @@ After the user picks a label, record it with `node <this skill>/scripts/crowd-ab
 - Synthetic users share one model's taste. Treat a narrow win as a tie, and never as proof real users agree.
 - Keep option text comparable in length and detail; a richer description wins on detail, not merit.
 - The OpenRouter key is saved for jev.py. Never print it or pass it on the command line.
+- The local model is not Jev. Bench of 2026-12-15 on 200 personas of two past questions: on the to-do layouts it named the same winner as Jev (and the user's pick), and every persona both found decisive agreed (117 of 117); on the map themes it crowned the longest description (Neon), which neither Jev (Abyss) nor the user (Orbit) picked, with appeal scores uncorrelated with Jev's (r = -0.13). Its reasons come back "none" for most ratings. Lean on the haiku panel and the both-orders rule even more, and treat a local win for the most detailed option as a warning.
 
 ## Test
 

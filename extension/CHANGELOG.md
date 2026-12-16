@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.21.276
+
+- Auto pick no longer starts code work on Codex while a Codex 5h or week window is over 85%
+- A Codex chat that stops on its usage limit with over an hour to wait (or an unknown wait) continues in a fresh Claude chat; shorter waits still resume on Codex
+- A context-full Codex chat hands off to Claude when Codex is near its limit
+- Codex jobs that stop on the usage limit report blocked instead of returning a half-done message as the Report
+- Lab: a control too wide to sit beside its label drops to its own line
+- Kit: usage-meter 0.6.22: engineer-codex and qa-codex starts are held back while Codex is over 85% or just hit its limit in the chat, Codex reset times in epoch seconds are read right, and when Switchboard stops a silent background job the chat sees it on its next tool call instead of after its turn ends
+- Kit: local Jev runs and MiroFish sims share one Ollama queue, so a job on another model waits its turn and says so; crowd-ab no longer reads a queue wait as Ollama down
+- Kit: the rules say an open ask holds every Poll event, so a cheap-to-flip pick goes in the reply as decided
+
+## 0.21.275
+
+- Lab: Local models only switch for every project, on by default. crowd-ab's Jev ratings run on Ollama (qwen3 4b, about 20 min for 1000 personas x 4 options), MiroFish sims run on the local tier, and chat briefs say so; Auto pick and smart select skip Jev while it is on
+- Live: the How it works view shows the local MiroFish tier while Local models only is on
+- Kit: jev.py answers on a local Ollama model while Local models only is on, with Jev's answer shape from token logprobs; crowd-ab checks Ollama instead of an OpenRouter key and estimates the run time from the pilot; paid-guard 0.2.4 refuses OpenRouter calls while the switch is on; the rules say no --important or other --tier then
+
 ## 0.21.274
 
 - Deploy now and Auto deploy per site on Ship: an auto deploy runs after a clean push to the default branch, else it logs a Skipped run with the reason

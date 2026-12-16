@@ -3,7 +3,7 @@
 // message, Remote Control, a compaction). Draws nothing in the terminal.
 import type { EngineInterface, Register } from 'claude-code'
 import { budgetDenial, pausedDenial, readCompany, startsToday } from './company'
-import { askHome, count, ownerOf, poll, postLive, readNote, settle, start } from './feed'
+import { askHome, count, midTurnNote, ownerOf, poll, postLive, readNote, settle, start } from './feed'
 import { ASK, ASK_RULE, EDITS, ERRORS_KEPT, FRESH, KEEP, KEPT_TOOLS, OWN, RECALL, RESULTS_KEPT, afterTool, checkFresh, errorEntry, freshStart, handedOff, handoff, heldBack, notePlan, noteTasks, restoreFeed, saveFeed, stagesRule, wrapUp } from './handoff'
 import { POLL_MS, cwdOf, homeDir, norm, post } from './hub'
 import { carryGoal, indefiniteAsk, indefiniteDenial, indefiniteStop } from './indefinite'
@@ -14,7 +14,7 @@ import { ROLE_OPTIONS, appendRows, classify, finalRow, pickRow, readSmart, smart
 import { offerResearch } from './research'
 import { noteShell, shellsDone } from './shells'
 import { company, feed, held, live, runs, st } from './state'
-import { codexDenial } from './codex-first'
+import { LIMIT_TEXT, codexDenial, codexOutDenial } from './codex-first'
 
 const codexFirstSeen = new Set<string>()
 const SLOW = 'Switchboard did not answer in time. Ask once more.'
@@ -145,10 +145,12 @@ export const register: Register = on => {
     const { day, used } = await startsToday($)
     const denial = budgetDenial(role, used, budgets)
     if (denial) return { deny: denial }
+    const out = codexOutDenial({ role, codex: company.codexWindows, now: await $.clock.now(), limitAt: st.codexLimitAt })
+    if (out) return { deny: out }
     if (role === 'engineer' || role === 'qa') {
       const home = await homeDir($)
       const roleFile = await $.fs.read(`${home}/.claude/agents/${role}-codex.md`).then(() => true, () => false)
-      const codex = codexDenial({ role, prompt: e.prompt, session: await $.session.id(), enabled: company.codexFirst, roleFile, codex: company.codexWindows, claude: windows, now: await $.clock.now(), seen: codexFirstSeen })
+      const codex = codexDenial({ role, prompt: e.prompt, session: await $.session.id(), enabled: company.codexFirst, roleFile, codex: company.codexWindows, claude: windows, now: await $.clock.now(), seen: codexFirstSeen, limitAt: st.codexLimitAt })
       if (codex) return { deny: codex }
     }
     const base = await agentModel($, role).catch(() => undefined)
@@ -205,6 +207,9 @@ export const register: Register = on => {
       await afterTool($, command, ran.text ?? '')
     }
     if (tool === 'mcp__openrouter__get-credits' && ran.deny === undefined) await afterTool($, '', ran.text ?? '')
+    if (ran.deny === undefined && !(e as { agentId?: string }).agentId && st.notes.length) {
+      return { ...ran, context: [...(ran.context ?? []), ...st.notes.splice(0).map(midTurnNote)] }
+    }
     return ran
   })
 
@@ -223,6 +228,7 @@ export const register: Register = on => {
       // A subagent's report, one line; its whole transcript stays on disk.
       const line = redact(e.answer.split('\n').find(l => l.trim()) ?? '').trim().slice(0, 160)
       if (line) feed.results = [...feed.results.filter(r => r.id !== e.agentId), { id: e.agentId, line }].slice(-RESULTS_KEPT)
+      if (live.get(e.agentId)?.role.endsWith('-codex') && LIMIT_TEXT.test(e.answer)) st.codexLimitAt = await $.clock.now()
       if (company.smart) await endRun($, e.agentId, e.answer).catch(() => undefined)
     } else if (e.reason === 'answer') {
       st.lastAnswer = e.answer

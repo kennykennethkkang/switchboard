@@ -32,4 +32,8 @@ export const st = {
   polling: false,
   handingOff: undefined as Promise<void> | undefined,
   handoffFailedAt: undefined as number | undefined,
+  // Stop notices from the inbox, shown on the lead's next tool call (feed.ts midTurnNote).
+  notes: [] as string[],
+  // When a Codex job in this chat last stopped on Codex's usage limit.
+  codexLimitAt: undefined as number | undefined,
 }

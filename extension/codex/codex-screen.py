@@ -249,13 +249,17 @@ def run(argv, prompt, tui, last):
         print('codex screen: did not start, running codex exec', flush=True)
         return plain(argv, prompt)
     message = (done or {}).get('last_agent_message')
-    if message:
+    error = ((done or {}).get('error') or {}).get('message')
+    # A turn that ended on an error (a usage limit) can still carry a message from before it: that is no Report.
+    if message and not error:
         if last:
             with open(last, 'w') as f:
                 f.write(message)
         print(message, flush=True)
         return 0
-    error = ((done or {}).get('error') or {}).get('message')
+    if error and message:
+        print('Codex stopped before it finished. Its last message:\n' + message, flush=True)
+    # Last, so a wrapper that reads only the log tail still sees why it stopped.
     print(error or ANSI.sub(b'', bytes(screen[-4000:])).decode('utf-8', 'replace'), flush=True)
     return code if code > 0 else 1
 

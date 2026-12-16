@@ -11,7 +11,7 @@ import * as crypto from 'crypto'
 import { execFile, spawn } from 'child_process'
 import { hub, resetMs, type Handoff } from './hub-service'
 import type { AiId, ChatProfile, ChatRow, NewChatAi } from './types'
-import { autoOn, autoPick, fiveHour, keywordRole, labelTask, pickRun, scoreTask, withUltrathink, type Effort } from './picker'
+import { autoOn, autoPick, codexFull, fiveHour, keywordRole, labelTask, pickRun, scoreTask, withUltrathink, type Effort } from './picker'
 import { logPick, readPick, type PickRow } from './picks'
 import { ownWords } from './smart-pick'
 import { logDrafts, readLearned, readSettings, smartRun, type SmartDraft } from './smart-select'
@@ -168,7 +168,7 @@ export async function resolveRun(want: NewChatAi, text: string | undefined, fold
   const picking = autoOn(o.auto, s.controls.switchboard.autoPick) && !!goal
   // One Jev call gives the role and the difficulty.
   const labels = want === 'auto' || picking ? await labelTask(goal, preset) : {}
-  const named = want === 'auto' ? await autoPick(goal, s.ais, preset, labels) : undefined
+  const named = want === 'auto' ? await autoPick(goal, s.ais, preset, labels, codexFull([...s.live.flatMap(l => l.limits), ...(s.codexKept ?? [])], resetMs)) : undefined
   const ai: AiId = named?.ai ?? (want === 'auto' ? 'claude' : want)
   const mine = { model: o.model, effort: o.effort, ultracode: o.ultracode }
   const claude = ai === 'claude', codex = ai === 'codex'

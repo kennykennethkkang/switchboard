@@ -1,8 +1,24 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { endedOnLimit, limitReset, pauseDue, printRun, resumeOrder } from '../src/hub/limit-pause'
+import { CLAUDE_AFTER_MS, codexWait, endedOnLimit, limitReset, pauseDue, printRun, resumeOrder } from '../src/hub/limit-pause'
 
 const resetMs = (v = '') => Date.parse(v)
+
+describe('codexWait', () => {
+  const now = new Date(2026, 11, 12, 5, 0).getTime()
+  const text = "You've hit your usage limit. Try again at 5:40 AM."
+  it('takes the message reset when no Codex window is full', () => {
+    assert.equal(codexWait(text, [{ kind: 'codex_five_hour', percentUsed: 40, resetsAt: new Date(now + 9e6).toISOString() }], resetMs, now), 40 * 60_000)
+  })
+  it('takes a full week window over a sooner message reset, so the chat goes to Claude', () => {
+    const wait = codexWait(text, [{ kind: 'codex_seven_day', percentUsed: 100, resetsAt: new Date(now + 3 * 86_400_000).toISOString() }], resetMs, now)
+    assert.equal(wait, 3 * 86_400_000)
+    assert.ok(wait! > CLAUDE_AFTER_MS)
+  })
+  it('ignores Claude windows and past resets, and is undefined with nothing to go on', () => {
+    assert.equal(codexWait('usage limit', [{ kind: 'seven_day', percentUsed: 100, resetsAt: new Date(now + 9e6).toISOString() }, { kind: 'codex_five_hour', percentUsed: 100, resetsAt: new Date(now - 1000).toISOString() }], resetMs, now), undefined)
+  })
+})
 
 describe('limitReset', () => {
   it('reads Codex "try again at" in local time', () => {

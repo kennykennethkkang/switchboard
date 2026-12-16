@@ -2,7 +2,7 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import * as fs from 'fs'
 import * as path from 'path'
-import { autoOn, codexUsable, fiveHour, jevLabels, jevRole, keywordRole, pickAi, pickCodexRun, pickRun, scoreTask, withUltrathink, type Effort, type PickInput } from '../src/hub/picker'
+import { autoOn, autoPick, codexFull, codexUsable, fiveHour, jevLabels, jevRole, keywordRole, pickAi, pickCodexRun, pickRun, scoreTask, withUltrathink, type Effort, type PickInput } from '../src/hub/picker'
 
 describe('keywordRole', () => {
   it('sends code jobs to engineer and everything else to its own role', () => {
@@ -58,6 +58,23 @@ describe('jevRole', () => {
     // Never answers: a timed answer can still beat the deadline when a busy machine stalls the loop past both timers.
     const slow = () => new Promise<string>(() => {})
     assert.equal(await jevRole('x', '/p.json', slow, 20), undefined)
+  })
+})
+
+describe('codexFull', () => {
+  const now = Date.parse('2026-12-15T12:00:00Z'), reset = (v?: string) => (v ? Date.parse(v) : NaN)
+  it('is full over 85% of the 5h or week window until its reset', () => {
+    assert.equal(codexFull([{ kind: 'codex_seven_day', percentUsed: 99, resetsAt: '2026-12-19T00:00:00Z' }], reset, now), true)
+    assert.equal(codexFull([{ kind: 'codex_five_hour', percentUsed: 86, resetsAt: '2026-12-15T13:00:00Z' }], reset, now), true)
+    assert.equal(codexFull([{ kind: 'codex_five_hour', percentUsed: 85, resetsAt: '2026-12-15T13:00:00Z' }], reset, now), false)
+    assert.equal(codexFull([{ kind: 'codex_seven_day', percentUsed: 99, resetsAt: '2026-12-15T11:00:00Z' }], reset, now), false)
+    assert.equal(codexFull([{ kind: 'seven_day', percentUsed: 99, resetsAt: '2026-12-19T00:00:00Z' }], reset, now), false)
+    assert.equal(codexFull([], reset, now), false)
+  })
+  it('sends code work to Claude when Codex is full', async () => {
+    const ais = [{ id: 'codex', installed: true, signedIn: true }] as unknown as Parameters<typeof codexUsable>[0]
+    assert.equal((await autoPick('implement retry in the fetcher', ais, undefined, {}, true)).ai, 'claude')
+    assert.equal((await autoPick('implement retry in the fetcher', ais, undefined, {}, false)).ai, 'codex')
   })
 })
 

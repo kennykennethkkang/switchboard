@@ -9,7 +9,8 @@ import { company, feed, held, st } from './state'
 export type Window = { kind: string; percentUsed: number; resetsAt?: string | number }
 export type Hold = { kind: string; percent: number; resetsAt: number; mid?: boolean }
 export type HubPause = { kind?: unknown; percent?: unknown; resumeAt?: unknown }
-export const msOf = (r?: string | number) => (typeof r === 'number' ? r : r ? Date.parse(r) : NaN)
+// Digits under 1e12 are seconds (Codex rollouts write resets_at so), as in Switchboard's resetMs.
+export const msOf = (r?: string | number) => (typeof r === 'number' ? r : !r ? NaN : /^\d+(\.\d+)?$/.test(r.trim()) ? (Number(r) < 1e12 ? Number(r) * 1000 : Number(r)) : Date.parse(r))
 export const kindText = (k: string) => k.replace(/_/g, '-')
 /** The fullest window at pauseAt or over (99 by default, null off). One past its reset, or one the hub resumed by hand (pauseOff), counts as empty. */
 export function overLimit(windows: Window[], pauseAt: number | null | undefined, now: number, pauseOff = -Infinity): Hold | undefined {

@@ -7,6 +7,9 @@ import { projectDir } from './model'
 import { liveShells, syncShells } from './shells'
 import { feed, held, live, runs, st } from './state'
 
+// Switchboard's stop notice (stuck.ts fixBody, stopped). Its prompt waits for the turn end; the chat needs it now.
+export const STOP_NOTE = /^Switchboard stopped /
+export const midTurnNote = (text: string) => `${text} (Shown on this tool call so it is not missed mid-turn; when the same note also comes as a prompt, it needs no second action.)`
 export type InboxItem = { id: string; kind: 'prompt'; text: string } | { id: string; kind: 'rc' } | { id: string; kind: 'compact' } | { id: string; kind: 'close' } | { id: string; kind: 'handoff' }
 /** A Jev run from jev.py's one-line summary on stderr. */
 export function jevRun(command: string, output: string) {
@@ -65,6 +68,7 @@ export async function deliver($: EngineInterface, items: InboxItem[]) {
         if (held.hold) await liftHold($, now)
       }
       await $.prompt.submit({ text: item.text, asUser: true })
+      if (STOP_NOTE.test(item.text)) st.notes.push(item.text)
       // The window holding this chat's terminal brings it up.
       await post($, { kind: 'prompted', sessionId: await $.session.id() })
     }
