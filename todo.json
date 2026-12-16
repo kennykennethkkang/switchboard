@@ -58,10 +58,14 @@
   {
    "id": "00ef38f8",
    "text": "Proposed kit rule edit (aar of To-do 343, chat c0796e07): claude-mods/kit/rules.md, the \"- Code Mode:\" bullet. Replace \"Never await the ask bare:\" with \"An open ask holds every Poll event, its own race timeout included, until it is answered or closes at 2 hours, so a pick whose Recommended option is cheap to flip goes in the reply as decided, not asked. Never await the ask bare:\". Proof: c0796e07 (2026-12-15) raced the ask with sleep(540000), but the race's 16:05:09 event was held until the ask closed at 18:05:09, then a re-ask froze it to 20:05:25 (4 h 10 min idle); 3c5bfdcc (2026-11-26) lost 4 h on bare awaited asks; CLAUDE.md already says decide what a sensible default settles. Memory: claude-code-mode.md \"Open ask freezes the queue\". Approve before applying; check with a Code Mode chat that dispatches a raced ask and reads queue-operation rows.",
-   "at": 1797370858682,
+   "at": 1797380506776,
    "from": "c0796e07-fa25-4181-aa7e-14f58b5bdc8a",
    "name": "To-do 343: Local-only A/B and sim mode for all Switchboard chats",
-   "short": "Proposed kit rule edit (aar of To-do 343, chat c0796e07):"
+   "short": "Proposed kit rule edit (aar of To-do 343, chat c0796e07):",
+   "chat": "027274e4-d38a-4af3-8efb-4d9b60d79bea",
+   "host": "62903adf5e340f87",
+   "run": 346,
+   "auto": true
   },
   {
    "id": "02b597a9",
@@ -881,19 +885,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 345,
+ "seq": 346,
  "streak": 130,
  "ticked": [
   {
    "id": "5c5d5a04",
    "text": "Lab page, Testing style card at 1280 px with the guide panel open: the App type label and its hint 'Sets the device mix' overlap the Desktop/Web/Phone/Game/Copy/Skill segmented control (label squeezed to one word per line). Seen by To-do 343's UI qa in /tmp/qa17-guide-1280.png; that chat did not touch the card. Make the Row stack or the control wrap so nothing overlaps, check at 390 and 1280 with the guide open and closed.",
+   "at": 1797380502368,
+   "by": "542d195c-23d4-4915-af8a-9c1d42307f15",
    "from": "c0796e07-fa25-4181-aa7e-14f58b5bdc8a",
    "name": "To-do 343: Local-only A/B and sim mode for all Switchboard chats",
    "short": "Lab page, Testing style card at 1280 px with the guide...",
    "run": 345,
-   "auto": true,
-   "at": 1797380502368,
-   "by": "542d195c-23d4-4915-af8a-9c1d42307f15"
+   "auto": true
   },
   {
    "id": "4a20fdf3",
