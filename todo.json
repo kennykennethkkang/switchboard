@@ -56,18 +56,6 @@
    "stopped": true
   },
   {
-   "id": "4a20fdf3",
-   "text": "Release Switchboard for To-do 343 (Local models only switch) once Ship merges worktree to-do-343-local-only-a-b-and-sim-mode-fo-13ff: read Ship's merge.text in /hub/state, never poll main. Bump, plain vsce package (claude-mods kit changed: crowd-ab.mjs, claude-x-jev jev.py, rules.md; diff -rq the unzipped last vsix against the new one for other chats' ride-alongs), install, move the vsix into claude-mods/kit. CHANGELOG bullets are under ## Unreleased in the worktree (Lab switch; Live tier; Kit: jev.py local, crowd-ab, paid-guard 0.2.4, rules); if the merge drops them, take them from that chat's last Commit message. Proof: grep 'hub-test-local' in the installed dist/extension.js.map.",
-   "at": 1797377536020,
-   "chat": "7c55cff8-02cb-44f9-b1ee-eeca8741bd15",
-   "host": "62903adf5e340f87",
-   "from": "c0796e07-fa25-4181-aa7e-14f58b5bdc8a",
-   "name": "To-do 343: Local-only A/B and sim mode for all Switchboard chats",
-   "short": "Release Switchboard for To-do 343 (Local models only...",
-   "run": 344,
-   "auto": true
-  },
-  {
    "id": "5c5d5a04",
    "text": "Lab page, Testing style card at 1280 px with the guide panel open: the App type label and its hint 'Sets the device mix' overlap the Desktop/Web/Phone/Game/Copy/Skill segmented control (label squeezed to one word per line). Seen by To-do 343's UI qa in /tmp/qa17-guide-1280.png; that chat did not touch the card. Make the Row stack or the control wrap so nothing overlaps, check at 390 and 1280 with the guide open and closed.",
    "at": 1797370027458,
@@ -884,7 +872,8 @@
   "59da1eda": 1797377524949,
   "256751e1": 1797379473380,
   "a13a4e1b": 1797379473380,
-  "fba9e8ee": 1797379473380
+  "fba9e8ee": 1797379473380,
+  "4a20fdf3": 1797380059696
  },
  "order": {
   "ids": [
@@ -902,6 +891,17 @@
  "seq": 344,
  "streak": 130,
  "ticked": [
+  {
+   "id": "4a20fdf3",
+   "text": "Release Switchboard for To-do 343 (Local models only switch) once Ship merges worktree to-do-343-local-only-a-b-and-sim-mode-fo-13ff: read Ship's merge.text in /hub/state, never poll main. Bump, plain vsce package (claude-mods kit changed: crowd-ab.mjs, claude-x-jev jev.py, rules.md; diff -rq the unzipped last vsix against the new one for other chats' ride-alongs), install, move the vsix into claude-mods/kit. CHANGELOG bullets are under ## Unreleased in the worktree (Lab switch; Live tier; Kit: jev.py local, crowd-ab, paid-guard 0.2.4, rules); if the merge drops them, take them from that chat's last Commit message. Proof: grep 'hub-test-local' in the installed dist/extension.js.map.",
+   "from": "c0796e07-fa25-4181-aa7e-14f58b5bdc8a",
+   "name": "To-do 343: Local-only A/B and sim mode for all Switchboard chats",
+   "short": "Release Switchboard for To-do 343 (Local models only...",
+   "run": 344,
+   "auto": true,
+   "at": 1797380059696,
+   "by": "7c55cff8-02cb-44f9-b1ee-eeca8741bd15"
+  },
   {
    "id": "59da1eda",
    "text": "Local-only A/B and sim mode for all Switchboard chats (asked by Kenneth in clearcard chat \"didn-t-i-say-to-do-5509\", 2026-12-15). 1) Add a toggle (Switchboard settings or Lab page, default on, global across projects) \"Run A/B tests and MiroFish on local models only\". 2) With it on, crowd-ab's 1000-persona Jev run must use a local Ollama model on this Mac instead of OpenRouter (Jev today only calls the OpenRouter Decisions API, claude-x-jev/scripts/jev.py); keep the same per-persona rating shape, position-bias rotation and verdict rule, and bench it against past Jev runs for agreement. Installed: qwen3:4b-instruct-2507, qwen3-mirofish, gemma3:12b. Machine is 16 GB RAM with ~11 GB swap often in use, so size the batch and concurrency for that and measure wall time for 1000 personas x 4 options. 3) MiroFish sb-pilot: with the toggle on, use --tier local only (no free/gemini/paid OpenRouter tiers, no --important spend), and fix the \"local tier skipped: swap in use\" stop so it waits or lowers load instead. 4) Block OpenRouter for all chats: paid-guard and jev.py refuse OpenRouter calls while the toggle is on, and kit rules/skills (crowd-ab SKILL.md, CLAUDE.md rules, claude-x-jev, Jev presets like route/findings) say local only. Update READMEs. Check: a crowd-ab run and a sb-pilot run finish with zero OpenRouter requests (watch the network or the key's usage). Context: today's Clearcard redesign A/B lost its Jev vote to OpenRouter HTTP 402; option texts in /tmp/cc-ab/redesign-5509/opt1..4.txt can be the first local run.",
@@ -999,17 +999,6 @@
    "name": "Risk Assessment Tool Setup",
    "short": "After the worktree risk-assessment-tool-setup-0aae...",
    "run": 337,
-   "auto": true
-  },
-  {
-   "id": "e8cea7f5",
-   "text": "extension/test/hub.test.ts \"Codex usage limit: shows the limit and queues a Codex retry a minute past the 100% Codex window\" fails whenever the real ~/.claude/switchboard/codex-limits.json shows Codex at 100% (seen 2026-12-14 on untouched HEAD 363bdc8 from chat Codex Terminal View Setup). Make the test use a scratch limits file instead of the live one.",
-   "at": 1797238910263,
-   "by": "a58a34db-6bfe-4be9-b66a-eff9dab69522",
-   "from": "e46c6979-a765-4785-b840-9b5b59397893",
-   "name": "Codex Terminal View Setup",
-   "short": "extension/test/hub.test.ts \"Codex usage limit:",
-   "run": 336,
    "auto": true
   }
  ]
