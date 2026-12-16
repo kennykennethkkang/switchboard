@@ -56,17 +56,6 @@
    "stopped": true
   },
   {
-   "id": "735d617f",
-   "text": "Background job stop notice reaches the chat too late (from Learn review of To-do 343, c0796e07, 2026-12-15). Switchboard's 30 min silent-job stopper (extension/src/hub/stuck.ts fixText, sent from hub-panel.ts ~line 1131 via sendToChat) delivers \"Switchboard stopped background job: no new output for 30 min\" as a typed prompt, which waits for the turn end. In c0796e07 the jobs died with exit 144 at 21:37:48 and the notice arrived at 00:03:47, after Approve; the chat spent 35 min hunting a peer chat for the kill. Fix: also surface the stop mid-turn (e.g. tool.call hook additionalContext on the chat's next tool call, the way repo-rules notes arrive), and test that a stop during a running turn shows up on the next tool call.",
-   "at": 1797382262745,
-   "chat": "3bc666dc-77cc-4675-9864-1549e474653c",
-   "host": "62903adf5e340f87",
-   "from": "2fdbca46-a5c0-4e99-a140-67584cf23514",
-   "short": "Background job stop notice reaches the chat too late...",
-   "run": 348,
-   "auto": true
-  },
-  {
    "id": "6e515b7c",
    "text": "Release Switchboard (next patch after 0.21.275) once Ship merges worktree make-sure-switchboard-reads-how-05af (chat \"Make sure switchboard reads how\", read Ship merge.text, never poll main). Plain vsce package so the kit picks up claude-mods usage-meter 0.6.20 and the engineer-codex/qa-codex agent lines. CHANGELOG lines: \"Auto pick no longer starts code work on Codex while a Codex 5h or week window is over 85%\"; \"A Codex chat that stops on its usage limit with over an hour to wait (or an unknown wait) continues in a fresh Claude chat; shorter waits still resume on Codex\"; \"A context-full Codex chat hands off to Claude when Codex is near its limit\"; \"Codex jobs that stop on the usage limit report blocked instead of returning a half-done message as the Report\"; \"usage-meter 0.6.20: engineer-codex and qa-codex starts are held back while Codex is over 85% or just hit its limit in the chat, and Codex reset times in epoch seconds are read right\".",
    "at": 1797380729369,
@@ -874,7 +863,8 @@
   "3558bdc5": 1797381774570,
   "00ef38f8": 1797381798713,
   "02b597a9": 1797382248625,
-  "086385bf": 1797382532160
+  "086385bf": 1797382532160,
+  "735d617f": 1797382541758
  },
  "order": {
   "ids": [
@@ -892,6 +882,16 @@
  "seq": 348,
  "streak": 130,
  "ticked": [
+  {
+   "id": "735d617f",
+   "text": "Background job stop notice reaches the chat too late (from Learn review of To-do 343, c0796e07, 2026-12-15). Switchboard's 30 min silent-job stopper (extension/src/hub/stuck.ts fixText, sent from hub-panel.ts ~line 1131 via sendToChat) delivers \"Switchboard stopped background job: no new output for 30 min\" as a typed prompt, which waits for the turn end. In c0796e07 the jobs died with exit 144 at 21:37:48 and the notice arrived at 00:03:47, after Approve; the chat spent 35 min hunting a peer chat for the kill. Fix: also surface the stop mid-turn (e.g. tool.call hook additionalContext on the chat's next tool call, the way repo-rules notes arrive), and test that a stop during a running turn shows up on the next tool call.",
+   "from": "2fdbca46-a5c0-4e99-a140-67584cf23514",
+   "short": "Background job stop notice reaches the chat too late...",
+   "run": 348,
+   "auto": true,
+   "at": 1797382541758,
+   "by": "3bc666dc-77cc-4675-9864-1549e474653c"
+  },
   {
    "id": "086385bf",
    "text": "Ship usage-meter 0.6.21 (To-do 348, chat 3bc666dc: Switchboard's stop notice for a silent background job now also shows on the lead's next tool call) in the next Switchboard release. It is live on this Mac from the plugin cache already; the VSIX copy in extension/kit/mods/usage-meter needs a build that copies claude-mods/usage-meter (a CLAUDE_MODS_KIT=/nonexistent package skips it). CHANGELOG line: 'usage-meter 0.6.21: when Switchboard stops a silent background job, the chat sees it on its next tool call instead of after its turn ends.'",
@@ -989,17 +989,6 @@
    "name": "Switchboard auto-deploy and onboarding guide",
    "short": "After the worktree switchboard-auto-deploy-and-onboarding...",
    "run": 342,
-   "auto": true
-  },
-  {
-   "id": "ff2008cc",
-   "text": "After the worktree codex-cli-parity-mods-6b8c merges into main (read Ship's merge.text in /hub/state): release it (bump, CHANGELOG line 'Codex footer: Switchboard Codex chats show the to-do, what waits on you, running roles, Claude and Codex usage, ponytail level and mods on, through Codex 0.177's custom status line', package, install), then open a Switchboard Codex chat and check the footer shows (chat 'Codex CLI parity mods').",
-   "at": 1797292901106,
-   "by": "403592fa-a9dd-4d10-98c9-2f782903024c",
-   "from": "b98c18b1-5573-45b1-8a57-f27428273e8e",
-   "name": "Codex CLI parity mods",
-   "short": "After the worktree codex-cli-parity-mods-6b8c merges...",
-   "run": 341,
    "auto": true
   }
  ]
