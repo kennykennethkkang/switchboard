@@ -54,14 +54,6 @@
    "run": 338,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "a6b0fa65",
-   "text": "Release the Research Finder folder sync (chat \"Sync Research folder organization with Finder\", worktree sync-research-folder-organization-with-cf93) after Ship merges it: bump, CHANGELOG line \"Research: folders on the page are now real folders in ~/Documents/Research (Unfiled for the rest); Finder drags join a folder\", package, install. After the reload, check ~/Documents/Research shows Dev Tools, Game Business, Job Search, Pokemon and Unfiled, and no general or clearcard directories.",
-   "at": 1797411510056,
-   "from": "0fd76ee9-643f-49a0-875d-a4d56e52911f",
-   "name": "Sync Research folder organization with",
-   "short": "Release the Research Finder folder sync (chat \"Sync..."
   }
  ],
  "removed": {
@@ -863,7 +855,8 @@
   "ba82a31b-ok": 1797386896595,
   "bbeb5e93": 1797410490041,
   "e733dcf1": 1797416427650,
-  "1b0f79b0": 1797418367684
+  "1b0f79b0": 1797418367684,
+  "a6b0fa65": 1797418367829
  },
  "order": {
   "ids": [
@@ -882,15 +875,24 @@
  "streak": 130,
  "ticked": [
   {
+   "id": "a6b0fa65",
+   "text": "Release the Research Finder folder sync (chat \"Sync Research folder organization with Finder\", worktree sync-research-folder-organization-with-cf93) after Ship merges it: bump, CHANGELOG line \"Research: folders on the page are now real folders in ~/Documents/Research (Unfiled for the rest); Finder drags join a folder\", package, install. After the reload, check ~/Documents/Research shows Dev Tools, Game Business, Job Search, Pokemon and Unfiled, and no general or clearcard directories.",
+   "from": "0fd76ee9-643f-49a0-875d-a4d56e52911f",
+   "name": "Sync Research folder organization with",
+   "short": "Release the Research Finder folder sync (chat \"Sync...",
+   "at": 1797418367829,
+   "by": "c689168f-e7ee-4938-ba79-551e59118fa5"
+  },
+  {
    "id": "1b0f79b0",
    "text": "Release the Firebase deploy account fix from chat 'Fix deploy button problem' once Ship merges worktree fix-deploy-button-problem-a7c6: CHANGELOG line 'Deploy now and auto deploy pick the signed-in Firebase account that owns the project and pin it to the folder, so a second account no longer fails with a permission error.' Bump, package, install.",
+   "at": 1797418367684,
+   "by": "c689168f-e7ee-4938-ba79-551e59118fa5",
    "from": "91b13926-bf5d-482e-a835-ad9289c308f7",
    "name": "Fix deploy button problem",
    "short": "Release the Firebase deploy account fix from chat 'Fix...",
    "run": 352,
-   "auto": true,
-   "at": 1797418367684,
-   "by": "c689168f-e7ee-4938-ba79-551e59118fa5"
+   "auto": true
   },
   {
    "id": "bbeb5e93",
@@ -973,17 +975,6 @@
    "name": "To-do 343: Local-only A/B and sim mode for all Switchboard chats",
    "short": "Proposed kit rule edit (aar of To-do 343, chat c0796e07):",
    "run": 346,
-   "auto": true
-  },
-  {
-   "id": "5c5d5a04",
-   "text": "Lab page, Testing style card at 1280 px with the guide panel open: the App type label and its hint 'Sets the device mix' overlap the Desktop/Web/Phone/Game/Copy/Skill segmented control (label squeezed to one word per line). Seen by To-do 343's UI qa in /tmp/qa17-guide-1280.png; that chat did not touch the card. Make the Row stack or the control wrap so nothing overlaps, check at 390 and 1280 with the guide open and closed.",
-   "at": 1797380502368,
-   "by": "542d195c-23d4-4915-af8a-9c1d42307f15",
-   "from": "c0796e07-fa25-4181-aa7e-14f58b5bdc8a",
-   "name": "To-do 343: Local-only A/B and sim mode for all Switchboard chats",
-   "short": "Lab page, Testing style card at 1280 px with the guide...",
-   "run": 345,
    "auto": true
   }
  ]
