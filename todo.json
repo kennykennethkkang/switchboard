@@ -59,21 +59,13 @@
    "id": "6e515b7c",
    "text": "Release Switchboard (next patch after 0.21.275) once Ship merges worktree make-sure-switchboard-reads-how-05af (chat \"Make sure switchboard reads how\", read Ship merge.text, never poll main). Plain vsce package so the kit picks up claude-mods usage-meter 0.6.20 and the engineer-codex/qa-codex agent lines. CHANGELOG lines: \"Auto pick no longer starts code work on Codex while a Codex 5h or week window is over 85%\"; \"A Codex chat that stops on its usage limit with over an hour to wait (or an unknown wait) continues in a fresh Claude chat; shorter waits still resume on Codex\"; \"A context-full Codex chat hands off to Claude when Codex is near its limit\"; \"Codex jobs that stop on the usage limit report blocked instead of returning a half-done message as the Report\"; \"usage-meter 0.6.20: engineer-codex and qa-codex starts are held back while Codex is over 85% or just hit its limit in the chat, and Codex reset times in epoch seconds are read right\".",
    "at": 1797382547790,
+   "chat": "bf68a8d0-c85b-447c-b255-4a470cbfbb0f",
+   "host": "62903adf5e340f87",
    "from": "a2ee4829-43cd-476a-a41a-f08e695bbad4",
    "name": "Make sure switchboard reads how",
    "short": "Release Switchboard (next patch after 0.21.275) once...",
-   "chat": "bf68a8d0-c85b-447c-b255-4a470cbfbb0f",
-   "host": "62903adf5e340f87",
    "run": 349,
    "auto": true
-  },
-  {
-   "id": "991123fd",
-   "text": "Ship usage-meter 0.6.22 (To-do 348, chat 3bc666dc: Switchboard's stop notice for a silent background job now also shows on the lead's next tool call) in the next Switchboard release. It is live on this Mac from the plugin cache already; the VSIX copy in extension/kit/mods/usage-meter needs a build that copies claude-mods/usage-meter (a CLAUDE_MODS_KIT=/nonexistent package skips it). CHANGELOG line: 'usage-meter 0.6.22: when Switchboard stops a silent background job, the chat sees it on its next tool call instead of after its turn ends.'",
-   "at": 1797382532334,
-   "from": "3bc666dc-77cc-4675-9864-1549e474653c",
-   "name": "To-do 348: Background job stop notice reaches the chat too late.",
-   "short": "Ship usage-meter 0.6.22 (To-do 348, chat 3bc666dc:"
   }
  ],
  "removed": {
@@ -868,7 +860,8 @@
   "00ef38f8": 1797381798713,
   "02b597a9": 1797382248625,
   "086385bf": 1797382532160,
-  "735d617f": 1797382541758
+  "735d617f": 1797382541758,
+  "991123fd": 1797382623907
  },
  "order": {
   "ids": [
@@ -886,6 +879,18 @@
  "seq": 349,
  "streak": 130,
  "ticked": [
+  {
+   "id": "991123fd",
+   "text": "Ship usage-meter 0.6.22 (To-do 348, chat 3bc666dc: Switchboard's stop notice for a silent background job now also shows on the lead's next tool call) in the next Switchboard release. It is live on this Mac from the plugin cache already; the VSIX copy in extension/kit/mods/usage-meter needs a build that copies claude-mods/usage-meter (a CLAUDE_MODS_KIT=/nonexistent package skips it). CHANGELOG line: 'usage-meter 0.6.22: when Switchboard stops a silent background job, the chat sees it on its next tool call instead of after its turn ends.'",
+   "from": "3bc666dc-77cc-4675-9864-1549e474653c",
+   "name": "To-do 348: Background job stop notice reaches the chat too late.",
+   "short": "Ship usage-meter 0.6.22 (To-do 348, chat 3bc666dc:",
+   "at": 1797382623907,
+   "shipped": {
+    "sha": "CHANGEL",
+    "subject": "Auto pick no longer starts code work on Codex while a Codex 5h or week window is over 85%"
+   }
+  },
   {
    "id": "735d617f",
    "text": "Background job stop notice reaches the chat too late (from Learn review of To-do 343, c0796e07, 2026-12-15). Switchboard's 30 min silent-job stopper (extension/src/hub/stuck.ts fixText, sent from hub-panel.ts ~line 1131 via sendToChat) delivers \"Switchboard stopped background job: no new output for 30 min\" as a typed prompt, which waits for the turn end. In c0796e07 the jobs died with exit 144 at 21:37:48 and the notice arrived at 00:03:47, after Approve; the chat spent 35 min hunting a peer chat for the kill. Fix: also surface the stop mid-turn (e.g. tool.call hook additionalContext on the chat's next tool call, the way repo-rules notes arrive), and test that a stop during a running turn shows up on the next tool call.",
@@ -983,17 +988,6 @@
    "run": 249,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "13135709",
-   "text": "After the worktree switchboard-auto-deploy-and-onboarding-g-1f12 merges into main (read Ship's merge.text in /hub/state, never poll main): release it (bump, CHANGELOG, package, install). CHANGELOG lines: Deploy now and Auto deploy per site on Ship (runs after a clean push to the default branch, else a Skipped run with the reason); A/B testing switch per project in the Lab, and chat briefs say A/B on or off; Guide panel and Help list every feature with Show me, opens once for new users. From chat 'switchboard auto deploy and onboarding guide'.",
-   "at": 1797327977905,
-   "by": "8b51b181-b3dc-4208-bc16-7ef0558bfc3d",
-   "from": "bb74d1b8-ea78-444c-9347-5eed4f0b4814",
-   "name": "Switchboard auto-deploy and onboarding guide",
-   "short": "After the worktree switchboard-auto-deploy-and-onboarding...",
-   "run": 342,
-   "auto": true
   }
  ]
 }
