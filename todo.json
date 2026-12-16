@@ -58,11 +58,15 @@
   {
    "id": "ba82a31b-ok",
    "text": "To-do 991123fd puts usage-meter 0.6.22 in the next Switchboard VSIX.",
-   "at": 1797385792618,
+   "at": 1797385803722,
    "from": "3bc666dc-77cc-4675-9864-1549e474653c",
    "name": "To-do 348: Background job stop notice reaches the chat too late.",
    "why": "later",
-   "short": "Ship usage-meter 0.6.22 in next Switchboard VSIX"
+   "short": "Ship usage-meter 0.6.22 in next Switchboard VSIX",
+   "chat": "6c63af45-6471-4d39-9d4f-c68ac464756e",
+   "host": "62903adf5e340f87",
+   "run": 350,
+   "auto": true
   }
  ],
  "removed": {
@@ -875,7 +879,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 349,
+ "seq": 350,
  "streak": 130,
  "ticked": [
   {
