@@ -54,6 +54,14 @@
    "run": 338,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "1b0f79b0",
+   "text": "Release the Firebase deploy account fix from chat 'Fix deploy button problem' once Ship merges worktree fix-deploy-button-problem-a7c6: CHANGELOG line 'Deploy now and auto deploy pick the signed-in Firebase account that owns the project and pin it to the folder, so a second account no longer fails with a permission error.' Bump, package, install.",
+   "at": 1797410895798,
+   "from": "91b13926-bf5d-482e-a835-ad9289c308f7",
+   "name": "Fix deploy button problem",
+   "short": "Release the Firebase deploy account fix from chat 'Fix..."
   }
  ],
  "removed": {
@@ -874,13 +882,13 @@
   {
    "id": "bbeb5e93",
    "text": "Release the research Archive and duplicate fix (chat 'Allow users to delete research items or archive', worktree allow-users-to-delete-research-0561) once Ship's merge.text in /hub/state shows that worktree merged: bump the patch version, CHANGELOG bullets: 'Research: Archive and Unarchive on a report; archived reports leave the lists and show under Archived in the folder rail' and 'Research: a chat that rewrites its report for the same question replaces the saved report instead of saving a second copy', then package and install.",
+   "at": 1797410490041,
+   "by": "49eca7b2-eae4-45c3-a717-eafcf3bea1d6",
    "from": "22f2f746-192e-4e8e-a574-a93c5ba83244",
    "name": "Allow users to delete research",
    "short": "Release the research Archive and duplicate fix (chat...",
    "run": 351,
-   "auto": true,
-   "at": 1797410490041,
-   "by": "49eca7b2-eae4-45c3-a717-eafcf3bea1d6"
+   "auto": true
   },
   {
    "id": "ba82a31b-ok",
