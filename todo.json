@@ -59,11 +59,11 @@
    "id": "00ef38f8",
    "text": "Proposed kit rule edit (aar of To-do 343, chat c0796e07): claude-mods/kit/rules.md, the \"- Code Mode:\" bullet. Replace \"Never await the ask bare:\" with \"An open ask holds every Poll event, its own race timeout included, until it is answered or closes at 2 hours, so a pick whose Recommended option is cheap to flip goes in the reply as decided, not asked. Never await the ask bare:\". Proof: c0796e07 (2026-12-15) raced the ask with sleep(540000), but the race's 16:05:09 event was held until the ask closed at 18:05:09, then a re-ask froze it to 20:05:25 (4 h 10 min idle); 3c5bfdcc (2026-11-26) lost 4 h on bare awaited asks; CLAUDE.md already says decide what a sensible default settles. Memory: claude-code-mode.md \"Open ask freezes the queue\". Approve before applying; check with a Code Mode chat that dispatches a raced ask and reads queue-operation rows.",
    "at": 1797380506776,
+   "chat": "027274e4-d38a-4af3-8efb-4d9b60d79bea",
+   "host": "62903adf5e340f87",
    "from": "c0796e07-fa25-4181-aa7e-14f58b5bdc8a",
    "name": "To-do 343: Local-only A/B and sim mode for all Switchboard chats",
    "short": "Proposed kit rule edit (aar of To-do 343, chat c0796e07):",
-   "chat": "027274e4-d38a-4af3-8efb-4d9b60d79bea",
-   "host": "62903adf5e340f87",
    "run": 346,
    "auto": true
   },
@@ -81,6 +81,14 @@
    "at": 1797379684444,
    "from": "2fdbca46-a5c0-4e99-a140-67584cf23514",
    "short": "Background job stop notice reaches the chat too late..."
+  },
+  {
+   "id": "6e515b7c",
+   "text": "Release Switchboard (next patch after 0.21.275) once Ship merges worktree make-sure-switchboard-reads-how-05af (chat \"Make sure switchboard reads how\", read Ship merge.text, never poll main). Plain vsce package so the kit picks up claude-mods usage-meter 0.6.20 and the engineer-codex/qa-codex agent lines. CHANGELOG lines: \"Auto pick no longer starts code work on Codex while a Codex 5h or week window is over 85%\"; \"A Codex chat that stops on its usage limit with over an hour to wait (or an unknown wait) continues in a fresh Claude chat; shorter waits still resume on Codex\"; \"A context-full Codex chat hands off to Claude when Codex is near its limit\"; \"Codex jobs that stop on the usage limit report blocked instead of returning a half-done message as the Report\"; \"usage-meter 0.6.20: engineer-codex and qa-codex starts are held back while Codex is over 85% or just hit its limit in the chat, and Codex reset times in epoch seconds are read right\".",
+   "at": 1797380729369,
+   "from": "a2ee4829-43cd-476a-a41a-f08e695bbad4",
+   "name": "Make sure switchboard reads how",
+   "short": "Release Switchboard (next patch after 0.21.275) once..."
   }
  ],
  "removed": {
