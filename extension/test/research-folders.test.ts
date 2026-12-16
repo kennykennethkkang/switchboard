@@ -11,6 +11,43 @@ const root = () => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'research-f
 afterEach(() => { dirs.splice(0).forEach(d => fs.rmSync(d, { recursive: true, force: true })) })
 
 describe('research folders', () => {
+  it('keeps Finder in step: files move into folder directories, state follows, emptied directories go', () => {
+    const r = root(), item = saveResearch(r, { question: 'Q', answer: '# Q', chat: 'c', sessionId: 's', date: '2026-11-24', at: 1 }).item!
+    assert.equal(item.id, 'Unfiled/q.md')
+    fs.writeFileSync(path.join(r, '.seen.json'), JSON.stringify([item.id]))
+    fs.writeFileSync(path.join(r, '.archived.json'), JSON.stringify([item.id]))
+    moveResearch(r, [item.id], 'Power: Grid')
+    assert.deepEqual(listResearch(r).map(x => [x.id, x.folder]), [['Power- Grid/q.md', 'Power: Grid']])
+    assert.equal(fs.existsSync(path.join(r, 'Unfiled')), false)
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(r, '.seen.json'), 'utf8')), ['Power- Grid/q.md'])
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(r, '.archived.json'), 'utf8')), ['Power- Grid/q.md'])
+    renameFolder(r, 'Power: Grid', 'Energy')
+    assert.deepEqual(fs.readdirSync(path.join(r, 'Energy')).sort(), ['index.md', 'q.md'])
+    assert.equal(fs.existsSync(path.join(r, 'Power- Grid')), false)
+    addFolder(r, 'Other')
+    fs.mkdirSync(path.join(r, 'Other'))
+    fs.renameSync(path.join(r, 'Energy', 'q.md'), path.join(r, 'Other', 'q.md'))
+    assert.equal(researchState(r).research[0].folder, undefined)
+    moveResearch(r, [], undefined)
+    assert.deepEqual(listResearch(r).map(x => [x.id, x.folder]), [['Other/q.md', 'Other']])
+    deleteFolder(r, 'Other')
+    assert.deepEqual(listResearch(r).map(x => [x.id, x.folder]), [['Unfiled/q.md', undefined]])
+  })
+
+  it('refuses names that would share a directory with Unfiled or another folder, and renames the directory on a case-only rename', () => {
+    const r = root(), item = saveResearch(r, { question: 'Q', answer: '# Q', chat: 'c', sessionId: 's', date: '2026-11-24', at: 1 }).item!
+    assert.throws(() => addFolder(r, '...'), /pick another/)
+    assert.throws(() => addFolder(r, '.Unfiled'), /pick another/)
+    addFolder(r, 'A/B')
+    assert.throws(() => addFolder(r, 'A:B'), /already exists/)
+    assert.equal(organizeResearch(r, { [item.id]: 'A*B' }, ['A*B']), 1)
+    assert.equal(listResearch(r)[0].folder, 'A/B')
+    moveResearch(r, [listResearch(r)[0].id], 'Energy')
+    renameFolder(r, 'Energy', 'energy')
+    assert.ok(fs.readdirSync(r).includes('energy'))
+    assert.deepEqual(listResearch(r).map(x => [x.id, x.folder]), [['energy/q.md', 'energy']])
+  })
+
   it('adds, renames and deletes a folder without deleting reports', () => {
     const r = root(), item = saveResearch(r, { question: 'Q', answer: '# Q', chat: 'c', sessionId: 's', date: '2026-11-24', at: 1 }).item!
     addFolder(r, 'Markets')
@@ -35,11 +72,12 @@ describe('research folders', () => {
     const r = root(), a = saveResearch(r, { question: 'A', answer: '# A', chat: 'c', sessionId: 'a', date: '2026-11-24', at: 1 }).item!, b = saveResearch(r, { question: 'B', answer: '# B', chat: 'c', sessionId: 'b', date: '2026-11-24', at: 2 }).item!
     addFolder(r, 'User')
     organizeResearch(r, { [a.id]: 'Science', [b.id]: 'Science' }, ['Science'])
-    moveResearch(r, [b.id], 'User')
-    moveResearch(r, [a.id], undefined)
+    const now = (q: string) => listResearch(r).find(x => x.question === q)!
+    moveResearch(r, [now('B').id], 'User')
+    moveResearch(r, [now('A').id], undefined)
     undoOrganize(r)
-    assert.equal(listResearch(r).find(x => x.id === a.id)?.folder, undefined)
-    assert.equal(listResearch(r).find(x => x.id === b.id)?.folder, 'User')
+    assert.equal(now('A').folder, undefined)
+    assert.equal(now('B').folder, 'User')
     assert.deepEqual(listFolders(r).names, ['User'])
   })
 

@@ -7,7 +7,7 @@ import { withoutActions } from '@/lib/workbench'
 import { vscodeBridge } from '@/lib/vscode-bridge'
 import { ReportActions } from './workbench'
 import {
-  addedLine, addFolder, ask, baseName, command, deleteFolder, folderOf, hueOf, loadBody, move, names, nameTaken, organize, pick, renameFolder, set, st, unseen, when,
+  addedLine, addFolder, archive, ask, baseName, command, deleteFolder, folderOf, hueOf, loadBody, move, names, nameTaken, organize, pick, renameFolder, set, st, unseen, when,
   type ResearchItem, type St,
 } from './research-state'
 
@@ -22,6 +22,7 @@ export const Ico = {
   check: <svg {...P}><path d="M3 8.5 6.5 12 13 4.5" /></svg>,
   send: <svg {...P}><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" /></svg>,
   doc: <svg {...P}><path d="M4 1.8h5L12.5 5.3v8.9H4zM9 1.8v3.5h3.5" /></svg>,
+  archive: <svg {...P}><path d="M2.5 3.5h11v3h-11zM3.5 6.5v6h9v-6M6.5 9h3" /></svg>,
   tray: <svg {...P}><path d="M2.5 9.5 4 3.5h8l1.5 6M2.5 9.5v3h11v-3h-3.2a2.3 2.3 0 0 1-4.6 0z" /></svg>,
 }
 
@@ -337,13 +338,21 @@ export function Report({ r, onBack, onChat, backLabel, siblings }: { r: Research
   const cites = useMemo(() => citations(text), [text])
   const srcs = useMemo(() => srcText.split('\n').flatMap(sourceRow), [srcText])
   const render = (bs: ReturnType<typeof answerBlocks>) => <Prose blocks={bs} cites={cites} srcs={srcMap} anchor={`rl-src-${r.id}`} />
-  const remove = () => {
-    command({ type: 'hub-research-delete', id: r.id })
+  const leave = () => {
     const i = siblings.indexOf(r.id)
     const next = siblings[i + 1] ?? siblings[i - 1]
-    set({ items: st.items.filter(x => x.id !== r.id), sel: undefined, toast: st.toast === r.id ? undefined : st.toast })
+    set({ sel: undefined, toast: st.toast === r.id ? undefined : st.toast })
     if (next) pick(next)
     else onBack?.()
+  }
+  const remove = () => {
+    command({ type: 'hub-research-delete', id: r.id })
+    set({ items: st.items.filter(x => x.id !== r.id) })
+    leave()
+  }
+  const toggleArchive = () => {
+    archive(r.id, !r.archived)
+    leave()
   }
   const srcMap = useMemo(() => Object.fromEntries(srcs.map(s => [s.n, { title: s.title || siteOf(s.url).host, host: siteOf(s.url).host }])) as Record<number, Src>, [srcs])
   const trust = useMemo(() => {
@@ -379,6 +388,7 @@ export function Report({ r, onBack, onChat, backLabel, siblings }: { r: Research
             {r.file && <button type="button" className="rl-btn" onClick={copy} title={r.file}>{copied ? 'Copied' : 'Copy path'}</button>}
             <MoveMenu r={r} text="Move" label="Move this report to a folder" />
             {onChat && <button type="button" className="rl-btn" onClick={() => onChat(r.sessionId)}>Open chat</button>}
+            <button type="button" className="rl-btn" onClick={toggleArchive}>{r.archived ? 'Unarchive' : 'Archive'}</button>
             <button type="button" className="rl-btn is-ghost" onClick={remove}>Delete</button>
           </span>
         </div>

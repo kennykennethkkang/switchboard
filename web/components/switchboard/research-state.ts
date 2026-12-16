@@ -11,6 +11,7 @@ export type Folders = NonNullable<HubState['researchFolders']>
 export type St = { items: ResearchItem[]; folders?: Folders; sel?: string; seen: Record<string, true>; toast?: string; filter: string; ready: boolean; note?: string; drag?: string; /** The open folder: its name, UNFILED, or ALL. */ at: string; /** The live run open in the reader: a session id, null once a report was picked, undefined for the newest. */ live?: string | null }
 export const ALL = '__all'
 export const UNFILED = '__unfiled'
+export const ARCHIVED = '__archived'
 const EMPTY: St = { items: [], seen: {}, filter: 'all', ready: false, at: ALL }
 export let st = EMPTY
 const subs = new Set<() => void>()
@@ -91,6 +92,11 @@ export const deleteFolder = (name: string) => {
 export const move = (ids: string[], folder?: string) => {
   command({ type: 'hub-research-move', ids, folder })
   claim(`Moved ${ids.length === 1 ? '1 report' : `${ids.length} reports`} to ${folder ?? 'Unfiled'}.`, s => ids.every(id => { const r = s.items.find(x => x.id === id); return !r || folderOf(s, r) === folder }))
+}
+export const archive = (id: string, on: boolean) => {
+  command({ type: 'hub-research-archive', id, on })
+  set({ items: st.items.map(r => (r.id === id ? { ...r, archived: on || undefined } : r)) })
+  tell(on ? 'Archived. It is under Archived in the folder list.' : 'Back in your reports.')
 }
 export const organize = (op: 'run' | 'all' | 'undo' | 'auto-on' | 'auto-off') => command({ type: 'hub-research-organize', op })
 

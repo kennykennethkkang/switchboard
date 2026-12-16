@@ -9,7 +9,7 @@ import { once } from 'node:events'
 import { spawn } from 'node:child_process'
 import { ADDED } from '../src/hub/research-question'
 import { researchReadReply } from '../src/hub/routes'
-import { CLAIM_MAX_AGE, LIST_MAX, addResearchAsk, linkResearchPdfs, pdfStamps, pdfPaths, pdfsWritten, addToResearch, bindResearchAsk, cancelResearchAsk, deleteResearch, linkCheck, migrateResearchLibrary, privateHost, pruneClaims, listResearch, markSeen, readResearch, removeResearchAsk, saveResearch as rawSave, sourceCount, summaryOf } from '../src/hub/research-library'
+import { CLAIM_MAX_AGE, LIST_MAX, addResearchAsk, archiveResearch, linkResearchPdfs, pdfStamps, pdfPaths, pdfsWritten, addToResearch, bindResearchAsk, cancelResearchAsk, deleteResearch, linkCheck, migrateResearchLibrary, privateHost, pruneClaims, listResearch, markSeen, readResearch, removeResearchAsk, saveResearch as rawSave, sourceCount, summaryOf } from '../src/hub/research-library'
 import { moveResearch } from '../src/hub/research-folders'
 
 const dirs: string[] = []
@@ -30,7 +30,7 @@ const REPORT = [
 ].join('\n')
 
 // item typed as set; the deleted-run tests only read created
-const saveResearch = (...a: Parameters<typeof rawSave>) => rawSave(...a) as { item: NonNullable<ReturnType<typeof rawSave>['item']>; created: boolean }
+const saveResearch = (...a: Parameters<typeof rawSave>) => rawSave(...a) as { item: NonNullable<ReturnType<typeof rawSave>['item']>; created: boolean; updated?: boolean }
 
 const run = (over: Partial<Parameters<typeof rawSave>[1]> = {}) => ({
   question: 'Which solid-state electrolyte wins?',
@@ -47,32 +47,32 @@ describe('saveResearch', () => {
   it('never names a report index.md, which each folder keeps as its generated list', () => {
     const r = root()
     const { item } = saveResearch(r, run({ question: 'Index?' }))
-    assert.equal(item.id, 'cell-lab/index-report.md')
+    assert.equal(item.id, 'Unfiled/index-report.md')
     saveResearch(r, run({ question: 'Another question', sessionId: 's-2' }))
-    assert.deepEqual(listResearch(r).map(x => x.id).sort(), ['cell-lab/another-question.md', 'cell-lab/index-report.md'])
-    assert.match(fs.readFileSync(path.join(r, 'cell-lab', 'index-report.md'), 'utf8'), /^---\nquestion: "Index\?"/)
+    assert.deepEqual(listResearch(r).map(x => x.id).sort(), ['Unfiled/another-question.md', 'Unfiled/index-report.md'])
+    assert.match(fs.readFileSync(path.join(r, 'Unfiled', 'index-report.md'), 'utf8'), /^---\nquestion: "Index\?"/)
   })
 
-  it('writes a project run under the project folder base name, with frontmatter', () => {
+  it('writes a new run under Unfiled, with frontmatter', () => {
     const r = root()
     const { item, created } = saveResearch(r, run())
     assert.equal(created, true)
-    assert.equal(item.id, 'cell-lab/which-solid-state-electrolyte-wins.md')
+    assert.equal(item.id, 'Unfiled/which-solid-state-electrolyte-wins.md')
     assert.equal(item.project, '/Users/me/Documents/GitHub/cell-lab')
     assert.equal(item.sources, 3)
     const text = fs.readFileSync(path.join(r, item.id), 'utf8')
     assert.match(text, /^---\nquestion: "Which solid-state electrolyte wins\?"\n/)
     assert.match(text, /\nsessionId: "s-1"\n/)
     assert.match(text, /\ndate: 2026-11-22\n/)
-    assert.match(fs.readFileSync(path.join(r, 'index.md'), 'utf8'), /\[Which solid-state electrolyte wins\?\]\(cell-lab\/which-solid-state-electrolyte-wins.md\)/)
+    assert.match(fs.readFileSync(path.join(r, 'index.md'), 'utf8'), /\[Which solid-state electrolyte wins\?\]\(Unfiled\/which-solid-state-electrolyte-wins.md\)/)
     assert.match(text, /\nproject: "\/Users\/me\/Documents\/GitHub\/cell-lab"\n/)
     assert.match(text, /\nsources: 3\nclaims: \["[a-f0-9]+"\]\n---\n\n# Solid-state batteries/)
   })
 
-  it('files a Research-space run under general with project none', () => {
+  it('files a Research-space run under Unfiled with project none', () => {
     const r = root()
     const { item } = saveResearch(r, run({ project: undefined, sessionId: 's-2' }))
-    assert.equal(item.id.split('/')[0], 'general')
+    assert.equal(item.id.split('/')[0], 'Unfiled')
     assert.equal(item.project, undefined)
     assert.match(fs.readFileSync(path.join(r, item.id), 'utf8'), /\nproject: none\n/)
   })
@@ -86,9 +86,23 @@ describe('saveResearch', () => {
     assert.equal(listResearch(r).length, 1)
   })
 
-  it('saves a rerun of the same question in one chat when the report differs', () => {
+  it('replaces the report when the same chat rewrites it for the same question', () => {
     const r = root()
-    saveResearch(r, run())
+    const first = saveResearch(r, run())
+    const again = saveResearch(r, run({ answer: `${REPORT}\nA newer finding.` }))
+    assert.equal(again.created, false)
+    assert.equal(again.updated, true)
+    assert.equal(again.item.id, first.item.id)
+    assert.equal(listResearch(r).length, 1)
+    assert.match(readResearch(r, first.item.id), /A newer finding/)
+    assert.equal(saveResearch(r, run()).created, false, 'the first report is still claimed')
+  })
+
+  it('saves a rewrite as a new report when the old one has Ask more sections', () => {
+    const r = root()
+    const first = saveResearch(r, run())
+    const file = path.join(r, first.item.id)
+    fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('\n---\n', '\nadded: 1\naddedAt: 1800000100000\n---\n'))
     const again = saveResearch(r, run({ answer: `${REPORT}\nA newer finding.` }))
     assert.equal(again.created, true)
     assert.equal(listResearch(r).length, 2)
@@ -96,9 +110,9 @@ describe('saveResearch', () => {
 
   it('lets a run save later when its first write failed', () => {
     const r = root()
-    fs.writeFileSync(path.join(r, 'cell-lab'), 'in the way')
+    fs.writeFileSync(path.join(r, 'Unfiled'), 'in the way')
     assert.throws(() => saveResearch(r, run()))
-    fs.rmSync(path.join(r, 'cell-lab'))
+    fs.rmSync(path.join(r, 'Unfiled'))
     assert.equal(saveResearch(r, run()).created, true)
   })
 
@@ -152,7 +166,7 @@ describe('migrateResearchLibrary', () => {
     fs.writeFileSync(path.join(old, '.asks.json'), JSON.stringify([{ id: 'cell-lab/legacy-1.md', question: 'More', at: Date.now() }]))
     fs.writeFileSync(path.join(old, '.seen.json'), JSON.stringify(['cell-lab/legacy-1.md']))
     migrateResearchLibrary(next, old)
-    const id = 'cell-lab/which-solid-state-electrolyte-wins.md'
+    const id = 'Pinned/which-solid-state-electrolyte-wins.md'
     assert.deepEqual(JSON.parse(fs.readFileSync(path.join(next, '.folders.json'), 'utf8')).of, { [id]: 'Pinned' })
     const undo = JSON.parse(fs.readFileSync(path.join(next, '.folders.json'), 'utf8')).undo
     assert.deepEqual(undo.of, { [id]: null })
@@ -174,10 +188,10 @@ describe('migrateResearchLibrary', () => {
       child.once('error', reject)
       child.once('exit', code => code === 0 ? resolve() : reject(new Error(`migration child exited ${code}`)))
     })))
-    const reports = fs.readdirSync(path.join(next, 'cell-lab')).filter(file => file.endsWith('.md') && file !== 'index.md')
-    assert.equal(reports.length, 5)
+    const reports = (dir: string) => fs.readdirSync(path.join(next, dir)).filter(file => file.endsWith('.md') && file !== 'index.md').sort()
+    assert.deepEqual(reports('cell-lab'), ['report-1.md'])
     assert.equal(fs.readFileSync(path.join(next, 'cell-lab', 'report-1.md'), 'utf8'), 'keep this file')
-    assert.deepEqual(reports.filter(file => file !== 'report-1.md').sort(), ['report-1-2.md', 'report-2.md', 'report-3.md', 'report-4.md'])
+    assert.deepEqual(reports('Unfiled'), ['report-1-2.md', 'report-2.md', 'report-3.md', 'report-4.md'])
   })
 
   it('checks source URLs after save and records only dead source numbers', async () => {
@@ -272,13 +286,26 @@ describe('seen, read, delete', () => {
     assert.throws(() => markSeen(r, '../x.md'))
   })
 
+  it('archives a run and brings it back, and delete forgets it', () => {
+    const r = root()
+    const { item } = saveResearch(r, run())
+    archiveResearch(r, item.id, true)
+    assert.equal(listResearch(r)[0].archived, true)
+    archiveResearch(r, item.id, false)
+    assert.equal(listResearch(r)[0].archived, undefined)
+    archiveResearch(r, item.id, true)
+    deleteResearch(r, item.id)
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(r, '.archived.json'), 'utf8')), [])
+    assert.throws(() => archiveResearch(r, '../x.md', true))
+  })
+
   it('moves a deleted run to .trash instead of removing it', () => {
     const r = root()
     const { item } = saveResearch(r, run())
     deleteResearch(r, item.id)
     assert.deepEqual(listResearch(r), [])
     assert.equal(fs.existsSync(path.join(r, item.id)), false)
-    const trashed = fs.readdirSync(path.join(r, '.trash', 'cell-lab'))
+    const trashed = fs.readdirSync(path.join(r, '.trash', 'Unfiled'))
     assert.equal(trashed.length, 1)
   })
 })
@@ -351,9 +378,10 @@ describe('addToResearch', () => {
   it('falls back to a separate report when appending would exceed 1 MiB', () => {
     const r = root(), first = saveResearch(r, run({ answer: '# First\n\n' + 'x'.repeat((1 << 20) - 1000) }))
     moveResearch(r, [first.item.id], 'Pinned')
-    const added = addToResearch(r, first.item.id, { ...run({ sessionId: 'follow', question: 'More', project: undefined, answer: '# More\n\n' + 'y'.repeat(2000) }) }, s => s)
-    assert.notEqual(added.item?.id, first.item.id)
-    assert.ok(fs.statSync(path.join(r, first.item.id)).size <= 1 << 20)
+    const id = listResearch(r)[0].id
+    const added = addToResearch(r, id, { ...run({ sessionId: 'follow', question: 'More', project: undefined, answer: '# More\n\n' + 'y'.repeat(2000) }) }, s => s)
+    assert.notEqual(added.item?.id, id)
+    assert.ok(fs.statSync(path.join(r, id)).size <= 1 << 20)
     assert.equal(added.item?.project, first.item.project)
     assert.equal(listResearch(r).find(item => item.id === added.item?.id)?.folder, 'Pinned')
   })
@@ -405,7 +433,7 @@ describe('one save per run, and safe reads', () => {
     const again = saveResearch(r, run({ date: '2026-11-23' }))
     assert.equal(again.created, false)
     assert.deepEqual(listResearch(r), [])
-    assert.equal(fs.readdirSync(path.join(r, '.trash', 'cell-lab')).length, 1)
+    assert.equal(fs.readdirSync(path.join(r, '.trash', 'Unfiled')).length, 1)
   })
 
   it('keeps the claim as the dedupe key when the saved file is gone', () => {

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.21.278
+
+- Deploy now and auto deploy pick the signed-in Firebase account that owns the project and pin it to the folder, so a second account no longer fails with a permission error
+- Research: folders on the page are now real folders in ~/Documents/Research (Unfiled for the rest); Finder drags join a folder
+
+## 0.21.277
+
+- Research: Archive and Unarchive on a report; archived reports leave the lists and show under Archived in the folder rail
+- Research: a chat that rewrites its report for the same question replaces the saved report instead of saving a second copy
+
 ## 0.21.276
 
 - Auto pick no longer starts code work on Codex while a Codex 5h or week window is over 85%

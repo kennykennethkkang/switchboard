@@ -4,7 +4,7 @@ import type { HubState } from '@/lib/hub-types'
 import type { Page } from '@/lib/route'
 import type { HubCommand } from '@/lib/vscode-bridge'
 import { Chip, FolderActions, Ico, NewFolder, Note, OrganizeBar, Report, Row, useArrows, useDrop } from './research-parts'
-import { ALL, announced, baseName, filtered, folderOf, keyOf, names, pick, projectsOf, set, setSender, st, UNFILED, unseen, useLib, type St } from './research-state'
+import { ALL, ARCHIVED, announced, baseName, filtered, folderOf, keyOf, names, pick, projectsOf, set, setSender, st, UNFILED, unseen, useLib, type St } from './research-state'
 import { liveDrafts } from '@/lib/research-draft'
 import { DraftReader, DraftRow } from './research-live'
 import { budgetOf } from '@/lib/research-budget'
@@ -18,7 +18,7 @@ const LOADED = Date.now()
 const TOAST_MS = 6000
 const isAdded = (r: NonNullable<HubState['research']>[number]) => !!r.added && r.added.at > r.at
 
-export const useResearchUnseen = () => { const s = useLib(); return s.items.filter(r => unseen(s, r)).length }
+export const useResearchUnseen = () => { const s = useLib(); return s.items.filter(r => !r.archived && unseen(s, r)).length }
 
 /** Feeds the store and shows the toast for a new report, or for one that Ask more added to. Mount once in the shell. */
 export function ResearchSignal({ items, folders, send, demo, go, page }: { items: HubState['research']; folders: HubState['researchFolders']; send?: (c: HubCommand) => void; demo?: boolean; go: (p: Page) => void; page: Page }) {
@@ -30,7 +30,9 @@ export function ResearchSignal({ items, folders, send, demo, go, page }: { items
     const list = items ?? []
     const fresh = list.find(r => !r.seen && !announced.has(keyOf(r)) && (demo || Math.max(r.at, r.added?.at ?? 0) > LOADED))
     if (fresh) announced.add(keyOf(fresh))
-    set({ items: list, folders, sel: st.sel && list.some(r => r.id === st.sel) ? st.sel : st.items.length ? undefined : list[0]?.id, ready: true, toast: fresh ? fresh.id : st.toast })
+    // A report moved to another folder comes back under a new id.
+    const was = st.items.find(r => r.id === st.sel), moved = was && list.find(r => r.sessionId === was.sessionId && r.at === was.at)?.id
+    set({ items: list, folders, sel: st.sel && list.some(r => r.id === st.sel) ? st.sel : moved ?? (st.items.length ? undefined : list.find(r => !r.archived)?.id), ready: true, toast: fresh ? fresh.id : st.toast })
   }, [items, folders, demo])
   const toast = s.toast
   useEffect(() => {
@@ -80,7 +82,7 @@ function RailItem({ id, name, count, fresh, on, onPick, real, s }: { id: string;
   return (
     <li className="rl-rail-item" data-over={over || undefined} data-drag={s.drag && droppable ? '' : undefined} {...(droppable ? drop : {})}>
       <button type="button" className="rl-rail-btn" aria-current={on ? 'true' : undefined} onClick={onPick}>
-        {real ? Ico.folder : Ico.tray}<span className="rl-rail-name" title={name}>{name}</span>
+        {real ? Ico.folder : id === ARCHIVED ? Ico.archive : Ico.tray}<span className="rl-rail-name" title={name}>{name}</span>
         {fresh > 0 && <span className="rl-new"><span className="sr-only">{fresh} new</span></span>}
         <span className="rl-count">{count}</span>
       </button>
@@ -117,14 +119,15 @@ export function ResearchLibrary({ onChat, hub }: { onChat?: (sessionId: string) 
   }, [step, s.sel])
   if (!s.ready) return null
   const flat = !s.folders
-  const shown = filtered(s)
+  const kept = filtered(s)
+  const shown = kept.filter(r => !r.archived), archived = kept.filter(r => r.archived)
   const real = names(s)
-  const inAt = (k: string) => k === ALL ? shown : k === UNFILED ? shown.filter(r => !folderOf(s, r)) : shown.filter(r => folderOf(s, r) === k)
-  const view = at === UNFILED || real.includes(at) ? at : ALL
+  const inAt = (k: string) => k === ARCHIVED ? archived : k === ALL ? shown : k === UNFILED ? shown.filter(r => !folderOf(s, r)) : shown.filter(r => folderOf(s, r) === k)
+  const view = at === UNFILED || at === ARCHIVED || real.includes(at) ? at : ALL
   const list = flat ? shown : inAt(view)
   const sel = s.items.find(r => r.id === s.sel)
-  const title = flat || view === ALL ? 'All reports' : view === UNFILED ? 'Unfiled' : view
-  const rails = [{ id: ALL, name: 'All reports', real: false }, ...real.map(n => ({ id: n, name: n, real: true })), { id: UNFILED, name: 'Unfiled', real: false }]
+  const title = flat || view === ALL ? 'All reports' : view === UNFILED ? 'Unfiled' : view === ARCHIVED ? 'Archived' : view
+  const rails = [{ id: ALL, name: 'All reports', real: false }, ...real.map(n => ({ id: n, name: n, real: true })), { id: UNFILED, name: 'Unfiled', real: false }, ...(archived.length || view === ARCHIVED ? [{ id: ARCHIVED, name: 'Archived', real: false }] : [])]
   const projects = projectsOf(s)
   return (
     <div className="rl" data-step={step} data-flat={flat || undefined}>
@@ -158,7 +161,7 @@ export function ResearchLibrary({ onChat, hub }: { onChat?: (sessionId: string) 
           {drafts.map(d => <DraftRow key={d.sessionId} d={d} on={d.sessionId === liveId} onPick={() => { listY.current = window.scrollY; setPinned(d.sessionId); setStep('reader') }} />)}
           {list.map(r => <Row key={r.id} r={r} s={s} current={live ? false : undefined} showFolder={!flat && view === ALL} onPick={() => { listY.current = window.scrollY; setPinned(null); pick(r.id); setStep('reader') }} />)}
         </ul>
-        {!list.length && !drafts.length && <p className="rl-empty">{shown.length ? 'Nothing in this folder yet. Drag a report onto it or use Move.' : 'No research here yet. Ask a chat to research something and the report lands here.'}</p>}
+        {!list.length && !drafts.length && <p className="rl-empty">{view === ARCHIVED ? 'Nothing archived.' : shown.length ? 'Nothing in this folder yet. Drag a report onto it or use Move.' : 'No research here yet. Ask a chat to research something and the report lands here.'}</p>}
       </div>
       <div className="rl-main" ref={main}>
         {live ? <DraftReader key={live.sessionId} d={live} hub={hub} budget={hub ? budgetOf(hub, live.sessionId) : undefined} onChat={onChat} onBack={() => setStep('list')} backLabel={title} />

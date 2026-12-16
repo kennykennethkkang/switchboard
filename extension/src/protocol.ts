@@ -139,6 +139,8 @@ export type WebviewToExtensionMessage =
   /** Opens a PDF pinned to a report in the Mac's own viewer. */
   | { type: 'hub-research-pdf'; id: string; file: string }
   | { type: 'hub-research-delete'; id: string }
+  /** Hides a saved run from the lists (on) or brings it back. */
+  | { type: 'hub-research-archive'; id: string; on: boolean }
   /** Ask more: a research chat digs into text, and its report is added to this saved run. */
   | { type: 'hub-research-ask'; id: string; text: string }
   /** Folders: make, rename, or delete one (its reports go back to unfiled). */

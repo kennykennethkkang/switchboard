@@ -1,3 +1,4 @@
+import { execFile } from 'child_process'
 import { createHash } from 'crypto'
 import * as fs from 'fs'
 import * as os from 'os'
@@ -6,7 +7,7 @@ import { readJsonOr, tryLock, writeJsonAtomic } from '../fs-utils'
 import { createLogger } from '../logger'
 import type { WebviewToExtensionMessage } from '../protocol'
 import { git, inWorktree, pickBase } from './git'
-import { runPath, runStatus, spawnRun } from './run-files'
+import { runEnv, runPath, runStatus, spawnRun } from './run-files'
 import type { Deploy, DeployRun, Project } from './types'
 
 const ROOT = path.join(os.homedir(), '.claude', 'switchboard')
@@ -64,6 +65,32 @@ export function detectDeploy(dir: string): Target | undefined {
   if (has('netlify.toml')) return target('netlify', 'Netlify', 'npx', '-y', 'netlify-cli', 'deploy', '--prod')
   if (has('fly.toml')) return target('fly', 'Fly.io', 'fly', 'deploy')
 }
+
+type FirebaseStore = { user?: { email?: string }; additionalAccounts?: { user?: { email?: string } }[]; activeAccounts?: Record<string, string>; activeProjects?: Record<string, string> }
+const firebaseStore = () => path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'configstore', 'firebase-tools.json')
+const cliOut = (argv: string[], cwd: string) => new Promise<string>((resolve, reject) =>
+  execFile(argv[0], argv.slice(1), { cwd, env: runEnv(), timeout: 60_000 }, (err, out) => err ? reject(err) : resolve(out)))
+
+/** Firebase signs in globally: with several accounts the default may not own this project, so pin the one that does to the folder. */
+export async function pinFirebaseAccount(dir: string, cli: string[], store = firebaseStore()): Promise<void> {
+  const config = readJsonOr(store) as FirebaseStore | undefined
+  const emails = [config?.user?.email, ...(config?.additionalAccounts ?? []).map(a => a.user?.email)].filter((e): e is string => !!e)
+  if (emails.length < 2 || config?.activeAccounts?.[dir]) return
+  const alias = config?.activeProjects?.[dir] ?? 'default'
+  const rc = readJsonOr(path.join(dir, '.firebaserc')) as { projects?: Record<string, string> } | undefined
+  const project = rc?.projects?.[alias] ?? (alias === 'default' ? undefined : alias)
+  if (!project) return
+  for (const email of emails) {
+    try {
+      const out = await cliOut([...cli, 'projects:list', '--json', '--account', email], dir)
+      const list = JSON.parse(out.slice(out.indexOf('{'))) as { result?: { projectId?: string }[] }
+      if (!list.result?.some(p => p.projectId === project)) continue
+      if (email !== emails[0]) await cliOut([...cli, 'login:use', email], dir)
+      return
+    } catch (err) { log.warn(dir, email, err) }
+  }
+}
+const pinFor = (dir: string, found: Target) => found.kind === 'firebase' ? pinFirebaseAccount(dir, found.argv.slice(0, -1)) : undefined
 
 const key = (dir: string) => createHash('sha256').update(dir).digest('hex')
 const settings = (root: string) => readJsonOr(path.join(root, 'deploy.json'), {}) as Settings
@@ -154,6 +181,7 @@ export async function deployCommand(rows: Deploy[], m: Command, root = ROOT): Pr
   const found = row && mainCheckout(dir) && detectDeploy(dir)
   if (!found || found.command !== row?.command) throw new Error('That deploy is not listed')
   const sha = m.type === 'hub-deploy-auto' && m.on ? (await remoteTip(dir))?.sha : undefined
+  if (m.type === 'hub-deploy') await pinFor(dir, found)
   const file = path.join(root, 'deploy.json'), release = tryLock(file + '.lock')
   if (!release) throw new Error('Another window is updating deploys. Try again')
   try {
@@ -173,6 +201,8 @@ async function checkDeploy(row: Deploy, root: string) {
     log.warn(dir, err)
     return 'could not be checked'
   }) : undefined
+  const pre = auto && !skip && mainCheckout(dir) && detectDeploy(dir)
+  if (pre && pre.command === row.command) await pinFor(dir, pre)
   const file = path.join(root, 'deploy.json'), release = tryLock(file + '.lock')
   if (!release) return
   try {

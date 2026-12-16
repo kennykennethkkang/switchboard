@@ -6,7 +6,7 @@ import * as os from 'os'
 import * as path from 'path'
 import { test, type TestContext } from 'node:test'
 import { setTimeout as sleep } from 'timers/promises'
-import { checkDeploys, deployCommand, detectDeploy, readDeploys } from '../src/hub/deploy'
+import { checkDeploys, deployCommand, detectDeploy, pinFirebaseAccount, readDeploys } from '../src/hub/deploy'
 import { HubService } from '../src/hub/hub-service'
 import type { Project } from '../src/hub/types'
 
@@ -300,4 +300,27 @@ test('two windows start one local fixture per push, defer while busy and read re
   await finish()
   assert.equal(settings().sha, sha)
   assert.equal(read().last?.sha, sha)
+})
+
+test('pins the signed-in Firebase account that owns the project to the folder', { skip: process.platform === 'win32' && 'the fake CLI is a sh script' }, async t => {
+  const { root, dir, put } = fixture(t)
+  const store = path.join(root, 'firebase-tools.json'), calls = path.join(root, 'calls'), cli = path.join(root, 'fake-firebase')
+  fs.writeFileSync(cli, `#!/bin/sh
+echo "$@" >> "${calls}"
+[ "$1" = projects:list ] || exit 0
+echo "progress text"
+[ "$4" = owner@example.com ] && echo '{"result":[{"projectId":"site-prod"}]}' || echo '{"result":[]}'
+`, { mode: 0o755 })
+  const write = (config: object) => fs.writeFileSync(store, JSON.stringify(config))
+  const both = { user: { email: 'other@example.com' }, additionalAccounts: [{ user: { email: 'owner@example.com' } }] }
+  const run = async () => { fs.rmSync(calls, { force: true }); await pinFirebaseAccount(dir, [cli], store); return fs.existsSync(calls) ? fs.readFileSync(calls, 'utf8').trim().split('\n') : [] }
+  put('.firebaserc', '{"projects":{"default":"site-dev","prod":"site-prod"}}')
+  write({ ...both, activeProjects: { [dir]: 'prod' } })
+  assert.deepEqual(await run(), ['projects:list --json --account other@example.com', 'projects:list --json --account owner@example.com', 'login:use owner@example.com'])
+  write({ user: { email: 'owner@example.com' }, additionalAccounts: [{ user: { email: 'other@example.com' } }], activeProjects: { [dir]: 'site-prod' } })
+  assert.deepEqual(await run(), ['projects:list --json --account owner@example.com'])
+  write({ ...both, activeAccounts: { [dir]: 'other@example.com' } })
+  assert.deepEqual(await run(), [])
+  write({ user: both.user })
+  assert.deepEqual(await run(), [])
 })

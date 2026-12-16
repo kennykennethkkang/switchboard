@@ -22,6 +22,7 @@ export const LIBRARY = RESEARCH_ROOT
 const OLD_LIBRARY = path.join(os.homedir(), '.claude', 'switchboard', 'research')
 export const LIST_MAX = 100
 const SEEN = '.seen.json'
+const ARCHIVED = '.archived.json'
 const ASKS = '.asks.json'
 const TRASH = '.trash'
 const PDFS = '.pdfs.json'
@@ -57,10 +58,12 @@ export const sourceCount = (answer: string): number => new Set(answer.match(/htt
 const slug = (q: string) => q.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').split('-').slice(0, 7).join('-') || 'research'
 // index.md in each folder is the generated list of its reports.
 const fileBase = (q: string) => slug(q) === 'index' ? 'index-report' : slug(q)
-const folderOf = (project?: string) => (project ? path.basename(project).replace(/[\\/:*?"<>|]/g, '-').replace(/^\.+/, '') || 'project' : 'general')
+// Reports live in the directory of their page folder, so Finder shows the same folders.
+const UNFILED = 'Unfiled'
+export const dirOf = (folder?: string) => folder?.replace(/[\\/:*?"<>|]/g, '-').replace(/^\.+/, '').trim() || UNFILED
 const quote = (s: string) => JSON.stringify(s)
 
-function render(r: ResearchRun, question: string, answer: string, sources: number): string {
+function render(r: ResearchRun, question: string, answer: string, sources: number, claims = [claimName(r.sessionId, question, answer)]): string {
   return [
     '---',
     `question: ${quote(question)}`,
@@ -71,7 +74,7 @@ function render(r: ResearchRun, question: string, answer: string, sources: numbe
     `at: ${r.at}`,
     ...(r.minutes ?? minutesIn(r.question) ? [`minutes: ${r.minutes ?? minutesIn(r.question)}`] : []),
     `sources: ${sources}`,
-    `claims: ${JSON.stringify([claimName(r.sessionId, question, answer)])}`,
+    `claims: ${JSON.stringify(claims)}`,
     '---',
     '',
     answer,
@@ -114,9 +117,10 @@ function locate(root: string, id: string): string {
 }
 export const locateResearch = locate
 
-function readSeen(root: string): Set<string> {
-  try { return new Set(JSON.parse(fs.readFileSync(path.join(root, SEEN), 'utf8')) as string[]) } catch { return new Set() }
+function readIds(root: string, name: string): Set<string> {
+  try { return new Set(JSON.parse(fs.readFileSync(path.join(root, name), 'utf8')) as string[]) } catch { return new Set() }
 }
+const readSeen = (root: string) => readIds(root, SEEN)
 
 /** Each run file in one folder of the library (the library itself, or its trash) with its text. */
 function* runFiles(base: string): Generator<{ id: string; text: string }> {
@@ -151,10 +155,11 @@ export function listResearch(root: string): ResearchItem[] {
   try {
     of = JSON.parse(fs.readFileSync(path.join(root, '.folders.json'), 'utf8')).of ?? {}
   } catch {}
+  const archived = readIds(root, ARCHIVED)
   return scan(root, readSeen(root)).map(item => {
     const itemAsks = asks.filter(a => a.id === item.id).map(({ id: _id, ...a }) => a)
     const itemPdfs = (pdfs[item.id] ?? []).filter(f => fs.existsSync(f))
-    return { ...item, file: path.join(root, item.id), folder: of[item.id], ...(itemAsks.length ? { asks: itemAsks } : {}), ...(itemPdfs.length ? { pdfs: itemPdfs } : {}) }
+    return { ...item, file: path.join(root, item.id), folder: of[item.id], ...(archived.has(item.id) ? { archived: true } : {}), ...(itemAsks.length ? { asks: itemAsks } : {}), ...(itemPdfs.length ? { pdfs: itemPdfs } : {}) }
   })
 }
 
@@ -235,6 +240,9 @@ export function addResearchAsk(root: string, id: string, question: string, at = 
   changeAsks(root, rows => [...rows.filter(a => a.id !== id || a.question !== question), { id, question, at }])
 }
 
+/** The report a follow-up session adds to, from its bound ask, which follows the report when it moves. */
+export const researchAskTarget = (root: string, sessionId: string) => readAsks(root).find(a => a.sessionId === sessionId)?.id
+
 export function bindResearchAsk(root: string, sessionId: string, id: string, question: string): void {
   changeAsks(root, rows => rows.map(a => (a.id === id && a.question === question && !a.sessionId ? { ...a, sessionId } : a)))
 }
@@ -284,7 +292,7 @@ export function pruneClaims(root: string, now = Date.now()): void {
 }
 
 /** Saves a finished run. The same report for a session and question (kept, or deleted into the trash) is never written again; a rerun with a new report is. */
-export function saveResearch(root: string, r: ResearchRun, scrub: (s: string) => string = s => s): { item?: ResearchItem; created: boolean } {
+export function saveResearch(root: string, r: ResearchRun, scrub: (s: string) => string = s => s): { item?: ResearchItem; created: boolean; updated?: boolean } {
   const question = scrub(oneLine(r.question)).slice(0, 300)
   const answer = scrub(r.answer.trim()).slice(0, MAX_BYTES)
   const run = { ...r, question, answer }
@@ -292,7 +300,18 @@ export function saveResearch(root: string, r: ResearchRun, scrub: (s: string) =>
     return { item: listResearch(root).find(x => x.sessionId === r.sessionId && x.question === question), created: false }
   }
   try {
-    const folder = folderOf(r.project)
+    // A chat that rewrites its report in the same run replaces it; one with Ask more sections keeps them and saves anew.
+    const prior = listResearch(root).find(x => x.sessionId === r.sessionId && x.question === question && !x.added)
+    if (prior) {
+      const sources = sourceCount(answer), file = path.join(root, prior.id)
+      let claims: string[] = []
+      try { claims = JSON.parse(fs.readFileSync(file, 'utf8').match(/^claims: (.+)$/m)?.[1] ?? '[]') } catch {}
+      atomic(file, render(run, question, answer, sources, [...claims, claimName(r.sessionId, question, answer)]))
+      try { writeResearchIndexes(root) } catch { /* housekeeping only */ }
+      void checkLinks(file).catch(err => log.error('source check failed', err))
+      return { item: { ...prior, at: r.at, sources, summary: summaryOf(answer) }, created: false, updated: true }
+    }
+    const folder = UNFILED
     fs.mkdirSync(path.join(root, folder), { recursive: true })
     const base = fileBase(question)
     let name = `${base}.md`
@@ -524,6 +543,9 @@ function appendRun(root: string, id: string, r: ResearchRun, scrub: (s: string) 
             data.of[added] = data.of[id]
             atomic(file, JSON.stringify(data))
           }, LOCK_MS)
+          writeResearchIndexes(root)
+          const moved = listResearch(root).find(x => x.sessionId === fallback.item!.sessionId && x.at === fallback.item!.at)
+          if (moved) fallback.item = moved
         } catch {}
       }
       removeResearchAsk(root, r.sessionId)
@@ -582,6 +604,16 @@ export function markSeen(root: string, id: string): void {
   fs.writeFileSync(path.join(root, SEEN), JSON.stringify([...seen]))
 }
 
+/** Hides a run from the library's lists, or brings it back. The file stays where it is. */
+export function archiveResearch(root: string, id: string, on: boolean): void {
+  locate(root, id)
+  const ids = readIds(root, ARCHIVED)
+  if (on === ids.has(id)) return
+  if (on) ids.add(id)
+  else ids.delete(id)
+  atomic(path.join(root, ARCHIVED), JSON.stringify([...ids]))
+}
+
 /** Moves a run into .trash/<folder>, never removes it. */
 export function deleteResearch(root: string, id: string): void {
   const file = locate(root, id)
@@ -592,6 +624,8 @@ export function deleteResearch(root: string, id: string): void {
   fs.renameSync(file, dest)
   const seen = readSeen(root)
   if (seen.delete(id)) fs.writeFileSync(path.join(root, SEEN), JSON.stringify([...seen]))
+  const archived = readIds(root, ARCHIVED)
+  if (archived.delete(id)) atomic(path.join(root, ARCHIVED), JSON.stringify([...archived]))
   try {
     withLock(path.join(root, '.folders.lock'), () => {
       const file = path.join(root, '.folders.json'), data = JSON.parse(fs.readFileSync(file, 'utf8'))
@@ -610,7 +644,56 @@ function writeIndex(file: string, body: string): void {
   atomic(file, text)
 }
 
-export function writeResearchIndexes(root: string): void {
+const ID_FILES = ['.folders.json', '.asks.json', '.seen.json', ARCHIVED, PDFS]
+
+/** Moves each report into its folder's directory and rekeys the state files. A report dragged in Finder into a folder's directory joins that folder. */
+function syncDirs(root: string): void {
+  const file = path.join(root, '.folders.json')
+  let data: { names?: unknown; of?: Record<string, string> } = {}
+  try { data = JSON.parse(fs.readFileSync(file, 'utf8')) } catch {}
+  const names = Array.isArray(data.names) ? data.names.filter((n): n is string => typeof n === 'string') : []
+  const of = data.of && typeof data.of === 'object' ? data.of : {}
+  const ids = new Map<string, string>(), left = new Set<string>(), recased = new Set<string>()
+  let joined = false
+  for (const { id } of scan(root, new Set(), Number.MAX_SAFE_INTEGER)) {
+    const [dir, base] = id.split('/')
+    const inDir = names.find(n => dirOf(n).toLowerCase() === dir.toLowerCase())
+    if (!of[id] && inDir) { of[id] = inDir; joined = true }
+    const want = dirOf(of[id])
+    if (dir.toLowerCase() === want.toLowerCase()) {
+      if (dir === want) continue
+      // A case-only folder rename renames the directory once.
+      try { if (!recased.has(dir)) fs.renameSync(path.join(root, dir), path.join(root, want)) } catch { continue }
+      recased.add(dir)
+      ids.set(id, `${want}/${base}`)
+      continue
+    }
+    let name = base
+    for (let n = 2; fs.existsSync(path.join(root, want, name)); n++) name = `${base.slice(0, -3)}-${n}.md`
+    try {
+      fs.mkdirSync(path.join(root, want), { recursive: true })
+      fs.renameSync(path.join(root, id), path.join(root, want, name))
+    } catch { continue }
+    ids.set(id, `${want}/${name}`)
+    left.add(dir)
+  }
+  if (joined) atomic(file, JSON.stringify({ ...data, of }))
+  if (ids.size) {
+    for (const name of ID_FILES) {
+      try { atomic(path.join(root, name), migrateState(name, fs.readFileSync(path.join(root, name), 'utf8'), ids)) } catch { /* no such file */ }
+    }
+  }
+  // A directory left with only our index goes; one the user made stays.
+  for (const dir of left) {
+    const rest = fs.readdirSync(path.join(root, dir)).filter(f => f !== 'index.md' && f !== '.DS_Store')
+    if (!rest.length) fs.rmSync(path.join(root, dir), { recursive: true, force: true })
+  }
+}
+
+/** locked: the caller already holds .folders.lock (withLock is not reentrant). */
+export function writeResearchIndexes(root: string, locked = false): void {
+  if (locked) syncDirs(root)
+  else withLock(path.join(root, '.folders.lock'), () => syncDirs(root), LOCK_MS)
   const items = scan(root, readSeen(root), Number.MAX_SAFE_INTEGER)
   let assigned: Record<string, string> = {}
   try { assigned = JSON.parse(fs.readFileSync(path.join(root, '.folders.json'), 'utf8')).of ?? {} } catch {}
@@ -641,9 +724,11 @@ function migrateState(name: string, text: string, ids: Map<string, string>): str
         data.undo.of = keys(data.undo.of)
         data.undo.after = keys(data.undo.after)
       }
+    } else if (name === '.pdfs.json' && data && typeof data === 'object') {
+      return JSON.stringify(Object.fromEntries(Object.entries(data).map(([key, value]) => [id(key), value])))
     } else if (name === '.asks.json' && Array.isArray(data)) {
       for (const row of data) if (row && typeof row === 'object') row.id = id(row.id)
-    } else if (name === '.seen.json' && Array.isArray(data)) return JSON.stringify(data.map(id))
+    } else if ((name === '.seen.json' || name === '.archived.json') && Array.isArray(data)) return JSON.stringify(data.map(id))
     return JSON.stringify(data)
   } catch { return text }
 }

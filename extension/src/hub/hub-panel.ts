@@ -41,7 +41,7 @@ import { rcTargets, readChats } from './sessions'
 import { ask, crossNote, mergeProjects, projectName, repoPlan, repoTop, type RepoAsk } from './projects'
 import { RESEARCH_ROOT, dismissOffer, isResearch } from './research'
 import { listDrafts, pruneDrafts } from './research-drafts'
-import { LIBRARY, addResearchAsk, cancelResearchAsk, deleteResearch, listResearch, locateResearch, markSeen } from './research-library'
+import { LIBRARY, addResearchAsk, archiveResearch, cancelResearchAsk, deleteResearch, listResearch, locateResearch, markSeen } from './research-library'
 import { addFolder, beginOrganizeResearch, deleteFolder, FAILED_ORGANIZE, finishOrganizeResearch, moveResearch, organizePrompt, organizeResearch, parseOrganizeReply, researchState, renameFolder, setAutoResearch, undoOrganize } from './research-folders'
 import { ADJUSTMENTS, applyStarts, readAdjust, runUndo, skipAction } from './adjustments'
 import { AWS_SESSION_MS, awsProfiles, browserEnv, cacheTimes, chromeChoice, OPEN_CHROME, openChromeScript, browserFor, dueHeadsUps, parseAwsConfig, readAwsConfig, readChrome, readPrefs, readSessions, trackSessions, validProfileName, writeOpenChrome, writeSessions } from './aws'
@@ -1392,9 +1392,11 @@ export function handleHubMessage(m: WebviewToExtensionMessage): boolean | string
         return true
       } catch (err) { return refuse((err as Error).message) }
     case 'hub-research-seen':
+    case 'hub-research-archive':
     case 'hub-research-delete': {
       try {
         if (m.type === 'hub-research-seen') markSeen(LIBRARY, m.id)
+        else if (m.type === 'hub-research-archive') archiveResearch(LIBRARY, m.id, m.on)
         else deleteResearch(LIBRARY, m.id)
         hub.set(researchState(LIBRARY))
       } catch (err) { return refuse((err as Error).message) }

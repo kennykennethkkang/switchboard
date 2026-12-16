@@ -19,7 +19,7 @@ import type { AgentRuntime, AgentRuntimeMode } from './session-runtime'
 import { withSkipShell } from './hub/controls'
 import { orphanTab } from './orphan-tab'
 import { hub } from './hub/hub-service'
-import { LIBRARY, migrateResearchLibrary, readResearch } from './hub/research-library'
+import { LIBRARY, migrateResearchLibrary, readResearch, writeResearchIndexes } from './hub/research-library'
 import { researchState } from './hub/research-folders'
 import { ADJUSTMENTS, readAdjust } from './hub/adjustments'
 import { SliceUploads, chatLabel } from './hub/uploads'
@@ -74,6 +74,7 @@ async function startRuntimes(
 
 export async function activate(context: vscode.ExtensionContext) {
   migrateResearchLibrary()
+  try { writeResearchIndexes(LIBRARY) } catch (err) { log.warn('Research folder sync failed:', err) }
   hub.set(researchState(LIBRARY))
   // Workbench follows both folders: a change logged by a chat, and a report with new actions.
   let readjust: NodeJS.Timeout | undefined

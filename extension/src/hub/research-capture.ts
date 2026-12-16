@@ -8,7 +8,7 @@ import * as path from 'path'
 import { askedText, RUN_PROMPT, stripWrapped } from './progress'
 import { isResearch, researchProject, RESEARCH_ROOT } from './research'
 import { readDraft } from './research-drafts'
-import { addToResearch, saveResearch, type ResearchItem } from './research-library'
+import { addToResearch, researchAskTarget, saveResearch, type ResearchItem } from './research-library'
 import { minutesIn, researchTarget, stripResearchInstructions } from './research-question'
 
 type Payload = Record<string, unknown>
@@ -119,12 +119,18 @@ export class ResearchCapture {
 export type CaptureDeps = { root: string; projects: string[]; chat: string; now?: number; scrub?: (s: string) => string }
 
 /** Saves a captured run to the library file (once per session and question, see saveResearch). Project memory is the event fold's job. */
-export function captureSaved(c: Captured, d: CaptureDeps): { item?: ResearchItem; created: boolean } {
+export function captureSaved(c: Captured, d: CaptureDeps): ReturnType<typeof saveResearch> {
   const scrub = d.scrub ?? (s => s)
   // en-CA prints the local day as YYYY-MM-DD
   const date = new Date(d.now ?? Date.now()).toLocaleDateString('en-CA')
   const project = c.cwd ? researchProject(c.cwd, d.projects, RESEARCH_ROOT) : undefined
   const run = { question: c.question, answer: c.answer, chat: d.chat, sessionId: c.sessionId, project, date, at: d.now ?? Date.now(), minutes: c.minutes }
-  if (c.addsTo) { try { return addToResearch(d.root, c.addsTo, run, scrub) } catch { /* stale or trashed id: keep it as a new report */ } }
+  if (c.addsTo) {
+    try { return addToResearch(d.root, c.addsTo, run, scrub) } catch {
+      // Moved to another folder meanwhile: the bound ask has its new id. Trashed: keep it as a new report.
+      const moved = researchAskTarget(d.root, c.sessionId)
+      if (moved && moved !== c.addsTo) { try { c.addsTo = moved; return addToResearch(d.root, moved, run, scrub) } catch {} }
+    }
+  }
   return saveResearch(d.root, run, scrub)
 }

@@ -148,6 +148,7 @@ const SHAPES: { [T in HubCommand['type']]: { [K in Exclude<keyof Extract<HubComm
   'hub-research-seen': { id: str },
   'hub-research-pdf': { id: str, file: str },
   'hub-research-delete': { id: str },
+  'hub-research-archive': { id: str, on: bool },
   'hub-research-ask': { id: str, text: v => typeof v === 'string' && v.trim().length > 0 && v.length <= 2000 },
   'hub-research-folder': { op: oneOf('add', 'rename', 'delete'), name: str, to: opt(str) },
   'hub-research-move': { ids: v => Array.isArray(v) && v.length <= 100 && v.every(x => typeof x === 'string'), folder: opt(str) },

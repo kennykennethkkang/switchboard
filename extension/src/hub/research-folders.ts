@@ -2,7 +2,7 @@ import * as crypto from 'crypto'
 import * as fs from 'fs'
 import * as path from 'path'
 import { withLock } from '../fs-utils'
-import { locateResearch, listResearch, writeResearchIndexes } from './research-library'
+import { dirOf, locateResearch, listResearch, writeResearchIndexes } from './research-library'
 
 const FILE = '.folders.json'
 export const FAILED_ORGANIZE = 'Smart organize could not sort these reports. Try again.'
@@ -90,8 +90,10 @@ export function folderOfResearch(root: string, id: string): string | undefined {
 }
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
+// Two names that share a Finder directory would share its reports.
+const clash = (a: string, b: string) => same(dirOf(a), dirOf(b))
 // The page's own names for "in no folder" and "every folder".
-const reserved = (name: string) => same(name, 'Unfiled') || same(name, 'All reports')
+const reserved = (name: string) => same(dirOf(name), 'Unfiled') || same(name, 'All reports')
 const LOCK_MS = 1000
 
 /** Reads, changes and writes the folders with other windows kept out. */
@@ -99,7 +101,7 @@ function change<T>(root: string, fn: (state: State) => T): T {
   return withLock(path.join(root, '.folders.lock'), () => {
     const state = read(root), out = fn(state)
     atomic(root, state)
-    writeResearchIndexes(root)
+    writeResearchIndexes(root, true)
     return out
   }, LOCK_MS)
 }
@@ -111,6 +113,7 @@ function ensure(state: State, name: string): string {
   if (reserved(folder)) throw new Error(`${folder} is taken, pick another name`)
   const had = state.names.find(existing => same(existing, folder))
   if (had) return had
+  if (state.names.some(existing => clash(existing, folder))) throw new Error('That folder already exists')
   if (state.names.length >= 60) throw new Error('Research can have up to 60 folders')
   state.names.push(folder)
   return folder
@@ -118,7 +121,7 @@ function ensure(state: State, name: string): string {
 
 export function addFolder(root: string, name: string): void {
   change(root, state => {
-    if (state.names.some(existing => same(existing, clean(name)))) throw new Error('That folder already exists')
+    if (state.names.some(existing => clash(existing, clean(name)))) throw new Error('That folder already exists')
     ensure(state, name)
   })
 }
@@ -129,7 +132,7 @@ export function renameFolder(root: string, name: string, to: string): void {
     const index = state.names.findIndex(existing => same(existing, clean(name)))
     if (index < 0 || !folder) throw new Error('Research folder not found')
     if (reserved(folder)) throw new Error(`${folder} is taken, pick another name`)
-    if (state.names.some((existing, i) => i !== index && same(existing, folder))) throw new Error('That folder already exists')
+    if (state.names.some((existing, i) => i !== index && clash(existing, folder))) throw new Error('That folder already exists')
     const actual = state.names[index]
     state.names[index] = folder
     for (const [id, value] of Object.entries(state.of)) if (value === actual) state.of[id] = folder
@@ -164,13 +167,13 @@ export function organizeResearch(root: string, assignments: Record<string, strin
     const prev: Record<string, string | null> = {}, after: Record<string, string> = {}, made: string[] = []
     for (const name of created) {
       const folder = clean(name)
-      if (!folder || reserved(folder) || state.names.some(existing => same(existing, folder)) || state.names.length >= 60) continue
+      if (!folder || reserved(folder) || state.names.some(existing => clash(existing, folder)) || state.names.length >= 60) continue
       state.names.push(folder)
       made.push(folder)
     }
     for (const [id, folder] of Object.entries(assignments)) {
       try { locateResearch(root, id) } catch { continue }
-      const name = state.names.find(existing => same(existing, clean(folder)))
+      const name = state.names.find(existing => clash(existing, clean(folder)))
       if (!name || state.of[id] === name) continue
       prev[id] = state.of[id] ?? null
       state.of[id] = name
@@ -245,7 +248,9 @@ export function parseOrganizeReply(raw: string, rows: Array<{ id: string }>, exi
 }
 
 export async function autoFileResearch(root: string, item: { id: string; question: string; project?: string; summary: string }, ask: (prompt: string, timeout: number) => Promise<string>): Promise<void> {
-  if (folderOfResearch(root, item.id)) return
+  // A report moved meanwhile has a new id, so a missing id counts as filed.
+  const placed = () => { try { locateResearch(root, item.id) } catch { return true } return !!folderOfResearch(root, item.id) }
+  if (placed()) return
   const state = read(root)
   const report = JSON.stringify({ question: item.question, project: item.project ?? '', summary: item.summary.slice(0, 200) })
   const prompt = [
@@ -254,5 +259,5 @@ export async function autoFileResearch(root: string, item: { id: string; questio
   ].join(' ')
   const raw = (await ask(prompt, 60_000)).replace(/^```[^\n]*\n?|```$/g, '').trim().replace(/^"|"$/g, '')
   if (!raw || /could not answer/i.test(raw) || raw.split(/\s+/).length > 3 || reserved(raw)) return
-  if (!folderOfResearch(root, item.id)) moveResearch(root, [item.id], raw)
+  if (!placed()) moveResearch(root, [item.id], raw)
 }

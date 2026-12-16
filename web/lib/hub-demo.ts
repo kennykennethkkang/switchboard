@@ -1133,6 +1133,7 @@ export function demoApply(h: HubState, c: HubCommand): HubState {
     case 'hub-research-dismiss': return { ...h, researchOffers: h.researchOffers?.filter(o => o.sessionId !== c.sessionId) }
     case 'hub-research-seen': return { ...h, research: h.research?.map(r => (r.id === c.id ? { ...r, seen: true } : r)) }
     case 'hub-research-delete': return { ...h, research: h.research?.filter(r => r.id !== c.id) }
+    case 'hub-research-archive': return { ...h, research: h.research?.map(r => (r.id === c.id ? { ...r, archived: c.on || undefined } : r)) }
     case 'hub-research-ask': {
       const text = c.text.trim()
       if (!text) return h

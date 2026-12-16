@@ -61,10 +61,11 @@ const researchCapture = new ResearchCapture()
 function keepResearch(c: Captured): void {
   try {
     const chat = hub.get().chats.find(x => x.sessionId === c.sessionId)?.name ?? 'chat'
-    const { item, created } = captureSaved(c, { root: LIBRARY, projects: hub.get().projects.map(p => p.path), chat, scrub: redact })
+    const { item, created, updated } = captureSaved(c, { root: LIBRARY, projects: hub.get().projects.map(p => p.path), chat, scrub: redact })
     removeDraft(path.join(RESEARCH_ROOT, '.drafts'), c.sessionId)
     const waiting = pdfsWaiting.get(c.sessionId)
     if (item && waiting) { pdfsWaiting.delete(c.sessionId); if (linkResearchPdfs(LIBRARY, item.id, waiting) && !created) hub.set(researchState(LIBRARY)) }
+    if (updated) hub.set(researchState(LIBRARY))
     if (!created || !item) return
     hub.set(researchState(LIBRARY))
     if (c.addsTo === item.id && item.project) {

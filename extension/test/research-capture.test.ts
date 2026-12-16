@@ -6,7 +6,8 @@ import * as os from 'node:os'
 import * as path from 'node:path'
 import { minutesIn, stripResearchInstructions } from '../src/hub/research-question'
 import { RESEARCH_DONE, ResearchCapture, captureSaved, looksLikeAnswer, transcriptReply } from '../src/hub/research-capture'
-import { listResearch } from '../src/hub/research-library'
+import { addResearchAsk, bindResearchAsk, listResearch, saveResearch } from '../src/hub/research-library'
+import { moveResearch } from '../src/hub/research-folders'
 
 const dirs: string[] = []
 const dir = (name: string) => { const d = fs.mkdtempSync(path.join(os.tmpdir(), `${name}-`)); dirs.push(d); return d }
@@ -248,7 +249,7 @@ describe('captureSaved', () => {
     const now = new Date(2026, 10, 22, 23, 40).getTime()
     const root = dir('late')
     const { item } = captureSaved(done, { root, projects: [], chat: 'c', now })
-    assert.match(item!.id, /^general\/late-question\.md$/)
+    assert.match(item!.id, /^Unfiled\/late-question\.md$/)
     assert.match(fs.readFileSync(path.join(root, item!.id), 'utf8'), /\ndate: 2026-11-22\n/)
   })
 
@@ -268,6 +269,20 @@ describe('captureSaved', () => {
     const { item, created } = captureSaved(done, { root, projects: [], chat: 'c', now: Date.now() })
     assert.equal(created, true)
     assert.equal(item?.question, 'New angle')
+    assert.equal(listResearch(root).length, 1)
+  })
+})
+
+describe('follow-up to a moved report', () => {
+  it('adds to the report at its new folder through the bound ask', () => {
+    const root = dir('moved'), a = saveResearch(root, { question: 'First?', answer: REPORT, chat: 'c', sessionId: 'a', date: '2026-11-24', at: 1 }).item!
+    addResearchAsk(root, a.id, 'More')
+    bindResearchAsk(root, 'follow', a.id, 'More')
+    moveResearch(root, [a.id], 'Energy')
+    const c = { sessionId: 'follow', question: 'More', answer: REPORT, addsTo: a.id }
+    const { item } = captureSaved(c, { root, projects: [], chat: 'c' })
+    assert.equal(item?.id, 'Energy/first.md')
+    assert.equal(c.addsTo, 'Energy/first.md')
     assert.equal(listResearch(root).length, 1)
   })
 })

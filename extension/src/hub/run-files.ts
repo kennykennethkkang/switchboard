@@ -7,6 +7,7 @@ import type { TestLiveRun } from './types'
 const TAIL = 12
 const LOG_BYTES = 16_000
 export const runPath = () => ['/opt/homebrew/bin', '/usr/local/bin', process.env.PATH ?? ''].join(path.delimiter)
+export const runEnv = (env: Record<string, string> = {}) => ({ ...process.env, ...env, ELECTRON_RUN_AS_NODE: '1', PATH: runPath() })
 
 /** Last lines a program printed, carriage-return progress folded to its final state; keys it printed are masked, since the run gets them in its env. */
 export function tailOf(text: string, n = TAIL): string[] {
@@ -17,7 +18,7 @@ export function spawnRun(dir: string, cwd: string, cmd: string, args: string[], 
   // sh writes the exit code once the program ends; the program gets its args as-is, never through a shell string
   const child = spawn('/bin/sh', ['-c', '"$@" > "$0/run.log" 2>&1; echo $? > "$0/exit"', dir, cmd, ...args], {
     cwd, detached: true, stdio: 'ignore',
-    env: { ...process.env, ...env, ELECTRON_RUN_AS_NODE: '1', PATH: runPath() },
+    env: runEnv(env),
   })
   if (child.pid) fs.writeFileSync(path.join(dir, 'pid'), String(child.pid))
   child.on('error', () => {
