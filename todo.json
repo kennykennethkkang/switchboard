@@ -58,10 +58,14 @@
   {
    "id": "5c5d5a04",
    "text": "Lab page, Testing style card at 1280 px with the guide panel open: the App type label and its hint 'Sets the device mix' overlap the Desktop/Web/Phone/Game/Copy/Skill segmented control (label squeezed to one word per line). Seen by To-do 343's UI qa in /tmp/qa17-guide-1280.png; that chat did not touch the card. Make the Row stack or the control wrap so nothing overlaps, check at 390 and 1280 with the guide open and closed.",
-   "at": 1797370027458,
+   "at": 1797380071753,
    "from": "c0796e07-fa25-4181-aa7e-14f58b5bdc8a",
    "name": "To-do 343: Local-only A/B and sim mode for all Switchboard chats",
-   "short": "Lab page, Testing style card at 1280 px with the guide..."
+   "short": "Lab page, Testing style card at 1280 px with the guide...",
+   "chat": "542d195c-23d4-4915-af8a-9c1d42307f15",
+   "host": "62903adf5e340f87",
+   "run": 345,
+   "auto": true
   },
   {
    "id": "00ef38f8",
@@ -888,19 +892,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 344,
+ "seq": 345,
  "streak": 130,
  "ticked": [
   {
    "id": "4a20fdf3",
    "text": "Release Switchboard for To-do 343 (Local models only switch) once Ship merges worktree to-do-343-local-only-a-b-and-sim-mode-fo-13ff: read Ship's merge.text in /hub/state, never poll main. Bump, plain vsce package (claude-mods kit changed: crowd-ab.mjs, claude-x-jev jev.py, rules.md; diff -rq the unzipped last vsix against the new one for other chats' ride-alongs), install, move the vsix into claude-mods/kit. CHANGELOG bullets are under ## Unreleased in the worktree (Lab switch; Live tier; Kit: jev.py local, crowd-ab, paid-guard 0.2.4, rules); if the merge drops them, take them from that chat's last Commit message. Proof: grep 'hub-test-local' in the installed dist/extension.js.map.",
+   "at": 1797380059696,
+   "by": "7c55cff8-02cb-44f9-b1ee-eeca8741bd15",
    "from": "c0796e07-fa25-4181-aa7e-14f58b5bdc8a",
    "name": "To-do 343: Local-only A/B and sim mode for all Switchboard chats",
    "short": "Release Switchboard for To-do 343 (Local models only...",
    "run": 344,
-   "auto": true,
-   "at": 1797380059696,
-   "by": "7c55cff8-02cb-44f9-b1ee-eeca8741bd15"
+   "auto": true
   },
   {
    "id": "59da1eda",
