@@ -871,13 +871,13 @@
   {
    "id": "6e515b7c",
    "text": "Release Switchboard (next patch after 0.21.275) once Ship merges worktree make-sure-switchboard-reads-how-05af (chat \"Make sure switchboard reads how\", read Ship merge.text, never poll main). Plain vsce package so the kit picks up claude-mods usage-meter 0.6.20 and the engineer-codex/qa-codex agent lines. CHANGELOG lines: \"Auto pick no longer starts code work on Codex while a Codex 5h or week window is over 85%\"; \"A Codex chat that stops on its usage limit with over an hour to wait (or an unknown wait) continues in a fresh Claude chat; shorter waits still resume on Codex\"; \"A context-full Codex chat hands off to Claude when Codex is near its limit\"; \"Codex jobs that stop on the usage limit report blocked instead of returning a half-done message as the Report\"; \"usage-meter 0.6.20: engineer-codex and qa-codex starts are held back while Codex is over 85% or just hit its limit in the chat, and Codex reset times in epoch seconds are read right\".",
+   "at": 1797382697418,
+   "by": "bf68a8d0-c85b-447c-b255-4a470cbfbb0f",
    "from": "a2ee4829-43cd-476a-a41a-f08e695bbad4",
    "name": "Make sure switchboard reads how",
    "short": "Release Switchboard (next patch after 0.21.275) once...",
    "run": 349,
-   "auto": true,
-   "at": 1797382697418,
-   "by": "bf68a8d0-c85b-447c-b255-4a470cbfbb0f"
+   "auto": true
   },
   {
    "id": "991123fd",
@@ -972,6 +972,17 @@
    "run": 253,
    "auto": true,
    "stopped": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "ba82a31b",
+   "text": "To-do 991123fd puts usage-meter 0.6.22 in the next Switchboard VSIX.",
+   "at": 1797385756502,
+   "from": "3bc666dc-77cc-4675-9864-1549e474653c",
+   "name": "To-do 348: Background job stop notice reaches the chat too late.",
+   "why": "later",
+   "short": "Ship usage-meter 0.6.22 in next Switchboard VSIX"
   }
  ]
 }
