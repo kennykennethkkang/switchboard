@@ -56,18 +56,6 @@
    "stopped": true
   },
   {
-   "id": "5c5d5a04",
-   "text": "Lab page, Testing style card at 1280 px with the guide panel open: the App type label and its hint 'Sets the device mix' overlap the Desktop/Web/Phone/Game/Copy/Skill segmented control (label squeezed to one word per line). Seen by To-do 343's UI qa in /tmp/qa17-guide-1280.png; that chat did not touch the card. Make the Row stack or the control wrap so nothing overlaps, check at 390 and 1280 with the guide open and closed.",
-   "at": 1797380071753,
-   "from": "c0796e07-fa25-4181-aa7e-14f58b5bdc8a",
-   "name": "To-do 343: Local-only A/B and sim mode for all Switchboard chats",
-   "short": "Lab page, Testing style card at 1280 px with the guide...",
-   "chat": "542d195c-23d4-4915-af8a-9c1d42307f15",
-   "host": "62903adf5e340f87",
-   "run": 345,
-   "auto": true
-  },
-  {
    "id": "00ef38f8",
    "text": "Proposed kit rule edit (aar of To-do 343, chat c0796e07): claude-mods/kit/rules.md, the \"- Code Mode:\" bullet. Replace \"Never await the ask bare:\" with \"An open ask holds every Poll event, its own race timeout included, until it is answered or closes at 2 hours, so a pick whose Recommended option is cheap to flip goes in the reply as decided, not asked. Never await the ask bare:\". Proof: c0796e07 (2026-12-15) raced the ask with sleep(540000), but the race's 16:05:09 event was held until the ask closed at 18:05:09, then a re-ask froze it to 20:05:25 (4 h 10 min idle); 3c5bfdcc (2026-11-26) lost 4 h on bare awaited asks; CLAUDE.md already says decide what a sensible default settles. Memory: claude-code-mode.md \"Open ask freezes the queue\". Approve before applying; check with a Code Mode chat that dispatches a raced ask and reads queue-operation rows.",
    "at": 1797370858682,
@@ -877,7 +865,8 @@
   "256751e1": 1797379473380,
   "a13a4e1b": 1797379473380,
   "fba9e8ee": 1797379473380,
-  "4a20fdf3": 1797380059696
+  "4a20fdf3": 1797380059696,
+  "5c5d5a04": 1797380502368
  },
  "order": {
   "ids": [
@@ -895,6 +884,17 @@
  "seq": 345,
  "streak": 130,
  "ticked": [
+  {
+   "id": "5c5d5a04",
+   "text": "Lab page, Testing style card at 1280 px with the guide panel open: the App type label and its hint 'Sets the device mix' overlap the Desktop/Web/Phone/Game/Copy/Skill segmented control (label squeezed to one word per line). Seen by To-do 343's UI qa in /tmp/qa17-guide-1280.png; that chat did not touch the card. Make the Row stack or the control wrap so nothing overlaps, check at 390 and 1280 with the guide open and closed.",
+   "from": "c0796e07-fa25-4181-aa7e-14f58b5bdc8a",
+   "name": "To-do 343: Local-only A/B and sim mode for all Switchboard chats",
+   "short": "Lab page, Testing style card at 1280 px with the guide...",
+   "run": 345,
+   "auto": true,
+   "at": 1797380502368,
+   "by": "542d195c-23d4-4915-af8a-9c1d42307f15"
+  },
   {
    "id": "4a20fdf3",
    "text": "Release Switchboard for To-do 343 (Local models only switch) once Ship merges worktree to-do-343-local-only-a-b-and-sim-mode-fo-13ff: read Ship's merge.text in /hub/state, never poll main. Bump, plain vsce package (claude-mods kit changed: crowd-ab.mjs, claude-x-jev jev.py, rules.md; diff -rq the unzipped last vsix against the new one for other chats' ride-alongs), install, move the vsix into claude-mods/kit. CHANGELOG bullets are under ## Unreleased in the worktree (Lab switch; Live tier; Kit: jev.py local, crowd-ab, paid-guard 0.2.4, rules); if the merge drops them, take them from that chat's last Commit message. Proof: grep 'hub-test-local' in the installed dist/extension.js.map.",
@@ -993,17 +993,6 @@
    "from": "e46c6979-a765-4785-b840-9b5b59397893",
    "name": "Codex Terminal View Setup",
    "short": "After the worktree codex-terminal-view-setup-0096 merges..."
-  },
-  {
-   "id": "0d9c8525",
-   "text": "After the worktree risk-assessment-tool-setup-0aae merges into main (read Ship's merge.text in /hub/state, never poll main): release it. Bump the version, add a CHANGELOG line (new risk-assess kit skill; Run indefinitely rounds run it before the done line; usage-meter 0.6.18), package and install. From chat Risk Assessment Tool Setup.",
-   "at": 1797239689903,
-   "by": "122eaf1b-65df-4528-8d46-d0caf06ae8ea",
-   "from": "d16c3a38-8091-49e8-b867-b128c26c4fa5",
-   "name": "Risk Assessment Tool Setup",
-   "short": "After the worktree risk-assessment-tool-setup-0aae...",
-   "run": 337,
-   "auto": true
   }
  ]
 }
