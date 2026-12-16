@@ -56,18 +56,6 @@
    "stopped": true
   },
   {
-   "id": "1b0f79b0",
-   "text": "Release the Firebase deploy account fix from chat 'Fix deploy button problem' once Ship merges worktree fix-deploy-button-problem-a7c6: CHANGELOG line 'Deploy now and auto deploy pick the signed-in Firebase account that owns the project and pin it to the folder, so a second account no longer fails with a permission error.' Bump, package, install.",
-   "at": 1797410904833,
-   "chat": "c689168f-e7ee-4938-ba79-551e59118fa5",
-   "host": "62903adf5e340f87",
-   "from": "91b13926-bf5d-482e-a835-ad9289c308f7",
-   "name": "Fix deploy button problem",
-   "short": "Release the Firebase deploy account fix from chat 'Fix...",
-   "run": 352,
-   "auto": true
-  },
-  {
    "id": "a6b0fa65",
    "text": "Release the Research Finder folder sync (chat \"Sync Research folder organization with Finder\", worktree sync-research-folder-organization-with-cf93) after Ship merges it: bump, CHANGELOG line \"Research: folders on the page are now real folders in ~/Documents/Research (Unfiled for the rest); Finder drags join a folder\", package, install. After the reload, check ~/Documents/Research shows Dev Tools, Game Business, Job Search, Pokemon and Unfiled, and no general or clearcard directories.",
    "at": 1797411510056,
@@ -874,7 +862,8 @@
   "ba82a31b": 1797385792618,
   "ba82a31b-ok": 1797386896595,
   "bbeb5e93": 1797410490041,
-  "e733dcf1": 1797416427650
+  "e733dcf1": 1797416427650,
+  "1b0f79b0": 1797418367684
  },
  "order": {
   "ids": [
@@ -892,6 +881,17 @@
  "seq": 352,
  "streak": 130,
  "ticked": [
+  {
+   "id": "1b0f79b0",
+   "text": "Release the Firebase deploy account fix from chat 'Fix deploy button problem' once Ship merges worktree fix-deploy-button-problem-a7c6: CHANGELOG line 'Deploy now and auto deploy pick the signed-in Firebase account that owns the project and pin it to the folder, so a second account no longer fails with a permission error.' Bump, package, install.",
+   "from": "91b13926-bf5d-482e-a835-ad9289c308f7",
+   "name": "Fix deploy button problem",
+   "short": "Release the Firebase deploy account fix from chat 'Fix...",
+   "run": 352,
+   "auto": true,
+   "at": 1797418367684,
+   "by": "c689168f-e7ee-4938-ba79-551e59118fa5"
+  },
   {
    "id": "bbeb5e93",
    "text": "Release the research Archive and duplicate fix (chat 'Allow users to delete research items or archive', worktree allow-users-to-delete-research-0561) once Ship's merge.text in /hub/state shows that worktree merged: bump the patch version, CHANGELOG bullets: 'Research: Archive and Unarchive on a report; archived reports leave the lists and show under Archived in the folder rail' and 'Research: a chat that rewrites its report for the same question replaces the saved report instead of saving a second copy', then package and install.",
@@ -985,18 +985,6 @@
    "short": "Lab page, Testing style card at 1280 px with the guide...",
    "run": 345,
    "auto": true
-  },
-  {
-   "id": "4a20fdf3",
-   "text": "Release Switchboard for To-do 343 (Local models only switch) once Ship merges worktree to-do-343-local-only-a-b-and-sim-mode-fo-13ff: read Ship's merge.text in /hub/state, never poll main. Bump, plain vsce package (claude-mods kit changed: crowd-ab.mjs, claude-x-jev jev.py, rules.md; diff -rq the unzipped last vsix against the new one for other chats' ride-alongs), install, move the vsix into claude-mods/kit. CHANGELOG bullets are under ## Unreleased in the worktree (Lab switch; Live tier; Kit: jev.py local, crowd-ab, paid-guard 0.2.4, rules); if the merge drops them, take them from that chat's last Commit message. Proof: grep 'hub-test-local' in the installed dist/extension.js.map.",
-   "at": 1797380059696,
-   "by": "7c55cff8-02cb-44f9-b1ee-eeca8741bd15",
-   "from": "c0796e07-fa25-4181-aa7e-14f58b5bdc8a",
-   "name": "To-do 343: Local-only A/B and sim mode for all Switchboard chats",
-   "short": "Release Switchboard for To-do 343 (Local models only...",
-   "run": 344,
-   "auto": true
   }
- ],
- "cleared": 1
+ ]
 }
