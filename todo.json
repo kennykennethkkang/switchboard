@@ -58,10 +58,14 @@
   {
    "id": "6e515b7c",
    "text": "Release Switchboard (next patch after 0.21.275) once Ship merges worktree make-sure-switchboard-reads-how-05af (chat \"Make sure switchboard reads how\", read Ship merge.text, never poll main). Plain vsce package so the kit picks up claude-mods usage-meter 0.6.20 and the engineer-codex/qa-codex agent lines. CHANGELOG lines: \"Auto pick no longer starts code work on Codex while a Codex 5h or week window is over 85%\"; \"A Codex chat that stops on its usage limit with over an hour to wait (or an unknown wait) continues in a fresh Claude chat; shorter waits still resume on Codex\"; \"A context-full Codex chat hands off to Claude when Codex is near its limit\"; \"Codex jobs that stop on the usage limit report blocked instead of returning a half-done message as the Report\"; \"usage-meter 0.6.20: engineer-codex and qa-codex starts are held back while Codex is over 85% or just hit its limit in the chat, and Codex reset times in epoch seconds are read right\".",
-   "at": 1797380729369,
+   "at": 1797382547790,
    "from": "a2ee4829-43cd-476a-a41a-f08e695bbad4",
    "name": "Make sure switchboard reads how",
-   "short": "Release Switchboard (next patch after 0.21.275) once..."
+   "short": "Release Switchboard (next patch after 0.21.275) once...",
+   "chat": "bf68a8d0-c85b-447c-b255-4a470cbfbb0f",
+   "host": "62903adf5e340f87",
+   "run": 349,
+   "auto": true
   },
   {
    "id": "991123fd",
@@ -879,18 +883,18 @@
   ],
   "at": 1795682858753
  },
- "seq": 348,
+ "seq": 349,
  "streak": 130,
  "ticked": [
   {
    "id": "735d617f",
    "text": "Background job stop notice reaches the chat too late (from Learn review of To-do 343, c0796e07, 2026-12-15). Switchboard's 30 min silent-job stopper (extension/src/hub/stuck.ts fixText, sent from hub-panel.ts ~line 1131 via sendToChat) delivers \"Switchboard stopped background job: no new output for 30 min\" as a typed prompt, which waits for the turn end. In c0796e07 the jobs died with exit 144 at 21:37:48 and the notice arrived at 00:03:47, after Approve; the chat spent 35 min hunting a peer chat for the kill. Fix: also surface the stop mid-turn (e.g. tool.call hook additionalContext on the chat's next tool call, the way repo-rules notes arrive), and test that a stop during a running turn shows up on the next tool call.",
+   "at": 1797382541758,
+   "by": "3bc666dc-77cc-4675-9864-1549e474653c",
    "from": "2fdbca46-a5c0-4e99-a140-67584cf23514",
    "short": "Background job stop notice reaches the chat too late...",
    "run": 348,
-   "auto": true,
-   "at": 1797382541758,
-   "by": "3bc666dc-77cc-4675-9864-1549e474653c"
+   "auto": true
   },
   {
    "id": "086385bf",
