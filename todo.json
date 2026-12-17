@@ -56,14 +56,6 @@
    "stopped": true
   },
   {
-   "id": "1103128f",
-   "text": "Release Switchboard once Ship merges worktree to-do-355-fix-and-test-tester-bugs-f454. CHANGELOG lines: The guide no longer opens by itself on a fresh load; it opens from Help or the first-run card. It used to cover Home on phones and take about a third of the desktop width.",
-   "at": 1797502102939,
-   "from": "c74fd393-7425-4bd6-a4f7-2dbb637222db",
-   "name": "To-do 355: Fix and test tester bugs",
-   "short": "Release Switchboard once Ship merges worktree..."
-  },
-  {
    "id": "9ac15f71",
    "text": "Phone at 200% zoom (160-215 px wide), from chat 'To-do 356: Fix and test tester bugs': Chats and Research still fail the web-agent-testers zoom check. Chats: card titles line-clamped (span cut 45 px high), the 'N working · at least M min left' line cut, 'Waiting on ...' wait chip drawn over the card question and 'active now' text, 'ARCHIVE · 4 CHATS' cut. Research: list titles line-clamped (39 px high). Reproduce with node /tmp/z356/measure.mjs webkit 'iPhone SE' chats,research against the demo (?demo=1), or the zoomLayout check in .switchboard/testers/2026-12-17/web-agent-testers/tests/arjun-plan.spec.ts. Put fixes inside @media (max-width: 299px) like the nav.css block.",
    "at": 1797503255566,
@@ -921,7 +913,8 @@
   "17a70e49": 1797504266053,
   "7a7a8ba9": 1797504266053,
   "9edbf7ce": 1797505814231,
-  "c125b136": 1797506041950
+  "c125b136": 1797506041950,
+  "1103128f": 1797506043350
  },
  "order": {
   "ids": [
@@ -940,15 +933,24 @@
  "streak": 130,
  "ticked": [
   {
+   "id": "1103128f",
+   "text": "Release Switchboard once Ship merges worktree to-do-355-fix-and-test-tester-bugs-f454. CHANGELOG lines: The guide no longer opens by itself on a fresh load; it opens from Help or the first-run card. It used to cover Home on phones and take about a third of the desktop width.",
+   "from": "c74fd393-7425-4bd6-a4f7-2dbb637222db",
+   "name": "To-do 355: Fix and test tester bugs",
+   "short": "Release Switchboard once Ship merges worktree...",
+   "at": 1797506043350,
+   "by": "fc4012be-0d8f-455b-985b-5af2dc957c66"
+  },
+  {
    "id": "c125b136",
    "text": "Release Switchboard once Ship merges worktree instagram-reel-bug-grouping-c299. CHANGELOG lines: Set up installs web-agent-testers and mobile-agent-testers (Pierre Raffalli, MIT); mobile-agent-testers starts off until a chat names mobile app testing. New bug-groups kit skill: groups a tester run's bugs, checks the to-do for each group's bug-group tag and sends only new groups with todo_add.",
+   "at": 1797506041950,
+   "by": "fc4012be-0d8f-455b-985b-5af2dc957c66",
    "from": "71aa1ae9-d383-45cd-843a-21c7a33ec11b",
    "name": "Instagram reel bug grouping",
    "short": "Release Switchboard once Ship merges worktree...",
    "run": 358,
-   "auto": true,
-   "at": 1797506041950,
-   "by": "fc4012be-0d8f-455b-985b-5af2dc957c66"
+   "auto": true
   },
   {
    "id": "9edbf7ce",
@@ -1034,18 +1036,6 @@
    "name": "Allow users to delete research",
    "short": "Release the research Archive and duplicate fix (chat...",
    "run": 351,
-   "auto": true
-  },
-  {
-   "id": "ba82a31b-ok",
-   "text": "To-do 991123fd puts usage-meter 0.6.22 in the next Switchboard VSIX.",
-   "at": 1797386896595,
-   "by": "6c63af45-6471-4d39-9d4f-c68ac464756e",
-   "from": "3bc666dc-77cc-4675-9864-1549e474653c",
-   "name": "To-do 348: Background job stop notice reaches the chat too late.",
-   "why": "later",
-   "short": "Ship usage-meter 0.6.22 in next Switchboard VSIX",
-   "run": 350,
    "auto": true
   }
  ]
