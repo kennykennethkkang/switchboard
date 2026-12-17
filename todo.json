@@ -90,6 +90,14 @@
    "from": "71aa1ae9-d383-45cd-843a-21c7a33ec11b",
    "name": "Instagram reel bug grouping",
    "short": "Release Switchboard once Ship merges worktree..."
+  },
+  {
+   "id": "1103128f",
+   "text": "Release Switchboard once Ship merges worktree to-do-355-fix-and-test-tester-bugs-f454. CHANGELOG lines: The guide no longer opens by itself on a fresh load; it opens from Help or the first-run card. It used to cover Home on phones and take about a third of the desktop width.",
+   "at": 1797502102939,
+   "from": "c74fd393-7425-4bd6-a4f7-2dbb637222db",
+   "name": "To-do 355: Fix and test tester bugs",
+   "short": "Release Switchboard once Ship merges worktree..."
   }
  ],
  "removed": {
