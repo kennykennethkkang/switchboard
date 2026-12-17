@@ -59,11 +59,11 @@
    "id": "c125b136",
    "text": "Release Switchboard once Ship merges worktree instagram-reel-bug-grouping-c299. CHANGELOG lines: Set up installs web-agent-testers and mobile-agent-testers (Pierre Raffalli, MIT); mobile-agent-testers starts off until a chat names mobile app testing. New bug-groups kit skill: groups a tester run's bugs, checks the to-do for each group's bug-group tag and sends only new groups with todo_add.",
    "at": 1797505816469,
+   "chat": "fc4012be-0d8f-455b-985b-5af2dc957c66",
+   "host": "62903adf5e340f87",
    "from": "71aa1ae9-d383-45cd-843a-21c7a33ec11b",
    "name": "Instagram reel bug grouping",
    "short": "Release Switchboard once Ship merges worktree...",
-   "chat": "fc4012be-0d8f-455b-985b-5af2dc957c66",
-   "host": "62903adf5e340f87",
    "run": 358,
    "auto": true
   },
@@ -114,6 +114,14 @@
    "from": "4dcf6115-d517-4cd8-90b7-be5e100e728f",
    "name": "To-do 357: Fix and test tester bugs",
    "short": "Release Switchboard once Ship merges worktree..."
+  },
+  {
+   "id": "5eb91a66",
+   "text": "Investigate why qa-codex relayed Reports from unrelated Codex jobs: in chat To-do 357 (2026-12-17, brief /tmp/sb357/qa-codex-brief.md, a CSS review of the tap-target fix) it returned a deploy backend Report, then after a resend a src/lib/moneyView.ts Report from another repo; its own relay note flagged both as mismatched. Compare the Codex rollout the wrapper read with the one its codex exec started (claude-mods kit/agents/qa-codex.md, codex-screen.py) and fix the pickup.",
+   "at": 1797505924712,
+   "from": "4dcf6115-d517-4cd8-90b7-be5e100e728f",
+   "name": "To-do 357: Fix and test tester bugs",
+   "short": "Investigate why qa-codex relayed Reports from unrelated..."
   }
  ],
  "removed": {
