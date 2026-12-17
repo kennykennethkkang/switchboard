@@ -58,10 +58,14 @@
   {
    "id": "46b579f4",
    "text": "Tester specs, from chat 'To-do 359: Phone at 200% zoom': arjun-plan.spec.ts and tom-phone-main-screens.spec.ts (.switchboard/testers/2026-12-17/web-agent-testers/tests/) fail at step s2 on every build. The guide no longer opens by itself (main's guide.tsx change), so the recorded 'Close guide' click finds nothing. Re-record or make that step optional, then rerun both against the demo (?demo=1) and confirm the s3-zoom-1 and s7-zoom-2 checks pass.",
-   "at": 1797507107193,
+   "at": 1797509108749,
    "from": "09ae1bf0-b6cd-4982-b019-c5cc88eee9a6",
    "name": "To-do 359: Phone at 200% zoom (160-215 px wide), from chat 'To-d",
-   "short": "Tester specs, from chat 'To-do 359:"
+   "short": "Tester specs, from chat 'To-do 359:",
+   "chat": "c7867086-297c-42fb-beaf-e077b2c5eb1e",
+   "host": "62903adf5e340f87",
+   "run": 364,
+   "auto": true
   },
   {
    "id": "c450d00b",
@@ -903,19 +907,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 363,
+ "seq": 364,
  "streak": 130,
  "ticked": [
   {
    "id": "5eb91a66",
    "text": "Investigate why qa-codex relayed Reports from unrelated Codex jobs: in chat To-do 357 (2026-12-17, brief /tmp/sb357/qa-codex-brief.md, a CSS review of the tap-target fix) it returned a deploy backend Report, then after a resend a src/lib/moneyView.ts Report from another repo; its own relay note flagged both as mismatched. Compare the Codex rollout the wrapper read with the one its codex exec started (claude-mods kit/agents/qa-codex.md, codex-screen.py) and fix the pickup.",
+   "at": 1797509095157,
+   "by": "8fc3a9be-d812-447e-bada-fab8dc785ea1",
    "from": "4dcf6115-d517-4cd8-90b7-be5e100e728f",
    "name": "To-do 357: Fix and test tester bugs",
    "short": "Investigate why qa-codex relayed Reports from unrelated...",
    "run": 363,
-   "auto": true,
-   "at": 1797509095157,
-   "by": "8fc3a9be-d812-447e-bada-fab8dc785ea1"
+   "auto": true
   },
   {
    "id": "2b3dba33",
