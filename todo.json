@@ -1020,5 +1020,15 @@
    "auto": true
   }
  ],
- "cleared": 1
+ "suggested": [
+  {
+   "id": "826a3776",
+   "text": "to-do 7666740f, a fix for the check that wrongly flags reworded lines. A newer edit to the memory note says worktree to-do-370 already fixed this. That fix goes live after it is merged and released.",
+   "at": 1797543720611,
+   "from": "30bc6042-2799-41ea-afb1-48df28bc6b47",
+   "name": "To-do 368: Memory consolidation",
+   "why": "later",
+   "short": "Merge and release the fix for reworded lines being flagged"
+  }
+ ]
 }
