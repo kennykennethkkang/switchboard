@@ -58,10 +58,14 @@
   {
    "id": "be9d216e",
    "text": "Compact the Switchboard project memory index (~/.claude/projects/-Users-kennykennethkkang-Documents-GitHub-Switchboard/memory/MEMORY.md, 161 lines) to under 140 lines with the memory-fix skill: merge related notes, keep one line per entry. Flagged by the memory hook in chat 'To-do 356: Fix and test tester bugs'.",
-   "at": 1797503728508,
+   "at": 1797507353865,
    "from": "07f4f952-131e-444e-9ba2-a1897e617dd3",
    "name": "To-do 356: Fix and test tester bugs",
-   "short": "Compact the Switchboard project memory index..."
+   "short": "Compact the Switchboard project memory index...",
+   "chat": "17f1b0ba-b967-41e6-96c5-f49d34a7ea12",
+   "host": "62903adf5e340f87",
+   "run": 361,
+   "auto": true
   },
   {
    "id": "2b3dba33",
@@ -916,19 +920,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 360,
+ "seq": 361,
  "streak": 130,
  "ticked": [
   {
    "id": "f716e29b",
    "text": "Compact the Switchboard project MEMORY.md index from 160 to under 140 lines (one line per entry; merge or drop stale entries, move detail into topic files), from chat Instagram reel bug grouping. Snapshot it first with ~/.claude/skills/aar/scripts/snapshot.mjs, check recall with memory-gold.mjs --save/--base, then run memory-health.mjs.",
+   "at": 1797507351008,
+   "by": "d16941ba-a7ca-43ca-ace5-60769f228fac",
    "from": "71aa1ae9-d383-45cd-843a-21c7a33ec11b",
    "name": "Instagram reel bug grouping",
    "short": "Compact the Switchboard project MEMORY.md index from 160...",
    "run": 360,
-   "auto": true,
-   "at": 1797507351008,
-   "by": "d16941ba-a7ca-43ca-ace5-60769f228fac"
+   "auto": true
   },
   {
    "id": "9ac15f71",
