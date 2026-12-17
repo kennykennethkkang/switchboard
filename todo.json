@@ -58,10 +58,14 @@
   {
    "id": "9ac15f71",
    "text": "Phone at 200% zoom (160-215 px wide), from chat 'To-do 356: Fix and test tester bugs': Chats and Research still fail the web-agent-testers zoom check. Chats: card titles line-clamped (span cut 45 px high), the 'N working · at least M min left' line cut, 'Waiting on ...' wait chip drawn over the card question and 'active now' text, 'ARCHIVE · 4 CHATS' cut. Research: list titles line-clamped (39 px high). Reproduce with node /tmp/z356/measure.mjs webkit 'iPhone SE' chats,research against the demo (?demo=1), or the zoomLayout check in .switchboard/testers/2026-12-17/web-agent-testers/tests/arjun-plan.spec.ts. Put fixes inside @media (max-width: 299px) like the nav.css block.",
-   "at": 1797503255566,
+   "at": 1797506086823,
    "from": "07f4f952-131e-444e-9ba2-a1897e617dd3",
    "name": "To-do 356: Fix and test tester bugs",
-   "short": "Phone at 200% zoom (160-215 px wide), from chat 'To-do 356:"
+   "short": "Phone at 200% zoom (160-215 px wide), from chat 'To-do 356:",
+   "chat": "09ae1bf0-b6cd-4982-b019-c5cc88eee9a6",
+   "host": "62903adf5e340f87",
+   "run": 359,
+   "auto": true
   },
   {
    "id": "f716e29b",
@@ -922,17 +926,17 @@
   ],
   "at": 1795682858753
  },
- "seq": 358,
+ "seq": 359,
  "streak": 130,
  "ticked": [
   {
    "id": "de76252d",
    "text": "Release Switchboard once Ship merges worktree to-do-356-fix-and-test-tester-bugs-1151 into main (gate on /hub/state ship[name=Switchboard].merge.text). CHANGELOG bullet: Phone at 200% zoom: the bottom tabs keep their full labels and swipe sideways, Home, Plan and Settings no longer scroll sideways or draw text over text (web CSS only, rules under 299 px plus minmax(0, 1fr) columns on .sh-home, .sh-ask, .fr, .tdo).",
+   "at": 1797506043744,
+   "by": "fc4012be-0d8f-455b-985b-5af2dc957c66",
    "from": "07f4f952-131e-444e-9ba2-a1897e617dd3",
    "name": "To-do 356: Fix and test tester bugs",
-   "short": "Release Switchboard once Ship merges worktree...",
-   "at": 1797506043744,
-   "by": "fc4012be-0d8f-455b-985b-5af2dc957c66"
+   "short": "Release Switchboard once Ship merges worktree..."
   },
   {
    "id": "1103128f",
