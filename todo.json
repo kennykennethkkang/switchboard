@@ -74,6 +74,14 @@
    "from": "5b008261-34e9-4992-93a7-93ce8745e301",
    "name": "Add area for add later",
    "short": "Release Switchboard once Ship merges worktree..."
+  },
+  {
+   "id": "1df80937",
+   "text": "Release Switchboard once Ship merges worktree to-do-365-switchboard-deploy-0ac6 (from chat 'To-do 365: Switchboard deploy'). CHANGELOG bullets: - Deploy: a Firebase project with a package.json build script now builds before `firebase deploy`, so Deploy now no longer uploads a stale dist/; without one the row reads 'Firebase, no build step'. - Deploy: each Firebase run log starts with the build and commit it shipped (plus uncommitted changes when the folder is dirty).",
+   "at": 1797509947434,
+   "from": "81bfede2-8fe4-4330-a079-a5b179e739e0",
+   "name": "To-do 365: Switchboard deploy",
+   "short": "Release Switchboard once Ship merges worktree..."
   }
  ],
  "removed": {
