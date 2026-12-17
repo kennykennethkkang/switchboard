@@ -56,18 +56,6 @@
    "stopped": true
   },
   {
-   "id": "e3c5977a",
-   "text": "Fix and test tester bugs: Phone layout breaks at 200% zoom (Bottom nav, Plan, Settings at 200% zoom), 4 bugs: 1) Page scrolls sideways at 200% zoom (wat zoom check: 32 problems on Galaxy S24); iPhone SE, Galaxy S24; /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/runs/tom/010.png 2) Bottom tab labels (Home 10 need you, Chats 12 open, Research) cut off at 200% zoom; iPhone SE, Galaxy S24 3) Settings: \"Not checked yet.\" drawn over \"Keep awake\" at 200% zoom; iPhone SE 4) Known-bug checks recorded in web-agent-testers/tests tom-phone-main-screens.spec.ts and arjun-plan.spec.ts Report: /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/REPORT.md. Fix each, then rerun the tester path to confirm. bug-group b2bd78c0",
-   "at": 1797502169509,
-   "chat": "07f4f952-131e-444e-9ba2-a1897e617dd3",
-   "host": "62903adf5e340f87",
-   "from": "71aa1ae9-d383-45cd-843a-21c7a33ec11b",
-   "name": "Instagram reel bug grouping",
-   "short": "Fix and test tester bugs:",
-   "run": 356,
-   "auto": true
-  },
-  {
    "id": "9edbf7ce",
    "text": "Fix and test tester bugs: Tap and click targets under 24 px (New chat dialog, Plan filters, Chats), 5 bugs: 1) New chat dialog: the About (i) buttons for Research, Workbench, Project, Model, Attach are 18 px wide; Galaxy S24; /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/runs/arjun/004.png 2) Plan: section filters (TO DECIDE and the others) are 15.6 px high; Desktop Chrome 3) Chats desktop: Waiting on chip 12 px high, its stop button 16x16, Summary toggles 20 px, Turn/Goal/Timer/Proactive tabs 22 px; Desktop Chrome; /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/runs/nadia/002.png 4) Desktop status bar usage strip (5h / Week / Codex week) is truncated and scrolls sideways inside a 12 px tall box; /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/runs/nadia/003.png 5) Known-bug checks recorded in arjun-new-chat.spec.ts and nadia-plan-todo.spec.ts Report: /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/REPORT.md. Fix each, then rerun the tester path to confirm. bug-group 2f6d2ec4",
    "at": 1797500841327,
@@ -920,7 +908,8 @@
   "bd301cf7": 1797499838877,
   "715a2b5f": 1797501043757,
   "4e71ae5b": 1797502155950,
-  "ad34856a": 1797503406270
+  "ad34856a": 1797503406270,
+  "e3c5977a": 1797503655703
  },
  "order": {
   "ids": [
@@ -938,6 +927,17 @@
  "seq": 356,
  "streak": 130,
  "ticked": [
+  {
+   "id": "e3c5977a",
+   "text": "Fix and test tester bugs: Phone layout breaks at 200% zoom (Bottom nav, Plan, Settings at 200% zoom), 4 bugs: 1) Page scrolls sideways at 200% zoom (wat zoom check: 32 problems on Galaxy S24); iPhone SE, Galaxy S24; /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/runs/tom/010.png 2) Bottom tab labels (Home 10 need you, Chats 12 open, Research) cut off at 200% zoom; iPhone SE, Galaxy S24 3) Settings: \"Not checked yet.\" drawn over \"Keep awake\" at 200% zoom; iPhone SE 4) Known-bug checks recorded in web-agent-testers/tests tom-phone-main-screens.spec.ts and arjun-plan.spec.ts Report: /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/REPORT.md. Fix each, then rerun the tester path to confirm. bug-group b2bd78c0",
+   "from": "71aa1ae9-d383-45cd-843a-21c7a33ec11b",
+   "name": "Instagram reel bug grouping",
+   "short": "Fix and test tester bugs:",
+   "run": 356,
+   "auto": true,
+   "at": 1797503655703,
+   "by": "07f4f952-131e-444e-9ba2-a1897e617dd3"
+  },
   {
    "id": "4e71ae5b",
    "text": "Fix and test tester bugs: Guide panel covers the screen (Guide panel), 2 bugs: 1) Opens by itself on a fresh load and covers most of Home on a 320 px phone, Needs-you cards hidden, text cut off at the bottom edge, close x easy to miss; iPhone SE, Galaxy S24; /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/runs/tom/001.png 2) On desktop it takes about a third of the width on every screen; Desktop Chrome 1280; /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/runs/nadia/003.png Report: /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/REPORT.md. Fix each, then rerun the tester path to confirm. bug-group 8216b6e0",
@@ -1032,16 +1032,6 @@
    "from": "3bc666dc-77cc-4675-9864-1549e474653c",
    "name": "To-do 348: Background job stop notice reaches the chat too late.",
    "short": "Ship usage-meter 0.6.22 (To-do 348, chat 3bc666dc:"
-  },
-  {
-   "id": "735d617f",
-   "text": "Background job stop notice reaches the chat too late (from Learn review of To-do 343, c0796e07, 2026-12-15). Switchboard's 30 min silent-job stopper (extension/src/hub/stuck.ts fixText, sent from hub-panel.ts ~line 1131 via sendToChat) delivers \"Switchboard stopped background job: no new output for 30 min\" as a typed prompt, which waits for the turn end. In c0796e07 the jobs died with exit 144 at 21:37:48 and the notice arrived at 00:03:47, after Approve; the chat spent 35 min hunting a peer chat for the kill. Fix: also surface the stop mid-turn (e.g. tool.call hook additionalContext on the chat's next tool call, the way repo-rules notes arrive), and test that a stop during a running turn shows up on the next tool call.",
-   "at": 1797382541758,
-   "by": "3bc666dc-77cc-4675-9864-1549e474653c",
-   "from": "2fdbca46-a5c0-4e99-a140-67584cf23514",
-   "short": "Background job stop notice reaches the chat too late...",
-   "run": 348,
-   "auto": true
   }
  ]
 }
