@@ -59,13 +59,21 @@
    "id": "c450d00b",
    "text": "Switchboard deploy: the Firebase fallback in extension/src/hub/deploy.ts detectDeploy runs plain `firebase deploy` with no build, so it uploads whatever stale dist/ the main checkout holds (Clearcard shipped its 12-15 dist four times on 12-17; found by the clearcard investigate-clearcard-deploy-changes chat). Run the package.json build script first when one exists (or show 'no build step' on the Deploy row), and say in the deploy log which build it shipped.",
    "at": 1797509650893,
+   "chat": "81bfede2-8fe4-4330-a079-a5b179e739e0",
+   "host": "62903adf5e340f87",
    "from": "5d421d37-4b89-46f3-97fa-9c3fabe0188e",
    "name": "Investigate ClearCard deploy changes",
    "short": "Switchboard deploy:",
-   "chat": "81bfede2-8fe4-4330-a079-a5b179e739e0",
-   "host": "62903adf5e340f87",
    "run": 365,
    "auto": true
+  },
+  {
+   "id": "15f59cce",
+   "text": "Release Switchboard once Ship merges worktree add-area-for-add-later-dc33 (chat \"Add area for add later\"). Read Ship's merge.text in /hub/state first. CHANGELOG lines: 'Ideas page: things to add to a project later and ideas for new projects, on a board by status (New, Soon, Someday, Done) with notes, links, project and To Plan; kept in ~/.claude/switchboard/ideas.json' and 'Tidy button in the message box, New chat and the Home ask box: one quick Haiku call fixes typos, filler and repeats and keeps your wording; keys never leave the Mac, ultrathink and ultracode are kept, Undo puts the text back'. Bump, package, install, then open Ideas and check the four reel ideas show.",
+   "at": 1797509673536,
+   "from": "5b008261-34e9-4992-93a7-93ce8745e301",
+   "name": "Add area for add later",
+   "short": "Release Switchboard once Ship merges worktree..."
   }
  ],
  "removed": {
