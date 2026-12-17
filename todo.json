@@ -58,8 +58,12 @@
   {
    "id": "59daf33a",
    "text": "Memory consolidation: 9 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-17-325c2dbe.md, 7 adding claims with no source (marked unproven). Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
-   "at": 1797534490161,
-   "short": "Memory consolidation:"
+   "at": 1797540317567,
+   "short": "Memory consolidation:",
+   "chat": "30bc6042-2799-41ea-afb1-48df28bc6b47",
+   "host": "62903adf5e340f87",
+   "run": 368,
+   "auto": true
   },
   {
    "id": "3504fee3",
@@ -906,19 +910,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 367,
+ "seq": 368,
  "streak": 130,
  "ticked": [
   {
    "id": "1df80937",
    "text": "Release Switchboard once Ship merges worktree to-do-365-switchboard-deploy-0ac6 (from chat 'To-do 365: Switchboard deploy'). CHANGELOG bullets: - Deploy: a Firebase project with a package.json build script now builds before `firebase deploy`, so Deploy now no longer uploads a stale dist/; without one the row reads 'Firebase, no build step'. - Deploy: each Firebase run log starts with the build and commit it shipped (plus uncommitted changes when the folder is dirty).",
+   "at": 1797540305384,
+   "by": "681465b1-41d9-4884-97ce-e1987ad5fbdf",
    "from": "81bfede2-8fe4-4330-a079-a5b179e739e0",
    "name": "To-do 365: Switchboard deploy",
    "short": "Release Switchboard once Ship merges worktree...",
    "run": 367,
-   "auto": true,
-   "at": 1797540305384,
-   "by": "681465b1-41d9-4884-97ce-e1987ad5fbdf"
+   "auto": true
   },
   {
    "id": "15f59cce",
