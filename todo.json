@@ -56,18 +56,6 @@
    "stopped": true
   },
   {
-   "id": "be9d216e",
-   "text": "Compact the Switchboard project memory index (~/.claude/projects/-Users-kennykennethkkang-Documents-GitHub-Switchboard/memory/MEMORY.md, 161 lines) to under 140 lines with the memory-fix skill: merge related notes, keep one line per entry. Flagged by the memory hook in chat 'To-do 356: Fix and test tester bugs'.",
-   "at": 1797507353865,
-   "from": "07f4f952-131e-444e-9ba2-a1897e617dd3",
-   "name": "To-do 356: Fix and test tester bugs",
-   "short": "Compact the Switchboard project memory index...",
-   "chat": "17f1b0ba-b967-41e6-96c5-f49d34a7ea12",
-   "host": "62903adf5e340f87",
-   "run": 361,
-   "auto": true
-  },
-  {
    "id": "2b3dba33",
    "text": "Release Switchboard once Ship merges worktree to-do-357-fix-and-test-tester-bugs-cedd into main (gate on /hub/state ship[name=Switchboard].merge.text). CHANGELOG bullet: Desktop click targets reach 24 px: the New chat (i) buttons, the Plan stat filters, the Waiting on chip and its stop button, the Summary toggles, the Turn/Goal/Timer/Proactive buttons and the status bar usage strip. The usage strip drops its bars when the bar is short of room (an open Guide, a narrow window) instead of cutting off Codex week.",
    "at": 1797505814479,
@@ -905,7 +893,8 @@
   "1103128f": 1797506043350,
   "de76252d": 1797506043744,
   "9ac15f71": 1797507057093,
-  "f716e29b": 1797507351008
+  "f716e29b": 1797507351008,
+  "be9d216e": 1797508220066
  },
  "order": {
   "ids": [
@@ -923,6 +912,17 @@
  "seq": 361,
  "streak": 130,
  "ticked": [
+  {
+   "id": "be9d216e",
+   "text": "Compact the Switchboard project memory index (~/.claude/projects/-Users-kennykennethkkang-Documents-GitHub-Switchboard/memory/MEMORY.md, 161 lines) to under 140 lines with the memory-fix skill: merge related notes, keep one line per entry. Flagged by the memory hook in chat 'To-do 356: Fix and test tester bugs'.",
+   "from": "07f4f952-131e-444e-9ba2-a1897e617dd3",
+   "name": "To-do 356: Fix and test tester bugs",
+   "short": "Compact the Switchboard project memory index...",
+   "run": 361,
+   "auto": true,
+   "at": 1797508220066,
+   "by": "d16941ba-a7ca-43ca-ace5-60769f228fac"
+  },
   {
    "id": "f716e29b",
    "text": "Compact the Switchboard project MEMORY.md index from 160 to under 140 lines (one line per entry; merge or drop stale entries, move detail into topic files), from chat Instagram reel bug grouping. Snapshot it first with ~/.claude/skills/aar/scripts/snapshot.mjs, check recall with memory-gold.mjs --save/--base, then run memory-health.mjs.",
@@ -1016,17 +1016,6 @@
    "name": "Https www instagram com reel",
    "short": "Release Switchboard once Ship merges worktree...",
    "run": 354,
-   "auto": true
-  },
-  {
-   "id": "bd301cf7",
-   "text": "Release Switchboard after Ship merges worktree resume-for-the-codex-is-892a (chat \"Resume for the codex is a bit buggy\"): Codex pause now lifts on an early Codex reset. Bullet is under \"## Unreleased\" in extension/CHANGELOG.md. After install, check ~/.claude/switchboard/codex-limits.json no longer says paused while codex_seven_day reads low with a reset after the pause resumeAt.",
-   "at": 1797499838877,
-   "by": "76b0154c-0459-4afd-b11e-97b6ed5eb502",
-   "from": "5385e36c-3087-4186-aa46-2a875d957c04",
-   "name": "Resume for the codex is",
-   "short": "Release Switchboard after Ship merges worktree...",
-   "run": 353,
    "auto": true
   }
  ]
