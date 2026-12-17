@@ -59,13 +59,21 @@
    "id": "7666740f",
    "text": "Learn checkProposals (extension/src/hub/learn.ts) flagged 26 'Added claims' lines in ~/.claude/switchboard/consolidate/2026-12-17-325c2dbe.md, and every one is a reword of the old note (terms all found by substring; '11 to 84 h' vs '11-84'). Find why whole-term matching misses them and fix. Also skip or mark proposals for notes modified after the proposals file (release-and-reload.md, worktree-chats.md were). From chat 30bc6042.",
    "at": 1797541608810,
+   "chat": "4875ca70-3bc2-4282-a840-81648eb0e946",
+   "host": "62903adf5e340f87",
    "from": "30bc6042-2799-41ea-afb1-48df28bc6b47",
    "name": "To-do 368: Memory consolidation",
    "short": "Learn checkProposals (extension/src/hub/learn.ts)...",
-   "chat": "4875ca70-3bc2-4282-a840-81648eb0e946",
-   "host": "62903adf5e340f87",
    "run": 370,
    "auto": true
+  },
+  {
+   "id": "1855ea2a",
+   "text": "Release Switchboard once Ship merges worktree to-do-370-learn-checkproposals-extension-5483 into main (from chat 'To-do 370: Learn checkProposals'; gate on /hub/state ship[name=Switchboard].merge.text). CHANGELOG bullets: - Learn: memory consolidation no longer lists reworded lines as Added claims (ranges such as 11-84 for \"11 to 84\", ~60, designer/qa, 257's, a \\u2014 escape for a dash, a word after an escaped newline in a transcript); new numbers, paths and code words are still flagged. The proposals file is dated to the run's start. - Kit: memory-fix skips a proposal whose note changed after the proposals file and names it as skipped.",
+   "at": 1797543475871,
+   "from": "4875ca70-3bc2-4282-a840-81648eb0e946",
+   "name": "To-do 370: Learn checkProposals (extension/src/hub/learn.ts)...",
+   "short": "Release Switchboard once Ship merges worktree..."
   }
  ],
  "removed": {
