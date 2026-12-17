@@ -56,18 +56,6 @@
    "stopped": true
   },
   {
-   "id": "715a2b5f",
-   "text": "Release Switchboard once Ship merges worktree https-www-instagram-com-reel-ea90 (Reverse API Engineer in Set up: setup.json tools entry, credits, CHANGELOG Unreleased line). Read Ship's merge.text first.",
-   "at": 1797499845175,
-   "chat": "972b3cc9-159a-43db-a3b6-ee9d7e9350d0",
-   "host": "62903adf5e340f87",
-   "from": "732544ea-175b-4679-b1e7-b68c1aa7ef81",
-   "name": "Https www instagram com reel",
-   "short": "Release Switchboard once Ship merges worktree...",
-   "run": 354,
-   "auto": true
-  },
-  {
    "id": "4e71ae5b",
    "text": "Fix and test tester bugs: Guide panel covers the screen (Guide panel), 2 bugs: 1) Opens by itself on a fresh load and covers most of Home on a 320 px phone, Needs-you cards hidden, text cut off at the bottom edge, close x easy to miss; iPhone SE, Galaxy S24; /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/runs/tom/001.png 2) On desktop it takes about a third of the width on every screen; Desktop Chrome 1280; /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/runs/nadia/003.png Report: /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/REPORT.md. Fix each, then rerun the tester path to confirm. bug-group 8216b6e0",
    "at": 1797500841010,
@@ -893,7 +881,8 @@
   "e733dcf1": 1797416427650,
   "1b0f79b0": 1797418367684,
   "a6b0fa65": 1797418367829,
-  "bd301cf7": 1797499838877
+  "bd301cf7": 1797499838877,
+  "715a2b5f": 1797501043757
  },
  "order": {
   "ids": [
@@ -911,6 +900,17 @@
  "seq": 354,
  "streak": 130,
  "ticked": [
+  {
+   "id": "715a2b5f",
+   "text": "Release Switchboard once Ship merges worktree https-www-instagram-com-reel-ea90 (Reverse API Engineer in Set up: setup.json tools entry, credits, CHANGELOG Unreleased line). Read Ship's merge.text first.",
+   "from": "732544ea-175b-4679-b1e7-b68c1aa7ef81",
+   "name": "Https www instagram com reel",
+   "short": "Release Switchboard once Ship merges worktree...",
+   "run": 354,
+   "auto": true,
+   "at": 1797501043757,
+   "by": "972b3cc9-159a-43db-a3b6-ee9d7e9350d0"
+  },
   {
    "id": "bd301cf7",
    "text": "Release Switchboard after Ship merges worktree resume-for-the-codex-is-892a (chat \"Resume for the codex is a bit buggy\"): Codex pause now lifts on an early Codex reset. Bullet is under \"## Unreleased\" in extension/CHANGELOG.md. After install, check ~/.claude/switchboard/codex-limits.json no longer says paused while codex_seven_day reads low with a reset after the pause resumeAt.",
@@ -1002,17 +1002,6 @@
    "from": "3bc666dc-77cc-4675-9864-1549e474653c",
    "name": "To-do 348: Background job stop notice reaches the chat too late.",
    "short": "Ship usage-meter 0.6.21 (To-do 348, chat 3bc666dc:"
-  },
-  {
-   "id": "02b597a9",
-   "text": "Shared Ollama queue for local model jobs (from chat To-do 343: Local-only A/B and sim mode, 2026-12-15). With Local models only on, every chat's Jev (jev.py, qwen3:4b-instruct-2507) and MiroFish sims (sb-pilot.py, qwen3-mirofish) share one Ollama slot (MAX_LOADED_MODELS=1, NUM_PARALLEL=1). A Jev run beside a sim makes Ollama swap models on each call: a 30-item pilot did 7 items in 25 min, sim profiles took 10 min each. Add a cross-chat lock or queue (for example a lock file under ~/.claude/switchboard/ with owner pid and model) so a local job waits for the other model's job to finish, prints that it is waiting, and drops a stale lock whose pid is gone. Cover jev.py local mode, crowd-ab and sb-pilot local tier, with tests, and README lines in claude-mods and MiroFish SETUP-KENNETH.md.",
-   "at": 1797382248625,
-   "by": "d70ff96e-0610-481f-a948-81a8fafa674b",
-   "from": "c0796e07-fa25-4181-aa7e-14f58b5bdc8a",
-   "name": "To-do 343: Local-only A/B and sim mode for all Switchboard chats",
-   "short": "Shared Ollama queue for local model jobs (from chat...",
-   "run": 347,
-   "auto": true
   }
  ]
 }
