@@ -56,18 +56,6 @@
    "stopped": true
   },
   {
-   "id": "1df80937",
-   "text": "Release Switchboard once Ship merges worktree to-do-365-switchboard-deploy-0ac6 (from chat 'To-do 365: Switchboard deploy'). CHANGELOG bullets: - Deploy: a Firebase project with a package.json build script now builds before `firebase deploy`, so Deploy now no longer uploads a stale dist/; without one the row reads 'Firebase, no build step'. - Deploy: each Firebase run log starts with the build and commit it shipped (plus uncommitted changes when the folder is dirty).",
-   "at": 1797539132068,
-   "from": "81bfede2-8fe4-4330-a079-a5b179e739e0",
-   "name": "To-do 365: Switchboard deploy",
-   "short": "Release Switchboard once Ship merges worktree...",
-   "chat": "681465b1-41d9-4884-97ce-e1987ad5fbdf",
-   "host": "62903adf5e340f87",
-   "run": 367,
-   "auto": true
-  },
-  {
    "id": "59daf33a",
    "text": "Memory consolidation: 9 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-17-325c2dbe.md, 7 adding claims with no source (marked unproven). Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
    "at": 1797534490161,
@@ -902,7 +890,8 @@
   "46b579f4": 1797509647932,
   "c450d00b": 1797509947582,
   "6a2d1ea5": 1797539007048,
-  "15f59cce": 1797539124947
+  "15f59cce": 1797539124947,
+  "1df80937": 1797540305384
  },
  "order": {
   "ids": [
@@ -920,6 +909,17 @@
  "seq": 367,
  "streak": 130,
  "ticked": [
+  {
+   "id": "1df80937",
+   "text": "Release Switchboard once Ship merges worktree to-do-365-switchboard-deploy-0ac6 (from chat 'To-do 365: Switchboard deploy'). CHANGELOG bullets: - Deploy: a Firebase project with a package.json build script now builds before `firebase deploy`, so Deploy now no longer uploads a stale dist/; without one the row reads 'Firebase, no build step'. - Deploy: each Firebase run log starts with the build and commit it shipped (plus uncommitted changes when the folder is dirty).",
+   "from": "81bfede2-8fe4-4330-a079-a5b179e739e0",
+   "name": "To-do 365: Switchboard deploy",
+   "short": "Release Switchboard once Ship merges worktree...",
+   "run": 367,
+   "auto": true,
+   "at": 1797540305384,
+   "by": "681465b1-41d9-4884-97ce-e1987ad5fbdf"
+  },
   {
    "id": "15f59cce",
    "text": "Release Switchboard once Ship merges worktree add-area-for-add-later-dc33 (chat \"Add area for add later\"). Read Ship's merge.text in /hub/state first. CHANGELOG lines: 'Ideas page: things to add to a project later and ideas for new projects, on a board by status (New, Soon, Someday, Done) with notes, links, project and To Plan; kept in ~/.claude/switchboard/ideas.json' and 'Tidy button in the message box, New chat and the Home ask box: one quick Haiku call fixes typos, filler and repeats and keeps your wording; keys never leave the Mac, ultrathink and ultracode are kept, Undo puts the text back'. Bump, package, install, then open Ideas and check the four reel ideas show.",
@@ -1015,15 +1015,6 @@
    "by": "fc4012be-0d8f-455b-985b-5af2dc957c66",
    "from": "07f4f952-131e-444e-9ba2-a1897e617dd3",
    "name": "To-do 356: Fix and test tester bugs",
-   "short": "Release Switchboard once Ship merges worktree..."
-  },
-  {
-   "id": "1103128f",
-   "text": "Release Switchboard once Ship merges worktree to-do-355-fix-and-test-tester-bugs-f454. CHANGELOG lines: The guide no longer opens by itself on a fresh load; it opens from Help or the first-run card. It used to cover Home on phones and take about a third of the desktop width.",
-   "at": 1797506043350,
-   "by": "fc4012be-0d8f-455b-985b-5af2dc957c66",
-   "from": "c74fd393-7425-4bd6-a4f7-2dbb637222db",
-   "name": "To-do 355: Fix and test tester bugs",
    "short": "Release Switchboard once Ship merges worktree..."
   }
  ]
