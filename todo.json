@@ -56,18 +56,6 @@
    "stopped": true
   },
   {
-   "id": "46b579f4",
-   "text": "Tester specs, from chat 'To-do 359: Phone at 200% zoom': arjun-plan.spec.ts and tom-phone-main-screens.spec.ts (.switchboard/testers/2026-12-17/web-agent-testers/tests/) fail at step s2 on every build. The guide no longer opens by itself (main's guide.tsx change), so the recorded 'Close guide' click finds nothing. Re-record or make that step optional, then rerun both against the demo (?demo=1) and confirm the s3-zoom-1 and s7-zoom-2 checks pass.",
-   "at": 1797509108749,
-   "from": "09ae1bf0-b6cd-4982-b019-c5cc88eee9a6",
-   "name": "To-do 359: Phone at 200% zoom (160-215 px wide), from chat 'To-d",
-   "short": "Tester specs, from chat 'To-do 359:",
-   "chat": "c7867086-297c-42fb-beaf-e077b2c5eb1e",
-   "host": "62903adf5e340f87",
-   "run": 364,
-   "auto": true
-  },
-  {
    "id": "c450d00b",
    "text": "Switchboard deploy: the Firebase fallback in extension/src/hub/deploy.ts detectDeploy runs plain `firebase deploy` with no build, so it uploads whatever stale dist/ the main checkout holds (Clearcard shipped its 12-15 dist four times on 12-17; found by the clearcard investigate-clearcard-deploy-changes chat). Run the package.json build script first when one exists (or show 'no build step' on the Deploy row), and say in the deploy log which build it shipped.",
    "at": 1797508457460,
@@ -892,7 +880,8 @@
   "f716e29b": 1797507351008,
   "be9d216e": 1797508220066,
   "2b3dba33": 1797508455373,
-  "5eb91a66": 1797509095157
+  "5eb91a66": 1797509095157,
+  "46b579f4": 1797509647932
  },
  "order": {
   "ids": [
@@ -910,6 +899,17 @@
  "seq": 364,
  "streak": 130,
  "ticked": [
+  {
+   "id": "46b579f4",
+   "text": "Tester specs, from chat 'To-do 359: Phone at 200% zoom': arjun-plan.spec.ts and tom-phone-main-screens.spec.ts (.switchboard/testers/2026-12-17/web-agent-testers/tests/) fail at step s2 on every build. The guide no longer opens by itself (main's guide.tsx change), so the recorded 'Close guide' click finds nothing. Re-record or make that step optional, then rerun both against the demo (?demo=1) and confirm the s3-zoom-1 and s7-zoom-2 checks pass.",
+   "from": "09ae1bf0-b6cd-4982-b019-c5cc88eee9a6",
+   "name": "To-do 359: Phone at 200% zoom (160-215 px wide), from chat 'To-d",
+   "short": "Tester specs, from chat 'To-do 359:",
+   "run": 364,
+   "auto": true,
+   "at": 1797509647932,
+   "by": "c7867086-297c-42fb-beaf-e077b2c5eb1e"
+  },
   {
    "id": "5eb91a66",
    "text": "Investigate why qa-codex relayed Reports from unrelated Codex jobs: in chat To-do 357 (2026-12-17, brief /tmp/sb357/qa-codex-brief.md, a CSS review of the tap-target fix) it returned a deploy backend Report, then after a resend a src/lib/moneyView.ts Report from another repo; its own relay note flagged both as mismatched. Compare the Codex rollout the wrapper read with the one its codex exec started (claude-mods kit/agents/qa-codex.md, codex-screen.py) and fix the pickup.",
@@ -1003,17 +1003,6 @@
    "name": "Instagram reel bug grouping",
    "short": "Fix and test tester bugs:",
    "run": 357,
-   "auto": true
-  },
-  {
-   "id": "e3c5977a",
-   "text": "Fix and test tester bugs: Phone layout breaks at 200% zoom (Bottom nav, Plan, Settings at 200% zoom), 4 bugs: 1) Page scrolls sideways at 200% zoom (wat zoom check: 32 problems on Galaxy S24); iPhone SE, Galaxy S24; /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/runs/tom/010.png 2) Bottom tab labels (Home 10 need you, Chats 12 open, Research) cut off at 200% zoom; iPhone SE, Galaxy S24 3) Settings: \"Not checked yet.\" drawn over \"Keep awake\" at 200% zoom; iPhone SE 4) Known-bug checks recorded in web-agent-testers/tests tom-phone-main-screens.spec.ts and arjun-plan.spec.ts Report: /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/REPORT.md. Fix each, then rerun the tester path to confirm. bug-group b2bd78c0",
-   "at": 1797503655703,
-   "by": "07f4f952-131e-444e-9ba2-a1897e617dd3",
-   "from": "71aa1ae9-d383-45cd-843a-21c7a33ec11b",
-   "name": "Instagram reel bug grouping",
-   "short": "Fix and test tester bugs:",
-   "run": 356,
    "auto": true
   }
  ]
