@@ -56,18 +56,6 @@
    "stopped": true
   },
   {
-   "id": "2b3dba33",
-   "text": "Release Switchboard once Ship merges worktree to-do-357-fix-and-test-tester-bugs-cedd into main (gate on /hub/state ship[name=Switchboard].merge.text). CHANGELOG bullet: Desktop click targets reach 24 px: the New chat (i) buttons, the Plan stat filters, the Waiting on chip and its stop button, the Summary toggles, the Turn/Goal/Timer/Proactive buttons and the status bar usage strip. The usage strip drops its bars when the bar is short of room (an open Guide, a narrow window) instead of cutting off Codex week.",
-   "at": 1797508223535,
-   "from": "4dcf6115-d517-4cd8-90b7-be5e100e728f",
-   "name": "To-do 357: Fix and test tester bugs",
-   "short": "Release Switchboard once Ship merges worktree...",
-   "chat": "6626bcaf-28ee-4354-8f71-e18e02b1e254",
-   "host": "62903adf5e340f87",
-   "run": 362,
-   "auto": true
-  },
-  {
    "id": "5eb91a66",
    "text": "Investigate why qa-codex relayed Reports from unrelated Codex jobs: in chat To-do 357 (2026-12-17, brief /tmp/sb357/qa-codex-brief.md, a CSS review of the tap-target fix) it returned a deploy backend Report, then after a resend a src/lib/moneyView.ts Report from another repo; its own relay note flagged both as mismatched. Compare the Codex rollout the wrapper read with the one its codex exec started (claude-mods kit/agents/qa-codex.md, codex-screen.py) and fix the pickup.",
    "at": 1797505924712,
@@ -898,7 +886,8 @@
   "de76252d": 1797506043744,
   "9ac15f71": 1797507057093,
   "f716e29b": 1797507351008,
-  "be9d216e": 1797508220066
+  "be9d216e": 1797508220066,
+  "2b3dba33": 1797508455373
  },
  "order": {
   "ids": [
@@ -916,6 +905,17 @@
  "seq": 362,
  "streak": 130,
  "ticked": [
+  {
+   "id": "2b3dba33",
+   "text": "Release Switchboard once Ship merges worktree to-do-357-fix-and-test-tester-bugs-cedd into main (gate on /hub/state ship[name=Switchboard].merge.text). CHANGELOG bullet: Desktop click targets reach 24 px: the New chat (i) buttons, the Plan stat filters, the Waiting on chip and its stop button, the Summary toggles, the Turn/Goal/Timer/Proactive buttons and the status bar usage strip. The usage strip drops its bars when the bar is short of room (an open Guide, a narrow window) instead of cutting off Codex week.",
+   "from": "4dcf6115-d517-4cd8-90b7-be5e100e728f",
+   "name": "To-do 357: Fix and test tester bugs",
+   "short": "Release Switchboard once Ship merges worktree...",
+   "run": 362,
+   "auto": true,
+   "at": 1797508455373,
+   "by": "6626bcaf-28ee-4354-8f71-e18e02b1e254"
+  },
   {
    "id": "be9d216e",
    "text": "Compact the Switchboard project memory index (~/.claude/projects/-Users-kennykennethkkang-Documents-GitHub-Switchboard/memory/MEMORY.md, 161 lines) to under 140 lines with the memory-fix skill: merge related notes, keep one line per entry. Flagged by the memory hook in chat 'To-do 356: Fix and test tester bugs'.",
@@ -1009,17 +1009,6 @@
    "name": "Instagram reel bug grouping",
    "short": "Fix and test tester bugs:",
    "run": 355,
-   "auto": true
-  },
-  {
-   "id": "715a2b5f",
-   "text": "Release Switchboard once Ship merges worktree https-www-instagram-com-reel-ea90 (Reverse API Engineer in Set up: setup.json tools entry, credits, CHANGELOG Unreleased line). Read Ship's merge.text first.",
-   "at": 1797501043757,
-   "by": "972b3cc9-159a-43db-a3b6-ee9d7e9350d0",
-   "from": "732544ea-175b-4679-b1e7-b68c1aa7ef81",
-   "name": "Https www instagram com reel",
-   "short": "Release Switchboard once Ship merges worktree...",
-   "run": 354,
    "auto": true
   }
  ]
