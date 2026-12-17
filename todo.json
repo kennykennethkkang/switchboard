@@ -58,10 +58,14 @@
   {
    "id": "5eb91a66",
    "text": "Investigate why qa-codex relayed Reports from unrelated Codex jobs: in chat To-do 357 (2026-12-17, brief /tmp/sb357/qa-codex-brief.md, a CSS review of the tap-target fix) it returned a deploy backend Report, then after a resend a src/lib/moneyView.ts Report from another repo; its own relay note flagged both as mismatched. Compare the Codex rollout the wrapper read with the one its codex exec started (claude-mods kit/agents/qa-codex.md, codex-screen.py) and fix the pickup.",
-   "at": 1797505924712,
+   "at": 1797508463614,
    "from": "4dcf6115-d517-4cd8-90b7-be5e100e728f",
    "name": "To-do 357: Fix and test tester bugs",
-   "short": "Investigate why qa-codex relayed Reports from unrelated..."
+   "short": "Investigate why qa-codex relayed Reports from unrelated...",
+   "chat": "8fc3a9be-d812-447e-bada-fab8dc785ea1",
+   "host": "62903adf5e340f87",
+   "run": 363,
+   "auto": true
   },
   {
    "id": "46b579f4",
@@ -910,7 +914,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 362,
+ "seq": 363,
  "streak": 130,
  "ticked": [
   {
