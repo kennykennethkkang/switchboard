@@ -56,16 +56,6 @@
    "stopped": true
   },
   {
-   "id": "59daf33a",
-   "text": "Memory consolidation: 9 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-17-325c2dbe.md, 7 adding claims with no source (marked unproven). Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
-   "at": 1797540317567,
-   "short": "Memory consolidation:",
-   "chat": "30bc6042-2799-41ea-afb1-48df28bc6b47",
-   "host": "62903adf5e340f87",
-   "run": 368,
-   "auto": true
-  },
-  {
    "id": "3504fee3",
    "text": "Switchboard deploy: check whether the Netlify (`npx -y netlify-cli deploy --prod`) and Cloudflare (`npx -y wrangler deploy`) fallbacks in extension/src/hub/deploy.ts detectDeploy upload without building first, like the Firebase one did (fixed in chat 'To-do 365: Switchboard deploy' with shipScript: build first when package.json has a build script, else 'no build step' on the row, build and commit named in the log). Fix only the ones whose CLI does not build on its own.",
    "at": 1797538874308,
@@ -895,7 +885,8 @@
   "c450d00b": 1797509947582,
   "6a2d1ea5": 1797539007048,
   "15f59cce": 1797539124947,
-  "1df80937": 1797540305384
+  "1df80937": 1797540305384,
+  "59daf33a": 1797540431731
  },
  "order": {
   "ids": [
@@ -913,6 +904,15 @@
  "seq": 368,
  "streak": 130,
  "ticked": [
+  {
+   "id": "59daf33a",
+   "text": "Memory consolidation: 9 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-17-325c2dbe.md, 7 adding claims with no source (marked unproven). Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
+   "short": "Memory consolidation:",
+   "run": 368,
+   "auto": true,
+   "at": 1797540431731,
+   "by": "30bc6042-2799-41ea-afb1-48df28bc6b47"
+  },
   {
    "id": "1df80937",
    "text": "Release Switchboard once Ship merges worktree to-do-365-switchboard-deploy-0ac6 (from chat 'To-do 365: Switchboard deploy'). CHANGELOG bullets: - Deploy: a Firebase project with a package.json build script now builds before `firebase deploy`, so Deploy now no longer uploads a stale dist/; without one the row reads 'Firebase, no build step'. - Deploy: each Firebase run log starts with the build and commit it shipped (plus uncommitted changes when the folder is dirty).",
@@ -1011,15 +1011,6 @@
    "short": "Phone at 200% zoom (160-215 px wide), from chat 'To-do 356:",
    "run": 359,
    "auto": true
-  },
-  {
-   "id": "de76252d",
-   "text": "Release Switchboard once Ship merges worktree to-do-356-fix-and-test-tester-bugs-1151 into main (gate on /hub/state ship[name=Switchboard].merge.text). CHANGELOG bullet: Phone at 200% zoom: the bottom tabs keep their full labels and swipe sideways, Home, Plan and Settings no longer scroll sideways or draw text over text (web CSS only, rules under 299 px plus minmax(0, 1fr) columns on .sh-home, .sh-ask, .fr, .tdo).",
-   "at": 1797506043744,
-   "by": "fc4012be-0d8f-455b-985b-5af2dc957c66",
-   "from": "07f4f952-131e-444e-9ba2-a1897e617dd3",
-   "name": "To-do 356: Fix and test tester bugs",
-   "short": "Release Switchboard once Ship merges worktree..."
   }
  ]
 }
