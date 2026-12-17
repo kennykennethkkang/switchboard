@@ -59,11 +59,11 @@
    "id": "e3c5977a",
    "text": "Fix and test tester bugs: Phone layout breaks at 200% zoom (Bottom nav, Plan, Settings at 200% zoom), 4 bugs: 1) Page scrolls sideways at 200% zoom (wat zoom check: 32 problems on Galaxy S24); iPhone SE, Galaxy S24; /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/runs/tom/010.png 2) Bottom tab labels (Home 10 need you, Chats 12 open, Research) cut off at 200% zoom; iPhone SE, Galaxy S24 3) Settings: \"Not checked yet.\" drawn over \"Keep awake\" at 200% zoom; iPhone SE 4) Known-bug checks recorded in web-agent-testers/tests tom-phone-main-screens.spec.ts and arjun-plan.spec.ts Report: /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/REPORT.md. Fix each, then rerun the tester path to confirm. bug-group b2bd78c0",
    "at": 1797502169509,
+   "chat": "07f4f952-131e-444e-9ba2-a1897e617dd3",
+   "host": "62903adf5e340f87",
    "from": "71aa1ae9-d383-45cd-843a-21c7a33ec11b",
    "name": "Instagram reel bug grouping",
    "short": "Fix and test tester bugs:",
-   "chat": "07f4f952-131e-444e-9ba2-a1897e617dd3",
-   "host": "62903adf5e340f87",
    "run": 356,
    "auto": true
   },
@@ -90,6 +90,14 @@
    "from": "c74fd393-7425-4bd6-a4f7-2dbb637222db",
    "name": "To-do 355: Fix and test tester bugs",
    "short": "Release Switchboard once Ship merges worktree..."
+  },
+  {
+   "id": "9ac15f71",
+   "text": "Phone at 200% zoom (160-215 px wide), from chat 'To-do 356: Fix and test tester bugs': Chats and Research still fail the web-agent-testers zoom check. Chats: card titles line-clamped (span cut 45 px high), the 'N working · at least M min left' line cut, 'Waiting on ...' wait chip drawn over the card question and 'active now' text, 'ARCHIVE · 4 CHATS' cut. Research: list titles line-clamped (39 px high). Reproduce with node /tmp/z356/measure.mjs webkit 'iPhone SE' chats,research against the demo (?demo=1), or the zoomLayout check in .switchboard/testers/2026-12-17/web-agent-testers/tests/arjun-plan.spec.ts. Put fixes inside @media (max-width: 299px) like the nav.css block.",
+   "at": 1797503255566,
+   "from": "07f4f952-131e-444e-9ba2-a1897e617dd3",
+   "name": "To-do 356: Fix and test tester bugs",
+   "short": "Phone at 200% zoom (160-215 px wide), from chat 'To-do 356:"
   }
  ],
  "removed": {
