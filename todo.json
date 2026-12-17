@@ -56,18 +56,6 @@
    "stopped": true
   },
   {
-   "id": "bd301cf7",
-   "text": "Release Switchboard after Ship merges worktree resume-for-the-codex-is-892a (chat \"Resume for the codex is a bit buggy\"): Codex pause now lifts on an early Codex reset. Bullet is under \"## Unreleased\" in extension/CHANGELOG.md. After install, check ~/.claude/switchboard/codex-limits.json no longer says paused while codex_seven_day reads low with a reset after the pause resumeAt.",
-   "at": 1797498733887,
-   "chat": "76b0154c-0459-4afd-b11e-97b6ed5eb502",
-   "host": "62903adf5e340f87",
-   "from": "5385e36c-3087-4186-aa46-2a875d957c04",
-   "name": "Resume for the codex is",
-   "short": "Release Switchboard after Ship merges worktree...",
-   "run": 353,
-   "auto": true
-  },
-  {
    "id": "715a2b5f",
    "text": "Release Switchboard once Ship merges worktree https-www-instagram-com-reel-ea90 (Reverse API Engineer in Set up: setup.json tools entry, credits, CHANGELOG Unreleased line). Read Ship's merge.text first.",
    "at": 1797499615397,
@@ -876,7 +864,8 @@
   "bbeb5e93": 1797410490041,
   "e733dcf1": 1797416427650,
   "1b0f79b0": 1797418367684,
-  "a6b0fa65": 1797418367829
+  "a6b0fa65": 1797418367829,
+  "bd301cf7": 1797499838877
  },
  "order": {
   "ids": [
@@ -894,6 +883,17 @@
  "seq": 353,
  "streak": 130,
  "ticked": [
+  {
+   "id": "bd301cf7",
+   "text": "Release Switchboard after Ship merges worktree resume-for-the-codex-is-892a (chat \"Resume for the codex is a bit buggy\"): Codex pause now lifts on an early Codex reset. Bullet is under \"## Unreleased\" in extension/CHANGELOG.md. After install, check ~/.claude/switchboard/codex-limits.json no longer says paused while codex_seven_day reads low with a reset after the pause resumeAt.",
+   "from": "5385e36c-3087-4186-aa46-2a875d957c04",
+   "name": "Resume for the codex is",
+   "short": "Release Switchboard after Ship merges worktree...",
+   "run": 353,
+   "auto": true,
+   "at": 1797499838877,
+   "by": "76b0154c-0459-4afd-b11e-97b6ed5eb502"
+  },
   {
    "id": "a6b0fa65",
    "text": "Release the Research Finder folder sync (chat \"Sync Research folder organization with Finder\", worktree sync-research-folder-organization-with-cf93) after Ship merges it: bump, CHANGELOG line \"Research: folders on the page are now real folders in ~/Documents/Research (Unfiled for the rest); Finder drags join a folder\", package, install. After the reload, check ~/Documents/Research shows Dev Tools, Game Business, Job Search, Pokemon and Unfiled, and no general or clearcard directories.",
@@ -984,17 +984,6 @@
    "name": "To-do 343: Local-only A/B and sim mode for all Switchboard chats",
    "short": "Shared Ollama queue for local model jobs (from chat...",
    "run": 347,
-   "auto": true
-  },
-  {
-   "id": "00ef38f8",
-   "text": "Proposed kit rule edit (aar of To-do 343, chat c0796e07): claude-mods/kit/rules.md, the \"- Code Mode:\" bullet. Replace \"Never await the ask bare:\" with \"An open ask holds every Poll event, its own race timeout included, until it is answered or closes at 2 hours, so a pick whose Recommended option is cheap to flip goes in the reply as decided, not asked. Never await the ask bare:\". Proof: c0796e07 (2026-12-15) raced the ask with sleep(540000), but the race's 16:05:09 event was held until the ask closed at 18:05:09, then a re-ask froze it to 20:05:25 (4 h 10 min idle); 3c5bfdcc (2026-11-26) lost 4 h on bare awaited asks; CLAUDE.md already says decide what a sensible default settles. Memory: claude-code-mode.md \"Open ask freezes the queue\". Approve before applying; check with a Code Mode chat that dispatches a raced ask and reads queue-operation rows.",
-   "at": 1797381798713,
-   "by": "027274e4-d38a-4af3-8efb-4d9b60d79bea",
-   "from": "c0796e07-fa25-4181-aa7e-14f58b5bdc8a",
-   "name": "To-do 343: Local-only A/B and sim mode for all Switchboard chats",
-   "short": "Proposed kit rule edit (aar of To-do 343, chat c0796e07):",
-   "run": 346,
    "auto": true
   }
  ]
