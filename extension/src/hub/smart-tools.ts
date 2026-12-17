@@ -38,6 +38,7 @@ const RULES: Array<[RegExp, string, string[]]> = [
   [/\b(seo|marketing|copywriting|ad copy|ad creative|pricing page|cold email|email sequence|launch post|conversion rate|growth (hacking|marketing|loops?)|competitor (analysis|profiling|research)|onboarding emails?)\b/i, 'marketing words', ['marketing-skills']],
   [/\b(pricing strategy|pitch deck|fundrais(e|ing)|go-to-market|gtm plan|mvp scope|validate (the|my|an?) idea|investor update|unit economics|user personas?)\b/i, 'founder words', ['founder']],
   [/\b(playwright|e2e|end-to-end)\b/i, 'browser test words', ['playwright']],
+  [/\b(mobile[- ]agent[- ]testers|ios simulators?|android emulators?|(test|qa)\w* (the|my|our|this) (ios|android|mobile) app)\b/i, 'mobile app test words', ['mobile-agent-testers']],
   [/\b(scrapling|scrap(?:e|ing)|crawl(?:er|ing)?|anti-bot)\b/i, 'scraping words', ['mcp:scrapling']],
   [/\b(charts?|graphs?|plots?|dataviz)\b/i, 'chart words', ['dataviz']],
   [/\bjev\b/i, 'Jev words', ['claude-x-jev']],

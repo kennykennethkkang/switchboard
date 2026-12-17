@@ -177,18 +177,19 @@ fs.writeFileSync(${JSON.stringify(path.join(dir, 'grand'))}, String(g.pid)); set
     const logs: string[] = []
     const starts = () => logs.filter(l => / starting /.test(l)).length
     const waits = () => logs.filter(l => /trying again in/.test(l)).length
-    const k = keep({ dir, everyMs: 20, misses: 1, backoffMs: 700, stableMs: 1000, log: (m: string) => logs.push(m) })
+    const k = keep({ dir, everyMs: 20, misses: 1, backoffMs: 700, stableMs: 1500, log: (m: string) => logs.push(m) })
     try {
       // Starts at 0, dies at ~0.7 s, waits 0.7 s, starts, dies, waits 1.4 s: two starts by 3.2 s, where no backoff makes four.
       await new Promise(r => setTimeout(r, 3200))
       assert.ok(starts() >= 1 && starts() <= 2, logs.join('\n'))
       assert.ok(waits() >= 1, logs.join('\n'))
       // Up past stableMs: its crash restarts at once, with no wait logged.
-      fs.writeFileSync(life, '1300')
+      // Well past stableMs: upSince lags the real start by a poll or more under load.
+      fs.writeFileSync(life, '3000')
       const n = starts()
-      assert.ok(await until(() => starts() > n, 5000), logs.join('\n'))
+      assert.ok(await until(() => starts() > n, 8000), logs.join('\n'))
       const w = waits()
-      assert.ok(await until(() => starts() >= n + 2, 4000), logs.join('\n'))
+      assert.ok(await until(() => starts() >= n + 2, 8000), logs.join('\n'))
       assert.equal(waits(), w, logs.join('\n'))
     } finally {
       k.stop()

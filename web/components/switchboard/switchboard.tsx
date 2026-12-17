@@ -32,12 +32,13 @@ import { TodayCard } from './today'
 import { Snapshots } from './snapshots'
 import { NewChat } from './new-chat'
 import { vscodeBridge } from '@/lib/vscode-bridge'
-import { demoSplit } from '@/lib/hub-demo'
+import { demoSplit, demoTidy } from '@/lib/hub-demo'
 import { Gear, type Section } from './gear'
 import { PhoneAddress, PhoneMail, PhoneQr } from './phone-qr'
 import { DevRows, onMac } from './dev-rows'
 import { Terminals } from './terminals'
 import { PlanPage } from './plan-page'
+import { IdeasPage } from './ideas-page'
 import { UsagePage } from './usage-page'
 import { ShipPage } from './ship-page'
 import { isShipId, shipCount, shipOf, shipPick, shipRows } from '@/lib/ship-list'
@@ -353,7 +354,8 @@ export function Switchboard() {
     onAnswer={(sessionId, askId, choice) => send({ type: 'hub-answer', sessionId, askId, choice })} />
   // Split check: the editor answers, from VS Code or the phone; the demo fakes one.
   const split = isDemo ? (_: string, t: string) => new Promise<string[]>(r => setTimeout(() => r(demoSplit(t)), 600)) : vscodeBridge ? vscodeBridge.split.bind(vscodeBridge) : undefined
-  const newChat = <NewChat key={panel} hub={hub} send={send} upload={upload} split={split} simple={!coder} researchFirst={startsAsResearch(view)} onDone={() => setPanel('none')} />
+  const tidy = isDemo ? (t: string) => new Promise<{ text: string; note?: string }>(r => setTimeout(() => r(demoTidy(t)), 700)) : vscodeBridge ? vscodeBridge.tidy.bind(vscodeBridge) : undefined
+  const newChat = <NewChat key={panel} hub={hub} send={send} upload={upload} split={split} simple={!coder} researchFirst={startsAsResearch(view)} onDone={() => setPanel('none')} tidy={tidy} />
   const gear = <Gear key={gearAt.n} hub={hub} send={send} start={gearAt.at} problem={problem} folder={todoAt} />
   const filter = (projectChips.length > 1 || projects.length > 0) && <ProjectFilter projects={projectChips} picked={projects} tint={projectTint} busy={name => cards.filter(c => isBusy(chatShown(c.progress, hub.stuck, c.chat.sessionId)) && projectName(c.chat) === name).length} onChange={pickProjects} />
   useEffect(() => {
@@ -390,7 +392,7 @@ export function Switchboard() {
   // The project the to-do follows gets its Jev card too.
   const jev = todoAt && <JevCard key={`jev-${todoAt}`} folder={todoAt} jev={hub.jevProjects?.[todoAt]} send={send} />
   const place = placeOf(current?.chat.cwd, windows)
-  const message = current && ((tools: ReactNode) => <MessageBox key={current.chat.sessionId} chat={current.chat} send={send} upload={upload} problem={problem} tools={tools} />)
+  const message = current && ((tools: ReactNode) => <MessageBox key={current.chat.sessionId} chat={current.chat} send={send} upload={upload} problem={problem} tools={tools} tidy={tidy} />)
   const picture = current
     ? <ChatPicture simple={!coder} chat={current.chat} progress={current.progress} stuckItems={hub.stuck} all={hub.progress} live={hub.live.find(l => l.sessionId === current.chat.sessionId)} instant={pick.key} models={models} demo={isDemo} repo={hub.repo} links={chipsOf(current.chat.sessionId)}
         profile={hub.tools?.chats[current.chat.sessionId]} flagged={hub.tools?.flagged} smart={hub.tools?.smart?.[current.chat.sessionId]} globalOff={hub.tools?.globalOff} onProfile={tools => send({ type: 'hub-chat-tools', sessionId: current.chat.sessionId, tools })} onCommand={send}
@@ -446,12 +448,13 @@ export function Switchboard() {
       ? <>{choice}{run && !run.dismissed && <FirstRunCard run={run} onStep={step} onHide={hideRun} compact ready={toApprove && { name: toApprove.name, open: () => openChat(toApprove.id) }} />}
         <NowLayouts hub={hub} send={send} projects={projects} todo={todoAt ? { folder: todoAt, list } : undefined} onPlan={() => go('plan')} page={<NowPage day={dayNumbers(today, tasks)} needs={needsWith} needsCount={needsCount} working={lanes.working} done={lanes.done} jarvis={jarvis} filter={filter} stuck={hub.stuck}
           onOpen={openChat} onDone={onDone} tint={tintOf} />} /></>
-      : <>{choice}<SimpleHome hub={hub} send={send} run={run} onStep={step} onHide={hideRun} onProject={() => step('project')} asking={panel !== 'none'} needs={needsWith} needsCount={needsCount} working={lanes.working} done={lanes.done} onOpen={openChat} onDone={onDone} tint={tintOf} /></>,
+      : <>{choice}<SimpleHome hub={hub} send={send} tidy={tidy} run={run} onStep={step} onHide={hideRun} onProject={() => step('project')} asking={panel !== 'none'} needs={needsWith} needsCount={needsCount} working={lanes.working} done={lanes.done} onOpen={openChat} onDone={onDone} tint={tintOf} /></>,
     chats: <div className="hub-chats" data-open={pick.id && current?.chat.sessionId === pick.id ? '' : undefined}>
       <aside className="hub-rail" aria-label="Chats">{filter}{chatCards}{history}{coder && <Snapshots hub={hub} send={send} />}</aside>
       <div className="hub-chat-main">{current && <button type="button" className="hub-btn cp-back" onClick={toRail}>‹ Back to chats</button>}{picture}{current && <ResearchPanel key={`rp-${current.chat.sessionId}`} sessionId={current.chat.sessionId} hub={hub} inline />}</div>
     </div>,
     plan: <PlanPage hub={hub} folder={plan.folder} todo={todo} today={todayCard} jev={coder && jev} />,
+    ideas: <IdeasPage hub={hub} send={send} />,
     live: <LivePage smart={hub.smart} mirofish={hub.mirofish} localModels={hub.localModels} crowd={hub.crowdAb} reports={hub.mirofishReports} sourceChecks={hub.sourceChecks} lab={hub.testLab} projects={hub.projects} testRuns={hub.testRuns} controls={hub.controls.switchboard} send={send} />,
     ship: <ShipPage hub={hub} cards={cards} rows={shipList} pick={shipping} onPick={setShipAt} onChat={openChat} phone={onPhone} send={send}
       dev={dev} terminals={<Terminals hub={hub} send={send} />} tracker={tracker} changes={changes} git={git} />,
@@ -485,7 +488,7 @@ export function Switchboard() {
       {mapView}
       {coder && isMap(page) && <MapBar page={page} go={go} onBack={() => go(back.current)} />}
       {chatView}
-      <Guide page={view} go={go} coder={!!coder} firstRun={hub.firstRun} />
+      <Guide page={view} go={go} coder={!!coder} />
       <WorkbenchSignal adjust={isDemo ? undefined : hub.adjust ?? NO_ADJUST} path={hub.projects[0]?.path} />
       <ResearchSignal items={hub.research} folders={hub.researchFolders} send={send} demo={isDemo} go={go} page={view} />
     </div>

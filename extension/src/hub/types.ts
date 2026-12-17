@@ -216,6 +216,8 @@ export type HubState = {
   rcServers: RcServer[]
   ais: AiStatus[]
   starred: StarredChat[]
+  /** The Ideas page (ideas.ts); an older extension sends none. */
+  ideas?: Idea[]
   progress: ChatProgress[]
   /** The newest Learn automatically run (improve-system or an aar), for the home screen. */
   learn?: LearnRun
@@ -410,6 +412,10 @@ export type NewChatAi = AiId | 'auto'
 /** The AI Auto picked and why, shown as "Auto: Codex, because <reason>". */
 export type AutoPick = { ai: 'claude' | 'codex'; reason: string }
 export type AiStatus = { id: AiId; name: string; installed: boolean; detail?: string; /** From the AI's status command; absent when unknown. */ signedIn?: boolean; chats: number }
+/** One row on the Ideas page (ideas.ts): something to add to a project later, or, with no project, an idea for a new one. */
+export type IdeaStatus = 'new' | 'soon' | 'someday' | 'done'
+export type Idea = { id: string; title: string; note?: string; link?: string; /** A project path; none = an idea for a new project. */ project?: string; status: IdeaStatus; at: number; updatedAt: number }
+
 /** A starred chat and what the hub knows of it, read from disk with no model call. */
 export type StarredChat = { sessionId: string; ai: AiId; name: string; cwd: string; starredAt: number; live: boolean; chain?: string; digest: { lastPrompt?: string; note?: string; resume: string; updatedAt?: number } }
 /** A chat closed by a handoff, shown under History. origin: its chain's first chat's name; version: 1 for the origin. note: the handoff note it wrote. */

@@ -6,7 +6,6 @@ import { GUIDE, PAGE, guideGroups, type GuideStep } from '@/lib/guide'
 import './guide.css'
 
 const OPEN = 'gd-open'
-const SEEN = 'gd-seen'
 const DONE = 'gd-done'
 const PAD = 6
 
@@ -133,9 +132,9 @@ function useHost() {
 
 const Check = () => <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M2 5.2 4.1 7.2 8 3" /></svg>
 
-/** The guide checklist panel. Opens once on its own for a new user, else from Help and the first-run card.
+/** The guide checklist panel. Opens only when asked, from Help and the first-run card.
  *  On a phone, Show me shrinks it to a slim bar so the ringed part stays in view. */
-export function Guide({ page, go, coder, firstRun }: { page: Page; go: (p: Page) => void; coder: boolean; firstRun?: { chat: boolean } }) {
+export function Guide({ page, go, coder }: { page: Page; go: (p: Page) => void; coder: boolean }) {
   const steps = useMemo(() => GUIDE.filter(s => coder || !s.coder), [coder])
   const [open, setOpen] = useState(false)
   const [slim, setSlim] = useState(false)
@@ -159,8 +158,6 @@ export function Guide({ page, go, coder, firstRun }: { page: Page; go: (p: Page)
     addEventListener(OPEN, on)
     return () => removeEventListener(OPEN, on)
   }, [])
-  const fresh = !!firstRun && !firstRun.chat
-  useEffect(() => { if (fresh && !read(SEEN)) { keep(SEEN, '1'); setOpen(true) } }, [fresh])
 
   const tick = (id: string) => setDone(d => { if (d.includes(id)) return d; const n = [...d, id]; keep(DONE, JSON.stringify(n)); return n })
   useEffect(() => {

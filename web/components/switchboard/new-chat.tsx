@@ -22,6 +22,7 @@ import { Pick } from './gear'
 import { InfoTip } from './info-tip'
 import { withTime, type Minutes } from '@/lib/research-draft'
 import { TimeChips } from './research-live'
+import { useTidy, type Tidy } from './tidy-button'
 
 /** Asks the editor to split one message into separate asks; resolves [text] on failure. */
 export type SplitAsks = (path: string, text: string) => Promise<string[]>
@@ -46,7 +47,7 @@ function Related({ text, chats, project, texts, onSend }: { text: string; chats:
 }
 
 /** simple: Simple view, without Wait on, Pipeline, Own worktree and Tools (a code chat or busy project still gets its own worktree). researchFirst: opened from the Research page, so Research starts on. */
-export function NewChat({ hub, send, upload, split, simple, researchFirst, onDone }: { hub: HubState; send: (c: HubCommand) => void; upload: Upload; split?: SplitAsks; simple?: boolean; researchFirst?: boolean; onDone: () => void }) {
+export function NewChat({ hub, send, upload, split, simple, researchFirst, onDone, tidy }: { hub: HubState; send: (c: HubCommand) => void; upload: Upload; split?: SplitAsks; simple?: boolean; researchFirst?: boolean; onDone: () => void; tidy?: Tidy }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const goalRef = useRef<HTMLTextAreaElement>(null)
   useDialog(dialogRef, dialog => {
@@ -71,6 +72,7 @@ export function NewChat({ hub, send, upload, split, simple, researchFirst, onDon
   const repo = repoAsk(path, repoInput, priv)
   // Kept across a closed dialog, reload or killed tab; dropped on Start.
   const [text, setText, clearText, restored] = useDraft('newchat')
+  const td = useTidy(text, setText, tidy)
   // Claude unless another installed AI is picked; the picker only shows when there is one.
   const [ai, setAi] = useState<AiId>('claude')
   const [picks, setPicks] = useState<RunPicks>(() => startPicks(hub))
@@ -215,6 +217,7 @@ export function NewChat({ hub, send, upload, split, simple, researchFirst, onDon
           if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); start() }
         }} style={{ font: 'inherit', padding: 10, borderRadius: 8, resize: 'vertical', background: 'var(--hub-canvas)', color: 'var(--hub-ink)', border: '1px solid var(--hub-hair)' }} />
       <AttachChips items={files.items} onRemove={files.remove} />
+      {td.line}
       {asForm && <TimeChips value={minutes} onChange={setMinutes} />}
       {!making && goal && <Related text={text} chats={hub.chats} project={project} texts={texts} onSend={id => sendTo(id, msg)} />}
       {restored && over <= 0 && !files.busy && <p role="status" style={{ ...caps, textTransform: 'none' }}>Draft restored</p>}
@@ -256,6 +259,7 @@ export function NewChat({ hub, send, upload, split, simple, researchFirst, onDon
         </span>}
         <span className="nc-opt"><ModelEffort ai={ai} value={picks} onChange={setPicks} usage={fiveHourUse(hub, ai)} task={goal} watch={hub.models} />{MODELS[ai] && <InfoTip k="model" end />}</span>
         <span className="nc-opt"><AttachButton onFiles={files.add} /><InfoTip k="attach" end /></span>
+        {td.button}
         <button type="button" className="hub-btn" onClick={onDone}>Cancel</button>
         <button type="submit" className="hub-btn primary nc-start" disabled={!ready}>Start ⏎</button>
       </div>

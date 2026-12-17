@@ -9,6 +9,7 @@
 export type { AgentEvent, SessionInfo, ConnectionStatus } from './bridge-types'
 import { demoResearchBody } from './hub-demo'
 import type { AgentEvent, SessionInfo, ConnectionStatus } from './bridge-types'
+import type { IdeaOp } from '../../extension/src/hub/ideas'
 import type { AiId, ApiKeyName, ChatProfile, Choice, GitOp, HubState, SettingKey, SmartMode, SmartTunedKind, SwitchboardKey, TestProfile } from './hub-types'
 import { applyDelta } from './hub-share'
 import { sendSlices } from './attach'
@@ -87,6 +88,10 @@ export type HubCommand =
   | { type: 'hub-new-chat'; path: string; text?: string; remote: boolean; branch?: string; ai?: AiId; tools?: ChatProfile; repo?: { create: string; private: boolean } | { clone: string }; waitOn?: string[]; /** Chats started from one split share it. */ group?: string; /** Claude only: start in its own git worktree. */ worktree?: boolean; /** Claude only: run in the repo's devcontainer, else Switchboard's default one. */ container?: boolean; /** The run's own picks (picker.ts fills what is unset while auto is not false): Claude model alias, effort level, ultracode (at xhigh it is --effort ultracode), no auto pick, start in the research folder with the research note. */ model?: string; effort?: 'low' | 'medium' | 'high' | 'xhigh' | 'max'; ultracode?: boolean; /** Claude only: --advisor, a model Claude consults mid-task. */ advisor?: string; auto?: boolean; research?: boolean; /** With research: start in the Workbench folder with its note. */ workbench?: boolean; /** Claude only: start in a Goal or Timer loop (loop.ts). */ loop?: { mode: 'turn' | 'goal' | 'timer'; doneWhen?: string; everyMin?: 10 | 30 | 60 | 180 | 1440; text?: string } }
   /** Cut a New chat message into its separate asks; answered by hub-split-result with the same reqId. */
   | { type: 'hub-split'; reqId: string; path: string; text: string }
+  /** Ideas page edits (ideas.ts). */
+  | ({ type: 'hub-idea' } & IdeaOp)
+  /** Tidy a message box's text for Claude; answered by hub-tidy-result with the same reqId. */
+  | { type: 'hub-tidy'; reqId: string; text: string }
   | { type: 'hub-pick-tools'; text: string; path?: string }
   | { type: 'hub-chat-tools'; sessionId: string; tools: ChatProfile }
   | { type: 'hub-tool-precedence'; name: string; value: 'always' | 'auto' | 'never' }
@@ -232,6 +237,7 @@ class VSCodeBridge {
   private flowMaps = new Map<string, (m: { map?: FlowMap; problem?: string }) => void>()
   private chatReads = new Map<string, (m: ChatAnswer) => void>()
   private splits = new Map<string, (asks: string[]) => void>()
+  private tidies = new Map<string, (r: { text: string; note?: string }) => void>()
   /** False while VS Code keeps this view alive but hidden (sidebar collapsed, tab in the background). */
   shown = true
 
@@ -340,6 +346,9 @@ class VSCodeBridge {
         break
       case 'hub-split-result':
         this.splits.get(data.reqId)?.(data.asks)
+        break
+      case 'hub-tidy-result':
+        this.tidies.get(data.reqId)?.(data)
         break
       case 'hub-voice-level':
         for (const cb of this.levelListeners) cb(data.level)
@@ -465,6 +474,19 @@ class VSCodeBridge {
     }
     const result = this.request(this.splits, reqId, 25_000, () => [text], asks => Array.isArray(asks) && asks.length ? asks : [text])
     this.sendHub({ type: 'hub-split', reqId, path, text })
+    return result
+  }
+
+  /** text tidied for Claude; as typed, with a note, when the editor is slow or keeps it. */
+  tidy(text: string): Promise<{ text: string; note?: string }> {
+    const reqId = Math.random().toString(36).slice(2)
+    const kept = () => ({ text, note: 'Tidy did not answer in time, so your text is kept.' })
+    if (!this.isVSCode) {
+      return fetch('/hub/tidy', { method: 'POST', headers: { 'X-Switchboard': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ text }), signal: AbortSignal.timeout(30_000) })
+        .then(r => (r.ok ? r.json() : null)).then(j => (typeof j?.text === 'string' ? { text: j.text, ...(typeof j.note === 'string' && { note: j.note }) } : kept()), kept)
+    }
+    const result = this.request(this.tidies, reqId, 30_000, kept, m => ({ text: m.text, ...(m.note && { note: m.note }) }))
+    this.sendHub({ type: 'hub-tidy', reqId, text })
     return result
   }
 

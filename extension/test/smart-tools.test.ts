@@ -195,6 +195,14 @@ test('pickTools: Switchboard\'s Run indefinitely text picks nothing, the user\'s
   assert.deepEqual(pickTools(`${INDEFINITE_TEXT}\n\nRedesign the layout`, undefined, inv).map(p => p.name), ['apple-design'])
 })
 
+test('withGoal: mobile-agent-testers starts off and mobile app test words turn it on', () => {
+  const mob = [...inv, { kind: 'plugin', name: 'mobile-agent-testers@mobile-agent-testers', enabled: true } as Installed]
+  const d = defaultProfile(mob)
+  assert.equal(d.plugins['mobile-agent-testers@mobile-agent-testers'], false)
+  assert.equal(withGoal(d, 'test my iOS app on 20 iOS simulators', mob).plugins['mobile-agent-testers@mobile-agent-testers'], true)
+  assert.equal(withGoal(d, 'fix the phone layout of the web app', mob).plugins['mobile-agent-testers@mobile-agent-testers'], false)
+})
+
 test('withGoal: claude-seo starts off and SEO words turn it on', () => {
   const seo = [...inv, { kind: 'plugin', name: 'claude-seo@agricidaniel-claude-seo', enabled: true } as Installed]
   const d = defaultProfile(seo)

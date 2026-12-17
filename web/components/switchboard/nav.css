@@ -184,3 +184,23 @@
   .hub-chats[data-open] > .hub-rail, .hub-chats:not([data-open]) > .hub-chat-main { display: none; }
   .hub-chats:not([data-open]) .cp-back { display: none; }
 }
+
+/* 200% zoom on a phone (160 to 215 px): tabs keep their full label and swipe sideways, the header buttons wrap */
+@media (max-width: 299px) {
+  .nav { overflow: visible; }
+  .nav ul { min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .nav ul::-webkit-scrollbar { display: none; }
+  .nav li, .nav-more { flex: 1 0 auto; min-width: 64px; }
+  .nav-item { padding: 0 8px; }
+  .nav-item > span:not(.nav-n):not(.nav-more-icon) { overflow: visible; }
+  .hub-shell .hub-col > .hub-top, .hub-top-acts { flex-wrap: wrap; }
+  .hub-shell .hub-chip { white-space: normal; max-width: 100%; }
+  /* Chats: names and the group status wrap in full, the Waiting on chip moves under its card instead of over it */
+  .hub-rail .hub-card-name { display: block; -webkit-line-clamp: none; }
+  .hub-rail h3[title] > span[style*='hub-blue'] { flex-basis: 100% !important; white-space: normal; text-align: left; }
+  .hub-rail .hub-fold > span { white-space: normal !important; }
+  .hub-card .hub-wait-gap { height: 0; }
+  .hub-wait-at { position: static; }
+  .hub-wait-at > .hub-wait { flex-wrap: wrap; }
+  .hub-wait-at > .hub-wait > i { display: none; }
+}

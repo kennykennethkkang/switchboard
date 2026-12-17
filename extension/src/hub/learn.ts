@@ -288,27 +288,35 @@ const memoryDirs = () => { const root = path.join(os.homedir(), '.claude', 'proj
 export const proposalCount = (text: string) => text.split('\n').filter(l => /^## (Merge|Rewrite) /.test(l)).length
 
 /** What a made-up claim would carry: the words of `code`, and words holding a digit, a slash or an inner dot (numbers, dates, paths, file names).
- * Code is checked word by word and {a,b} lists piece by piece, so a reworded span still matches.
- * prefix: a glob or {a,b} cut the term short (fit-of-the-day-* stands for fit-of-the-day-v5), so it may match the start of a longer word. */
+ * Code is checked word by word, and {a,b} lists, ranges and prose word pairs piece by piece, so a reworded span still matches
+ * ("11 to 84" written 11-84, "designer and qa" written designer/qa, "about 60" written ~60, "257" written 257's); a/b in code stays a path.
+ * prefix: a glob, {a,b} or <placeholder> cut the term short (fit-of-the-day-* stands for fit-of-the-day-v5), so it may match the start of a longer word. */
 const claimTerms = (line: string) => [
-  ...[...line.matchAll(/`([^`\n]+)`/g)].flatMap(x => x[1].split(/\s+/)),
-  ...line.replace(/`[^`\n]*`/g, ' ').split(/\s+/).filter(w => /\d|\/|\w\.\w/.test(w)),
-].flatMap(w => [...w.matchAll(/([^{},]*)([{},]|$)/g)].map(([, p, sep]) => {
-  const t = p.replace(/^[^\w~/.-]+/, ''), core = t.replace(/[^\w/]+$/, '')
-  return { t: core.toLowerCase(), prefix: sep === '{' || /[*-]/.test(t.slice(core.length)) }
-})).filter(({ t }) => /\d/.test(t) || /\w{3}/.test(t))
+  ...[...line.matchAll(/`([^`\n]+)`/g)].flatMap(x => x[1].split(/\s+/).map(w => [w, true] as const)),
+  ...line.replace(/`[^`\n]*`/g, ' ').split(/\s+/).filter(w => /\d|\/|\w\.\w/.test(w)).map(w => [w, false] as const),
+].flatMap(([w, code]) => [...w.matchAll(/([^{},]*)([{},]|$)/g)].flatMap(([, p, sep]) => {
+  const t = p.split('<')[0].replace(/^(?:[^\w~/.-]|~(?=\d))+/, ''), core = t.replace(/[^\w/]+$/, '').replace(/'s$/, '').toLowerCase()
+  // parts: what a range or word pair may match instead when the whole term is not in the sources (3x is 3 and x)
+  const parts = RANGE.test(core) ? core.split('-').flatMap(x => /^([a-z]*\d+(?:\.\d+)*)(.*)$/.exec(x)!.slice(1)) : !code && PAIR.test(core) ? core.split(/'?\/'?/) : undefined
+  return [{ t: core, prefix: sep === '{' || p.includes('<') || /[*-]/.test(t.slice(core.length)), parts: parts?.filter(isTerm) }]
+})).filter(({ t }) => isTerm(t))
+const isTerm = (t: string) => /\d/.test(t) || /\w{3}/.test(t)
+const RANGE = /^[a-z]*\d[\w.]*-[a-z]*\d[\w.]*$/i, PAIR = /^[a-z'-]+(?:\/[a-z'-]+)+$/i
+const JSON_ESC: Record<string, string> = { n: '\n', r: '\r', t: '\t', b: '\b', f: '\f' }
+/** JSON escapes as the characters they stand for: transcripts are JSON lines, and a note may write \u2014 for the dash its source had. */
+const unescape = (s: string) => s.replace(/\\(?:u([\da-fA-F]{4})|(["\\/nrtbf]))/g, (_, u: string | undefined, c: string) => u ? String.fromCharCode(parseInt(u, 16)) : JSON_ESC[c] ?? c)
 /** Body lines of a proposed note with a term found nowhere in the sources (old notes and their transcripts).
  * shortcut: prose lines with no such term always pass; a word-level check would need a model. */
 export function addedClaims(note: string, sources: string): string[] {
-  const src = sources.toLowerCase(), had = new Set(sources.split('\n').map(l => l.trim()))
+  const src = unescape(sources).toLowerCase(), had = new Set(sources.split('\n').map(l => l.trim()))
   const body = note.replace(FRONT, '')
-  return body.split('\n').map(l => l.trim()).filter(l => l && !/^(```|~~~|#)/.test(l) && !had.has(l) && claimTerms(l).some(({ t, prefix }) => !found(src, t, prefix)))
+  return body.split('\n').map(l => l.trim()).filter(l => l && !/^(```|~~~|#)/.test(l) && !had.has(l) && claimTerms(unescape(l)).some(({ t, prefix, parts }) => !found(src, t, prefix) && !parts?.every(x => found(src, x))))
 }
 const FRONT = /^---\r?\n(?:([\s\S]*?)\r?\n)?---(?:\r?\n|$)/
-/** t in src as a whole term: 3 is not in 30, foo-bar is not in foo-bar-baz, but 2026-11-25 is in 2026-11-25T07:00. */
+/** t in src as a whole term: 3 is not in 30, foo-bar is not in foo-bar-baz, but 2026-11-25 is in 2026-11-25T07:00 and f3fe1b1 in base-f3fe1b1. */
 const found = (src: string, t: string, prefix = false) => {
-  const stop = (c: string) => /\d/.test(c) ? /\d/ : /\w/.test(c) ? /[\w-]/ : undefined
-  const l = stop(t[0]), r = prefix ? undefined : stop(t[t.length - 1])
+  const stop = (c: string, dash: boolean) => /\d/.test(c) ? /\d/ : /\w/.test(c) ? dash ? /[\w-]/ : /\w/ : undefined
+  const l = stop(t[0], false), r = prefix ? undefined : stop(t[t.length - 1], true)
   for (let i = src.indexOf(t); i >= 0; i = src.indexOf(t, i + 1))
     if (!l?.test(src[i - 1] ?? ' ') && !r?.test(src[i + t.length] ?? ' ')) return true
   return false
@@ -360,7 +368,7 @@ async function claimSource(mems: string[], folder: string, names: string[]): Pro
 /** Letta-style sleep-time pass after improve-system: one read-only run proposes rewrites and merges; Switchboard keeps the file and files one to-do. */
 export async function consolidate(r: { flow: string; mods: string }, run: Runner, todo: (folder: string, text: string) => Promise<void>, mems = memoryDirs(), keep = PROPOSALS): Promise<string> {
   if (!mems.length) return 'no memory to consolidate'
-  const id = randomUUID(), stage = path.join(STAGE, id), out = path.join(stage, 'proposals.md')
+  const id = randomUUID(), stage = path.join(STAGE, id), out = path.join(stage, 'proposals.md'), start = new Date()
   fs.mkdirSync(stage, { recursive: true })
   try {
     const code = await run(jobArgs('consolidate', consolidatePrompt(r.mods, mems, out), id, [], stage), r.flow)
@@ -370,6 +378,8 @@ export async function consolidate(r: { flow: string; mods: string }, run: Runner
     const file = path.join(keep, `${new Date().toISOString().slice(0, 10)}-${id.slice(0, 8)}.md`)
     const { text, flagged } = await checkProposals(raw, (folder, names) => claimSource(mems, folder, names))
     fs.writeFileSync(file, text)
+    // Dated to the run's start, so a note changed while the model read it also counts as newer than its proposal.
+    fs.utimesSync(file, start, start)
     await todo(r.flow, `Memory consolidation: ${n} proposed rewrite${n > 1 ? 's' : ''} or merge${n > 1 ? 's' : ''} in ${file}${flagged ? `, ${flagged} adding claims with no source (marked unproven)` : ''}. Review, then apply the ones you want with the memory-fix skill (gold check before and after).`)
     return `memory consolidation: ${n} proposed`
   } finally { fs.rmSync(stage, { recursive: true, force: true }) }

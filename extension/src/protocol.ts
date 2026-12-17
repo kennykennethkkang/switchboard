@@ -5,6 +5,7 @@ import type { UsageReport } from './hub/usage'
 import type { FlowMap } from './hub/flowmap'
 import type { ChatOutputs, ChatTranscript } from './hub/chat-view'
 import type { ScreenSnap } from './hub/screen'
+import type { IdeaOp } from './hub/ideas'
 /**
  * Message protocol between VS Code extension host and webview.
  *
@@ -63,6 +64,8 @@ export type ExtensionToWebviewMessage =
   | { type: 'hub-voice-level'; level: number }
   /** The asks hub-split found, same reqId; [text] on timeout or error. */
   | { type: 'hub-split-result'; reqId: string; asks: string[] }
+  /** hub-tidy's answer, same reqId: the tidied text, or the text kept with a note saying why. */
+  | { type: 'hub-tidy-result'; reqId: string; text: string; note?: string }
   /** The view was hidden or shown: a hidden view stops its animation (VS Code keeps it alive but sets no document.hidden). */
   | { type: 'hub-visible'; visible: boolean }
   /** One 'upload-chunk' is on disk; the webview sends the next only after this. */
@@ -167,6 +170,10 @@ export type WebviewToExtensionMessage =
   | { type: 'hub-new-chat'; path: string; text?: string; remote: boolean; branch?: string; ai?: AiId; tools?: ChatProfile; repo?: { create: string; private: boolean } | { clone: string }; waitOn?: string[]; /** Chats started from one split share it. */ group?: string; /** Claude only: start in its own git worktree. */ worktree?: boolean; /** Claude only: run in the repo's devcontainer, else Switchboard's default one. */ container?: boolean; /** The run's own picks (picker.ts fills what is unset while auto is not false): Claude model alias, effort level, ultracode (at xhigh it is --effort ultracode), no auto pick, start in the research folder with the research note. */ model?: string; effort?: 'low' | 'medium' | 'high' | 'xhigh' | 'max'; ultracode?: boolean; /** Claude only: --advisor, a model Claude consults mid-task. */ advisor?: string; auto?: boolean; research?: boolean; /** With research: start in the Workbench folder with its note. */ workbench?: boolean; /** Claude only: start in a Goal or Timer loop (loop.ts). */ loop?: { mode: 'turn' | 'goal' | 'timer'; doneWhen?: string; everyMin?: 10 | 30 | 60 | 180 | 1440; text?: string }; /** New chat's loop pick for Smart select to learn from (loop.ts SmartLoop). */ smartLoop?: { task: string; pick: 'turn' | 'goal' | 'timer' | 'proactive'; why: string; final?: 'turn' | 'goal' | 'timer' | 'proactive' } }
   /** Cut a New chat message into its separate asks; answered by hub-split-result with the same reqId. */
   | { type: 'hub-split'; reqId: string; path: string; text: string }
+  /** Ideas page edits (ideas.ts). */
+  | ({ type: 'hub-idea' } & IdeaOp)
+  /** Tidy a message box's text for Claude; answered by hub-tidy-result with the same reqId. */
+  | { type: 'hub-tidy'; reqId: string; text: string }
   | { type: 'hub-pick-tools'; text: string; path?: string }
   | { type: 'hub-tool-precedence'; name: string; value: 'always' | 'auto' | 'never' }
   /** Advanced mode on or off for one project (an absolute path from the project list). */

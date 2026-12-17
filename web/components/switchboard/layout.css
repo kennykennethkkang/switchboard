@@ -71,13 +71,13 @@
 /* Status bar: sticky at the bottom, clear of the home indicator. */
 .sb {
   position: sticky; bottom: 0; z-index: 5; box-sizing: border-box;
-  display: flex; align-items: center; gap: 16px; min-width: 0;
+  display: flex; align-items: center; gap: 16px; min-width: 0; container: sb / inline-size;
   height: calc(34px + env(safe-area-inset-bottom)); padding: 0 16px env(safe-area-inset-bottom);
   background: var(--ion-bar, var(--hub-surface)); border-top: 1px solid var(--ion-edge-hi, var(--hub-hair)); font: 500 11px/1 var(--hub-mono); letter-spacing: 0.02em; color: var(--hub-body);
   -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
 }
 /* when the bar runs out of room the meters swipe sideways; .sb-end gives way first and never below the toggles */
-.sb-meters { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 14px; flex: 0 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
+.sb-meters { color: inherit; text-decoration: none; display: inline-flex; align-items: center; min-height: 24px; gap: 14px; flex: 0 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
 .sb-meters::-webkit-scrollbar { display: none; }
 .sb-meters:focus-visible { outline: 2px solid var(--hub-blue); outline-offset: -2px; border-radius: 4px; }
 /* fade an edge only while meters sit past it, so a clipped "Week 5" or "5h 0%" doesn't read as a value */
@@ -101,8 +101,9 @@
 .sb .hub-ship-chip > i { display: inline-block; margin-right: 6px; vertical-align: 1px; }
 /* needs.css hides the name up to 1440 for the header; the status bar has room above 1180. */
 @media (min-width: 1181px) { .sb .hub-ship-name { display: inline; } }
-/* 761-940: drop the meter bars, not the chip text. */
-@media (max-width: 940px) { .sb .hub-limit > i { display: none; } }
+/* Short of room (narrow window, open Guide): drop the meter bars, not the chip text. The dev button needs about 200 px more. */
+@container sb (max-width: 732px) { .sb .hub-limit > i { display: none; } }
+@container sb (max-width: 940px) { .sb:has(> .sb-dev) .hub-limit > i { display: none; } }
 .sb-btn {
   display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; border: 1px solid transparent; border-radius: 6px;
   background: none; color: var(--hub-body); font: 500 11px/1 var(--hub-mono); letter-spacing: 0.02em; white-space: nowrap; cursor: pointer;
@@ -166,3 +167,5 @@
   .sb .sb-toggle { border-color: transparent; background: none; padding-inline: 8px; }
   .hub-inert-note { bottom: calc(var(--nav-h, 52px) + 8px + env(safe-area-inset-bottom)); }
 }
+/* 200% zoom on a phone: the strip wraps instead of pushing the page sideways */
+@media (max-width: 299px) { .sb { flex-wrap: wrap; height: auto; padding-block: 4px; } .sb-end { flex-wrap: wrap; } .now-row > strong { white-space: normal; overflow-wrap: anywhere; } }

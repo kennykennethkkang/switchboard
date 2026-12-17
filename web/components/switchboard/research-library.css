@@ -132,6 +132,13 @@
   .rl-toast-acts .rl-btn { min-height: 44px; }
   .rl-body { font-size: 16px; max-width: none; }
 }
+/* 200% zoom on a phone: the title wraps and the buttons drop under it */
+@media (max-width: 299px) {
+  .rl-toast { grid-template-columns: 20px minmax(0, 1fr); }
+  .rl-toast-text strong { white-space: normal; overflow: visible; }
+  .rl-toast-acts { grid-column: 1 / -1; justify-content: flex-end; }
+  .rl-row-q { display: block; -webkit-line-clamp: none; }
+}
 @media (pointer: coarse) {
   .rl-btn, .rl-back, .rl-pop-btn { min-height: 44px; }
   .rl-btn.is-ghost, .rl-pop-btn { min-width: 44px; }

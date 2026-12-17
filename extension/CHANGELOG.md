@@ -1,5 +1,49 @@
 # Changelog
 
+## 0.21.287
+
+- Learn: memory consolidation no longer lists reworded lines as Added claims (ranges such as 11-84 for "11 to 84", ~60, designer/qa, 257's, a \u2014 escape for a dash, a word after an escaped newline in a transcript); new numbers, paths and code words are still flagged. The proposals file is dated to the run's start
+- Kit: memory-fix skips a proposal whose note changed after the proposals file and names it as skipped
+
+## 0.21.286
+
+- Deploy: a Cloudflare project with a package.json build script now builds before `wrangler deploy` (wrangler uploads assets as they are), unless its wrangler config sets its own build command; the run log names the build and commit. Netlify needs no change: `netlify deploy` already runs the site's build
+
+## 0.21.285
+
+- Deploy: a Firebase project with a package.json build script now builds before `firebase deploy`, so Deploy no longer uploads a stale dist/; without one the row reads "Firebase, no build step"
+- Deploy: each Firebase run log starts with the build and commit it shipped (plus uncommitted changes when the folder is dirty)
+
+## 0.21.284
+
+- Ideas page: things to add to a project later and ideas for new projects, on a board by status (New, Soon, Someday, Done) with notes, links, project and To Plan; kept in ~/.claude/switchboard/ideas.json
+- Tidy button in the message box, New chat and the Home ask box: one quick Haiku call fixes typos, filler and repeats and keeps your wording; keys never leave the Mac, ultrathink and ultracode are kept, Undo puts the text back
+
+## 0.21.283
+
+- qa-codex and engineer-codex no longer return another Codex job's Report: the screen bridge only reads a rollout that started with this run and holds its brief, not an older one Codex has open
+
+## 0.21.282
+
+- Desktop click targets reach 24 px: the New chat (i) buttons, the Plan stat filters, the Waiting on chip and its stop button, the Summary toggles, the Turn/Goal/Timer/Proactive buttons and the status bar usage strip
+- The usage strip drops its bars when the bar is short of room (an open Guide, a narrow window) instead of cutting off Codex week
+- Phone at 200% zoom: chat names, the group status line, the Archive label and Research titles show in full, and the Waiting on chip sits under its card instead of over it
+
+## 0.21.281
+
+- Set up installs web-agent-testers and mobile-agent-testers (Pierre Raffalli, MIT); mobile-agent-testers starts off until a chat names mobile app testing
+- Kit: new bug-groups skill: groups a tester run's bugs, checks the to-do for each group's bug-group tag and sends only new groups with todo_add
+- The guide no longer opens by itself on a fresh load; it opens from Help or the first-run card. It used to cover Home on phones and take about a third of the desktop width
+- Phone at 200% zoom: the bottom tabs keep their full labels and swipe sideways; Home, Plan and Settings no longer scroll sideways or draw text over text
+
+## 0.21.280
+
+- Set up installs Reverse API Engineer (uv tool) and its skill, which turns a site with no public API into a typed client from its browser traffic
+
+## 0.21.279
+
+- Codex pause lifts as soon as Codex reports the window reset, instead of waiting for the old reset time, and the held Codex chats resume
+
 ## 0.21.278
 
 - Deploy now and auto deploy pick the signed-in Firebase account that owns the project and pin it to the folder, so a second account no longer fails with a permission error

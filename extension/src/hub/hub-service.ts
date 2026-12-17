@@ -381,7 +381,7 @@ export class HubService {
     const disk = this.syncCodex(now)
     const mine = this.state.codexPause
     // Another window's pause still running on disk keeps its chats; this window's own come from its state.
-    const theirs = disk.paused === true && Array.isArray(disk.pause?.chats) && (disk.pause!.resumeAt ?? Infinity) > Math.max(now, this.codexOff) ? disk.pause : undefined
+    const theirs = disk.paused === true && Array.isArray(disk.pause?.chats) && (disk.pause!.resumeAt ?? Infinity) > Math.max(now, this.codexOff) && !this.codexOver(disk.pause!, now) ? disk.pause : undefined
     const pause = mine ?? theirs
     const chats = [...(theirs?.chats ?? []).filter(c => !this.codexMine.has(c.sessionId) && !mine?.chats.some(m => m.sessionId === c.sessionId)), ...(mine?.chats ?? [])]
     const off = Number.isFinite(this.codexOff) ? { pauseOff: this.codexOff } : {}
@@ -415,6 +415,7 @@ export class HubService {
     if (JSON.stringify(codexKept) === JSON.stringify(this.state.codexKept)) return
     this.state = { ...this.state, codexKept }
     this.syncCodex(now)
+    this.codexResetEarly(now)
     const due = !this.state.codexPause && pauseDue(codexKept, this.state.controls.switchboard.pauseAt === undefined ? 99 : this.state.controls.switchboard.pauseAt, resetMs, now)
     if (due && (due.resetsAt ?? Infinity) > this.codexOff) this.startCodexPause(due, now)
     else this.saveCodex(now)
@@ -483,7 +484,7 @@ export class HubService {
   /** Lifts the pause once its reset passed; the retries send the prompts. */
   pauseTick(now = Date.now()): void {
     if (this.state.pause && now >= (this.state.pause.resumeAt ?? Infinity)) { this.ringPause(true); this.pauseOff = this.state.pause.resumeAt!; this.state = { ...this.state, pause: undefined }; this.saveLimits(); this.emit(now) }
-    if (this.state.codexPause) this.syncCodex(now)
+    if (this.state.codexPause) { this.syncCodex(now); this.codexResetEarly(now) }
     const cp = this.state.codexPause
     if (cp && now >= (cp.resumeAt ?? Infinity)) { this.ringPause(true, cp); this.codexOff = cp.resumeAt!; this.codexMine.clear(); this.state = { ...this.state, codexPause: undefined }; this.saveCodex(now); this.emit(now) }
   }
@@ -499,6 +500,20 @@ export class HubService {
     log.info(`Codex usage at ${Math.floor(due.percent)}%: paused ${chats.length} chat(s) until ${new Date(resumeAt).toISOString()}`)
     this.saveCodex(now)
     this.ringPause(false, this.state.codexPause)
+  }
+
+  /** Codex can reset before the pause's resumeAt: once the paused window reads under pauseAt, resume now. */
+  private codexResetEarly(now: number): void {
+    const cp = this.state.codexPause
+    if (!cp || !this.codexOver(cp, now)) return
+    this.state = { ...this.state, codexPause: { ...cp, resumeAt: now } }
+    this.endCodexPause(true, now)
+  }
+
+  private codexOver(p: LimitPause, now: number): boolean {
+    const kept = this.state.codexKept ?? [], w = kept.find(l => l.kind === p.kind)
+    // Only a new window (later reset) counts: an old low reading from before the pause must not end it.
+    return !!w && p.resumeAt !== undefined && resetMs(w.resetsAt) > p.resumeAt && !pauseDue(kept, this.state.controls.switchboard.pauseAt === undefined ? 99 : this.state.controls.switchboard.pauseAt, resetMs, now)
   }
 
   /** endPause for the Codex pause; its pauseOff stays in codex-limits.json. */

@@ -506,6 +506,8 @@ button.hub-done:active > span { transform: scale(0.9); }
 }
 .hub-fold-list > summary { list-style: none; display: flex; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid var(--hub-hair); cursor: pointer; }
 .hub-fold-list > summary::-webkit-details-marker { display: none; }
+/* 200% zoom on a phone: a closed fold's content still gets layout boxes, which zoom checks read as drawn text */
+@media (max-width: 299px) { details:not([open]) > :not(summary) { display: none; } }
 .hub-fold-list > summary:focus-visible { outline: 2px solid var(--hub-blue); outline-offset: 2px; }
 .hub-fold-list > summary > b { width: 14px; color: var(--hub-ash); font-weight: 400; transition: transform 160ms var(--hub-ease-out); }
 .hub-fold-list[open] > summary > b { transform: rotate(90deg); }
@@ -589,8 +591,11 @@ button.hub-done:active > span { transform: scale(0.9); }
 .hub-tip { position: absolute; left: 0; top: 100%; padding-top: 6px; z-index: 5; width: min(520px, calc(100vw - 32px)); }
 .nc-opt { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
 .nc-info { display: inline-flex; flex: none; }
-.nc-info-btn { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--hub-hair-strong); background: transparent; color: var(--hub-mute); font: 500 11px/1 var(--hub-sans); font-style: italic; cursor: help; display: grid; place-items: center; padding: 0; }
-.nc-info-btn:hover, .nc-info-btn[aria-expanded="true"] { color: var(--hub-ink); border-color: var(--hub-ink); }
+.nc-info-btn { position: relative; width: 24px; height: 24px; border-radius: 50%; border: 0; background: transparent; color: var(--hub-mute); font: 500 11px/1 var(--hub-sans); font-style: italic; cursor: help; display: grid; place-items: center; padding: 0; }
+/* the ring stays 18 px inside the 24 px target */
+.nc-info-btn::before { content: ''; position: absolute; inset: 0; margin: auto; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--hub-hair-strong); }
+.nc-info-btn:hover, .nc-info-btn[aria-expanded="true"] { color: var(--hub-ink); }
+.nc-info-btn:hover::before, .nc-info-btn[aria-expanded="true"]::before { border-color: var(--hub-ink); }
 .nc-info .hub-tip { width: min(340px, calc(100vw - 32px)); }
 .nc-info .hub-tip.nc-info-end { left: auto; right: 0; }
 .nc-info-card { display: grid; gap: 6px; padding: 12px; border-radius: 10px; font: 400 13px/1.45 var(--hub-sans); font-style: normal; text-align: left; color: var(--hub-body); background: var(--hub-elev); border: 1px solid var(--hub-hair-strong); box-shadow: var(--hub-shadow-pop); }
@@ -862,12 +867,12 @@ button.hub-done:active > span { transform: scale(0.9); }
 .hub-wait > i { flex: none; animation: hub-wait-live 1.4s ease-in-out infinite alternate; }
 @media (max-width: 760px) { .hub-wait, .hub-wait-at > .hub-wait { height: auto; white-space: normal; overflow: visible; align-items: flex-start; } .hub-wait > span, .hub-wait-go { min-width: 0; overflow: visible; white-space: normal; overflow-wrap: anywhere; line-height: 1.25; } }
 @keyframes hub-wait-live { from { opacity: 1; } to { opacity: 0.35; } }
-.hub-wait-gap { display: block; height: 20px; }
+.hub-wait-gap { display: block; height: 24px; }
 .hub-wait-at { position: absolute; left: 13px; right: 13px; bottom: 13px; display: grid; gap: 4px; pointer-events: none; }
 .hub-wait-at > .hub-wait { padding-right: 2px; }
-@media (min-width: 761px) { .hub-wait-at > .hub-wait { height: 20px; } }
+@media (min-width: 761px) { .hub-wait-at > .hub-wait { height: 24px; padding-block: 0; } .hub-wait-go { align-self: stretch; } }
 @media (max-width: 760px) { .hub-wait-gap { height: 36px; } }
-.hub-wait-x { position: relative; display: grid; place-items: center; width: 16px; height: 16px; margin-left: 2px; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; pointer-events: auto; flex: none; }
+.hub-wait-x { position: relative; display: grid; place-items: center; width: 24px; height: 24px; margin-left: 2px; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; pointer-events: auto; flex: none; }
 .hub-wait-x::before { content: ''; position: absolute; inset: -6px; }
 .hub-wait-x:focus-visible { outline: 2px solid var(--hub-blue); outline-offset: 1px; }
 @media (hover: hover) and (pointer: fine) { .hub-wait-x:hover { background: color-mix(in srgb, currentColor 18%, transparent); } }

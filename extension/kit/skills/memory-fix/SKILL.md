@@ -38,7 +38,7 @@ Switchboard's twice-weekly Learn run calls this after improve-system: a sleep-ti
 - Skip notes in different projects unless they are word for word the same, and anything you would have to guess about.
 - At most 10 proposals, biggest saving first. None is a fine result: write nothing.
 
-File format: one `## Merge <a>.md + <b>.md` or `## Rewrite <a>.md` heading per proposal, then the folder, one line on why, and the new note in a fenced block. Switchboard counts the `## ` headings and files one to-do. Applying them later is a chat's job: run the gold check, write the new note, archive the old ones, append each merged note's slug to every ~/.claude/memory-gold.json expect list that names a note it supersedes, rerun the gold check.
+File format: one `## Merge <a>.md + <b>.md` or `## Rewrite <a>.md` heading per proposal, then the folder, one line on why, and the new note in a fenced block. Switchboard counts the `## ` headings and files one to-do. Applying them later is a chat's job: skip a proposal whose note changed after the proposals file (`find <folder> -maxdepth 1 -newer <proposals file> -name '<a>.md'` prints it; the file is dated to the run's start) and name it as skipped, since the next run proposes it again; then run the gold check, write the new note, archive the old ones, append each merged note's slug to every ~/.claude/memory-gold.json expect list that names a note it supersedes, rerun the gold check.
 
 ## Credits
 

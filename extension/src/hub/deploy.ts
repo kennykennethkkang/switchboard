@@ -14,7 +14,7 @@ const ROOT = path.join(os.homedir(), '.claude', 'switchboard')
 const log = createLogger('Deploy')
 type Settings = Record<string, { auto?: boolean; sha?: string }>
 type Command = Extract<WebviewToExtensionMessage, { type: 'hub-deploy' | 'hub-deploy-auto' }>
-type Target = Pick<Deploy, 'kind' | 'label' | 'command'> & { argv: string[] }
+type Target = Pick<Deploy, 'kind' | 'label' | 'command'> & { argv: string[]; build?: string[] }
 
 function events(yaml: string): string[] {
   const lines = yaml.split(/\r?\n/).map(s => s.replace(/\s*#.*$/, '').trimEnd()).filter(Boolean)
@@ -49,19 +49,30 @@ export function detectDeploy(dir: string): Target | undefined {
       return target('actions', `GitHub Actions deploys on push (${file})`, ...argv)
     } catch { /* unreadable workflow */ }
   }
-  const pkg = readJsonOr(path.join(dir, 'package.json')) as { scripts?: { deploy?: unknown } } | undefined
-  if (typeof pkg?.scripts?.deploy === 'string' && pkg.scripts.deploy.trim()) {
-    const pm = has('pnpm-lock.yaml') ? 'pnpm' : has('yarn.lock') ? 'yarn' : 'npm'
-    return target('script', 'package.json deploy script', pm, 'run', 'deploy')
-  }
+  const scripts = (readJsonOr(path.join(dir, 'package.json')) as { scripts?: Record<string, unknown> } | undefined)?.scripts
+  const script = (name: string) => typeof scripts?.[name] === 'string' && !!(scripts[name] as string).trim()
+  const pm = has('pnpm-lock.yaml') ? 'pnpm' : has('yarn.lock') ? 'yarn' : 'npm'
+  // firebase and wrangler deploy upload the folder as it is, so build first or the row says it will not
+  const build = script('build') ? [pm, 'run', 'build'] : undefined
+  const buildFirst = (found: Target): Target => build ? { ...found, command: `${build.join(' ')} && ${found.command}`, build } : found
+  if (script('deploy')) return target('script', 'package.json deploy script', pm, 'run', 'deploy')
   if (has('firebase.json')) {
     const installed = runPath().split(path.delimiter).some(bin => {
       try { fs.accessSync(path.join(bin, 'firebase'), fs.constants.X_OK); return true } catch { return false }
     })
-    return installed ? target('firebase', 'Firebase', 'firebase', 'deploy') : target('firebase', 'Firebase', 'npx', '-y', 'firebase-tools', 'deploy')
+    const cli = installed ? ['firebase', 'deploy'] : ['npx', '-y', 'firebase-tools', 'deploy']
+    return buildFirst(target('firebase', build ? 'Firebase' : 'Firebase, no build step', ...cli))
   }
-  if (['wrangler.toml', 'wrangler.json', 'wrangler.jsonc'].some(has)) return target('wrangler', 'Cloudflare', 'npx', '-y', 'wrangler', 'deploy')
+  const wrangler = ['wrangler.toml', 'wrangler.json', 'wrangler.jsonc'].find(has)
+  if (wrangler) {
+    let config = ''
+    try { config = fs.readFileSync(path.join(dir, wrangler), 'utf8') } catch { /* unreadable config */ }
+    // command is a key only under build in wrangler's schema, and wrangler runs that build itself
+    const found = target('wrangler', 'Cloudflare', 'npx', '-y', 'wrangler', 'deploy')
+    return /\bcommand"?\s*[=:]/.test(config.replace(/^\s*(#|\/\/).*/gm, '')) ? found : buildFirst(found)
+  }
   if (has('vercel.json') || has('.vercel/project.json')) return target('vercel', 'Vercel', 'npx', '-y', 'vercel', 'deploy', '--prod', '--yes')
+  // netlify deploy runs the site's build itself unless --no-build
   if (has('netlify.toml')) return target('netlify', 'Netlify', 'npx', '-y', 'netlify-cli', 'deploy', '--prod')
   if (has('fly.toml')) return target('fly', 'Fly.io', 'fly', 'deploy')
 }
@@ -91,6 +102,11 @@ export async function pinFirebaseAccount(dir: string, cli: string[], store = fir
   }
 }
 const pinFor = (dir: string, found: Target) => found.kind === 'firebase' ? pinFirebaseAccount(dir, found.argv.slice(0, -1)) : undefined
+
+/** sh script for a Firebase run or a Cloudflare run with a build: logs the build and commit it ships, builds, then runs "$@". */
+export const shipScript = (build?: string[]) =>
+  'at=$(git rev-parse --short HEAD 2>/dev/null || echo "no commit"); [ -n "$(git status --porcelain 2>/dev/null)" ] && at="$at plus uncommitted changes"; ' +
+  (build ? `echo "Build: ${build.join(' ')} at $at"; ${build.join(' ')} && "$@"` : 'echo "No build step: uploads the files already in the folder at $at"; "$@"')
 
 const key = (dir: string) => createHash('sha256').update(dir).digest('hex')
 const settings = (root: string) => readJsonOr(path.join(root, 'deploy.json'), {}) as Settings
@@ -167,7 +183,7 @@ function start(root: string, dir: string, found: Target, why: DeployRun['why'], 
     fs.writeFileSync(path.join(folder, 'run.log'), `Auto deploy skipped: the folder ${skip}. Deploy now deploys the folder as it is.\n`)
     fs.writeFileSync(path.join(folder, 'exit'), '1')
   } else {
-    const [cmd, ...args] = found.argv
+    const [cmd, ...args] = found.kind === 'firebase' || found.build ? ['/bin/sh', '-c', shipScript(found.build), 'sh', ...found.argv] : found.argv
     spawnRun(folder, dir, cmd, args)
   }
   for (const old of runIds(root, dir).slice(8)) {

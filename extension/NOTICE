@@ -37,6 +37,7 @@ Set up fetches these skills from GitHub into ~/.claude/skills. They are not ship
   humanizer (https://github.com/blader/humanizer) by Siqi Chen
   last30days (https://github.com/mvanhorn/last30days-skill) by Matt Van Horn
   Scrapling (https://github.com/D4Vinci/Scrapling) by Karim Shoair, BSD 3-Clause License
+  Reverse API Engineer (https://github.com/kalil0321/reverse-api-engineer) by Kalil, MIT License
   untangle-codebase (https://github.com/caldoai/skills) by Maze (caldoai), MIT License
   ui-sdk (https://github.com/vercel-labs/ui) by Vercel Labs, Apache License 2.0
   security-audit (https://github.com/cloudflare/security-audit-skill) by Cloudflare, MIT License
@@ -53,6 +54,7 @@ Set up installs these third-party skills from their own repos; none are bundled:
 - humanizer (https://github.com/blader/humanizer) by Siqi Chen, MIT License.
 - last30days (https://github.com/mvanhorn/last30days-skill) by Matt Van Horn, MIT License.
 - Scrapling (https://github.com/D4Vinci/Scrapling) by Karim Shoair, BSD 3-Clause License.
+- Reverse API Engineer (https://github.com/kalil0321/reverse-api-engineer) by Kalil, MIT License.
 - untangle-codebase (https://github.com/caldoai/skills) by Maze (caldoai), MIT License.
 - ui-sdk (https://github.com/vercel-labs/ui) by Vercel Labs, Apache License 2.0.
 - security-audit (https://github.com/cloudflare/security-audit-skill) by Cloudflare, MIT License.

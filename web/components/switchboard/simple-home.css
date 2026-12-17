@@ -1,6 +1,6 @@
-.sh-home { display: grid; gap: 16px; min-width: 0; }
+.sh-home { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
 
-.sh-ask { display: grid; gap: 10px; padding: 16px; border: 1px solid var(--hub-hair); border-radius: 10px; background: var(--hub-surface); }
+.sh-ask { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 16px; border: 1px solid var(--hub-hair); border-radius: 10px; background: var(--hub-surface); }
 .sh-ask > label { font: 500 18px/1.4 var(--hub-sans); color: var(--hub-ink); letter-spacing: 0.2px; }
 .sh-ask textarea {
   width: 100%; box-sizing: border-box; resize: vertical; min-height: 76px; padding: 10px 12px;
@@ -18,7 +18,7 @@
 .sh-choice p { margin: 0; font-size: 12px; line-height: 1.4; color: var(--hub-mute); }
 .sh-choice-opts { display: flex; flex-wrap: wrap; gap: 8px; }
 
-.fr { display: grid; gap: 10px; padding: 14px 16px; border: 1px solid var(--hub-hair); border-radius: 10px; background: var(--hub-surface); }
+.fr { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px 16px; border: 1px solid var(--hub-hair); border-radius: 10px; background: var(--hub-surface); }
 .fr[data-compact] { gap: 6px; padding: 10px 14px; }
 .fr-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .fr-head h2 { margin: 0; font: 500 14px/1.3 var(--hub-sans); color: var(--hub-ink); white-space: nowrap; }
@@ -57,3 +57,6 @@
 .fr-wait { font-size: 12px; color: var(--hub-mute); }
 .fr-ready { max-width: min(240px, 100%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sh-hint { margin: -4px 0 0; font-size: 12px; line-height: 1.4; color: var(--hub-mute); }
+
+/* 200% zoom on a phone: the setup header wraps instead of pushing the page sideways */
+@media (max-width: 299px) { .fr-head { flex-wrap: wrap; } .fr-head h2, .fr-next .hub-btn { white-space: normal; } .hub-approve > span { flex-wrap: wrap; } }

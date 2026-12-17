@@ -15,6 +15,7 @@ const ICON = {
   now: 'M8 14.5a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13ZM8 4.5V8l2.5 1.5',
   chats: 'M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z',
   plan: 'M5.5 4h8M5.5 8h8M5.5 12h8M2.5 4h.01M2.5 8h.01M2.5 12h.01',
+  ideas: 'M6 12.5h4M6.5 14.5h3M8 1.5a4.5 4.5 0 0 0-2.6 8.2c.4.3.6.7.6 1.2v.6h4v-.6c0-.5.2-.9.6-1.2A4.5 4.5 0 0 0 8 1.5Z',
   live: 'M1.5 8h3l2-4.5 3 9 2-4.5h3',
   research: 'M3 2.5h7.5a2 2 0 0 1 2 2v9H5a2 2 0 0 1-2-2zM3 11.5a2 2 0 0 1 2-2h7.5M6 5.5h4',
   workbench: 'M3 4.5h10v8H3zM6 4.5V3h4v1.5M3 8h10',
@@ -55,13 +56,14 @@ export function Nav({ page, go, counts, onFind, findKey, simple, onCoder }: { pa
     ['research', 'Research', 'research', unseen],
     ['workbench', 'Workbench', 'workbench', wbN],
     ['plan', 'Plan', 'plan', counts.plan],
+    ['ideas', 'Ideas', 'ideas'],
     ['live', 'Live', 'live', counts.live],
     ['ship', 'Ship', 'ship', counts.ship],
     ['map-board', 'Map', 'map'],
     ['usage', 'Usage', 'usage'],
     ['settings', 'Settings', 'settings'],
   ]
-  const items = simple ? all.filter(([p]) => p === 'now' || p === 'chats' || p === 'research' || p === 'workbench' || p === 'plan' || p === 'usage' || p === 'settings') : all
+  const items = simple ? all.filter(([p]) => p === 'now' || p === 'chats' || p === 'research' || p === 'workbench' || p === 'plan' || p === 'ideas' || p === 'usage' || p === 'settings') : all
   const { primary, hidden, hasHiddenBadge, activeHidden } = phoneNav(items.map(([page, label, , count, hot]) => ({ page, label, count, hot })), page, !!simple)
   const closeMore = () => { setMore(false); requestAnimationFrame(() => moreButton.current?.focus()) }
   useEffect(() => {

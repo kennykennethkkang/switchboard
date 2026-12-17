@@ -21,6 +21,7 @@ import sys
 import tempfile
 import termios
 import time
+from datetime import datetime
 
 START_S = float(os.environ.get('CODEX_SCREEN_START_S', 90))
 HEAD = 16 * 1024
@@ -85,8 +86,13 @@ def plain(argv, prompt):
     return subprocess.run(argv, input=prompt).returncode
 
 
-def find_rollout(pgid):
-    """The main thread's rollout the screen holds open, found with lsof."""
+def find_rollout(pgid, t0, prompt):
+    """This run's main-thread rollout the screen holds open, found with lsof.
+
+    Codex also holds other jobs' rollouts open (it reads old ones at start), so a
+    rollout counts only when it began after t0 and carries this run's prompt.
+    """
+    mark = json.dumps(prompt.decode('utf-8', 'replace').strip()[:2000], ensure_ascii=False)[1:-1]
     try:
         out = subprocess.run(['lsof', '-b', '-n', '-Fn', '-g', str(pgid)], capture_output=True, text=True, timeout=5).stdout
     except Exception:
@@ -94,10 +100,13 @@ def find_rollout(pgid):
     for line in out.splitlines():
         if line.startswith('n') and re.search(r'/rollout-[^/]*\.jsonl$', line):
             try:
-                with open(line[1:]) as f:
+                with open(line[1:], encoding='utf-8', errors='replace') as f:
                     meta = json.loads(f.readline()).get('payload', {})
-                if not meta.get('parent_thread_id') and not meta.get('forked_from_id'):
-                    return line[1:]
+                    began = datetime.fromisoformat(meta['timestamp'].replace('Z', '+00:00')).timestamp()
+                    if meta.get('parent_thread_id') or meta.get('forked_from_id') or began < t0 - 5:
+                        continue
+                    if mark in f.read():
+                        return line[1:]
             except Exception:
                 pass
     return None
@@ -196,7 +205,7 @@ def run(argv, prompt, tui, last):
                             fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack('HHHH', rows, cols, 0, 0))
             now = time.time()
             if not rollout and now >= scan_at:
-                rollout, scan_at = find_rollout(pid), now + 2
+                rollout, scan_at = find_rollout(pid, t0, prompt), now + 2
             if rollout and not done:
                 with open(rollout, 'rb') as f:
                     f.seek(offset)

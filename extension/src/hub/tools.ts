@@ -34,7 +34,7 @@ export const ALWAYS = ['superpowers', 'ponytail', 'code-review', 'context7']
 export const CLOSE_OUT = ['aar', 'humanizer', 'memory-fix', 'crowd-ab']
 // Big niche bundles, off in a new chat so the rest of the skill listing keeps its descriptions.
 // Smart turns one on from its keywords (smart-tools.ts RULES), tool_on any time. Short name -> what it is for.
-export const GATED: Record<string, string> = { 'marketing-skills': 'SEO, copy, ads, pricing, launches', 'aws-core': 'AWS services', bland: 'voice agents and phone calls', founder: 'startup pricing, pitch decks, go-to-market, fundraising', playwright: 'browser automation over MCP, when agent-browser is not enough', auth0: 'adding Auth0 sign-in to an app', 'claude-seo': 'SEO audits, schema, sitemaps, AI search visibility' }
+export const GATED: Record<string, string> = { 'marketing-skills': 'SEO, copy, ads, pricing, launches', 'aws-core': 'AWS services', bland: 'voice agents and phone calls', founder: 'startup pricing, pitch decks, go-to-market, fundraising', playwright: 'browser automation over MCP, when agent-browser is not enough', auth0: 'adding Auth0 sign-in to an app', 'claude-seo': 'SEO audits, schema, sitemaps, AI search visibility', 'mobile-agent-testers': 'persona testers for a native iOS or Android app on simulators and emulators' }
 // Claude Code drops skill descriptions past this share of context (default 0.01).
 export const LISTING = { skillListingBudgetFraction: 0.02 }
 const MCP = 'mcp:'

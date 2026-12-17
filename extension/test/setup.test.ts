@@ -109,8 +109,8 @@ describe('setup steps', () => {
   })
 
   it('hands the runner the bundled own skills, which it adds or refreshes itself', () => {
-    assert.deepEqual(KIT.own, ['aar', 'deep-research', 'harden', 'animation-styles', 'improve-system', 'awwwards', 'crowd-ab', 'model-bench', 'self-improve', 'stages', 'gemini', 'phone', 'accessibility', 'click-path-audit', 'accessible-motion', 'toolchain', 'memory-fix', 'goal', 'local-draft', 'adjust', 'risk-assess'])
-    assert.deepEqual(steps().filter(s => s.own), [{ label: 'Switchboard skills', own: { from: '/ext/kit/skills', names: ['aar', 'deep-research', 'harden', 'animation-styles', 'improve-system', 'awwwards', 'crowd-ab', 'model-bench', 'self-improve', 'stages', 'gemini', 'phone', 'accessibility', 'click-path-audit', 'accessible-motion', 'toolchain', 'memory-fix', 'goal', 'local-draft', 'adjust', 'risk-assess'] } }])
+    assert.deepEqual(KIT.own, ['aar', 'deep-research', 'harden', 'animation-styles', 'improve-system', 'awwwards', 'crowd-ab', 'model-bench', 'self-improve', 'stages', 'gemini', 'phone', 'accessibility', 'click-path-audit', 'accessible-motion', 'toolchain', 'memory-fix', 'goal', 'local-draft', 'adjust', 'risk-assess', 'bug-groups'])
+    assert.deepEqual(steps().filter(s => s.own), [{ label: 'Switchboard skills', own: { from: '/ext/kit/skills', names: ['aar', 'deep-research', 'harden', 'animation-styles', 'improve-system', 'awwwards', 'crowd-ab', 'model-bench', 'self-improve', 'stages', 'gemini', 'phone', 'accessibility', 'click-path-audit', 'accessible-motion', 'toolchain', 'memory-fix', 'goal', 'local-draft', 'adjust', 'risk-assess', 'bug-groups'] } }])
     assert.ok(fs.existsSync(path.join(__dirname, '..', 'kit', 'skills', 'animation-styles', 'SKILL.md')))
   })
 
@@ -176,6 +176,13 @@ describe('setup steps', () => {
     const done = steps({ mcps: ['scrapling'], codex: { ...fresh.codex, mcps: ['scrapling'] } })
     assert.ok(!done.some(x => x.run?.includes('scrapling')))
     assert.ok(done.some(x => x.skills?.names.includes('scrapling-official')))
+  })
+
+  it('installs a python tool with no mcp as uv plus its skill only', () => {
+    const s = steps({ platform: 'darwin' })
+    assert.ok(s.some(x => x.run?.join(' ') === 'uv tool install reverse-api-engineer'))
+    assert.deepEqual(s.find(x => x.skills?.names.includes('reverse-api-engineer')), { label: 'kalil0321/reverse-api-engineer', needs: ['uv'], skills: { repo: 'kalil0321/reverse-api-engineer', names: ['reverse-api-engineer'], path: undefined } })
+    assert.ok(!s.some(x => x.run?.includes('mcp') && x.run.includes('reverse-api-engineer')))
   })
 
   it('installs agent-browser everywhere and agent-desktop on macOS and Windows with npm, skipped when already on PATH', () => {
@@ -696,7 +703,7 @@ describe('setup runner', () => {
     assert.match(out, /copy .*mods/)
     assert.match(out, /Set up done/)
     assert.match(out, /git clone --filter=blob:none https:\/\/github.com\/emilkowalski\/skills.git/)
-    assert.match(out, /copy aar deep-research harden animation-styles improve-system awwwards crowd-ab model-bench self-improve stages gemini phone accessibility click-path-audit accessible-motion toolchain memory-fix goal local-draft adjust risk-assess from .* to ~\/.claude\/skills and ~\/.agents\/skills/)
+    assert.match(out, /copy aar deep-research harden animation-styles improve-system awwwards crowd-ab model-bench self-improve stages gemini phone accessibility click-path-audit accessible-motion toolchain memory-fix goal local-draft adjust risk-assess bug-groups from .* to ~\/.claude\/skills and ~\/.agents\/skills/)
     assert.match(out, /claude mcp remove --scope user 21st/)
     assert.match(out, /claude mcp add-json --scope user 21st .*"type":"http"/)
     assert.match(out, /codex plugin add superpowers@superpowers-dev/)

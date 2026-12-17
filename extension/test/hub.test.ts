@@ -1426,6 +1426,42 @@ describe('Codex usage limit', () => {
     assert.equal(read(a.dir, 'codex-limits.json').pauseOff, reset + 60_000)
   })
 
+  it('a Codex pause lifts early once the fed window shows the reset, and its held chat goes on', () => {
+    const { h, dir } = setup()
+    codex99(h)
+    assert.ok(h.get().codexPause)
+    codex99(h, now + 1, now + 6 * 3_600_000, 3)
+    assert.equal(h.get().codexPause, undefined)
+    assert.equal(read(dir, 'codex-limits.json').paused, undefined)
+    assert.equal(h.goneDue(() => false, now + 2)[0]?.ai, 'codex')
+    codex99(h, now + 3, now + 5 * 3_600_000, 99)
+    assert.ok(h.get().codexPause, 'the new window can pause again before the old reset')
+  })
+
+  it('a kept Codex pause whose windows already reset lifts on the next tick', () => {
+    const a = setup()
+    codex99(a.h)
+    const k = read(a.dir, 'codex-limits.json')
+    k.windows[0] = { ...k.windows[0], percentUsed: 0, resetsAt: new Date(now + 6 * 3_600_000).toISOString() }
+    fs.writeFileSync(path.join(a.dir, 'codex-limits.json'), JSON.stringify(k))
+    const b = second(a.dir, a.h.get().chats, () => true)
+    assert.ok(b.get().codexPause, 'B loaded it')
+    b.pauseTick(now + 1)
+    assert.equal(b.get().codexPause, undefined)
+  })
+
+  it('an old low reading in another window does not end a live Codex pause', () => {
+    const a = setup()
+    const b = second(a.dir, a.h.get().chats, () => false)
+    codex99(b, now - 60_000, reset, 40)
+    codex99(a.h)
+    codex99(b, now + 1, reset, 41)
+    b.pauseTick(now + 2)
+    assert.equal(read(a.dir, 'codex-limits.json').paused, true)
+    a.h.pauseTick(now + 3)
+    assert.ok(a.h.get().codexPause)
+  })
+
   it('a Codex pause ended in another window lifts here and its held chat goes on', () => {
     const a = setup()
     const b = second(a.dir, a.h.get().chats, () => true)

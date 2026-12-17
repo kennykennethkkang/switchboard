@@ -47,6 +47,20 @@ describe('codex-screen', { skip: process.platform === 'win32' }, () => {
     fs.rmSync(dir, { recursive: true, force: true })
   })
 
+  it('skips another job\'s finished rollout that Codex holds open', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cs-'))
+    const last = path.join(dir, 'last')
+    const run = bridge(dir, ['exec', '--stale', '-o', last, '-'], 'brief stale')
+    const sock = net.createConnection(await socketIn(dir))
+    sock.on('error', () => {})
+    await new Promise(r => setTimeout(r, 4500))
+    sock.write(frame('i', Buffer.from('xyz')))
+    assert.equal(await run.exit, 0)
+    assert.equal(fs.readFileSync(last, 'utf8'), 'prompt=brief stale got=xyz')
+    sock.destroy()
+    fs.rmSync(dir, { recursive: true, force: true })
+  })
+
   it('runs plain codex exec when the screen never takes the prompt', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cs-'))
     const run = bridge(dir, ['exec', '--stuck', '-o', path.join(dir, 'last'), '-'], 'brief two', { CODEX_SCREEN_START_S: '3' })

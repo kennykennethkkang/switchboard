@@ -393,10 +393,13 @@ describe('headless runs', () => {
     fs.mkdirSync(mem, { recursive: true })
     fs.writeFileSync(path.join(mem, 'a.md'), '---\nname: a\n---\nUses 7 tries in src/x.ts.\n')
     const proposal = ['## Rewrite a.md', `Folder: ${path.join(root, '-GitHub-Switchboard', 'memory')}`, '```markdown', '---', 'name: a', '---', 'Uses 7 tries, see src/x.ts.', '```', ''].join('\n')
-    const writes: Runner = async (args) => { fs.writeFileSync(/Write every proposal to (\S+?), nothing else/.exec(args[args.indexOf('-p') + 1])![1], proposal); return 0 }
+    let ranAt = 0
+    const writes: Runner = async (args) => { ranAt = Date.now(); await new Promise(r => setTimeout(r, 30)); fs.writeFileSync(/Write every proposal to (\S+?), nothing else/.exec(args[args.indexOf('-p') + 1])![1], proposal); return 0 }
     assert.equal(await consolidate({ flow: root, mods: '/m' }, writes, async () => {}, [mem], keep), 'memory consolidation: 1 proposed')
     const kept = fs.readFileSync(path.join(keep, fs.readdirSync(keep)[0]), 'utf8')
     assert.ok(!kept.includes('Added claims') && !kept.includes('unproven'), kept)
+    // dated to the run's start, so a note changed during the run reads as newer (memory-fix skips those)
+    assert.ok(fs.statSync(path.join(keep, fs.readdirSync(keep)[0])).mtimeMs <= ranAt)
     fs.rmSync(root, { recursive: true, force: true })
   })
   it('addedClaims: a new path, number or code word with no source is flagged; rewording and prose pass', () => {
@@ -410,6 +413,15 @@ describe('headless runs', () => {
     assert.deepEqual(addedClaims('- Stale `fit-of-the-day-*` keys pile up; see docs/plans/2026-10-23-social-redesign{-2-feed,...}.md', fotd), [])
     assert.deepEqual(addedClaims('See `fit-of-the-day` and 3.', fotd), ['See `fit-of-the-day` and 3.'])
     assert.deepEqual(addedClaims('Checked 2026-11-25 in web/ and extension/src/x.ts.', 'modified: 2026-11-25T07:00 web/lib, see extension/src/x.ts'), [])
+    // 2026-12-17 consolidation: 26 reworded lines read as added claims
+    const old2 = 'lingering 11 to 84 h, about 60 diffs, 93 to 100% on t8 to t13 at 2 to 3 times; lines in designer and qa; status (\'completed\' or \'failed\'); To-do 257 bump in sim_c0f61a53fb99; base-f3fe1b1; `s.replace(/\u2014/g, "-")`'
+    const reworded = ['lingering 11-84 h', 'about ~60 diffs', '93-100% on t8-t13 at 2-3x', 'lines in designer/qa', "status ('completed'/'failed')", "To-do 257's bump in sim_c0f61a53fb99's", 'base f3fe1b1', '`s.replace(/\\u2014/g, "-")`', 'copy into `<wt>/<dir>/`']
+    assert.deepEqual(addedClaims(reworded.join('\n'), old2), [])
+    assert.deepEqual(addedClaims('lingering 11-85 h\nlines in designer/ops\nabout ~70 diffs\nlingering 11-84xyz\nsee ~new/path', old2 + ' new/path'), ['lingering 11-85 h', 'lines in designer/ops', 'about ~70 diffs', 'lingering 11-84xyz', 'see ~new/path'])
+    assert.deepEqual(addedClaims('kept 11-84xyz and ~/x/y.md', 'kept 11-84xyz and ~/x/y.md here'), [])
+    assert.deepEqual(addedClaims('See `new/path`', 'new and path'), ['See `new/path`'])
+    // transcripts are JSON lines: a word right after an escaped newline is still whole
+    assert.deepEqual(addedClaims('See `foo-bar`.', '{"text":"see\\nfoo-bar"}'), [])
   })
   it('markUnproven: adds the status, replaces another one, leaves a note without frontmatter', () => {
     assert.equal(markUnproven('---\nname: x\n---\nbody'), '---\nname: x\nstatus: unproven\n---\nbody')

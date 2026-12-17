@@ -22,6 +22,7 @@ export const CREDITS: Credit[] = [
   { name: 'humanizer', by: 'Siqi Chen', license: 'MIT', url: 'https://github.com/blader/humanizer', what: 'Plugin' },
   { name: 'last30days', by: 'Matt Van Horn', license: 'MIT', url: 'https://github.com/mvanhorn/last30days-skill', what: 'Plugin' },
   { name: 'Scrapling', by: 'Karim Shoair', license: 'BSD 3-Clause', url: 'https://github.com/D4Vinci/Scrapling', what: 'Tool, skill and MCP' },
+  { name: 'Reverse API Engineer', by: 'Kalil', license: 'MIT', url: 'https://github.com/kalil0321/reverse-api-engineer', what: 'Tool and skill' },
   { name: 'archify', by: 'tt-a1i', license: 'Apache 2.0', url: 'https://github.com/tt-a1i/archify', what: 'Skill' },
   { name: 'diagram-design', by: 'Cathryn Lavery', license: 'MIT', url: 'https://github.com/cathrynlavery/diagram-design', what: 'Skill' },
   { name: 'Silkscreen', by: 'Jason Kottke', license: 'OFL 1.1', url: 'https://kottke.org/plus/type/silkscreen', what: 'Board font' },
@@ -30,5 +31,6 @@ export const CREDITS: Credit[] = [
   { name: 'ui-sdk', by: 'Vercel Labs', license: 'Apache 2.0', url: 'https://github.com/vercel-labs/ui', what: 'Skill' },
   { name: 'security-audit', by: 'Cloudflare', license: 'MIT', url: 'https://github.com/cloudflare/security-audit-skill', what: 'Skill' },
   { name: 'watermarks-remover', by: 'Guillaume Meyer', license: 'MIT', url: 'https://github.com/guillaumemeyer/watermarks-remover', what: 'The commit cleanup idea, no code copied' },
+  { name: 'prompt-enhancer', by: 'anant-acog', license: 'MIT', url: 'https://github.com/anant-acog/prompt-enhancer', what: "Tidy's rewrite rules, no code copied" },
   { name: 'Pixel Agents', by: 'pablodelucca', license: 'MIT', url: 'https://github.com/pablodelucca/pixel-agents', what: 'The Board idea, no code copied' },
 ]

@@ -23,6 +23,8 @@ export const GUIDE: GuideStep[] = [
   { id: 'research', page: 'research', title: 'Research', text: 'Ask a question that needs real digging. Reports fill in as they are written, with sources.', target: '.rl, ' + PAGE },
   { id: 'workbench', page: 'workbench', title: 'Workbench', text: 'Turns research into changes on this Mac. Each change has a log and an Undo.', target: '.wb-composer, ' + PAGE },
   { id: 'plan', page: 'plan', title: 'Plan', text: 'The shared to-do. Work saved here opens in its own chat later.', target: '.pl, ' + PAGE },
+  { id: 'tidy', page: 'now', title: 'Tidy', text: 'Tidy fixes typos, filler and repeats in your message before Claude reads it. Paths, code and links stay as written, and Undo puts your text back.', target: '.hub-tidy, .sh-ask, .cp-say', where: 'On Home in the Simple view, and in New chat. In the Coder view, open a chat: it sits by the buttons under the message box.' },
+  { id: 'ideas', page: 'ideas', title: 'Ideas', text: 'Save things to add to a project later, and ideas for new projects. Send one to Plan when it is time to build it.', target: '.idp, ' + PAGE },
   { id: 'usage', page: 'usage', title: 'Usage', text: 'What Claude and Codex used, what it would cost and how much of each plan is left.', target: '.us-limits, ' + PAGE },
   { id: 'settings', page: 'settings', title: 'Settings', text: 'Sign-ins, limits, updates and how Switchboard behaves.', target: PAGE },
   { id: 'live', page: 'live', coder: true, title: 'Live', text: 'Tests as they run, step by step, with their results.', target: PAGE },

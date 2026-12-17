@@ -11,6 +11,7 @@ import { Pick } from './gear'
 import type { Card } from './chat-cards'
 import { DidList } from './now-page'
 import { showGuide } from './guide'
+import { useTidy, type Tidy } from './tidy-button'
 import './layout.css'
 import './simple-home.css'
 
@@ -87,10 +88,11 @@ export function FirstRunCard({ run, onStep, onHide, compact, ready }: { run: Fir
 }
 
 /** Starts a chat in the picked project; with no project yet it sends you to pick one. */
-function AskBox({ hub, send, onProject }: { hub: HubState; send: (c: HubCommand) => void; onProject: () => void }) {
+function AskBox({ hub, send, onProject, tidy }: { hub: HubState; send: (c: HubCommand) => void; onProject: () => void; tidy?: Tidy }) {
   const here = hub.thisWindow ?? hub.lastWindow
   const [path, setPath] = useState('')
   const [text, setText] = useState('')
+  const td = useTidy(text, setText, tidy)
   const at = hub.projects.some(p => p.path === path) ? path : hub.projects.find(p => p.path === here)?.path ?? hub.projects[0]?.path ?? ''
   const start = () => { const t = text.trim(); if (!t || !at) return; send({ type: 'hub-new-chat', path: at, text: t, remote: false }); setText('') }
   return (
@@ -98,10 +100,15 @@ function AskBox({ hub, send, onProject }: { hub: HubState; send: (c: HubCommand)
       <label htmlFor="sh-ask">What should we work on?</label>
       <textarea id="sh-ask" rows={3} value={text} onChange={e => setText(e.target.value)} placeholder="Describe the task in a sentence, like: the login page breaks on phones"
         onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); start() } }} />
+      {td.line}
       <div className="sh-ask-row">
-        {hub.projects.length
-          ? <Pick label="Project" value={at} onChange={setPath} options={hub.projects.map(p => [p.path, p.name])} />
-          : <button type="button" className="hub-btn" onClick={onProject}>Pick a project folder first</button>}
+        {/* Tidy sits with the picker so Start stays the row's last direct child (full width on phones) */}
+        <span style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', minWidth: 0 }}>
+          {hub.projects.length
+            ? <Pick label="Project" value={at} onChange={setPath} options={hub.projects.map(p => [p.path, p.name])} />
+            : <button type="button" className="hub-btn" onClick={onProject}>Pick a project folder first</button>}
+          {td.button}
+        </span>
         <button type="submit" className="hub-btn primary" disabled={!text.trim() || !at}>Start chat</button>
       </div>
     </form>
@@ -120,8 +127,8 @@ function Lane({ id, tone, title, hint, count, empty, children }: { id: string; t
 }
 
 /** needs: the shell's Needs you strip as-is. tint: a folder's project color. asking: New chat is open above, so the ask box steps aside. */
-export function SimpleHome({ hub, send, run, onStep, onHide, onProject, asking, needs, needsCount, working, done, onOpen, onDone, tint, now = Date.now() }: {
-  hub: HubState; send: (c: HubCommand) => void; run?: FirstRun; onStep: (s: Step) => void; onHide: () => void; onProject: () => void; asking?: boolean
+export function SimpleHome({ hub, send, tidy, run, onStep, onHide, onProject, asking, needs, needsCount, working, done, onOpen, onDone, tint, now = Date.now() }: {
+  hub: HubState; send: (c: HubCommand) => void; tidy?: Tidy; run?: FirstRun; onStep: (s: Step) => void; onHide: () => void; onProject: () => void; asking?: boolean
   needs: ReactNode; needsCount: number; working: Card[]; done: ArchivedChat[]; onOpen: (id: string) => void; onDone: (a: ArchivedChat) => void; tint: (cwd: string) => string | undefined; now?: number
 }) {
   const [expandedNeeds, setExpandedNeeds] = useState(false)
@@ -132,7 +139,7 @@ export function SimpleHome({ hub, send, run, onStep, onHide, onProject, asking, 
   return (
     <div className="sh-home">
       {guided && card}
-      {!asking && <AskBox hub={hub} send={send} onProject={onProject} />}
+      {!asking && <AskBox hub={hub} send={send} onProject={onProject} tidy={tidy} />}
       {!guided && card}
       <div className="now-lanes">
         <Lane id="sh-needs" tone="red" title="Needs you" hint="A question to answer, or finished work to check." count={needsCount} empty="Nothing needs you. Questions and finished work show up here.">

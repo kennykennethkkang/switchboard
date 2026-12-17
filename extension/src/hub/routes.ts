@@ -69,6 +69,8 @@ import { readScreen, typeKeys, type ScreenSnap, type Typed } from './screen'
 import { chatLabel, saveUpload, UploadRefused } from './uploads'
 import { isClipType } from './voice'
 import { SPEND_KEYS, SPEND_MODES } from './spend'
+import { IDEA_STATUSES } from './ideas'
+import { TIDY_MAX, tidyText } from './tidy'
 import { isTabCommand, TAB_OPS } from './window-tabs'
 
 /** bytes: a binary body, sent in place of body. */
@@ -91,6 +93,7 @@ const model: Check = v => typeof v === 'string' && /^[\w.[\]:-]{1,80}$/.test(v)
 const num: Check = v => typeof v === 'number' && Number.isFinite(v)
 const opt = (f: Check): Check => v => v === undefined || f(v)
 const oneOf = (...xs: unknown[]): Check => v => xs.includes(v)
+const upTo = (max: number): Check => v => typeof v === 'string' && v.length <= max
 const any = (...fs: Check[]): Check => v => fs.some(f => f(v))
 const obj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 // One answer per question, at most four: an option index, several for a multiSelect one, or Other text.
@@ -168,6 +171,8 @@ const SHAPES: { [T in HubCommand['type']]: { [K in Exclude<keyof Extract<HubComm
   'hub-container-code': { code: v => typeof v === 'string' && v.length <= 512 },
   'hub-new-chat': { path: str, text: opt(str), remote: bool, branch: opt(str), ai: opt(isAi), tools: opt(profile), repo: opt(isRepoAsk), waitOn: opt(v => Array.isArray(v) && v.length <= 20 && v.every(x => typeof x === 'string')), group: opt(str), worktree: opt(bool), container: opt(bool), model: opt(model), effort: opt(oneOf('low', 'medium', 'high', 'xhigh', 'max')), ultracode: opt(bool), advisor: opt(model), auto: opt(bool), research: opt(bool), workbench: opt(bool), loop: opt(isLoopPick), smartLoop: opt(isSmartLoop) },
   'hub-split': { reqId: str, path: str, text: v => typeof v === 'string' && v.length <= SPLIT_MAX },
+  'hub-idea': { op: oneOf('add', 'edit', 'delete'), id: opt(str), title: opt(upTo(1000)), note: opt(upTo(10_000)), link: opt(upTo(4000)), project: opt(any(upTo(4000), oneOf(null))), status: opt(oneOf(...IDEA_STATUSES)) },
+  'hub-tidy': { reqId: str, text: upTo(TIDY_MAX) },
   'hub-pick-tools': { text: str, path: opt(str) },
   'hub-tool-precedence': { name: str, value: oneOf('always', 'auto', 'never') },
   'hub-advanced': { path: str, on: bool },
@@ -298,7 +303,7 @@ export const handleHubRequest = (hub: HubService, req: { method?: string; url?: 
 export const ranReply = (r: boolean | string): HubReply => (typeof r === 'string' ? { status: 400, body: r } : { status: r ? 204 : 400, body: '' })
 
 /** Only /hub/ask, /hub/holds, /hub/graph, /hub/recall, /hub/runs and /hub/usage answer later; `ask`, `todo`, `graph`, `runs` and `usage` are swapped in tests so none spends, writes or reads ~/.claude. */
-export function handleHub(hub: HubService, method: string | undefined, url: string | undefined, body: string, ask = askBrain, todo: (c: TodoCall & { cwd: string }) => Promise<string> = todoTool, graph: (s: ReturnType<HubService['get']>) => Promise<MemoryGraph> = readGraph, runs: (session: string, role: string) => Promise<RunDetail[]> = readRuns, chat: ChatReads = CHAT, token?: string, split: (text: string) => Promise<string[]> = t => splitAsks(t, quickAsk), cli: Spawn = runCli, usage: () => Promise<UsageReport> = () => usageHistory.report()): HubReply | Promise<HubReply> | undefined {
+export function handleHub(hub: HubService, method: string | undefined, url: string | undefined, body: string, ask = askBrain, todo: (c: TodoCall & { cwd: string }) => Promise<string> = todoTool, graph: (s: ReturnType<HubService['get']>) => Promise<MemoryGraph> = readGraph, runs: (session: string, role: string) => Promise<RunDetail[]> = readRuns, chat: ChatReads = CHAT, token?: string, split: (text: string) => Promise<string[]> = t => splitAsks(t, quickAsk), cli: Spawn = runCli, usage: () => Promise<UsageReport> = () => usageHistory.report(), tidy: (text: string) => Promise<{ text: string; note?: string }> = t => tidyText(t, quickAsk)): HubReply | Promise<HubReply> | undefined {
   const u = new URL(url ?? '/', 'http://127.0.0.1')
   const sent = tokenOf(u, token)
   if (u.pathname !== '/hub' && !u.pathname.startsWith('/hub/')) return undefined
@@ -347,6 +352,17 @@ export function handleHub(hub: HubService, method: string | undefined, url: stri
     const t = obj(c) ? c.text : undefined
     if (typeof t !== 'string' || !t.trim() || t.length > SPLIT_MAX) return { status: 400, body: '' }
     return split(t).then(asks => ({ status: 200, body: JSON.stringify({ asks }), contentType: 'application/json' }), () => ({ status: 200, body: JSON.stringify({ asks: [t] }), contentType: 'application/json' }))
+  }
+
+  // The browser and phone panel's hub-tidy: the text comes back in the reply.
+  if (method === 'POST' && u.pathname === '/hub/tidy') {
+    if (!hub.isToken(sent)) return { status: 403, body: '' }
+    let c: unknown
+    try { c = JSON.parse(body) } catch { return { status: 400, body: '' } }
+    const t = obj(c) ? c.text : undefined
+    if (typeof t !== 'string' || !t.trim() || t.length > TIDY_MAX) return { status: 400, body: '' }
+    const reply = (r: { text: string; note?: string }) => ({ status: 200, body: JSON.stringify(r), contentType: 'application/json' })
+    return tidy(t).then(reply, () => reply({ text: t, note: 'Tidy failed, so your text is kept.' }))
   }
 
   if (method === 'GET' && u.pathname === '/hub/holds') {

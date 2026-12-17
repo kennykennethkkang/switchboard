@@ -9,6 +9,7 @@ import { AttachButton, AttachChips, dropStyle, useAttach, type Attached } from '
 import { chip } from './tool-chips'
 import { useDraft } from '@/hooks/use-draft'
 import { useDismiss } from './use-popover'
+import { useTidy, type Tidy } from './tidy-button'
 
 const OFF: Keywords = { ultrathink: false, ultracode: false }
 // Both only append the word to this one send; withKeywords in lib/message-box.
@@ -67,10 +68,11 @@ function ToolsPop({ kw, setKw, codex, children }: { kw: Keywords; setKw: (k: Key
 
 /** Types a message into the shown chat as if typed there. Keyed by chat, so each chat keeps its own unsent text. */
 /** tools: the chat's Tools popover body, from ChatPicture. */
-export function MessageBox({ chat, send, upload, problem, tools }: { chat: ChatRow; send: (c: HubCommand) => void; upload: Upload; problem: { text: string; at: number; for?: HubCommand } | null; tools?: ReactNode }) {
+export function MessageBox({ chat, send, upload, problem, tools, tidy }: { chat: ChatRow; send: (c: HubCommand) => void; upload: Upload; problem: { text: string; at: number; for?: HubCommand } | null; tools?: ReactNode; tidy?: Tidy }) {
   // Saved as typed, so a refresh, switch or reload keeps it; dropped on send, put back from memory if it fails.
   const [text, setText, clearText, restoredDraft] = useDraft(`msg:${chat.sessionId}`)
   const [kept, setKept] = useState(false)
+  const td = useTidy(text, setText, chat.ai === 'codex' ? undefined : tidy)
   // Claude's prompt keywords, for the next send only.
   const [kw, setKw] = useState(OFF)
   // raw and items: what was in the box, put back if the send fails.
@@ -138,14 +140,16 @@ export function MessageBox({ chat, send, upload, problem, tools }: { chat: ChatR
               className="cp-say" />
             <AttachChips items={files.items} onRemove={files.remove} />
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 10px', alignItems: 'center' }}>
-              <span role="status" className="hub-say-hint" style={{ minWidth: 0, flex: '1 1 150px', fontSize: 13, color: failed || effortErr || over > 0 ? 'var(--hub-red)' : 'var(--hub-ash)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {(failed ? (kept ? `Not sent, your text is kept: ${failed}` : failed) : undefined) ?? (effortErr ? `Effort not changed: ${effortErr}` : undefined) ?? hint
+              <span role="status" className="hub-say-hint" style={{ minWidth: 0, flex: td.say && td.undoButton ? '0 1 auto' : '1 1 150px', fontSize: 13, color: failed || effortErr || over > 0 ? 'var(--hub-red)' : 'var(--hub-ash)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {(failed ? (kept ? `Not sent, your text is kept: ${failed}` : failed) : undefined) ?? (effortErr ? `Effort not changed: ${effortErr}` : undefined) ?? hint ?? td.say
                   ?? (effortNewest ? `Queued ${effortSent.cmd.text}, also the default for new chats` : undefined)
                   ?? (restoredDraft ? 'Draft restored' : undefined) ?? (sent ? `${codex ? 'Typed into its terminal' : 'Queued, picked up within seconds'}: ${sent.text}` : touch ? '' : 'Shift+Enter for a new line')}
               </span>
+              {td.say && td.undoButton}
               {!codex && <ChatPicks opts={opts} onEffort={pickEffort} onUltracode={on => keep({ effort: opts.effort, ultracode: on })} />}
               {/* one group, so on a narrow box the buttons drop below the hint together */}
               <span style={{ display: 'flex', gap: 10, alignItems: 'center', marginLeft: 'auto' }}>
+                {td.button}
                 <ToolsPop kw={kw} setKw={setKw} codex={codex}>{tools}</ToolsPop>
                 <AttachButton onFiles={files.add} />
                 <button type="submit" className="hub-btn primary" disabled={!msg || files.busy || over > 0}>Send ⏎</button>

@@ -104,6 +104,9 @@ import { STUCK, byOwner, fixText, loops, sampleDue, type OwnedStuck } from './st
 import { psCost, sampleStuck, stopStuck } from './stuck-sampler'
 import { readUploads, uploadEvents } from './uploads'
 import { containerAccount } from './container-login'
+import { applyIdea } from './ideas'
+import { readIdeas, writeIdeas } from './ideas-file'
+import { tidyText } from './tidy'
 import { devRows, knownDev, needsWindow, postLocal, postWindow, readDev, readFocused, readOwnedStuck, readWindows, sendHome, serve, setAwake, writeFocused } from './dev'
 
 const log = createLogger('Hub')
@@ -413,7 +416,7 @@ export function startHub(context: vscode.ExtensionContext): void {
     hub.set({ plan, git, servers, rcServers: rcServers(), archive: readArchive(), webUrl: web, phoneUrls: await phoneUrls(web) })
     keepAccessNote()
     await refreshDev(servers)
-    hub.set({ starred: starredRows(stars, hub.get(), notes, readChains()) })
+    hub.set({ starred: starredRows(stars, hub.get(), notes, readChains()), ideas: readIdeas() })
     // Ship and the other projects' lists are several git runs per repo and worktree; Ship's own buttons read it at once.
     // A running merge, here or in another window, refreshes each tick so its steps show as they happen.
     const merging = hub.get().ship?.some(r => r.merging || mergeBusy(r.id))
@@ -1481,6 +1484,13 @@ export function handleHubMessage(m: WebviewToExtensionMessage): boolean | string
         // A Claude chat's id is picked here so its waits and group can find it; a new Codex chat's id is only known once it runs.
         void startChat(m.path, m).then(problem => { if (problem) refuse(problem) })
       })
+      return true
+    case 'hub-idea':
+      writeIdeas(applyIdea(readIdeas(), m))
+      hub.set({ ideas: readIdeas() })
+      return true
+    case 'hub-tidy':
+      void tidyText(m.text, quickAsk).then(r => posters.send({ type: 'hub-tidy-result', reqId: m.reqId, ...r }))
       return true
     case 'hub-split':
       void splitAsks(m.text, quickAsk).then(asks => posters.send({ type: 'hub-split-result', reqId: m.reqId, asks }))

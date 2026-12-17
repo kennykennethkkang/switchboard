@@ -10,6 +10,7 @@ Set up installs these third-party skills from their own repos; none are bundled:
 - last30days (https://github.com/mvanhorn/last30days-skill) by Matt Van Horn, MIT License.
 - founder (https://github.com/emotixco/claude-skills-founder) by Emotix, MIT License.
 - Scrapling (https://github.com/D4Vinci/Scrapling) by Karim Shoair, BSD 3-Clause License.
+- Reverse API Engineer (https://github.com/kalil0321/reverse-api-engineer) by Kalil, MIT License, is installed by Set up with uv and its skill fetched into ~/.claude/skills; not bundled.
 - agent-browser (https://github.com/vercel-labs/agent-browser) and agent-desktop (https://github.com/vercel-labs/agent-desktop) by Vercel Labs, Apache License 2.0.
 
 Pixel Agents (https://github.com/pablodelucca/pixel-agents), MIT License.

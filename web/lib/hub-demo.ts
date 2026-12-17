@@ -8,6 +8,7 @@ import { projectName, splitVersion } from './archive'
 import { looksMulti } from './split-plan'
 import type { Ask, ChangedFile, ChatLink, ChatProfile, ChatProgress, HubState, RepoView, TodoItem, TodoList, ToolCall, ShipRepo, ShipTree, TestAgreement, TestApp, TestLab, TestPlan, TestProfile, Deploy } from './hub-types'
 import { applySmartSet } from '../../extension/src/hub/smart-tune'
+import { applyIdea } from '../../extension/src/hub/ideas'
 import { KINDS as LAB_KINDS, lessons as labLessons, plan as labPlan, preset as labPreset } from '../../extension/src/hub/test-plan'
 import { isShipId, shipOf } from './ship-list'
 import type { RunCall, RunDetail } from './runs'
@@ -625,6 +626,15 @@ function baseHub(now: number): HubState {
       { id: 'claude', name: 'Claude Code', installed: true, chats: 3 },
       { id: 'codex', name: 'Codex', installed: false, detail: 'CLI not installed: npm i -g @openai/codex', chats: 0 },
     ],
+    ideas: [
+      { id: 'i1', title: 'Watermark remover skill', note: 'Strip the invisible characters ChatGPT hides in text. Commits already get this (clean-text.ts); a skill would cover any pasted text.', link: 'https://www.instagram.com/reel/DgYlA9PoIDC/', project: '/Users/k/GitHub/switchboard', status: 'soon', at: now - 2 * 3600e3, updatedAt: now - 2 * 3600e3 },
+      { id: 'i2', title: 'Competitor Ad Spy', note: 'Drop in screenshots of a rival ad; Claude breaks down the hook, the offer and the CTA.', link: 'https://www.instagram.com/reel/DgYlA9PoIDC/', status: 'new', at: now - 2 * 3600e3, updatedAt: now - 2 * 3600e3 },
+      { id: 'i3', title: 'Reddit Buyer Hunter', note: 'Say what you sell; it finds Reddit threads from people ready to buy.', link: 'https://www.instagram.com/reel/DgYlA9PoIDC/', status: 'new', at: now - 2 * 3600e3, updatedAt: now - 2 * 3600e3 },
+      { id: 'i4', title: 'GeoSleuth', note: 'Find the street corner an outdoor photo was taken on.', link: 'https://github.com/0ldcircle/geo-sleuth', status: 'someday', at: now - 2 * 3600e3, updatedAt: now - 2 * 3600e3 },
+      { id: 'i5', title: 'Replica skill: architect, design, build, backend, test', link: 'https://github.com/Jakeschincariol/replica-skill', project: '/Users/k/GitHub/switchboard', status: 'someday', at: now - 2 * 3600e3, updatedAt: now - 2 * 3600e3 },
+      { id: 'i6', title: 'Dark mode for the order menu', note: 'Customers asked for it twice this week.', project: '/Users/k/Documents/GitHub/Armasu', status: 'soon', at: now - 3 * DAY, updatedAt: now - DAY },
+      { id: 'i7', title: 'Tidy button in the message box', project: '/Users/k/GitHub/switchboard', status: 'done', at: now - 5 * DAY, updatedAt: now - 3600e3 },
+    ],
     starred: [
       { sessionId: 'd1b7e00d-d8c7-429e-a4b3-4420e8b32e67', ai: 'claude', name: 'boardChat', cwd: '/Users/k/Documents/GitHub/switchboard', starredAt: now - DAY, live: false,
         digest: { lastPrompt: 'add codex to the hub', resume: 'claude --resume d1b7e00d-d8c7-429e-a4b3-4420e8b32e67', updatedAt: now - 3600_000 } },
@@ -1011,6 +1021,7 @@ export function demoApply(h: HubState, c: HubCommand): HubState {
       const bridgeId = `session_01${c.sessionId}`
       return { ...h, chats: h.chats.map(x => (x.sessionId !== c.sessionId ? x : c.on ? { ...x, bridgeId, link: `https://claude.ai/code/${bridgeId}`, why: [] } : { ...x, bridgeId: undefined, link: 'https://claude.ai/code', why: ['not connected'] })) }
     }
+    case 'hub-idea': return { ...h, ideas: applyIdea(h.ideas ?? [], c) }
     case 'hub-star': {
       if (!c.on) return { ...h, starred: h.starred.filter(s => s.sessionId !== c.sessionId) }
       const chat = h.chats.find(x => x.sessionId === c.sessionId), row = h.sessions.find(x => x.sessionId === c.sessionId)
@@ -1311,6 +1322,13 @@ export function demoApply(h: HubState, c: HubCommand): HubState {
     case 'hub-rc-server': return { ...h, rcServers: h.rcServers.map(r => (r.folder === c.folder ? { ...r, on: c.on } : r)) }
     default: return h
   }
+}
+
+/** The demo's hub-tidy-result: filler and doubled words out, sentences capitalized. */
+export function demoTidy(text: string): { text: string; note?: string } {
+  const clean = text.replace(/\b(?:um+|uh+|like|basically|you know|kinda|so yeah)\b,?\s*/gi, '').replace(/\b(\w+)\s+\1\b/gi, '$1').replace(/\s+/g, ' ').trim()
+  const sentences = clean.split(/(?<=[.!?])\s+/).filter(Boolean).map(s => s[0].toUpperCase() + s.slice(1)).map(s => (/[.!?]$/.test(s) ? s : `${s}.`))
+  return sentences.length ? { text: sentences.join(' ') } : { text }
 }
 
 /** Where a demo upload says it went, laid out like the real uploads folder. */

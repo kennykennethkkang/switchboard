@@ -386,7 +386,7 @@ export function SummaryFold({ id, name, summary, onAsk, onCopy }: { id: string; 
   }
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 4 }}>
-      <button type="button" className="hub-link hub-fold" aria-expanded={open} aria-controls={open ? panel : undefined} onClick={toggle} style={{ justifySelf: 'start', padding: '4px 6px' }}>
+      <button type="button" className="hub-link hub-fold" aria-expanded={open} aria-controls={open ? panel : undefined} onClick={toggle} style={{ justifySelf: 'start', padding: 6 }}>
         <b aria-hidden>›</b> Summary<span className="sr-only"> of {name}</span>
       </button>
       {open && (

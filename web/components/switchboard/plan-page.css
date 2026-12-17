@@ -59,3 +59,11 @@
   .pl-chips::-webkit-scrollbar { display: none; }
   .pl-chips > button { flex: none; }
 }
+
+/* 200% zoom on a phone: stats in one column, status tabs wrap */
+@media (max-width: 299px) {
+  .pl .pk-stats { grid-template-columns: minmax(0, 1fr); }
+  .pl .pk-stats :is(dt, dd) { overflow: visible; }
+  .pl-bar > .pk-seg { flex-wrap: wrap; }
+  .pl-bar > .pk-seg > button { flex: 1 0 auto; padding-inline: 8px; }
+}

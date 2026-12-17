@@ -6,7 +6,7 @@ import * as os from 'os'
 import * as path from 'path'
 import { test, type TestContext } from 'node:test'
 import { setTimeout as sleep } from 'timers/promises'
-import { checkDeploys, deployCommand, detectDeploy, pinFirebaseAccount, readDeploys } from '../src/hub/deploy'
+import { checkDeploys, deployCommand, detectDeploy, pinFirebaseAccount, readDeploys, shipScript } from '../src/hub/deploy'
 import { HubService } from '../src/hub/hub-service'
 import type { Project } from '../src/hub/types'
 
@@ -300,6 +300,50 @@ test('two windows start one local fixture per push, defer while busy and read re
   await finish()
   assert.equal(settings().sha, sha)
   assert.equal(read().last?.sha, sha)
+})
+
+test('Firebase builds first when package.json has a build script and logs what it shipped', { skip: process.platform === 'win32' && 'the run wrapper uses /bin/sh' }, t => {
+  const { dir, put, push, git } = fixture(t)
+  put('firebase.json')
+  assert.equal(detectDeploy(dir)?.label, 'Firebase, no build step')
+  assert.equal(detectDeploy(dir)?.build, undefined)
+  put('package.json', JSON.stringify({ scripts: { build: 'node -e "require(\'fs\').writeFileSync(\'dist.txt\', \'fresh\')"' } }))
+  put('pnpm-lock.yaml')
+  const found = detectDeploy(dir)!
+  assert.equal(found.label, 'Firebase')
+  assert.deepEqual(found.build, ['pnpm', 'run', 'build'])
+  assert.match(found.command, /^pnpm run build && (firebase|npx -y firebase-tools) deploy$/)
+  const sha = push('a').slice(0, 7)
+  const ship = (build?: string[], ...deploy: string[]) => execFileSync('/bin/sh', ['-c', shipScript(build), 'sh', ...deploy], { cwd: dir, encoding: 'utf8' })
+  assert.match(ship(['npm', 'run', 'build'], 'cat', 'dist.txt'), new RegExp(`^Build: npm run build at ${sha} plus uncommitted changes\\n[\\s\\S]*fresh$`))
+  git('add', '-A')
+  git('commit', '-qm', 'b', '--author', 'T <t@example.com>')
+  assert.equal(ship(undefined, 'echo', 'up'), `No build step: uploads the files already in the folder at ${git('rev-parse', '--short', 'HEAD')}\nup\n`)
+  assert.throws(() => ship(['false'], 'echo', 'up'))
+})
+
+test('Cloudflare builds first unless wrangler runs its own build command', { skip: process.platform === 'win32' && 'the run wrapper uses /bin/sh' }, async t => {
+  const { dir, put, button, read } = fixture(t)
+  put('wrangler.toml', 'name = "site"\n[assets]\ndirectory = "./dist"\n')
+  assert.deepEqual(detectDeploy(dir), { kind: 'wrangler', label: 'Cloudflare', command: 'npx -y wrangler deploy', argv: ['npx', '-y', 'wrangler', 'deploy'] })
+  put('package.json', JSON.stringify({ scripts: { build: 'node -e "require(\'fs\').writeFileSync(\'built\', \'\'); process.exit(3)"' } }))
+  const found = detectDeploy(dir)!
+  assert.equal(found.label, 'Cloudflare')
+  assert.deepEqual(found.build, ['npm', 'run', 'build'])
+  assert.equal(found.command, 'npm run build && npx -y wrangler deploy')
+  // the build fails on purpose: the run shows it built first and never reached wrangler
+  await button()
+  for (let i = 0; i < 200 && read().last?.state === 'running'; i++) await sleep(50)
+  assert.equal(read().last?.state, 'failed')
+  assert.match(read().last!.tail.join('\n'), /^Build: npm run build at /m)
+  assert.ok(fs.existsSync(path.join(dir, 'built')))
+  put('wrangler.toml', '[build]\n# command = "npm run build"\n')
+  assert.deepEqual(detectDeploy(dir)?.build, ['npm', 'run', 'build'])
+  put('wrangler.toml', '[build]\ncommand = "npm run build"\n')
+  assert.equal(detectDeploy(dir)?.command, 'npx -y wrangler deploy')
+  fs.unlinkSync(path.join(dir, 'wrangler.toml'))
+  put('wrangler.jsonc', '{ "build": { "command": "npm run build" } }')
+  assert.equal(detectDeploy(dir)?.build, undefined)
 })
 
 test('pins the signed-in Firebase account that owns the project to the folder', { skip: process.platform === 'win32' && 'the fake CLI is a sh script' }, async t => {
