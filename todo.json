@@ -58,10 +58,14 @@
   {
    "id": "1df80937",
    "text": "Release Switchboard once Ship merges worktree to-do-365-switchboard-deploy-0ac6 (from chat 'To-do 365: Switchboard deploy'). CHANGELOG bullets: - Deploy: a Firebase project with a package.json build script now builds before `firebase deploy`, so Deploy now no longer uploads a stale dist/; without one the row reads 'Firebase, no build step'. - Deploy: each Firebase run log starts with the build and commit it shipped (plus uncommitted changes when the folder is dirty).",
-   "at": 1797509947434,
+   "at": 1797539132068,
    "from": "81bfede2-8fe4-4330-a079-a5b179e739e0",
    "name": "To-do 365: Switchboard deploy",
-   "short": "Release Switchboard once Ship merges worktree..."
+   "short": "Release Switchboard once Ship merges worktree...",
+   "chat": "681465b1-41d9-4884-97ce-e1987ad5fbdf",
+   "host": "62903adf5e340f87",
+   "run": 367,
+   "auto": true
   },
   {
    "id": "59daf33a",
@@ -913,19 +917,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 366,
+ "seq": 367,
  "streak": 130,
  "ticked": [
   {
    "id": "15f59cce",
    "text": "Release Switchboard once Ship merges worktree add-area-for-add-later-dc33 (chat \"Add area for add later\"). Read Ship's merge.text in /hub/state first. CHANGELOG lines: 'Ideas page: things to add to a project later and ideas for new projects, on a board by status (New, Soon, Someday, Done) with notes, links, project and To Plan; kept in ~/.claude/switchboard/ideas.json' and 'Tidy button in the message box, New chat and the Home ask box: one quick Haiku call fixes typos, filler and repeats and keeps your wording; keys never leave the Mac, ultrathink and ultracode are kept, Undo puts the text back'. Bump, package, install, then open Ideas and check the four reel ideas show.",
+   "at": 1797539124947,
+   "by": "380f8968-4ceb-455d-a2a4-5122ed1b7e60",
    "from": "5b008261-34e9-4992-93a7-93ce8745e301",
    "name": "Add area for add later",
    "short": "Release Switchboard once Ship merges worktree...",
    "run": 366,
-   "auto": true,
-   "at": 1797539124947,
-   "by": "380f8968-4ceb-455d-a2a4-5122ed1b7e60"
+   "auto": true
   },
   {
    "id": "c450d00b",
