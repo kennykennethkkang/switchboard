@@ -59,13 +59,21 @@
    "id": "715a2b5f",
    "text": "Release Switchboard once Ship merges worktree https-www-instagram-com-reel-ea90 (Reverse API Engineer in Set up: setup.json tools entry, credits, CHANGELOG Unreleased line). Read Ship's merge.text first.",
    "at": 1797499845175,
+   "chat": "972b3cc9-159a-43db-a3b6-ee9d7e9350d0",
+   "host": "62903adf5e340f87",
    "from": "732544ea-175b-4679-b1e7-b68c1aa7ef81",
    "name": "Https www instagram com reel",
    "short": "Release Switchboard once Ship merges worktree...",
-   "chat": "972b3cc9-159a-43db-a3b6-ee9d7e9350d0",
-   "host": "62903adf5e340f87",
    "run": 354,
    "auto": true
+  },
+  {
+   "id": "4e71ae5b",
+   "text": "Fix and test tester bugs: Guide panel covers the screen (Guide panel), 2 bugs: 1) Opens by itself on a fresh load and covers most of Home on a 320 px phone, Needs-you cards hidden, text cut off at the bottom edge, close x easy to miss; iPhone SE, Galaxy S24; /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/runs/tom/001.png 2) On desktop it takes about a third of the width on every screen; Desktop Chrome 1280; /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/runs/nadia/003.png Report: /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/REPORT.md. Fix each, then rerun the tester path to confirm. bug-group 8216b6e0",
+   "at": 1797500841010,
+   "from": "71aa1ae9-d383-45cd-843a-21c7a33ec11b",
+   "name": "Instagram reel bug grouping",
+   "short": "Fix and test tester bugs:"
   }
  ],
  "removed": {
