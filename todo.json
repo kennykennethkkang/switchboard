@@ -72,14 +72,6 @@
    "short": "Compact the Switchboard project MEMORY.md index from 160..."
   },
   {
-   "id": "de76252d",
-   "text": "Release Switchboard once Ship merges worktree to-do-356-fix-and-test-tester-bugs-1151 into main (gate on /hub/state ship[name=Switchboard].merge.text). CHANGELOG bullet: Phone at 200% zoom: the bottom tabs keep their full labels and swipe sideways, Home, Plan and Settings no longer scroll sideways or draw text over text (web CSS only, rules under 299 px plus minmax(0, 1fr) columns on .sh-home, .sh-ask, .fr, .tdo).",
-   "at": 1797503654573,
-   "from": "07f4f952-131e-444e-9ba2-a1897e617dd3",
-   "name": "To-do 356: Fix and test tester bugs",
-   "short": "Release Switchboard once Ship merges worktree..."
-  },
-  {
    "id": "be9d216e",
    "text": "Compact the Switchboard project memory index (~/.claude/projects/-Users-kennykennethkkang-Documents-GitHub-Switchboard/memory/MEMORY.md, 161 lines) to under 140 lines with the memory-fix skill: merge related notes, keep one line per entry. Flagged by the memory hook in chat 'To-do 356: Fix and test tester bugs'.",
    "at": 1797503728508,
@@ -914,7 +906,8 @@
   "7a7a8ba9": 1797504266053,
   "9edbf7ce": 1797505814231,
   "c125b136": 1797506041950,
-  "1103128f": 1797506043350
+  "1103128f": 1797506043350,
+  "de76252d": 1797506043744
  },
  "order": {
   "ids": [
@@ -933,13 +926,22 @@
  "streak": 130,
  "ticked": [
   {
+   "id": "de76252d",
+   "text": "Release Switchboard once Ship merges worktree to-do-356-fix-and-test-tester-bugs-1151 into main (gate on /hub/state ship[name=Switchboard].merge.text). CHANGELOG bullet: Phone at 200% zoom: the bottom tabs keep their full labels and swipe sideways, Home, Plan and Settings no longer scroll sideways or draw text over text (web CSS only, rules under 299 px plus minmax(0, 1fr) columns on .sh-home, .sh-ask, .fr, .tdo).",
+   "from": "07f4f952-131e-444e-9ba2-a1897e617dd3",
+   "name": "To-do 356: Fix and test tester bugs",
+   "short": "Release Switchboard once Ship merges worktree...",
+   "at": 1797506043744,
+   "by": "fc4012be-0d8f-455b-985b-5af2dc957c66"
+  },
+  {
    "id": "1103128f",
    "text": "Release Switchboard once Ship merges worktree to-do-355-fix-and-test-tester-bugs-f454. CHANGELOG lines: The guide no longer opens by itself on a fresh load; it opens from Help or the first-run card. It used to cover Home on phones and take about a third of the desktop width.",
+   "at": 1797506043350,
+   "by": "fc4012be-0d8f-455b-985b-5af2dc957c66",
    "from": "c74fd393-7425-4bd6-a4f7-2dbb637222db",
    "name": "To-do 355: Fix and test tester bugs",
-   "short": "Release Switchboard once Ship merges worktree...",
-   "at": 1797506043350,
-   "by": "fc4012be-0d8f-455b-985b-5af2dc957c66"
+   "short": "Release Switchboard once Ship merges worktree..."
   },
   {
    "id": "c125b136",
@@ -1025,17 +1027,6 @@
    "name": "Fix deploy button problem",
    "short": "Release the Firebase deploy account fix from chat 'Fix...",
    "run": 352,
-   "auto": true
-  },
-  {
-   "id": "bbeb5e93",
-   "text": "Release the research Archive and duplicate fix (chat 'Allow users to delete research items or archive', worktree allow-users-to-delete-research-0561) once Ship's merge.text in /hub/state shows that worktree merged: bump the patch version, CHANGELOG bullets: 'Research: Archive and Unarchive on a report; archived reports leave the lists and show under Archived in the folder rail' and 'Research: a chat that rewrites its report for the same question replaces the saved report instead of saving a second copy', then package and install.",
-   "at": 1797410490041,
-   "by": "49eca7b2-eae4-45c3-a717-eafcf3bea1d6",
-   "from": "22f2f746-192e-4e8e-a574-a93c5ba83244",
-   "name": "Allow users to delete research",
-   "short": "Release the research Archive and duplicate fix (chat...",
-   "run": 351,
    "auto": true
   }
  ]
