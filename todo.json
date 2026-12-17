@@ -56,18 +56,6 @@
    "stopped": true
   },
   {
-   "id": "f716e29b",
-   "text": "Compact the Switchboard project MEMORY.md index from 160 to under 140 lines (one line per entry; merge or drop stale entries, move detail into topic files), from chat Instagram reel bug grouping. Snapshot it first with ~/.claude/skills/aar/scripts/snapshot.mjs, check recall with memory-gold.mjs --save/--base, then run memory-health.mjs.",
-   "at": 1797507068317,
-   "chat": "d16941ba-a7ca-43ca-ace5-60769f228fac",
-   "host": "62903adf5e340f87",
-   "from": "71aa1ae9-d383-45cd-843a-21c7a33ec11b",
-   "name": "Instagram reel bug grouping",
-   "short": "Compact the Switchboard project MEMORY.md index from 160...",
-   "run": 360,
-   "auto": true
-  },
-  {
    "id": "be9d216e",
    "text": "Compact the Switchboard project memory index (~/.claude/projects/-Users-kennykennethkkang-Documents-GitHub-Switchboard/memory/MEMORY.md, 161 lines) to under 140 lines with the memory-fix skill: merge related notes, keep one line per entry. Flagged by the memory hook in chat 'To-do 356: Fix and test tester bugs'.",
    "at": 1797503728508,
@@ -912,7 +900,8 @@
   "c125b136": 1797506041950,
   "1103128f": 1797506043350,
   "de76252d": 1797506043744,
-  "9ac15f71": 1797507057093
+  "9ac15f71": 1797507057093,
+  "f716e29b": 1797507351008
  },
  "order": {
   "ids": [
@@ -930,6 +919,17 @@
  "seq": 360,
  "streak": 130,
  "ticked": [
+  {
+   "id": "f716e29b",
+   "text": "Compact the Switchboard project MEMORY.md index from 160 to under 140 lines (one line per entry; merge or drop stale entries, move detail into topic files), from chat Instagram reel bug grouping. Snapshot it first with ~/.claude/skills/aar/scripts/snapshot.mjs, check recall with memory-gold.mjs --save/--base, then run memory-health.mjs.",
+   "from": "71aa1ae9-d383-45cd-843a-21c7a33ec11b",
+   "name": "Instagram reel bug grouping",
+   "short": "Compact the Switchboard project MEMORY.md index from 160...",
+   "run": 360,
+   "auto": true,
+   "at": 1797507351008,
+   "by": "d16941ba-a7ca-43ca-ace5-60769f228fac"
+  },
   {
    "id": "9ac15f71",
    "text": "Phone at 200% zoom (160-215 px wide), from chat 'To-do 356: Fix and test tester bugs': Chats and Research still fail the web-agent-testers zoom check. Chats: card titles line-clamped (span cut 45 px high), the 'N working · at least M min left' line cut, 'Waiting on ...' wait chip drawn over the card question and 'active now' text, 'ARCHIVE · 4 CHATS' cut. Research: list titles line-clamped (39 px high). Reproduce with node /tmp/z356/measure.mjs webkit 'iPhone SE' chats,research against the demo (?demo=1), or the zoomLayout check in .switchboard/testers/2026-12-17/web-agent-testers/tests/arjun-plan.spec.ts. Put fixes inside @media (max-width: 299px) like the nav.css block.",
@@ -1024,15 +1024,6 @@
    "short": "Release Switchboard after Ship merges worktree...",
    "run": 353,
    "auto": true
-  },
-  {
-   "id": "a6b0fa65",
-   "text": "Release the Research Finder folder sync (chat \"Sync Research folder organization with Finder\", worktree sync-research-folder-organization-with-cf93) after Ship merges it: bump, CHANGELOG line \"Research: folders on the page are now real folders in ~/Documents/Research (Unfiled for the rest); Finder drags join a folder\", package, install. After the reload, check ~/Documents/Research shows Dev Tools, Game Business, Job Search, Pokemon and Unfiled, and no general or clearcard directories.",
-   "at": 1797418367829,
-   "by": "c689168f-e7ee-4938-ba79-551e59118fa5",
-   "from": "0fd76ee9-643f-49a0-875d-a4d56e52911f",
-   "name": "Sync Research folder organization with",
-   "short": "Release the Research Finder folder sync (chat \"Sync..."
   }
  ]
 }
