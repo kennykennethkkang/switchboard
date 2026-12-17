@@ -56,18 +56,6 @@
    "stopped": true
   },
   {
-   "id": "c125b136",
-   "text": "Release Switchboard once Ship merges worktree instagram-reel-bug-grouping-c299. CHANGELOG lines: Set up installs web-agent-testers and mobile-agent-testers (Pierre Raffalli, MIT); mobile-agent-testers starts off until a chat names mobile app testing. New bug-groups kit skill: groups a tester run's bugs, checks the to-do for each group's bug-group tag and sends only new groups with todo_add.",
-   "at": 1797505816469,
-   "chat": "fc4012be-0d8f-455b-985b-5af2dc957c66",
-   "host": "62903adf5e340f87",
-   "from": "71aa1ae9-d383-45cd-843a-21c7a33ec11b",
-   "name": "Instagram reel bug grouping",
-   "short": "Release Switchboard once Ship merges worktree...",
-   "run": 358,
-   "auto": true
-  },
-  {
    "id": "1103128f",
    "text": "Release Switchboard once Ship merges worktree to-do-355-fix-and-test-tester-bugs-f454. CHANGELOG lines: The guide no longer opens by itself on a fresh load; it opens from Help or the first-run card. It used to cover Home on phones and take about a third of the desktop width.",
    "at": 1797502102939,
@@ -932,7 +920,8 @@
   "e3c5977a": 1797503655703,
   "17a70e49": 1797504266053,
   "7a7a8ba9": 1797504266053,
-  "9edbf7ce": 1797505814231
+  "9edbf7ce": 1797505814231,
+  "c125b136": 1797506041950
  },
  "order": {
   "ids": [
@@ -950,6 +939,17 @@
  "seq": 358,
  "streak": 130,
  "ticked": [
+  {
+   "id": "c125b136",
+   "text": "Release Switchboard once Ship merges worktree instagram-reel-bug-grouping-c299. CHANGELOG lines: Set up installs web-agent-testers and mobile-agent-testers (Pierre Raffalli, MIT); mobile-agent-testers starts off until a chat names mobile app testing. New bug-groups kit skill: groups a tester run's bugs, checks the to-do for each group's bug-group tag and sends only new groups with todo_add.",
+   "from": "71aa1ae9-d383-45cd-843a-21c7a33ec11b",
+   "name": "Instagram reel bug grouping",
+   "short": "Release Switchboard once Ship merges worktree...",
+   "run": 358,
+   "auto": true,
+   "at": 1797506041950,
+   "by": "fc4012be-0d8f-455b-985b-5af2dc957c66"
+  },
   {
    "id": "9edbf7ce",
    "text": "Fix and test tester bugs: Tap and click targets under 24 px (New chat dialog, Plan filters, Chats), 5 bugs: 1) New chat dialog: the About (i) buttons for Research, Workbench, Project, Model, Attach are 18 px wide; Galaxy S24; /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/runs/arjun/004.png 2) Plan: section filters (TO DECIDE and the others) are 15.6 px high; Desktop Chrome 3) Chats desktop: Waiting on chip 12 px high, its stop button 16x16, Summary toggles 20 px, Turn/Goal/Timer/Proactive tabs 22 px; Desktop Chrome; /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/runs/nadia/002.png 4) Desktop status bar usage strip (5h / Week / Codex week) is truncated and scrolls sideways inside a 12 px tall box; /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/runs/nadia/003.png 5) Known-bug checks recorded in arjun-new-chat.spec.ts and nadia-plan-todo.spec.ts Report: /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/REPORT.md. Fix each, then rerun the tester path to confirm. bug-group 2f6d2ec4",
@@ -1046,17 +1046,6 @@
    "why": "later",
    "short": "Ship usage-meter 0.6.22 in next Switchboard VSIX",
    "run": 350,
-   "auto": true
-  },
-  {
-   "id": "6e515b7c",
-   "text": "Release Switchboard (next patch after 0.21.275) once Ship merges worktree make-sure-switchboard-reads-how-05af (chat \"Make sure switchboard reads how\", read Ship merge.text, never poll main). Plain vsce package so the kit picks up claude-mods usage-meter 0.6.20 and the engineer-codex/qa-codex agent lines. CHANGELOG lines: \"Auto pick no longer starts code work on Codex while a Codex 5h or week window is over 85%\"; \"A Codex chat that stops on its usage limit with over an hour to wait (or an unknown wait) continues in a fresh Claude chat; shorter waits still resume on Codex\"; \"A context-full Codex chat hands off to Claude when Codex is near its limit\"; \"Codex jobs that stop on the usage limit report blocked instead of returning a half-done message as the Report\"; \"usage-meter 0.6.20: engineer-codex and qa-codex starts are held back while Codex is over 85% or just hit its limit in the chat, and Codex reset times in epoch seconds are read right\".",
-   "at": 1797382697418,
-   "by": "bf68a8d0-c85b-447c-b255-4a470cbfbb0f",
-   "from": "a2ee4829-43cd-476a-a41a-f08e695bbad4",
-   "name": "Make sure switchboard reads how",
-   "short": "Release Switchboard (next patch after 0.21.275) once...",
-   "run": 349,
    "auto": true
   }
  ]
