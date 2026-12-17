@@ -58,10 +58,14 @@
   {
    "id": "c450d00b",
    "text": "Switchboard deploy: the Firebase fallback in extension/src/hub/deploy.ts detectDeploy runs plain `firebase deploy` with no build, so it uploads whatever stale dist/ the main checkout holds (Clearcard shipped its 12-15 dist four times on 12-17; found by the clearcard investigate-clearcard-deploy-changes chat). Run the package.json build script first when one exists (or show 'no build step' on the Deploy row), and say in the deploy log which build it shipped.",
-   "at": 1797508457460,
+   "at": 1797509650893,
    "from": "5d421d37-4b89-46f3-97fa-9c3fabe0188e",
    "name": "Investigate ClearCard deploy changes",
-   "short": "Switchboard deploy:"
+   "short": "Switchboard deploy:",
+   "chat": "81bfede2-8fe4-4330-a079-a5b179e739e0",
+   "host": "62903adf5e340f87",
+   "run": 365,
+   "auto": true
   }
  ],
  "removed": {
@@ -896,19 +900,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 364,
+ "seq": 365,
  "streak": 130,
  "ticked": [
   {
    "id": "46b579f4",
    "text": "Tester specs, from chat 'To-do 359: Phone at 200% zoom': arjun-plan.spec.ts and tom-phone-main-screens.spec.ts (.switchboard/testers/2026-12-17/web-agent-testers/tests/) fail at step s2 on every build. The guide no longer opens by itself (main's guide.tsx change), so the recorded 'Close guide' click finds nothing. Re-record or make that step optional, then rerun both against the demo (?demo=1) and confirm the s3-zoom-1 and s7-zoom-2 checks pass.",
+   "at": 1797509647932,
+   "by": "c7867086-297c-42fb-beaf-e077b2c5eb1e",
    "from": "09ae1bf0-b6cd-4982-b019-c5cc88eee9a6",
    "name": "To-do 359: Phone at 200% zoom (160-215 px wide), from chat 'To-d",
    "short": "Tester specs, from chat 'To-do 359:",
    "run": 364,
-   "auto": true,
-   "at": 1797509647932,
-   "by": "c7867086-297c-42fb-beaf-e077b2c5eb1e"
+   "auto": true
   },
   {
    "id": "5eb91a66",
