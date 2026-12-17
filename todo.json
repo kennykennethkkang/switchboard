@@ -54,6 +54,14 @@
    "run": 338,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "bd301cf7",
+   "text": "Release Switchboard after Ship merges worktree resume-for-the-codex-is-892a (chat \"Resume for the codex is a bit buggy\"): Codex pause now lifts on an early Codex reset. Bullet is under \"## Unreleased\" in extension/CHANGELOG.md. After install, check ~/.claude/switchboard/codex-limits.json no longer says paused while codex_seven_day reads low with a reset after the pause resumeAt.",
+   "at": 1797498726834,
+   "from": "5385e36c-3087-4186-aa46-2a875d957c04",
+   "name": "Resume for the codex is",
+   "short": "Release Switchboard after Ship merges worktree..."
   }
  ],
  "removed": {
@@ -877,11 +885,11 @@
   {
    "id": "a6b0fa65",
    "text": "Release the Research Finder folder sync (chat \"Sync Research folder organization with Finder\", worktree sync-research-folder-organization-with-cf93) after Ship merges it: bump, CHANGELOG line \"Research: folders on the page are now real folders in ~/Documents/Research (Unfiled for the rest); Finder drags join a folder\", package, install. After the reload, check ~/Documents/Research shows Dev Tools, Game Business, Job Search, Pokemon and Unfiled, and no general or clearcard directories.",
+   "at": 1797418367829,
+   "by": "c689168f-e7ee-4938-ba79-551e59118fa5",
    "from": "0fd76ee9-643f-49a0-875d-a4d56e52911f",
    "name": "Sync Research folder organization with",
-   "short": "Release the Research Finder folder sync (chat \"Sync...",
-   "at": 1797418367829,
-   "by": "c689168f-e7ee-4938-ba79-551e59118fa5"
+   "short": "Release the Research Finder folder sync (chat \"Sync..."
   },
   {
    "id": "1b0f79b0",
