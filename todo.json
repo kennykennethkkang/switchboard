@@ -80,6 +80,14 @@
    "text": "Memory consolidation: 9 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-17-325c2dbe.md, 7 adding claims with no source (marked unproven). Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
    "at": 1797534490161,
    "short": "Memory consolidation:"
+  },
+  {
+   "id": "3504fee3",
+   "text": "Switchboard deploy: check whether the Netlify (`npx -y netlify-cli deploy --prod`) and Cloudflare (`npx -y wrangler deploy`) fallbacks in extension/src/hub/deploy.ts detectDeploy upload without building first, like the Firebase one did (fixed in chat 'To-do 365: Switchboard deploy' with shipScript: build first when package.json has a build script, else 'no build step' on the row, build and commit named in the log). Fix only the ones whose CLI does not build on its own.",
+   "at": 1797538874308,
+   "from": "81bfede2-8fe4-4330-a079-a5b179e739e0",
+   "name": "To-do 365: Switchboard deploy",
+   "short": "Switchboard deploy:"
   }
  ],
  "removed": {
