@@ -106,6 +106,14 @@
    "from": "71aa1ae9-d383-45cd-843a-21c7a33ec11b",
    "name": "Instagram reel bug grouping",
    "short": "Compact the Switchboard project MEMORY.md index from 160..."
+  },
+  {
+   "id": "de76252d",
+   "text": "Release Switchboard once Ship merges worktree to-do-356-fix-and-test-tester-bugs-1151 into main (gate on /hub/state ship[name=Switchboard].merge.text). CHANGELOG bullet: Phone at 200% zoom: the bottom tabs keep their full labels and swipe sideways, Home, Plan and Settings no longer scroll sideways or draw text over text (web CSS only, rules under 299 px plus minmax(0, 1fr) columns on .sh-home, .sh-ask, .fr, .tdo).",
+   "at": 1797503654573,
+   "from": "07f4f952-131e-444e-9ba2-a1897e617dd3",
+   "name": "To-do 356: Fix and test tester bugs",
+   "short": "Release Switchboard once Ship merges worktree..."
   }
  ],
  "removed": {
@@ -1035,6 +1043,5 @@
    "run": 348,
    "auto": true
   }
- ],
- "cleared": 1
+ ]
 }
