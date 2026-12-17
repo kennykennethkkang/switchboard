@@ -70,6 +70,14 @@
    "from": "09ae1bf0-b6cd-4982-b019-c5cc88eee9a6",
    "name": "To-do 359: Phone at 200% zoom (160-215 px wide), from chat 'To-d",
    "short": "Tester specs, from chat 'To-do 359:"
+  },
+  {
+   "id": "c450d00b",
+   "text": "Switchboard deploy: the Firebase fallback in extension/src/hub/deploy.ts detectDeploy runs plain `firebase deploy` with no build, so it uploads whatever stale dist/ the main checkout holds (Clearcard shipped its 12-15 dist four times on 12-17; found by the clearcard investigate-clearcard-deploy-changes chat). Run the package.json build script first when one exists (or show 'no build step' on the Deploy row), and say in the deploy log which build it shipped.",
+   "at": 1797508457460,
+   "from": "5d421d37-4b89-46f3-97fa-9c3fabe0188e",
+   "name": "Investigate ClearCard deploy changes",
+   "short": "Switchboard deploy:"
   }
  ],
  "removed": {
@@ -908,13 +916,13 @@
   {
    "id": "2b3dba33",
    "text": "Release Switchboard once Ship merges worktree to-do-357-fix-and-test-tester-bugs-cedd into main (gate on /hub/state ship[name=Switchboard].merge.text). CHANGELOG bullet: Desktop click targets reach 24 px: the New chat (i) buttons, the Plan stat filters, the Waiting on chip and its stop button, the Summary toggles, the Turn/Goal/Timer/Proactive buttons and the status bar usage strip. The usage strip drops its bars when the bar is short of room (an open Guide, a narrow window) instead of cutting off Codex week.",
+   "at": 1797508455373,
+   "by": "6626bcaf-28ee-4354-8f71-e18e02b1e254",
    "from": "4dcf6115-d517-4cd8-90b7-be5e100e728f",
    "name": "To-do 357: Fix and test tester bugs",
    "short": "Release Switchboard once Ship merges worktree...",
    "run": 362,
-   "auto": true,
-   "at": 1797508455373,
-   "by": "6626bcaf-28ee-4354-8f71-e18e02b1e254"
+   "auto": true
   },
   {
    "id": "be9d216e",
