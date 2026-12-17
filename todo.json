@@ -59,11 +59,11 @@
    "id": "1855ea2a",
    "text": "Release Switchboard once Ship merges worktree to-do-370-learn-checkproposals-extension-5483 into main (from chat 'To-do 370: Learn checkProposals'; gate on /hub/state ship[name=Switchboard].merge.text). CHANGELOG bullets: - Learn: memory consolidation no longer lists reworded lines as Added claims (ranges such as 11-84 for \"11 to 84\", ~60, designer/qa, 257's, a \\u2014 escape for a dash, a word after an escaped newline in a transcript); new numbers, paths and code words are still flagged. The proposals file is dated to the run's start. - Kit: memory-fix skips a proposal whose note changed after the proposals file and names it as skipped.",
    "at": 1797543483050,
+   "chat": "9fbe7f42-8032-40ee-90e2-8c26d0e21f05",
+   "host": "62903adf5e340f87",
    "from": "4875ca70-3bc2-4282-a840-81648eb0e946",
    "name": "To-do 370: Learn checkProposals (extension/src/hub/learn.ts)...",
    "short": "Release Switchboard once Ship merges worktree...",
-   "chat": "9fbe7f42-8032-40ee-90e2-8c26d0e21f05",
-   "host": "62903adf5e340f87",
    "run": 371,
    "auto": true
   }
@@ -892,7 +892,8 @@
   "1df80937": 1797540305384,
   "59daf33a": 1797540431731,
   "3504fee3": 1797541599904,
-  "7666740f": 1797543476009
+  "7666740f": 1797543476009,
+  "0a223fcc": 1797543720489
  },
  "order": {
   "ids": [
@@ -1018,5 +1019,6 @@
    "run": 361,
    "auto": true
   }
- ]
+ ],
+ "cleared": 1
 }
