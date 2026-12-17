@@ -56,18 +56,6 @@
    "stopped": true
   },
   {
-   "id": "15f59cce",
-   "text": "Release Switchboard once Ship merges worktree add-area-for-add-later-dc33 (chat \"Add area for add later\"). Read Ship's merge.text in /hub/state first. CHANGELOG lines: 'Ideas page: things to add to a project later and ideas for new projects, on a board by status (New, Soon, Someday, Done) with notes, links, project and To Plan; kept in ~/.claude/switchboard/ideas.json' and 'Tidy button in the message box, New chat and the Home ask box: one quick Haiku call fixes typos, filler and repeats and keeps your wording; keys never leave the Mac, ultrathink and ultracode are kept, Undo puts the text back'. Bump, package, install, then open Ideas and check the four reel ideas show.",
-   "at": 1797509950870,
-   "chat": "380f8968-4ceb-455d-a2a4-5122ed1b7e60",
-   "host": "62903adf5e340f87",
-   "from": "5b008261-34e9-4992-93a7-93ce8745e301",
-   "name": "Add area for add later",
-   "short": "Release Switchboard once Ship merges worktree...",
-   "run": 366,
-   "auto": true
-  },
-  {
    "id": "1df80937",
    "text": "Release Switchboard once Ship merges worktree to-do-365-switchboard-deploy-0ac6 (from chat 'To-do 365: Switchboard deploy'). CHANGELOG bullets: - Deploy: a Firebase project with a package.json build script now builds before `firebase deploy`, so Deploy now no longer uploads a stale dist/; without one the row reads 'Firebase, no build step'. - Deploy: each Firebase run log starts with the build and commit it shipped (plus uncommitted changes when the folder is dirty).",
    "at": 1797509947434,
@@ -909,7 +897,8 @@
   "5eb91a66": 1797509095157,
   "46b579f4": 1797509647932,
   "c450d00b": 1797509947582,
-  "6a2d1ea5": 1797539007048
+  "6a2d1ea5": 1797539007048,
+  "15f59cce": 1797539124947
  },
  "order": {
   "ids": [
@@ -927,6 +916,17 @@
  "seq": 366,
  "streak": 130,
  "ticked": [
+  {
+   "id": "15f59cce",
+   "text": "Release Switchboard once Ship merges worktree add-area-for-add-later-dc33 (chat \"Add area for add later\"). Read Ship's merge.text in /hub/state first. CHANGELOG lines: 'Ideas page: things to add to a project later and ideas for new projects, on a board by status (New, Soon, Someday, Done) with notes, links, project and To Plan; kept in ~/.claude/switchboard/ideas.json' and 'Tidy button in the message box, New chat and the Home ask box: one quick Haiku call fixes typos, filler and repeats and keeps your wording; keys never leave the Mac, ultrathink and ultracode are kept, Undo puts the text back'. Bump, package, install, then open Ideas and check the four reel ideas show.",
+   "from": "5b008261-34e9-4992-93a7-93ce8745e301",
+   "name": "Add area for add later",
+   "short": "Release Switchboard once Ship merges worktree...",
+   "run": 366,
+   "auto": true,
+   "at": 1797539124947,
+   "by": "380f8968-4ceb-455d-a2a4-5122ed1b7e60"
+  },
   {
    "id": "c450d00b",
    "text": "Switchboard deploy: the Firebase fallback in extension/src/hub/deploy.ts detectDeploy runs plain `firebase deploy` with no build, so it uploads whatever stale dist/ the main checkout holds (Clearcard shipped its 12-15 dist four times on 12-17; found by the clearcard investigate-clearcard-deploy-changes chat). Run the package.json build script first when one exists (or show 'no build step' on the Deploy row), and say in the deploy log which build it shipped.",
@@ -1021,18 +1021,6 @@
    "from": "c74fd393-7425-4bd6-a4f7-2dbb637222db",
    "name": "To-do 355: Fix and test tester bugs",
    "short": "Release Switchboard once Ship merges worktree..."
-  },
-  {
-   "id": "c125b136",
-   "text": "Release Switchboard once Ship merges worktree instagram-reel-bug-grouping-c299. CHANGELOG lines: Set up installs web-agent-testers and mobile-agent-testers (Pierre Raffalli, MIT); mobile-agent-testers starts off until a chat names mobile app testing. New bug-groups kit skill: groups a tester run's bugs, checks the to-do for each group's bug-group tag and sends only new groups with todo_add.",
-   "at": 1797506041950,
-   "by": "fc4012be-0d8f-455b-985b-5af2dc957c66",
-   "from": "71aa1ae9-d383-45cd-843a-21c7a33ec11b",
-   "name": "Instagram reel bug grouping",
-   "short": "Release Switchboard once Ship merges worktree...",
-   "run": 358,
-   "auto": true
   }
- ],
- "cleared": 1
+ ]
 }
