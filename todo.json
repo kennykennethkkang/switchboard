@@ -917,7 +917,9 @@
   "715a2b5f": 1797501043757,
   "4e71ae5b": 1797502155950,
   "ad34856a": 1797503406270,
-  "e3c5977a": 1797503655703
+  "e3c5977a": 1797503655703,
+  "17a70e49": 1797504266053,
+  "7a7a8ba9": 1797504266053
  },
  "order": {
   "ids": [
@@ -1041,5 +1043,6 @@
    "name": "To-do 348: Background job stop notice reaches the chat too late.",
    "short": "Ship usage-meter 0.6.22 (To-do 348, chat 3bc666dc:"
   }
- ]
+ ],
+ "cleared": 2
 }
