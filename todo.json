@@ -56,18 +56,6 @@
    "stopped": true
   },
   {
-   "id": "5eb91a66",
-   "text": "Investigate why qa-codex relayed Reports from unrelated Codex jobs: in chat To-do 357 (2026-12-17, brief /tmp/sb357/qa-codex-brief.md, a CSS review of the tap-target fix) it returned a deploy backend Report, then after a resend a src/lib/moneyView.ts Report from another repo; its own relay note flagged both as mismatched. Compare the Codex rollout the wrapper read with the one its codex exec started (claude-mods kit/agents/qa-codex.md, codex-screen.py) and fix the pickup.",
-   "at": 1797508463614,
-   "from": "4dcf6115-d517-4cd8-90b7-be5e100e728f",
-   "name": "To-do 357: Fix and test tester bugs",
-   "short": "Investigate why qa-codex relayed Reports from unrelated...",
-   "chat": "8fc3a9be-d812-447e-bada-fab8dc785ea1",
-   "host": "62903adf5e340f87",
-   "run": 363,
-   "auto": true
-  },
-  {
    "id": "46b579f4",
    "text": "Tester specs, from chat 'To-do 359: Phone at 200% zoom': arjun-plan.spec.ts and tom-phone-main-screens.spec.ts (.switchboard/testers/2026-12-17/web-agent-testers/tests/) fail at step s2 on every build. The guide no longer opens by itself (main's guide.tsx change), so the recorded 'Close guide' click finds nothing. Re-record or make that step optional, then rerun both against the demo (?demo=1) and confirm the s3-zoom-1 and s7-zoom-2 checks pass.",
    "at": 1797507107193,
@@ -899,7 +887,8 @@
   "9ac15f71": 1797507057093,
   "f716e29b": 1797507351008,
   "be9d216e": 1797508220066,
-  "2b3dba33": 1797508455373
+  "2b3dba33": 1797508455373,
+  "5eb91a66": 1797509095157
  },
  "order": {
   "ids": [
@@ -917,6 +906,17 @@
  "seq": 363,
  "streak": 130,
  "ticked": [
+  {
+   "id": "5eb91a66",
+   "text": "Investigate why qa-codex relayed Reports from unrelated Codex jobs: in chat To-do 357 (2026-12-17, brief /tmp/sb357/qa-codex-brief.md, a CSS review of the tap-target fix) it returned a deploy backend Report, then after a resend a src/lib/moneyView.ts Report from another repo; its own relay note flagged both as mismatched. Compare the Codex rollout the wrapper read with the one its codex exec started (claude-mods kit/agents/qa-codex.md, codex-screen.py) and fix the pickup.",
+   "from": "4dcf6115-d517-4cd8-90b7-be5e100e728f",
+   "name": "To-do 357: Fix and test tester bugs",
+   "short": "Investigate why qa-codex relayed Reports from unrelated...",
+   "run": 363,
+   "auto": true,
+   "at": 1797509095157,
+   "by": "8fc3a9be-d812-447e-bada-fab8dc785ea1"
+  },
   {
    "id": "2b3dba33",
    "text": "Release Switchboard once Ship merges worktree to-do-357-fix-and-test-tester-bugs-cedd into main (gate on /hub/state ship[name=Switchboard].merge.text). CHANGELOG bullet: Desktop click targets reach 24 px: the New chat (i) buttons, the Plan stat filters, the Waiting on chip and its stop button, the Summary toggles, the Turn/Goal/Timer/Proactive buttons and the status bar usage strip. The usage strip drops its bars when the bar is short of room (an open Guide, a narrow window) instead of cutting off Codex week.",
@@ -1010,17 +1010,6 @@
    "name": "Instagram reel bug grouping",
    "short": "Fix and test tester bugs:",
    "run": 356,
-   "auto": true
-  },
-  {
-   "id": "4e71ae5b",
-   "text": "Fix and test tester bugs: Guide panel covers the screen (Guide panel), 2 bugs: 1) Opens by itself on a fresh load and covers most of Home on a 320 px phone, Needs-you cards hidden, text cut off at the bottom edge, close x easy to miss; iPhone SE, Galaxy S24; /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/runs/tom/001.png 2) On desktop it takes about a third of the width on every screen; Desktop Chrome 1280; /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/runs/nadia/003.png Report: /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/REPORT.md. Fix each, then rerun the tester path to confirm. bug-group 8216b6e0",
-   "at": 1797502155950,
-   "by": "c74fd393-7425-4bd6-a4f7-2dbb637222db",
-   "from": "71aa1ae9-d383-45cd-843a-21c7a33ec11b",
-   "name": "Instagram reel bug grouping",
-   "short": "Fix and test tester bugs:",
-   "run": 355,
    "auto": true
   }
  ]
