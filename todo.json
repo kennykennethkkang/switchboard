@@ -58,10 +58,14 @@
   {
    "id": "715a2b5f",
    "text": "Release Switchboard once Ship merges worktree https-www-instagram-com-reel-ea90 (Reverse API Engineer in Set up: setup.json tools entry, credits, CHANGELOG Unreleased line). Read Ship's merge.text first.",
-   "at": 1797499615397,
+   "at": 1797499845175,
    "from": "732544ea-175b-4679-b1e7-b68c1aa7ef81",
    "name": "Https www instagram com reel",
-   "short": "Release Switchboard once Ship merges worktree..."
+   "short": "Release Switchboard once Ship merges worktree...",
+   "chat": "972b3cc9-159a-43db-a3b6-ee9d7e9350d0",
+   "host": "62903adf5e340f87",
+   "run": 354,
+   "auto": true
   }
  ],
  "removed": {
@@ -880,19 +884,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 353,
+ "seq": 354,
  "streak": 130,
  "ticked": [
   {
    "id": "bd301cf7",
    "text": "Release Switchboard after Ship merges worktree resume-for-the-codex-is-892a (chat \"Resume for the codex is a bit buggy\"): Codex pause now lifts on an early Codex reset. Bullet is under \"## Unreleased\" in extension/CHANGELOG.md. After install, check ~/.claude/switchboard/codex-limits.json no longer says paused while codex_seven_day reads low with a reset after the pause resumeAt.",
+   "at": 1797499838877,
+   "by": "76b0154c-0459-4afd-b11e-97b6ed5eb502",
    "from": "5385e36c-3087-4186-aa46-2a875d957c04",
    "name": "Resume for the codex is",
    "short": "Release Switchboard after Ship merges worktree...",
    "run": 353,
-   "auto": true,
-   "at": 1797499838877,
-   "by": "76b0154c-0459-4afd-b11e-97b6ed5eb502"
+   "auto": true
   },
   {
    "id": "a6b0fa65",
