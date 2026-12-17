@@ -58,10 +58,14 @@
   {
    "id": "c125b136",
    "text": "Release Switchboard once Ship merges worktree instagram-reel-bug-grouping-c299. CHANGELOG lines: Set up installs web-agent-testers and mobile-agent-testers (Pierre Raffalli, MIT); mobile-agent-testers starts off until a chat names mobile app testing. New bug-groups kit skill: groups a tester run's bugs, checks the to-do for each group's bug-group tag and sends only new groups with todo_add.",
-   "at": 1797501208252,
+   "at": 1797505816469,
    "from": "71aa1ae9-d383-45cd-843a-21c7a33ec11b",
    "name": "Instagram reel bug grouping",
-   "short": "Release Switchboard once Ship merges worktree..."
+   "short": "Release Switchboard once Ship merges worktree...",
+   "chat": "fc4012be-0d8f-455b-985b-5af2dc957c66",
+   "host": "62903adf5e340f87",
+   "run": 358,
+   "auto": true
   },
   {
    "id": "1103128f",
@@ -935,7 +939,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 357,
+ "seq": 358,
  "streak": 130,
  "ticked": [
   {
