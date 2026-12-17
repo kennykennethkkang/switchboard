@@ -54,18 +54,6 @@
    "run": 338,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "1855ea2a",
-   "text": "Release Switchboard once Ship merges worktree to-do-370-learn-checkproposals-extension-5483 into main (from chat 'To-do 370: Learn checkProposals'; gate on /hub/state ship[name=Switchboard].merge.text). CHANGELOG bullets: - Learn: memory consolidation no longer lists reworded lines as Added claims (ranges such as 11-84 for \"11 to 84\", ~60, designer/qa, 257's, a \\u2014 escape for a dash, a word after an escaped newline in a transcript); new numbers, paths and code words are still flagged. The proposals file is dated to the run's start. - Kit: memory-fix skips a proposal whose note changed after the proposals file and names it as skipped.",
-   "at": 1797543483050,
-   "chat": "9fbe7f42-8032-40ee-90e2-8c26d0e21f05",
-   "host": "62903adf5e340f87",
-   "from": "4875ca70-3bc2-4282-a840-81648eb0e946",
-   "name": "To-do 370: Learn checkProposals (extension/src/hub/learn.ts)...",
-   "short": "Release Switchboard once Ship merges worktree...",
-   "run": 371,
-   "auto": true
   }
  ],
  "removed": {
@@ -894,7 +882,8 @@
   "3504fee3": 1797541599904,
   "7666740f": 1797543476009,
   "0a223fcc": 1797543720489,
-  "826a3776": 1797544068481
+  "826a3776": 1797544068481,
+  "1855ea2a": 1797544095772
  },
  "order": {
   "ids": [
@@ -913,17 +902,24 @@
  "streak": 130,
  "ticked": [
   {
+   "id": "1855ea2a",
+   "text": "Release Switchboard once Ship merges worktree to-do-370-learn-checkproposals-extension-5483 into main (from chat 'To-do 370: Learn checkProposals'; gate on /hub/state ship[name=Switchboard].merge.text). CHANGELOG bullets: - Learn: memory consolidation no longer lists reworded lines as Added claims (ranges such as 11-84 for \"11 to 84\", ~60, designer/qa, 257's, a \\u2014 escape for a dash, a word after an escaped newline in a transcript); new numbers, paths and code words are still flagged. The proposals file is dated to the run's start. - Kit: memory-fix skips a proposal whose note changed after the proposals file and names it as skipped.",
+   "from": "4875ca70-3bc2-4282-a840-81648eb0e946",
+   "name": "To-do 370: Learn checkProposals (extension/src/hub/learn.ts)...",
+   "short": "Release Switchboard once Ship merges worktree...",
+   "run": 371,
+   "auto": true,
+   "at": 1797544095772,
+   "by": "9fbe7f42-8032-40ee-90e2-8c26d0e21f05"
+  },
+  {
    "id": "826a3776",
    "text": "to-do 7666740f, a fix for the check that wrongly flags reworded lines. A newer edit to the memory note says worktree to-do-370 already fixed this. That fix goes live after it is merged and released.",
    "at": 1797544068481,
    "from": "30bc6042-2799-41ea-afb1-48df28bc6b47",
    "name": "To-do 368: Memory consolidation",
    "why": "later",
-   "short": "Merge and release the fix for reworded lines being flagged",
-   "shipped": {
-    "sha": "CHANGEL",
-    "subject": "Learn: memory consolidation no longer lists reworded lines as Added claims (ranges such as 11-84 for \"11 to 84\", ~60, designer/qa, 257's, a \\u2014 escape for a dash, a word after an escaped newline in"
-   }
+   "short": "Merge and release the fix for reworded lines being flagged"
   },
   {
    "id": "7666740f",
@@ -1009,17 +1005,6 @@
    "name": "To-do 357: Fix and test tester bugs",
    "short": "Investigate why qa-codex relayed Reports from unrelated...",
    "run": 363,
-   "auto": true
-  },
-  {
-   "id": "2b3dba33",
-   "text": "Release Switchboard once Ship merges worktree to-do-357-fix-and-test-tester-bugs-cedd into main (gate on /hub/state ship[name=Switchboard].merge.text). CHANGELOG bullet: Desktop click targets reach 24 px: the New chat (i) buttons, the Plan stat filters, the Waiting on chip and its stop button, the Summary toggles, the Turn/Goal/Timer/Proactive buttons and the status bar usage strip. The usage strip drops its bars when the bar is short of room (an open Guide, a narrow window) instead of cutting off Codex week.",
-   "at": 1797508455373,
-   "by": "6626bcaf-28ee-4354-8f71-e18e02b1e254",
-   "from": "4dcf6115-d517-4cd8-90b7-be5e100e728f",
-   "name": "To-do 357: Fix and test tester bugs",
-   "short": "Release Switchboard once Ship merges worktree...",
-   "run": 362,
    "auto": true
   }
  ]
