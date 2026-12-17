@@ -56,18 +56,6 @@
    "stopped": true
   },
   {
-   "id": "9edbf7ce",
-   "text": "Fix and test tester bugs: Tap and click targets under 24 px (New chat dialog, Plan filters, Chats), 5 bugs: 1) New chat dialog: the About (i) buttons for Research, Workbench, Project, Model, Attach are 18 px wide; Galaxy S24; /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/runs/arjun/004.png 2) Plan: section filters (TO DECIDE and the others) are 15.6 px high; Desktop Chrome 3) Chats desktop: Waiting on chip 12 px high, its stop button 16x16, Summary toggles 20 px, Turn/Goal/Timer/Proactive tabs 22 px; Desktop Chrome; /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/runs/nadia/002.png 4) Desktop status bar usage strip (5h / Week / Codex week) is truncated and scrolls sideways inside a 12 px tall box; /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/runs/nadia/003.png 5) Known-bug checks recorded in arjun-new-chat.spec.ts and nadia-plan-todo.spec.ts Report: /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/REPORT.md. Fix each, then rerun the tester path to confirm. bug-group 2f6d2ec4",
-   "at": 1797504270302,
-   "from": "71aa1ae9-d383-45cd-843a-21c7a33ec11b",
-   "name": "Instagram reel bug grouping",
-   "short": "Fix and test tester bugs:",
-   "chat": "4dcf6115-d517-4cd8-90b7-be5e100e728f",
-   "host": "62903adf5e340f87",
-   "run": 357,
-   "auto": true
-  },
-  {
    "id": "c125b136",
    "text": "Release Switchboard once Ship merges worktree instagram-reel-bug-grouping-c299. CHANGELOG lines: Set up installs web-agent-testers and mobile-agent-testers (Pierre Raffalli, MIT); mobile-agent-testers starts off until a chat names mobile app testing. New bug-groups kit skill: groups a tester run's bugs, checks the to-do for each group's bug-group tag and sends only new groups with todo_add.",
    "at": 1797501208252,
@@ -923,7 +911,8 @@
   "ad34856a": 1797503406270,
   "e3c5977a": 1797503655703,
   "17a70e49": 1797504266053,
-  "7a7a8ba9": 1797504266053
+  "7a7a8ba9": 1797504266053,
+  "9edbf7ce": 1797505814231
  },
  "order": {
   "ids": [
@@ -941,6 +930,17 @@
  "seq": 357,
  "streak": 130,
  "ticked": [
+  {
+   "id": "9edbf7ce",
+   "text": "Fix and test tester bugs: Tap and click targets under 24 px (New chat dialog, Plan filters, Chats), 5 bugs: 1) New chat dialog: the About (i) buttons for Research, Workbench, Project, Model, Attach are 18 px wide; Galaxy S24; /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/runs/arjun/004.png 2) Plan: section filters (TO DECIDE and the others) are 15.6 px high; Desktop Chrome 3) Chats desktop: Waiting on chip 12 px high, its stop button 16x16, Summary toggles 20 px, Turn/Goal/Timer/Proactive tabs 22 px; Desktop Chrome; /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/runs/nadia/002.png 4) Desktop status bar usage strip (5h / Week / Codex week) is truncated and scrolls sideways inside a 12 px tall box; /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/runs/nadia/003.png 5) Known-bug checks recorded in arjun-new-chat.spec.ts and nadia-plan-todo.spec.ts Report: /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/REPORT.md. Fix each, then rerun the tester path to confirm. bug-group 2f6d2ec4",
+   "from": "71aa1ae9-d383-45cd-843a-21c7a33ec11b",
+   "name": "Instagram reel bug grouping",
+   "short": "Fix and test tester bugs:",
+   "run": 357,
+   "auto": true,
+   "at": 1797505814231,
+   "by": "4dcf6115-d517-4cd8-90b7-be5e100e728f"
+  },
   {
    "id": "e3c5977a",
    "text": "Fix and test tester bugs: Phone layout breaks at 200% zoom (Bottom nav, Plan, Settings at 200% zoom), 4 bugs: 1) Page scrolls sideways at 200% zoom (wat zoom check: 32 problems on Galaxy S24); iPhone SE, Galaxy S24; /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/runs/tom/010.png 2) Bottom tab labels (Home 10 need you, Chats 12 open, Research) cut off at 200% zoom; iPhone SE, Galaxy S24 3) Settings: \"Not checked yet.\" drawn over \"Keep awake\" at 200% zoom; iPhone SE 4) Known-bug checks recorded in web-agent-testers/tests tom-phone-main-screens.spec.ts and arjun-plan.spec.ts Report: /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/REPORT.md. Fix each, then rerun the tester path to confirm. bug-group b2bd78c0",
@@ -1038,14 +1038,6 @@
    "short": "Release Switchboard (next patch after 0.21.275) once...",
    "run": 349,
    "auto": true
-  },
-  {
-   "id": "991123fd",
-   "text": "Ship usage-meter 0.6.22 (To-do 348, chat 3bc666dc: Switchboard's stop notice for a silent background job now also shows on the lead's next tool call) in the next Switchboard release. It is live on this Mac from the plugin cache already; the VSIX copy in extension/kit/mods/usage-meter needs a build that copies claude-mods/usage-meter (a CLAUDE_MODS_KIT=/nonexistent package skips it). CHANGELOG line: 'usage-meter 0.6.22: when Switchboard stops a silent background job, the chat sees it on its next tool call instead of after its turn ends.'",
-   "at": 1797382623907,
-   "from": "3bc666dc-77cc-4675-9864-1549e474653c",
-   "name": "To-do 348: Background job stop notice reaches the chat too late.",
-   "short": "Ship usage-meter 0.6.22 (To-do 348, chat 3bc666dc:"
   }
  ]
 }
