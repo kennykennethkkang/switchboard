@@ -58,10 +58,14 @@
   {
    "id": "2b3dba33",
    "text": "Release Switchboard once Ship merges worktree to-do-357-fix-and-test-tester-bugs-cedd into main (gate on /hub/state ship[name=Switchboard].merge.text). CHANGELOG bullet: Desktop click targets reach 24 px: the New chat (i) buttons, the Plan stat filters, the Waiting on chip and its stop button, the Summary toggles, the Turn/Goal/Timer/Proactive buttons and the status bar usage strip. The usage strip drops its bars when the bar is short of room (an open Guide, a narrow window) instead of cutting off Codex week.",
-   "at": 1797505814479,
+   "at": 1797508223535,
    "from": "4dcf6115-d517-4cd8-90b7-be5e100e728f",
    "name": "To-do 357: Fix and test tester bugs",
-   "short": "Release Switchboard once Ship merges worktree..."
+   "short": "Release Switchboard once Ship merges worktree...",
+   "chat": "6626bcaf-28ee-4354-8f71-e18e02b1e254",
+   "host": "62903adf5e340f87",
+   "run": 362,
+   "auto": true
   },
   {
    "id": "5eb91a66",
@@ -909,19 +913,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 361,
+ "seq": 362,
  "streak": 130,
  "ticked": [
   {
    "id": "be9d216e",
    "text": "Compact the Switchboard project memory index (~/.claude/projects/-Users-kennykennethkkang-Documents-GitHub-Switchboard/memory/MEMORY.md, 161 lines) to under 140 lines with the memory-fix skill: merge related notes, keep one line per entry. Flagged by the memory hook in chat 'To-do 356: Fix and test tester bugs'.",
+   "at": 1797508220066,
+   "by": "d16941ba-a7ca-43ca-ace5-60769f228fac",
    "from": "07f4f952-131e-444e-9ba2-a1897e617dd3",
    "name": "To-do 356: Fix and test tester bugs",
    "short": "Compact the Switchboard project memory index...",
    "run": 361,
-   "auto": true,
-   "at": 1797508220066,
-   "by": "d16941ba-a7ca-43ca-ace5-60769f228fac"
+   "auto": true
   },
   {
    "id": "f716e29b",
