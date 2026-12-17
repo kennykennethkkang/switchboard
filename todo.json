@@ -56,18 +56,6 @@
    "stopped": true
   },
   {
-   "id": "c450d00b",
-   "text": "Switchboard deploy: the Firebase fallback in extension/src/hub/deploy.ts detectDeploy runs plain `firebase deploy` with no build, so it uploads whatever stale dist/ the main checkout holds (Clearcard shipped its 12-15 dist four times on 12-17; found by the clearcard investigate-clearcard-deploy-changes chat). Run the package.json build script first when one exists (or show 'no build step' on the Deploy row), and say in the deploy log which build it shipped.",
-   "at": 1797509650893,
-   "chat": "81bfede2-8fe4-4330-a079-a5b179e739e0",
-   "host": "62903adf5e340f87",
-   "from": "5d421d37-4b89-46f3-97fa-9c3fabe0188e",
-   "name": "Investigate ClearCard deploy changes",
-   "short": "Switchboard deploy:",
-   "run": 365,
-   "auto": true
-  },
-  {
    "id": "15f59cce",
    "text": "Release Switchboard once Ship merges worktree add-area-for-add-later-dc33 (chat \"Add area for add later\"). Read Ship's merge.text in /hub/state first. CHANGELOG lines: 'Ideas page: things to add to a project later and ideas for new projects, on a board by status (New, Soon, Someday, Done) with notes, links, project and To Plan; kept in ~/.claude/switchboard/ideas.json' and 'Tidy button in the message box, New chat and the Home ask box: one quick Haiku call fixes typos, filler and repeats and keeps your wording; keys never leave the Mac, ultrathink and ultracode are kept, Undo puts the text back'. Bump, package, install, then open Ideas and check the four reel ideas show.",
    "at": 1797509673536,
@@ -901,7 +889,8 @@
   "be9d216e": 1797508220066,
   "2b3dba33": 1797508455373,
   "5eb91a66": 1797509095157,
-  "46b579f4": 1797509647932
+  "46b579f4": 1797509647932,
+  "c450d00b": 1797509947582
  },
  "order": {
   "ids": [
@@ -919,6 +908,17 @@
  "seq": 365,
  "streak": 130,
  "ticked": [
+  {
+   "id": "c450d00b",
+   "text": "Switchboard deploy: the Firebase fallback in extension/src/hub/deploy.ts detectDeploy runs plain `firebase deploy` with no build, so it uploads whatever stale dist/ the main checkout holds (Clearcard shipped its 12-15 dist four times on 12-17; found by the clearcard investigate-clearcard-deploy-changes chat). Run the package.json build script first when one exists (or show 'no build step' on the Deploy row), and say in the deploy log which build it shipped.",
+   "from": "5d421d37-4b89-46f3-97fa-9c3fabe0188e",
+   "name": "Investigate ClearCard deploy changes",
+   "short": "Switchboard deploy:",
+   "run": 365,
+   "auto": true,
+   "at": 1797509947582,
+   "by": "81bfede2-8fe4-4330-a079-a5b179e739e0"
+  },
   {
    "id": "46b579f4",
    "text": "Tester specs, from chat 'To-do 359: Phone at 200% zoom': arjun-plan.spec.ts and tom-phone-main-screens.spec.ts (.switchboard/testers/2026-12-17/web-agent-testers/tests/) fail at step s2 on every build. The guide no longer opens by itself (main's guide.tsx change), so the recorded 'Close guide' click finds nothing. Re-record or make that step optional, then rerun both against the demo (?demo=1) and confirm the s3-zoom-1 and s7-zoom-2 checks pass.",
@@ -1012,17 +1012,6 @@
    "name": "Instagram reel bug grouping",
    "short": "Release Switchboard once Ship merges worktree...",
    "run": 358,
-   "auto": true
-  },
-  {
-   "id": "9edbf7ce",
-   "text": "Fix and test tester bugs: Tap and click targets under 24 px (New chat dialog, Plan filters, Chats), 5 bugs: 1) New chat dialog: the About (i) buttons for Research, Workbench, Project, Model, Attach are 18 px wide; Galaxy S24; /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/runs/arjun/004.png 2) Plan: section filters (TO DECIDE and the others) are 15.6 px high; Desktop Chrome 3) Chats desktop: Waiting on chip 12 px high, its stop button 16x16, Summary toggles 20 px, Turn/Goal/Timer/Proactive tabs 22 px; Desktop Chrome; /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/runs/nadia/002.png 4) Desktop status bar usage strip (5h / Week / Codex week) is truncated and scrolls sideways inside a 12 px tall box; /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/runs/nadia/003.png 5) Known-bug checks recorded in arjun-new-chat.spec.ts and nadia-plan-todo.spec.ts Report: /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/REPORT.md. Fix each, then rerun the tester path to confirm. bug-group 2f6d2ec4",
-   "at": 1797505814231,
-   "by": "4dcf6115-d517-4cd8-90b7-be5e100e728f",
-   "from": "71aa1ae9-d383-45cd-843a-21c7a33ec11b",
-   "name": "Instagram reel bug grouping",
-   "short": "Fix and test tester bugs:",
-   "run": 357,
    "auto": true
   }
  ]
