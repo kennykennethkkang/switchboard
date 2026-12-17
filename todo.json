@@ -102,6 +102,14 @@
    "from": "07f4f952-131e-444e-9ba2-a1897e617dd3",
    "name": "To-do 356: Fix and test tester bugs",
    "short": "Release Switchboard once Ship merges worktree..."
+  },
+  {
+   "id": "be9d216e",
+   "text": "Compact the Switchboard project memory index (~/.claude/projects/-Users-kennykennethkkang-Documents-GitHub-Switchboard/memory/MEMORY.md, 161 lines) to under 140 lines with the memory-fix skill: merge related notes, keep one line per entry. Flagged by the memory hook in chat 'To-do 356: Fix and test tester bugs'.",
+   "at": 1797503728508,
+   "from": "07f4f952-131e-444e-9ba2-a1897e617dd3",
+   "name": "To-do 356: Fix and test tester bugs",
+   "short": "Compact the Switchboard project memory index..."
   }
  ],
  "removed": {
@@ -930,13 +938,13 @@
   {
    "id": "e3c5977a",
    "text": "Fix and test tester bugs: Phone layout breaks at 200% zoom (Bottom nav, Plan, Settings at 200% zoom), 4 bugs: 1) Page scrolls sideways at 200% zoom (wat zoom check: 32 problems on Galaxy S24); iPhone SE, Galaxy S24; /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/runs/tom/010.png 2) Bottom tab labels (Home 10 need you, Chats 12 open, Research) cut off at 200% zoom; iPhone SE, Galaxy S24 3) Settings: \"Not checked yet.\" drawn over \"Keep awake\" at 200% zoom; iPhone SE 4) Known-bug checks recorded in web-agent-testers/tests tom-phone-main-screens.spec.ts and arjun-plan.spec.ts Report: /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/REPORT.md. Fix each, then rerun the tester path to confirm. bug-group b2bd78c0",
+   "at": 1797503655703,
+   "by": "07f4f952-131e-444e-9ba2-a1897e617dd3",
    "from": "71aa1ae9-d383-45cd-843a-21c7a33ec11b",
    "name": "Instagram reel bug grouping",
    "short": "Fix and test tester bugs:",
    "run": 356,
-   "auto": true,
-   "at": 1797503655703,
-   "by": "07f4f952-131e-444e-9ba2-a1897e617dd3"
+   "auto": true
   },
   {
    "id": "4e71ae5b",
