@@ -59,11 +59,11 @@
    "id": "15f59cce",
    "text": "Release Switchboard once Ship merges worktree add-area-for-add-later-dc33 (chat \"Add area for add later\"). Read Ship's merge.text in /hub/state first. CHANGELOG lines: 'Ideas page: things to add to a project later and ideas for new projects, on a board by status (New, Soon, Someday, Done) with notes, links, project and To Plan; kept in ~/.claude/switchboard/ideas.json' and 'Tidy button in the message box, New chat and the Home ask box: one quick Haiku call fixes typos, filler and repeats and keeps your wording; keys never leave the Mac, ultrathink and ultracode are kept, Undo puts the text back'. Bump, package, install, then open Ideas and check the four reel ideas show.",
    "at": 1797509950870,
+   "chat": "380f8968-4ceb-455d-a2a4-5122ed1b7e60",
+   "host": "62903adf5e340f87",
    "from": "5b008261-34e9-4992-93a7-93ce8745e301",
    "name": "Add area for add later",
    "short": "Release Switchboard once Ship merges worktree...",
-   "chat": "380f8968-4ceb-455d-a2a4-5122ed1b7e60",
-   "host": "62903adf5e340f87",
    "run": 366,
    "auto": true
   },
@@ -74,6 +74,12 @@
    "from": "81bfede2-8fe4-4330-a079-a5b179e739e0",
    "name": "To-do 365: Switchboard deploy",
    "short": "Release Switchboard once Ship merges worktree..."
+  },
+  {
+   "id": "59daf33a",
+   "text": "Memory consolidation: 9 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-17-325c2dbe.md, 7 adding claims with no source (marked unproven). Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
+   "at": 1797534490161,
+   "short": "Memory consolidation:"
   }
  ],
  "removed": {
