@@ -82,6 +82,14 @@
    "from": "71aa1ae9-d383-45cd-843a-21c7a33ec11b",
    "name": "Instagram reel bug grouping",
    "short": "Fix and test tester bugs:"
+  },
+  {
+   "id": "9edbf7ce",
+   "text": "Fix and test tester bugs: Tap and click targets under 24 px (New chat dialog, Plan filters, Chats), 5 bugs: 1) New chat dialog: the About (i) buttons for Research, Workbench, Project, Model, Attach are 18 px wide; Galaxy S24; /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/runs/arjun/004.png 2) Plan: section filters (TO DECIDE and the others) are 15.6 px high; Desktop Chrome 3) Chats desktop: Waiting on chip 12 px high, its stop button 16x16, Summary toggles 20 px, Turn/Goal/Timer/Proactive tabs 22 px; Desktop Chrome; /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/runs/nadia/002.png 4) Desktop status bar usage strip (5h / Week / Codex week) is truncated and scrolls sideways inside a 12 px tall box; /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/runs/nadia/003.png 5) Known-bug checks recorded in arjun-new-chat.spec.ts and nadia-plan-todo.spec.ts Report: /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/testers/2026-12-17/web-agent-testers/REPORT.md. Fix each, then rerun the tester path to confirm. bug-group 2f6d2ec4",
+   "at": 1797500841327,
+   "from": "71aa1ae9-d383-45cd-843a-21c7a33ec11b",
+   "name": "Instagram reel bug grouping",
+   "short": "Fix and test tester bugs:"
   }
  ],
  "removed": {
