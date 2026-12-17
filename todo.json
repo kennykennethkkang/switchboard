@@ -58,10 +58,14 @@
   {
    "id": "f716e29b",
    "text": "Compact the Switchboard project MEMORY.md index from 160 to under 140 lines (one line per entry; merge or drop stale entries, move detail into topic files), from chat Instagram reel bug grouping. Snapshot it first with ~/.claude/skills/aar/scripts/snapshot.mjs, check recall with memory-gold.mjs --save/--base, then run memory-health.mjs.",
-   "at": 1797503356916,
+   "at": 1797507068317,
    "from": "71aa1ae9-d383-45cd-843a-21c7a33ec11b",
    "name": "Instagram reel bug grouping",
-   "short": "Compact the Switchboard project MEMORY.md index from 160..."
+   "short": "Compact the Switchboard project MEMORY.md index from 160...",
+   "chat": "d16941ba-a7ca-43ca-ace5-60769f228fac",
+   "host": "62903adf5e340f87",
+   "run": 360,
+   "auto": true
   },
   {
    "id": "be9d216e",
@@ -915,19 +919,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 359,
+ "seq": 360,
  "streak": 130,
  "ticked": [
   {
    "id": "9ac15f71",
    "text": "Phone at 200% zoom (160-215 px wide), from chat 'To-do 356: Fix and test tester bugs': Chats and Research still fail the web-agent-testers zoom check. Chats: card titles line-clamped (span cut 45 px high), the 'N working · at least M min left' line cut, 'Waiting on ...' wait chip drawn over the card question and 'active now' text, 'ARCHIVE · 4 CHATS' cut. Research: list titles line-clamped (39 px high). Reproduce with node /tmp/z356/measure.mjs webkit 'iPhone SE' chats,research against the demo (?demo=1), or the zoomLayout check in .switchboard/testers/2026-12-17/web-agent-testers/tests/arjun-plan.spec.ts. Put fixes inside @media (max-width: 299px) like the nav.css block.",
+   "at": 1797507057093,
+   "by": "09ae1bf0-b6cd-4982-b019-c5cc88eee9a6",
    "from": "07f4f952-131e-444e-9ba2-a1897e617dd3",
    "name": "To-do 356: Fix and test tester bugs",
    "short": "Phone at 200% zoom (160-215 px wide), from chat 'To-do 356:",
    "run": 359,
-   "auto": true,
-   "at": 1797507057093,
-   "by": "09ae1bf0-b6cd-4982-b019-c5cc88eee9a6"
+   "auto": true
   },
   {
    "id": "de76252d",
