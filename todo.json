@@ -56,18 +56,6 @@
    "stopped": true
   },
   {
-   "id": "9ac15f71",
-   "text": "Phone at 200% zoom (160-215 px wide), from chat 'To-do 356: Fix and test tester bugs': Chats and Research still fail the web-agent-testers zoom check. Chats: card titles line-clamped (span cut 45 px high), the 'N working · at least M min left' line cut, 'Waiting on ...' wait chip drawn over the card question and 'active now' text, 'ARCHIVE · 4 CHATS' cut. Research: list titles line-clamped (39 px high). Reproduce with node /tmp/z356/measure.mjs webkit 'iPhone SE' chats,research against the demo (?demo=1), or the zoomLayout check in .switchboard/testers/2026-12-17/web-agent-testers/tests/arjun-plan.spec.ts. Put fixes inside @media (max-width: 299px) like the nav.css block.",
-   "at": 1797506086823,
-   "from": "07f4f952-131e-444e-9ba2-a1897e617dd3",
-   "name": "To-do 356: Fix and test tester bugs",
-   "short": "Phone at 200% zoom (160-215 px wide), from chat 'To-do 356:",
-   "chat": "09ae1bf0-b6cd-4982-b019-c5cc88eee9a6",
-   "host": "62903adf5e340f87",
-   "run": 359,
-   "auto": true
-  },
-  {
    "id": "f716e29b",
    "text": "Compact the Switchboard project MEMORY.md index from 160 to under 140 lines (one line per entry; merge or drop stale entries, move detail into topic files), from chat Instagram reel bug grouping. Snapshot it first with ~/.claude/skills/aar/scripts/snapshot.mjs, check recall with memory-gold.mjs --save/--base, then run memory-health.mjs.",
    "at": 1797503356916,
@@ -911,7 +899,8 @@
   "9edbf7ce": 1797505814231,
   "c125b136": 1797506041950,
   "1103128f": 1797506043350,
-  "de76252d": 1797506043744
+  "de76252d": 1797506043744,
+  "9ac15f71": 1797507057093
  },
  "order": {
   "ids": [
@@ -929,6 +918,17 @@
  "seq": 359,
  "streak": 130,
  "ticked": [
+  {
+   "id": "9ac15f71",
+   "text": "Phone at 200% zoom (160-215 px wide), from chat 'To-do 356: Fix and test tester bugs': Chats and Research still fail the web-agent-testers zoom check. Chats: card titles line-clamped (span cut 45 px high), the 'N working · at least M min left' line cut, 'Waiting on ...' wait chip drawn over the card question and 'active now' text, 'ARCHIVE · 4 CHATS' cut. Research: list titles line-clamped (39 px high). Reproduce with node /tmp/z356/measure.mjs webkit 'iPhone SE' chats,research against the demo (?demo=1), or the zoomLayout check in .switchboard/testers/2026-12-17/web-agent-testers/tests/arjun-plan.spec.ts. Put fixes inside @media (max-width: 299px) like the nav.css block.",
+   "from": "07f4f952-131e-444e-9ba2-a1897e617dd3",
+   "name": "To-do 356: Fix and test tester bugs",
+   "short": "Phone at 200% zoom (160-215 px wide), from chat 'To-do 356:",
+   "run": 359,
+   "auto": true,
+   "at": 1797507057093,
+   "by": "09ae1bf0-b6cd-4982-b019-c5cc88eee9a6"
+  },
   {
    "id": "de76252d",
    "text": "Release Switchboard once Ship merges worktree to-do-356-fix-and-test-tester-bugs-1151 into main (gate on /hub/state ship[name=Switchboard].merge.text). CHANGELOG bullet: Phone at 200% zoom: the bottom tabs keep their full labels and swipe sideways, Home, Plan and Settings no longer scroll sideways or draw text over text (web CSS only, rules under 299 px plus minmax(0, 1fr) columns on .sh-home, .sh-ask, .fr, .tdo).",
@@ -1021,17 +1021,6 @@
    "from": "0fd76ee9-643f-49a0-875d-a4d56e52911f",
    "name": "Sync Research folder organization with",
    "short": "Release the Research Finder folder sync (chat \"Sync..."
-  },
-  {
-   "id": "1b0f79b0",
-   "text": "Release the Firebase deploy account fix from chat 'Fix deploy button problem' once Ship merges worktree fix-deploy-button-problem-a7c6: CHANGELOG line 'Deploy now and auto deploy pick the signed-in Firebase account that owns the project and pin it to the folder, so a second account no longer fails with a permission error.' Bump, package, install.",
-   "at": 1797418367684,
-   "by": "c689168f-e7ee-4938-ba79-551e59118fa5",
-   "from": "91b13926-bf5d-482e-a835-ad9289c308f7",
-   "name": "Fix deploy button problem",
-   "short": "Release the Firebase deploy account fix from chat 'Fix...",
-   "run": 352,
-   "auto": true
   }
  ]
 }
