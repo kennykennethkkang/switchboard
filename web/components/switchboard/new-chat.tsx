@@ -17,7 +17,7 @@ import { relatedChat } from '@/lib/related-chat'
 import { ModelEffort } from './model-effort'
 import { MODELS, fiveHourUse, runFields, startPicks, type RunPicks } from '@/lib/model-effort'
 import { autoLoop, codeTask, everyOf, everyText, scheduleText, statsOf, taskLabel, type AutoLoop, type Every, type LoopChoice, type LoopMode, type LoopPick, type SmartLoop } from '@/lib/loop'
-import { EVERY_OPTIONS, LoopSeg, MODES, PROACTIVE_NOTE } from './chat-loop'
+import { EVERY_OPTIONS, LoopSeg, MODES, PROACTIVE_NOTE, RUN_FOR, runFor } from './chat-loop'
 import { Pick } from './gear'
 import { InfoTip } from './info-tip'
 import { withTime, type Minutes } from '@/lib/research-draft'
@@ -92,6 +92,7 @@ export function NewChat({ hub, send, upload, split, simple, researchFirst, onDon
   const [doneWhen, setDoneWhen] = useState('')
   const [every, setEvery] = useState('30')
   const [repeat, setRepeat] = useState('')
+  const [runHours, setRunHours] = useState('3')
   const loops = ai === 'claude' && !research && !simple
   const task = taskLabel(goal)
   const rates = hub.smart?.rates
@@ -134,7 +135,8 @@ export function NewChat({ hub, send, upload, split, simple, researchFirst, onDon
   const [askModes, setAskModes] = useState<Array<LoopMode | undefined>>([])
   // Timer repeats its own prompt, else the first message; Auto takes the interval from the message.
   const loopPick: LoopPick | undefined = mode === 'goal' ? { mode, ...(loop === 'goal' && doneWhen.trim() ? { doneWhen: doneWhen.trim() } : {}) }
-    : mode === 'timer' ? { mode, everyMin: loop === 'auto' ? auto.everyMin ?? 30 : Number(every) as Every, text: ((loop === 'timer' && repeat.trim()) || goal).slice(0, 500) } : undefined
+    : mode === 'timer' ? { mode, everyMin: loop === 'auto' ? auto.everyMin ?? 30 : Number(every) as Every, text: ((loop === 'timer' && repeat.trim()) || goal).slice(0, 500) }
+    : mode === 'autopilot' ? { mode, ...runFor(loop === 'autopilot' ? runHours : '3') } : undefined
   const startOne = (text: string, group?: string, run: Run = { mode, loopPick, smartLoop }) => {
     // Seeded first: the extension adds the run to this chat's first prompt.
     if (slug && !group) send({ type: 'hub-pipeline-seed', slug, path, run: freshRun(slug) })
@@ -163,7 +165,7 @@ export function NewChat({ hub, send, upload, split, simple, researchFirst, onDon
     const byHand = askModes[i] ?? (loop !== 'auto' ? loop : undefined)
     const m: LoopMode = !loops ? 'turn' : byHand ?? al.mode
     return { auto: al, byHand, mode: m,
-      loopPick: m === 'goal' ? { mode: m } : m === 'timer' ? { mode: m, everyMin: al.everyMin ?? everyOf(t), text: t.slice(0, 500) } : undefined,
+      loopPick: m === 'goal' ? { mode: m } : m === 'timer' ? { mode: m, everyMin: al.everyMin ?? everyOf(t), text: t.slice(0, 500) } : m === 'autopilot' ? { mode: m, ...runFor('3') } : undefined,
       smartLoop: loops && t ? { task: taskLabel(t), pick: al.mode, why: al.why, ...(byHand ? { final: byHand } : {}) } : undefined }
   }
   const runs = (asks ?? []).map(askRun)
@@ -230,6 +232,11 @@ export function NewChat({ hub, send, upload, split, simple, researchFirst, onDon
         {loop === 'timer' && <span style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
           <Pick label="How often" options={EVERY_OPTIONS} value={every} onChange={setEvery} />
           <input aria-label="Prompt to repeat" value={repeat} maxLength={500} placeholder="Prompt to repeat (default: the message above)" onChange={e => setRepeat(e.target.value)} style={{ font: 'inherit', padding: '7px 10px', borderRadius: 8, flex: '1 1 220px', minWidth: 0, background: 'var(--hub-canvas)', color: 'var(--hub-ink)', border: '1px solid var(--hub-hair)' }} />
+        </span>}
+        {loop === 'autopilot' && <span style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+          <span style={{ fontSize: 13, color: 'var(--hub-mute)' }}>Run for</span>
+          <Pick label="Run for" options={RUN_FOR} value={runHours} onChange={setRunHours} />
+          <span style={{ flex: '1 1 220px', fontSize: 13, color: 'var(--hub-mute)' }}>It never asks you anything. Stop it from the chat page.</span>
         </span>}
         {loop === 'proactive' && <p style={{ margin: 0, fontSize: 13, color: 'var(--hub-mute)' }}>{PROACTIVE_NOTE} Say what it does and when above.</p>}
       </div>}

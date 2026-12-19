@@ -6,7 +6,7 @@ import { budgetDenial, pausedDenial, readCompany, startsToday } from './company'
 import { askHome, count, midTurnNote, ownerOf, poll, postLive, readNote, settle, start } from './feed'
 import { ASK, ASK_RULE, EDITS, ERRORS_KEPT, FRESH, KEEP, KEPT_TOOLS, OWN, RECALL, RESULTS_KEPT, afterTool, checkFresh, errorEntry, freshStart, handedOff, handoff, heldBack, notePlan, noteTasks, restoreFeed, saveFeed, stagesRule, wrapUp } from './handoff'
 import { POLL_MS, cwdOf, homeDir, norm, post } from './hub'
-import { carryGoal, indefiniteAsk, indefiniteDenial, indefiniteStop } from './indefinite'
+import { carryGoal, indefiniteAsk, indefiniteDenial, indefiniteStop, noteWrap } from './indefinite'
 import { fiveHour, heldNow, holdTick, noteActive } from './limits'
 import { LADDER, additive, agentModel, alias, endRun, level, pickRun, pickable, readLearn, roleModels, spawnModel } from './model'
 import { redact } from './redact'
@@ -104,6 +104,7 @@ export const register: Register = on => {
   })
 
   on('prompt.submit', async ($, e, next) => {
+    await noteWrap($, e.text).catch(() => undefined)
     shellsDone(e.text)
     await noteActive($)
     // Notifications and this mod's own wrap-up are no requests of the user's.

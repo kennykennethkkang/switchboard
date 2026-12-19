@@ -3,31 +3,33 @@ import { smartPick, type Stats } from './smart-pick'
 import { tuneOf } from './smart-tune'
 export { codeTask, statsOf, taskLabel } from './smart-pick'
 
-// The four loop kinds from Anthropic's loop engineering post, as Switchboard runs them.
-// turn: plain chat. goal: Run indefinitely toward a goal. timer: a prompt on an interval (check-back). proactive: a cloud routine made with /schedule.
-export type LoopMode = 'turn' | 'goal' | 'timer' | 'proactive'
-export const LOOP_MODES: LoopMode[] = ['turn', 'goal', 'timer', 'proactive']
-/** New chat's picker: auto reads the message and picks one of the four. */
+export type LoopMode = 'turn' | 'goal' | 'autopilot' | 'timer' | 'proactive'
+export const LOOP_MODES: LoopMode[] = ['turn', 'goal', 'autopilot', 'timer', 'proactive']
+/** New chat's picker: auto reads the message and picks a loop. */
 export type LoopChoice = LoopMode | 'auto'
 export type Every = CheckBack['everyMin']
+export const AUTOPILOT_HOURS = [1, 3, 8, 24] as const
 export const EVERY: Every[] = [10, 30, 60, 180, 1440]
 export const ROUTINES_URL = 'https://claude.ai/code/routines'
 /** What New chat or the chat page asks the extension to switch on; proactive starts a new chat instead. doneWhen: goal only; everyMin and text: timer only. */
-export type LoopPick = { mode: 'turn' | 'goal' | 'timer'; doneWhen?: string; everyMin?: Every; text?: string }
+export type LoopPick = { mode: 'turn' | 'goal' | 'autopilot' | 'timer'; doneWhen?: string; everyMin?: Every; text?: string; hours?: number; stop?: true }
 
 const optText = (v: unknown, max: number) => v === undefined || (typeof v === 'string' && v.length <= max)
 /** The hub-loop and hub-new-chat check; a timer needs its interval. */
 export const isLoopPick = (v: unknown): v is LoopPick => {
   if (!v || typeof v !== 'object') return false
   const o = v as Record<string, unknown>
-  if (!['turn', 'goal', 'timer'].includes(o.mode as string)) return false
+  if (!['turn', 'goal', 'autopilot', 'timer'].includes(o.mode as string)) return false
+  if (o.hours !== undefined && (o.mode !== 'autopilot' || !AUTOPILOT_HOURS.some(h => h === o.hours))) return false
+  if (o.stop !== undefined && (o.mode !== 'autopilot' || o.stop !== true)) return false
   if (o.everyMin !== undefined && !EVERY.includes(o.everyMin as Every)) return false
   if (o.mode === 'timer' && o.everyMin === undefined) return false
   return optText(o.doneWhen, 2000) && optText(o.text, 500)
 }
 
-/** A chat's loop from its saved profile: Goal while Run indefinitely is on, Timer while a check-back is set. */
-export const loopOf = (p?: Pick<ChatProfile, 'indefinite' | 'checkBack'>): LoopMode => p?.indefinite ? 'goal' : p?.checkBack ? 'timer' : 'turn'
+/** A chat's loop from its saved profile: Goal or Autopilot while Run indefinitely is on, Timer while a check-back is set. */
+export const loopOf = (p?: Pick<ChatProfile, 'indefinite' | 'checkBack' | 'budget'>): LoopMode =>
+  p?.indefinite ? (p.budget?.autopilot ? 'autopilot' : 'goal') : p?.checkBack ? 'timer' : 'turn'
 
 export const everyText = (m: number) => m >= 1440 ? 'daily' : m >= 60 ? `every ${m / 60} h` : `every ${m} min`
 
@@ -41,6 +43,7 @@ export const scheduleText = (what: string) => `/schedule ${what.trim()}`
 const RULES: Array<[LoopMode, RegExp, string]> = [
   ['proactive', /\b(every\s+(weekday|morning|evening|night|day|week|month|monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?|each\s+(morning|day|week|weekday)|(daily|nightly|weekly|monthly)\s+(runs?|checks?|reports?|digests?|summar(y|ies)|jobs?|sweeps?|scans?|backups?)|((run|check|send|post|report)\w*|back\s?up|back\s+(it|this|them)\s+up)\s+(it\s+|this\s+|them\s+)?(daily|nightly|weekly|monthly)|at\s+\d{1,2}(:\d\d)?\s*(am|pm)|(a|cloud)\s+routine|on\s+a\s+schedule|cron|when(ever)?\s+(a|an)\s+(new\s+)?(pr|pull request|issue)\s+(opens|comes in|is opened)|on\s+(each|every)\s+(push|pr|pull request|issue|release)|(my|the)\s+mac\s+(is\s+)?off)\b/i, 'it runs on a schedule or an event'],
   ['timer', /\b(check\s+back|keep\s+(an\s+eye|checking|watching)|monitor|poll(ing)?|watch\s+(the|for|it)|every\s+\d+\s*(m|min|mins|minutes?|h|hrs?|hours?)|every\s+(few|couple\s+of)\s+(minutes|hours)|hourly|remind\s+me)\b/i, 'it asks to check back'],
+  ['autopilot', /\b(autopilot|hands[-\s]?off|on its own|without me|while i(?:'m| am) (?:away|asleep|out))\b/i, 'it asks to run on its own'],
   ['goal', /\b(until|till|keep\s+going|don'?t\s+stop|do\s+not\s+stop|run\s+indefinitely|no\s+matter\s+how\s+long|(crash|bug|error)[-\s]?free|zero\s+(issues|errors|bugs|warnings|lag)|all\s+(the\s+)?tests\s+pass|end\s+to\s+end)\b/i, 'it asks to keep going'],
 ]
 

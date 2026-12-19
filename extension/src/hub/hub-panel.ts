@@ -25,7 +25,7 @@ import { signInsPanel } from './hub-panel-signins'
 import { syncHandle } from './sync'
 import { codexPanel } from './hub-panel-codex'
 import { devPanel } from './hub-panel-dev'
-import { awsLogin, fixUpMerges, answerInTerminal, answerInCodex, openLogin, stopDev, closeCodexChat, codexTied, sendToCodex, sendToContainer, continueInFreshChat, exportKit, runSetup, focusChat, newChat, openDiff, openNote, pickTools, rcServer, rcServers, resumeChat, saveChatTools, indefiniteDone, REFINE_TEXT, setBudget, setLoop, loopPrompt, type RunOpts } from './actions'
+import { awsLogin, fixUpMerges, answerInTerminal, answerInCodex, openLogin, stopDev, closeCodexChat, codexTied, sendToCodex, sendToContainer, continueInFreshChat, exportKit, runSetup, focusChat, newChat, openDiff, openNote, pickTools, rcServer, rcServers, resumeChat, saveChatTools, indefiniteDone, REFINE_TEXT, setBudget, setLoop, loopPrompt, autopilotPrompt, type RunOpts } from './actions'
 import { dropEffortGuard, keepEffortDefault } from './picks'
 import { buildSmart, logLoop, readSettings as readSmartSettings, writeSettings as writeSmartSettings } from './smart-select'
 import { applySmartSet, tuneOf } from './smart-tune'
@@ -1190,11 +1190,12 @@ async function startChat(folder: string, m: Extract<WebviewToExtensionMessage, {
   const loop = claude && m.loop?.mode !== 'turn' ? m.loop : undefined
   const id = claude && (waits.length || m.group || loop || m.smartLoop) ? randomUUID() : undefined
   // A Codex chat has no id yet: its waits are applied once bindCodexTerminals ties it.
-  const text = [m.text, takeSeeded(folder), loop?.mode === 'goal' ? loopPrompt(true, loop.doneWhen) : ''].filter(Boolean).join('\n\n') || m.text
+  const prompt = loop?.mode === 'autopilot' ? autopilotPrompt(loop.hours) : loop?.mode === 'goal' ? loopPrompt(true, loop.doneWhen) : ''
+  const text = [m.text, takeSeeded(folder), prompt].filter(Boolean).join('\n\n') || m.text
   const problem = await newChat(folder, text, m.remote, m.branch, m.ai, m.tools, id, false, undefined, m.group, claude ? undefined : waits, claude && m.worktree === true, runOpts(m))
   if (!problem && id && waits.length) pendingWaits.set(id, { on: waits, at: Date.now() })
   if (!problem && id && m.smartLoop && tuneOf(readSmartSettings(), 'loop').mode !== 'off') logLoop(id, folder, m.smartLoop)
-  // The goal text rode in the first prompt, so setLoop's own text is not sent.
+  // The loop text rode in the first prompt, so setLoop's own text is not sent.
   if (!problem && id && loop) void setLoop(id, loop).catch(err => log.warn(`Loop not set for ${id.slice(0, 8)}: ${(err as Error).message}`))
   return problem
 }
@@ -1512,12 +1513,15 @@ export function handleHubMessage(m: WebviewToExtensionMessage): boolean | string
       return true
     case 'hub-loop': {
       const chat = hub.get().chats.find(c => c.sessionId === m.sessionId)
-      void setLoop(m.sessionId, m.loop).then(text => {
+      void setLoop(m.sessionId, m.loop).then(async text => {
         if (!text || !chat) return
         // Codex has no mod to queue through: type it into the terminal, if this window holds it.
-        if (chat.ai === 'codex') { if (codexTied(chat.sessionId)) void sendToCodex(chat, text).then(p => { if (p) refuse(p) }); else refuse('the goal loop is on, but its text was not sent: this window does not hold the Codex terminal') }
-        else if (chat.live && hub.takes(chat, false)) hub.queue(chat.sessionId, { kind: 'prompt', text })
-        else refuse('the goal loop is on, but its text was not sent: the chat is not running in this window')
+        if (chat.ai === 'codex') {
+          if (!codexTied(chat.sessionId)) return refuse('the loop is on, but its text was not sent: this window does not hold the Codex terminal')
+          if (m.loop.stop) await sendCodexWrap(chat, text)
+          else { const problem = await sendToCodex(chat, text); if (problem) refuse(problem) }
+        } else if (chat.live && hub.takes(chat, false)) hub.queue(chat.sessionId, { kind: 'prompt', text })
+        else refuse('the loop is on, but its text was not sent: the chat is not running in this window')
       }).catch(err => { refuse(`could not change the loop (${(err as Error).message})`) })
       return true
     }
@@ -1866,6 +1870,6 @@ async function startInNewRepo(repo: RepoAsk, m: Extract<WebviewToExtensionMessag
 const NEW_WINDOW_MS = 60_000
 
 // After every function it takes, so the consts it reads are set when it is built.
-const { refreshChats, runInNewChat } = codexPanel({
+const { refreshChats, runInNewChat, sendCodexWrap } = codexPanel({
   state: () => S, store: () => store, workspace, pendingWaits, refuse, sendToChat, startWaits, refreshStages, controlsKey: CONTROLS_KEY, handedKey: HANDED_KEY,
 })

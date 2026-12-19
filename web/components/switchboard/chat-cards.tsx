@@ -202,7 +202,9 @@ function CardList({ simple, looping, cards, label, stripe, grouped, waits, held,
               </span>
               {/* Stuck and cache warm ride in the meta line, so the name keeps the room beside the one chip. */}
               <span style={{ font: '400 12px/1.5 var(--hub-mono)', color: 'var(--hub-ash)' }}>
-                {!simple && looping.includes(chat.sessionId) && <span title="Goal loop: it keeps going until the goal is met or nothing is left" style={{ color: 'var(--hub-blue)', fontWeight: 500 }}>Goal loop{meta ? ' · ' : ''}</span>}
+                {!simple && looping.includes(chat.sessionId) && (chat.budget?.autopilot
+                  ? <span title="Autopilot: it improves the app on its own until the time is up or you stop it" style={{ color: 'var(--hub-blue)', fontWeight: 500 }}>Autopilot{meta ? ' · ' : ''}</span>
+                  : <span title="Goal loop: it keeps going until the goal is met or nothing is left" style={{ color: 'var(--hub-blue)', fontWeight: 500 }}>Goal loop{meta ? ' · ' : ''}</span>)}
                 {meta}
                 {!simple && warm && <span title={warm.title}>{meta ? ' · ' : ''}<span style={{ whiteSpace: 'nowrap' }}>{warm.label}</span></span>}
               </span>

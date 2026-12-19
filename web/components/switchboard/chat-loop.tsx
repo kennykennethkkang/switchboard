@@ -1,12 +1,12 @@
 'use client'
 
-// A chat's loop (Turn, Goal, Timer, Proactive), its time and cost line, and Refine now, under its title.
+// A chat's loop (Turn, Goal, Autopilot, Timer, Proactive), its time and cost line, and Refine now, under its title.
 import { useEffect, useId, useState, type PointerEvent } from 'react'
 import type { ChatProfile, ChatRow } from '@/lib/hub-types'
 import { vscodeBridge, type HubCommand } from '@/lib/vscode-bridge'
 import { budgetFill, budgetForm, budgetLine, budgetMsg, checkBackCount } from '@/lib/budget-ui'
-import { indefiniteHint } from '@/lib/indefinite'
-import { EVERY, ROUTINES_URL, everyText, loopOf, scheduleText, type Every, type LoopChoice, type LoopMode } from '@/lib/loop'
+import { autopilotLeft, indefiniteHint } from '@/lib/indefinite'
+import { AUTOPILOT_HOURS, EVERY, ROUTINES_URL, everyText, loopOf, scheduleText, type Every, type LoopChoice, type LoopMode } from '@/lib/loop'
 import { Pick } from './gear'
 import { TaskBar } from './chat-cards'
 import { label } from './look'
@@ -18,22 +18,27 @@ const mute = { margin: 0, fontSize: 13, color: 'var(--hub-mute)' } as const
 export const MODES: Array<[LoopMode, string, string]> = [
   ['turn', 'Turn', 'Does the task, then waits for you'],
   ['goal', 'Goal', 'Keeps going until the goal is met'],
+  ['autopilot', 'Autopilot', 'Improves the app on its own until time is up or you stop it'],
   ['timer', 'Timer', 'Sends a prompt on an interval while the chat is open'],
   ['proactive', 'Proactive', 'A cloud routine: runs on a schedule or a GitHub event, even with this Mac off'],
 ]
-const AUTO: [LoopChoice, string, string] = ['auto', 'Auto', 'Picks one of the four from your message']
+const AUTO: [LoopChoice, string, string] = ['auto', 'Auto', 'Picks one of the five from your message']
 /** The hover card per loop: what it is for, when it stops, and an example. */
 export const LOOP_INFO: Record<LoopChoice, { use: string; stops: string; example: string }> = {
-  auto: { use: 'Any message. Turn, unless it asks to keep going (Goal), to check back (Timer) or to run on a schedule (Proactive).', stops: 'Like the mode it picks, shown below before you start. Click a mode to pick it yourself; each mode you change and each chat you approve teaches it.', example: 'Fix the login bug until all tests pass: Goal' },
+  auto: { use: 'Any message. Turn, unless it asks to keep going (Goal), to work on its own (Autopilot), to check back (Timer) or to run on a schedule (Proactive).', stops: 'Like the mode it picks, shown below before you start. Click a mode to pick it yourself; each mode you change and each chat you approve teaches it.', example: 'Fix the login bug until all tests pass: Goal' },
   turn: { use: 'Questions, fixes and steps you want to look at before the next one.', stops: 'When it answers. You send the next message.', example: 'Why does the build fail on Windows?' },
   goal: { use: 'Long jobs with a clear finish: tests to pass, a score to reach, a list to clear.', stops: "When the goal file's check passes, the gate command exits 0, or a time or cost limit is hit.", example: 'Get Lighthouse to 90 or more on every page' },
+  autopilot: { use: 'Leaving the app to get better while you are away: it fixes bugs and adds small features in rounds and never asks you anything.', stops: 'When the time you picked is up or you press Stop. It then finishes the round, runs the checks and releases once.', example: 'Run for 8 h overnight, then read the log' },
   timer: { use: 'Watching something while the chat is open: CI, a deploy, an inbox.', stops: 'After 12 sends or when the chat ends. Needs this Mac and the chat open.', example: 'Every 30 min, check CI and fix what fails' },
   proactive: { use: "Jobs on a schedule or a GitHub event that run in Anthropic's cloud, even with this Mac off.", stops: 'When you pause or delete it on claude.ai routines. Hourly at most, so use Timer for less than an hour; it uses your plan.', example: 'Every weekday at 9am, triage new issues' },
 }
 export const EVERY_OPTIONS: Array<[string, string]> = EVERY.map(m => [String(m), everyText(m)])
+/** Autopilot's Run for pick; the empty value runs until stopped. */
+export const RUN_FOR: Array<[string, string]> = [...AUTOPILOT_HOURS.map((h): [string, string] => [String(h), `${h} h`]), ['', 'Until I stop']]
+export const runFor = (v: string) => (v ? { hours: Number(v) } : {})
 export const PROACTIVE_NOTE = "Made with /schedule in a new Claude chat. It runs in Anthropic's cloud, hourly at most or on GitHub events, and uses your plan."
 
-/** The Turn / Goal / Timer / Proactive buttons (Auto first with auto); hover or keyboard focus shows the mode's card. */
+/** The Turn / Goal / Autopilot / Timer / Proactive buttons (Auto first with auto); hover or keyboard focus shows the mode's card. */
 export function LoopSeg<M extends LoopChoice>({ value, onPick, label: name, only, auto }: { value: M; onPick: (m: M) => void; label: string; only?: LoopMode[]; auto?: boolean }) {
   const [tip, setTip] = useState<LoopChoice>()
   const id = useId()
@@ -65,13 +70,15 @@ const openUrl = (url: string, send: (c: HubCommand) => void) => (vscodeBridge?.i
 
 export function ChatLoop({ chat, profile, send }: { chat: ChatRow; profile?: ChatProfile; send: (c: HubCommand) => void }) {
   const id = chat.sessionId, codex = chat.ai === 'codex'
-  const active = loopOf({ indefinite: profile?.indefinite, checkBack: chat.checkBack ?? profile?.checkBack })
+  const budget = chat.budget ?? profile?.budget
+  const active = loopOf({ indefinite: profile?.indefinite, checkBack: chat.checkBack ?? profile?.checkBack, budget })
   const [view, setView] = useState<LoopMode>(active)
   useEffect(() => setView(active), [active])
   const [doneWhen, setDoneWhen] = useState('')
   const cb = chat.checkBack ?? profile?.checkBack
   const [every, setEvery] = useState<string>(String(cb?.everyMin ?? 30))
   const [prompt, setPrompt] = useState(cb?.text ?? '')
+  const [hours, setHours] = useState('3')
   const [what, setWhat] = useState('')
   const [made, setMade] = useState(false)
   const [open, setOpen] = useState(false)
@@ -80,6 +87,8 @@ export function ChatLoop({ chat, profile, send }: { chat: ChatRow; profile?: Cha
   const pick = (m: LoopMode) => { setView(m); setMade(false); if (m === 'turn' && active !== 'turn') send({ type: 'hub-loop', sessionId: id, loop: { mode: 'turn' } }) }
   const goal = () => { send({ type: 'hub-loop', sessionId: id, loop: { mode: 'goal', ...(doneWhen.trim() ? { doneWhen: doneWhen.trim() } : {}) } }); setDoneWhen('') }
   const timer = () => send({ type: 'hub-loop', sessionId: id, loop: { mode: 'timer', everyMin: Number(every) as Every, ...(prompt.trim() ? { text: prompt.trim() } : {}) } })
+  const autopilot = () => send({ type: 'hub-loop', sessionId: id, loop: { mode: 'autopilot', ...runFor(hours) } })
+  const stop = () => send({ type: 'hub-loop', sessionId: id, loop: { mode: 'autopilot', stop: true } })
   const routine = () => { if (!what.trim()) return; send({ type: 'hub-new-chat', path: chat.cwd, text: scheduleText(what), remote: false }); setWhat(''); setMade(true) }
   const save = () => { send({ type: 'hub-budget', sessionId: id, ...budgetMsg(form.hours, codex ? '' : form.usd, form.gate) }); setOpen(false) }
   return (
@@ -94,7 +103,7 @@ export function ChatLoop({ chat, profile, send }: { chat: ChatRow; profile?: Cha
       </div>
       {view === 'turn' && <p style={mute}>{MODES[0][2]}.</p>}
       {view === 'goal' && <form onSubmit={e => { e.preventDefault(); goal() }} style={{ display: 'grid', gap: 8 }}>
-        <p style={mute}>{active === 'goal' ? indefiniteHint(profile, Date.now(), chat.budget ?? profile?.budget) : 'Asks its questions once, then keeps going until the goal is met. The goal file\'s Check command or the gate decides.'}</p>
+        <p style={mute}>{active === 'goal' ? indefiniteHint(profile, Date.now(), budget) : 'Asks its questions once, then keeps going until the goal is met. The goal file\'s Check command or the gate decides.'}</p>
         <label style={{ display: 'grid', gap: 4 }}><span style={label}>{active === 'goal' ? 'New goal (optional)' : 'Done when (optional)'}</span>
           <input style={field} value={doneWhen} maxLength={2000} placeholder="All tests pass and Lighthouse scores 90 or more" onChange={e => setDoneWhen(e.target.value)} /></label>
         <span style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -116,6 +125,22 @@ export function ChatLoop({ chat, profile, send }: { chat: ChatRow; profile?: Cha
           <button type="submit" className="hub-btn primary">Save</button>
         </span>
       </form>}
+      {view === 'autopilot' && (active === 'autopilot'
+        ? <div style={{ display: 'grid', gap: 8 }}>
+          <p role="status" style={{ ...mute, color: 'var(--hub-ink)' }}>{autopilotLeft(profile?.indefinite, budget, Date.now())}{budget?.stopAt ? '. Stopping after this round' : ''}</p>
+          <p style={mute}>Progress goes to <code style={{ font: '400 12px/1.4 var(--hub-mono)', color: 'var(--hub-body)' }}>.switchboard/autopilot/log.md</code>. Stop finishes the round first; Turn stops it at once.</p>
+          <span style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <button type="button" className="hub-btn" disabled={!!budget?.stopAt} onClick={stop} title="Finishes this round, runs the checks and releases once">{budget?.stopAt ? 'Stopping' : 'Stop'}</button>
+          </span>
+        </div>
+        : <form onSubmit={e => { e.preventDefault(); autopilot() }} style={{ display: 'grid', gap: 8 }}>
+          <p style={mute}>Works in rounds and never asks you anything: picks the top fix or small feature, builds it, checks it and keeps it only if it passes. Big ideas go to the Ideas board.</p>
+          <span style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+            <span style={mute}>Run for</span>
+            <Pick label="Run for" options={RUN_FOR} value={hours} onChange={setHours} />
+            <button type="submit" className="hub-btn primary">Start autopilot</button>
+          </span>
+        </form>)}
       {view === 'timer' && <form onSubmit={e => { e.preventDefault(); timer() }} style={{ display: 'grid', gap: 8 }}>
         <p style={mute}>Sends the prompt when the chat has been idle that long, up to 12 times. Stops when the chat ends{active === 'timer' && cb ? `. Sent ${checkBackCount(cb)}` : ''}.</p>
         <span style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>

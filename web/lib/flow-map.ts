@@ -9,7 +9,7 @@ import type { CheckBack, IndefiniteBudget } from './hub-types'
 import { insidePath } from '../../extension/src/hub/win-path'
 
 export type FlowKind = 'folder' | 'file' | 'chat' | 'skill' | 'plugin' | 'mod' | 'role'
-/** group: a chat node's split id; chats started from one message share it (groupTies). budget, checkBack, costUsd, elapsedMs: a live chat's Run indefinitely limits (budget-ui limitText). */
+/** group: a chat node's split id; chats started from one message share it (groupTies). budget, checkBack, costUsd, elapsedMs: a live chat's Run indefinitely or Autopilot limits (budget-ui limitText). */
 export type FlowNode = { id: string; kind: FlowKind; label: string; folder?: string; about?: string; first?: number; at?: number; group?: string; budget?: IndefiniteBudget; checkBack?: CheckBack; costUsd?: number; elapsedMs?: number }
 export type FlowEdge = { from: string; to: string; kind: 'import' | 'used' | 'touched'; n: number; at?: number }
 export type FlowMap = { project: string; nodes: FlowNode[]; edges: FlowEdge[]; cut?: boolean; builtAt: number }

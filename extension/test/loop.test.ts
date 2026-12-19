@@ -75,3 +75,23 @@ test('isSmartLoop', () => {
   assert.equal(isSmartLoop({ task: 'x'.repeat(41), pick: 'goal', why: 'x' }), false)
   assert.equal(isSmartLoop(null), false)
 })
+
+test('Autopilot picks use preset hours or no limit, and only Autopilot accepts Stop', () => {
+  for (const hours of [undefined, 1, 3, 8, 24]) assert.ok(isLoopPick({ mode: 'autopilot', hours }))
+  for (const hours of [0, 2, '3', null]) assert.equal(isLoopPick({ mode: 'autopilot', hours }), false)
+  assert.ok(isLoopPick({ mode: 'autopilot', stop: true }))
+  assert.equal(isLoopPick({ mode: 'autopilot', stop: false }), false)
+  assert.equal(isLoopPick({ mode: 'goal', stop: true }), false)
+  assert.equal(isLoopPick({ mode: 'turn', hours: 1 }), false)
+  assert.equal(loopOf({ indefinite: 1, budget: { autopilot: true } }), 'autopilot')
+  assert.ok(isSmartLoop({ task: 'fix', pick: 'autopilot', why: 'away' }))
+})
+
+test('Auto picks Autopilot before Goal and after Timer', () => {
+  for (const t of ['hands-off', 'on its own', 'without me', "while I'm away", 'while I am asleep', 'Autopilot']) {
+    const p = autoLoop('keep going ' + t, 'fix')
+    assert.equal(p.mode, 'autopilot')
+    assert.match(p.why, /it asks to run on its own/)
+  }
+  assert.equal(autoLoop('check back while I am out', 'fix').mode, 'timer')
+})

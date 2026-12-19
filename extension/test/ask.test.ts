@@ -145,7 +145,7 @@ describe('ask-server', () => {
       s.send({ id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {} } })
       await s.next(m => m.id === 1)
       s.send({ id: 2, method: 'tools/list' })
-      assert.deepEqual((await s.next(m => m.id === 2)).result.tools.map((t: { name: string }) => t.name), ['ask', 'todo_add', 'todo_done', 'tool_on', 'sweep', 'discuss'])
+      assert.deepEqual((await s.next(m => m.id === 2)).result.tools.map((t: { name: string }) => t.name), ['ask', 'todo_add', 'todo_done', 'idea_add', 'tool_on', 'sweep', 'discuss'])
       s.send({ id: 3, method: 'tools/call', params: { name: 'todo_add', arguments: { text: 'Set up the db', before_text: 'receipts' } } })
       assert.equal((await s.next(m => m.id === 3)).result.content[0].text, 'Added p1: Set up the db')
       const post = seen.find(r => r.url?.startsWith('/hub/todo'))!
@@ -157,6 +157,21 @@ describe('ask-server', () => {
       s.send({ id: 5, method: 'tools/call', params: { name: 'todo_done', arguments: {} } })
       assert.equal((await s.next(m => m.id === 5)).result.isError, true)
     } finally { s.child.kill(); srv.close() }
+  })
+
+  it('idea_add sends the idea with the chat folder, and Autopilot cannot open an ask', T, async () => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'ask-'))
+    const { seen } = await fakeWindow(home, home, status(204))
+    const s = start(home, home)
+    const idea = { title: 'Offline mode', link: 'https://example.org', note: 'multi-round' }
+    s.send({ id: 1, method: 'tools/call', params: { name: 'idea_add', arguments: idea } })
+    assert.equal((await s.next(m => m.id === 1)).result.isError, undefined)
+    assert.equal(seen[0].url, '/hub/idea?token=tok')
+    assert.deepEqual(JSON.parse(seen[0].body), { ...idea, cwd: home })
+    fs.writeFileSync(path.join(home, '.claude', 'switchboard', 'indefinite.json'), JSON.stringify({ sess1: { onAt: 1, autopilot: true } }))
+    s.send({ id: 2, method: 'tools/call', params: { name: 'ask', arguments: { questions: [color] } } })
+    assert.match((await s.next(m => m.id === 2)).result.content[0].text, /Autopilot is on/)
+    assert.equal(seen.length, 1)
   })
 
   it('tool_on posts the name and session to the window', T, async () => {

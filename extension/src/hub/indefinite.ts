@@ -10,7 +10,25 @@ export const DESIGN_ROUND = 'If the round changes UI or UX, build two versions o
 /** The next-round prompt, as the usage-meter mod's IND_ROUND sends it to a Claude chat. */
 export const INDEFINITE_ROUND = `Run indefinitely is on. Do another round: audit the project for bugs, errors, user problems and hard-to-use parts; fix them; add components that would help this project; run the checks; dispatch role subagents as needed. ${DESIGN_ROUND} Before the done line, run the risk-assess skill on the round's changes and fix or split what it rates High or Critical. Decide everything yourself and note decisions. Never commit. When nothing is left you can improve, end with the line \`Run indefinitely: done\`.`
 
-type Turn = { on: number | undefined; answer?: string; aborted?: boolean; held?: boolean }
+export const AUTOPILOT_DONE = /^Autopilot: stopped\s*$/m
+export const AUTOPILOT_DIR = '.switchboard/autopilot'
+export const roundNo = (logText: string | undefined) => (logText?.match(/^## Round \d+/gm)?.length ?? 0) + 1
+export const isScout = (n: number) => n % 4 === 0
+export const timeLeft = (b: IndefiniteBudget, onAt: number, now: number) =>
+  b.maxHours === undefined ? 'until stopped' : `${Math.max(0, b.maxHours - (now - onAt) / 3_600_000).toFixed(1)} h left`
+
+export function autopilotEnd(b: IndefiniteBudget, onAt: number, now: number, costUsd: number | undefined) {
+  if (b.stopAt !== undefined) return 'stopped by you'
+  if (b.maxHours !== undefined && now - onAt >= b.maxHours * 3_600_000) return 'time is up'
+  if (b.maxCostUsd !== undefined && costUsd !== undefined && costUsd >= b.maxCostUsd) return 'cost cap reached'
+  return undefined
+}
+
+export const autopilotRound = (n: number, left: string) => `Autopilot is on (round ${n}, ${left}). The user is away: never ask them anything; decide, and write what only they can do (sign-ins, keys, paid steps, device tests) in .switchboard/autopilot/for-you.md. State lives in .switchboard/autopilot/: backlog.md (ranked problems and ideas, each with user value, effort and source) and log.md (one "## Round N" entry per round). 1. Refresh backlog.md from failing checks, this project's to-do and Ideas board items, tester and crowd results under .switchboard/, scout findings, and a short audit for bugs, errors and hard-to-use parts. Rank by user value over effort. 2. Pick the top item that fits in one round. A feature that needs more than one round or changes the product's direction goes to the Ideas board with the idea_add tool and is not built. 3. Before the first edit, snapshot every existing file you will change: \`node ~/.claude/skills/aar/scripts/snapshot.mjs save "autopilot round ${n}" <files>\`. 4. Build it with role subagents, test first. ${DESIGN_ROUND} 5. Run the project checks. Never delete, skip or weaken a test or check to make it pass. Have a qa agent that did not build it review the diff cold, and run the risk-assess skill. 6. Keep the change only if the checks pass, qa finds no blocker and risk is below High; otherwise restore the snapshot, delete the files the round created and say why. 7. Append "## Round ${n}" to log.md (the item, kept or reverted, checks, what you learned) and update backlog.md. Never commit, release or install during a round. Then end the turn; the next round starts on its own.`
+export const scoutRound = (n: number, left: string) => `Autopilot is on (round ${n}, ${left}). This is a scout round: build nothing. The user is away: never ask them anything. Find what would make the product better: 1. If the project has a web UI, run the test-site skill with 3 personas (desktop and phone) against a local build, then group what they hit into backlog.md, not the to-do. 2. Use the deep-research skill with a 15 minute budget on 3 to 5 similar products: what users praise, ask for or complain about. 3. Write 3 to 5 new feature ideas that fit this product and score the best two with the crowd-ab skill against the current app. 4. Add every finding to .switchboard/autopilot/backlog.md with its user value, effort and source; ideas too big for one round go to the Ideas board with the idea_add tool. Append "## Round ${n} (scout)" to .switchboard/autopilot/log.md. Never commit. Then end the turn.`
+export const wrapRound = (reason: string) => `Autopilot is stopping (${reason}). Finish or revert the round in progress so every project check passes, and run them all. At the top of .switchboard/autopilot/log.md write a summary: rounds run, kept and reverted, what changed for users, ideas parked, and what is in for-you.md. If this project has its own release step (its CLAUDE.md or memory names one, such as a version bump, package and install), run it once now. Never commit. End with the line \`Autopilot: stopped\`.`
+
+type Turn = { autopilot?: boolean; wrapped?: boolean; on: number | undefined; answer?: string; aborted?: boolean; held?: boolean }
 
 /**
  * What a Codex chat's ended turn needs under Run indefinitely (the mod's Stop rules): 'done' when its last answer carries the
@@ -21,7 +39,7 @@ export function codexRound(chat: ChatRow, progress: ChatProgress | undefined, t:
   if (t.on === undefined || chat.ai !== 'codex' || chat.status !== 'idle' || chat.updatedAt === undefined || chat.updatedAt <= t.on) return undefined
   if (once.get(chat.sessionId) === chat.updatedAt) return undefined
   if (progress?.state === 'working' || progress?.state === 'needs-you' || t.aborted) return undefined
-  if (t.answer && INDEFINITE_DONE.test(t.answer)) return 'done'
+  if (t.autopilot ? t.wrapped || AUTOPILOT_DONE.test(t.answer ?? '') : t.answer && INDEFINITE_DONE.test(t.answer)) return 'done'
   if (t.held) return undefined
   return 'send'
 }
@@ -54,10 +72,16 @@ export const usageLine = (onAt: number, now: number, usd: number | undefined) =>
 /** The round for a chat with a /goal file, as the usage-meter mod's goalRound. */
 export const goalRound = (file: string) => `Run indefinitely is on with a goal in ${file}. Do another round toward it: build or fix what is still missing, test every function it names against how it should work, run its check and the project checks, dispatch role subagents as needed. ${DESIGN_ROUND} Before the done line, run the risk-assess skill on the round's changes and fix or split what it rates High or Critical. Decide everything yourself and note decisions in the goal file. Never commit. When every point in the goal works with no issues and its check passes, end with the line \`Run indefinitely: done\`.`
 
-/** The round prompt (the goal's when it has one), with a failed gate's output after it. */
-export const roundText = (gate: string | undefined, failedOut: string, goalFile?: string) => {
-  const round = goalFile ? goalRound(goalFile) : INDEFINITE_ROUND
-  return gate && failedOut ? `${round}\n\nThe gate \`${gate}\` failed. Its last output:\n${failedOut}` : round
+const withFailure = (round: string, gate: string | undefined, failedOut: string) =>
+  gate && failedOut ? `${round}\n\nThe gate \`${gate}\` failed. Its last output:\n${failedOut}` : round
+
+export const roundText = (gate: string | undefined, failedOut: string, goalFile?: string) =>
+  withFailure(goalFile ? goalRound(goalFile) : INDEFINITE_ROUND, gate, failedOut)
+
+export function codexAutopilot(log: string | undefined, b: IndefiniteBudget, on: number, now: number, failed: string) {
+  const n = roundNo(log)
+  const round = (isScout(n) ? scoutRound : autopilotRound)(n, timeLeft(b, on, now))
+  return withFailure(round, b.gate, failed)
 }
 
 /** A chat's /goal file: .switchboard/goals/<id>.md in its folder or the nearest parent that has one. */

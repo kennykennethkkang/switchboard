@@ -1,4 +1,4 @@
-// Switchboard's ask tool, plus todo_add, todo_done, tool_on, sweep and discuss (and, under Codex, chats_check, chats_wait, hub_ask, hub_recall): an MCP stdio server, no dependencies. The question goes to the terminal
+// Switchboard's ask tool, plus todo_add, todo_done, idea_add, tool_on, sweep and discuss (and, under Codex, chats_check, chats_wait, hub_ask, hub_recall): an MCP stdio server, no dependencies. The question goes to the terminal
 // (an elicitation dialog) and to the Switchboard window at once; the first answer wins, the other is closed.
 import { createInterface } from 'node:readline'
 import { randomBytes } from 'node:crypto'
@@ -46,6 +46,11 @@ const TODO_TOOLS = [
     name: 'todo_done',
     description: 'Mark a Switchboard to-do item done, by its id or its text. When your work completes any open to-do item, even one you were not asked to do, call todo_done with its id before you finish.',
     inputSchema: { type: 'object', properties: { id: { type: 'string' }, text: { type: 'string' }, project } },
+  },
+  {
+    name: 'idea_add',
+    description: 'Save an idea to the Ideas board. Project defaults to the current project name.',
+    inputSchema: { type: 'object', properties: { title: { type: 'string' }, note: { type: 'string' }, link: { type: 'string' }, project: { type: 'string' } }, required: ['title'] },
   },
   {
     name: 'tool_on',
@@ -251,6 +256,9 @@ function askHub(first, id, questions, signal, session) {
 }
 
 async function call(msg) {
+  if (readJson('.claude', 'switchboard', 'indefinite.json')?.[sessionId(msg)]?.autopilot === true) {
+    return reply(msg.id, 'Autopilot is on: the user is away. Decide yourself and write what only they can do in .switchboard/autopilot/for-you.md.', true)
+  }
   const input = checkInput(msg.params?.arguments)
   if (typeof input === 'string') return reply(msg.id, `Not asked: ${input}`, true)
   const { questions } = input
@@ -329,6 +337,16 @@ async function sweep(msg) {
   return reply(msg.id, c?.ok ? `${text}\nThe Approve dialog is open in Switchboard; the user answers it. Tell them your verdict.` : `${text}\nCould not open the Approve dialog; tell the user to use Approve under Settings, Installed.`)
 }
 
+async function ideaAdd(msg) {
+  const { title, note, link, project } = msg.params.arguments ?? {}
+  if (typeof title !== 'string' || !title.trim()) return reply(msg.id, 'Not added: title is empty.', true)
+  const win = findWindow()
+  if (!win) return reply(msg.id, 'Switchboard is not running here, so the idea was not added.', true)
+  const body = { title, note, link, project, cwd: cwdOf() }
+  const r = await fetch(hubUrl(win, '/idea'), { method: 'POST', body: JSON.stringify(body), signal: AbortSignal.timeout(5000) })
+  return reply(msg.id, await r.text() || `status ${r.status}`, !r.ok)
+}
+
 /** todo_add or todo_done, through the window's /hub/todo. */
 async function todo(msg) {
   const a = msg.params?.arguments ?? {}
@@ -371,6 +389,7 @@ rl.on('line', l => {
     if (m.params?.name === 'tool_on') return void toolOn(m).catch(err => reply(m.id, `tool_on failed: ${err.message}`, true))
     if (m.params?.name === 'sweep') return void sweep(m).catch(err => reply(m.id, `sweep failed: ${err.message}`, true))
     const n = m.params?.name
+    if (n === 'idea_add') return void ideaAdd(m).catch(err => reply(m.id, `idea_add failed: ${err.message}`, true))
     if (CODEX && n === 'statusline') return reply(m.id, 'Switchboard status is shown in the Codex footer.')
     if (n === 'discuss') return void discuss(m).catch(err => reply(m.id, `discuss failed: ${err.message}`, true))
     if (CODEX && (n === 'chats_check' || n === 'chats_wait')) return void chats(m).catch(err => reply(m.id, `${n} failed: ${err.message}`, true))

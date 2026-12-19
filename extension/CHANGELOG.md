@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.21.288
+
+- Loop: Autopilot, a fifth loop that improves the app on its own in rounds for 1, 3, 8 or 24 hours or until you press Stop; it never asks questions, scouts for ideas every fourth round, parks big features on the Ideas board, and ends with the checks and one release. The map tags it "autopilot 3h"
+- Ideas: chats add ideas with the switchboard MCP's idea_add tool; Autopilot parks features too big for one round there
+- Kit: usage-meter 0.6.23 runs Autopilot rounds, scout rounds and the wrap-up for Claude chats, denies questions at once under Autopilot, and never blocks a usage hold, pause or handoff with a round
+
 ## 0.21.287
 
 - Learn: memory consolidation no longer lists reworded lines as Added claims (ranges such as 11-84 for "11 to 84", ~60, designer/qa, 257's, a \u2014 escape for a dash, a word after an escaped newline in a transcript); new numbers, paths and code words are still flagged. The proposals file is dated to the run's start

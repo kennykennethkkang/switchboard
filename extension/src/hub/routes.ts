@@ -25,6 +25,7 @@
  * POST /hub/device  the standalone app passes on a device asking to sign in, or that it was answered (token in the x-switchboard-token header or the query)
  * POST /hub/question       the ask tool's question {sessionId, id, questions}; GET ?id= holds 25 s for its answer (204: ask again, 410: gone);
  *      /hub/question/done  ?id=: answered in the terminal (token in the x-switchboard-token header or the query)
+ * POST /hub/idea    the ask server's idea_add {cwd, title, note?, link?, project?}
  * POST /hub/todo    the ask server's todo_add or todo_done {op, cwd, text?, id?, before?, session?}; answers a line for the chat (token in the x-switchboard-token header or the query)
  * POST /hub/tool-on the ask server's tool_on {session, name}: a plugin or skill on for that chat; answers a line for it (token in the x-switchboard-token header or the query)
  * POST /hub/sweep   the ask server's sweep {name?}: rescan one tool, or start Sweep all; answers a line. Never approves: that is hub-sweep-approve, Kenneth's click (token in the x-switchboard-token header or the query)
@@ -40,7 +41,7 @@ import type { WebviewToExtensionMessage } from '../protocol'
 import type { GitOp, SettingKey, SwitchboardKey } from './types'
 import { isAi } from './ais'
 import { isLoopPick, isSmartLoop } from './loop'
-import { isRepoAsk } from './projects'
+import { isRepoAsk, projectName } from './projects'
 import { isKeyName } from './keys'
 import { CODEX_EFFORTS, CODEX_MODELS, roleModelOk } from './roles'
 import { questionAsk } from './progress'
@@ -69,7 +70,8 @@ import { readScreen, typeKeys, type ScreenSnap, type Typed } from './screen'
 import { chatLabel, saveUpload, UploadRefused } from './uploads'
 import { isClipType } from './voice'
 import { SPEND_KEYS, SPEND_MODES } from './spend'
-import { IDEA_STATUSES } from './ideas'
+import { applyIdea, IDEA_MAX, IDEA_STATUSES } from './ideas'
+import { readIdeas, writeIdeas } from './ideas-file'
 import { TIDY_MAX, tidyText } from './tidy'
 import { isTabCommand, TAB_OPS } from './window-tabs'
 
@@ -537,6 +539,23 @@ export function handleHub(hub: HubService, method: string | undefined, url: stri
     if (obj(b) && 'approve' in b) return { status: 400, body: 'approve is Kenneth\'s, in Switchboard; this only rescans' }
     if (!obj(b) || Object.keys(b).some(k => k !== 'name') || (b.name !== undefined && (typeof b.name !== 'string' || !b.name.trim() || b.name.length > 200))) return { status: 400, body: 'name only' }
     return hub.sweep(b.name as string | undefined).then(text, err => ({ status: 400, body: (err as Error).message }))
+  }
+
+  if (method === 'POST' && u.pathname === '/hub/idea') {
+    if (!hub.isToken(sent)) return { status: 403, body: '' }
+    let b: unknown
+    try { b = JSON.parse(body) } catch { return { status: 400, body: '' } }
+    if (!obj(b) || typeof b.cwd !== 'string' || !b.cwd || typeof b.title !== 'string' || !b.title.trim() || b.title.length > IDEA_MAX.title
+      || !opt(upTo(IDEA_MAX.note))(b.note) || !opt(upTo(IDEA_MAX.link))(b.link) || !opt(upTo(IDEA_MAX.link))(b.project)) return { status: 400, body: 'Give a title, cwd and string fields within the Ideas limits.' }
+    const { title, note, link, project } = b as { title: string; note?: string; link?: string; project?: string }
+    try {
+      const current = readIdeas()
+      const ideas = applyIdea(current, { op: 'add', title, note, link, project: project?.trim() || projectName(b.cwd) })
+      if (ideas === current) return { status: 400, body: 'The Ideas board is full.' }
+      writeIdeas(ideas)
+      hub.set({ ideas })
+      return text(`Added idea ${ideas[0].id}: ${ideas[0].title}`)
+    } catch (err) { return { status: 500, body: (err as Error).message } }
   }
 
   if (method === 'POST' && u.pathname === '/hub/todo') {

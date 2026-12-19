@@ -1,4 +1,4 @@
-import type { ChatRow, TodoItem } from './types'
+import type { ChatRow, IndefiniteBudget, TodoItem } from './types'
 import type { PanelState } from './hub-panel-state'
 import { createLogger } from '../logger'
 import * as vscode from 'vscode'
@@ -11,9 +11,9 @@ import { bindCodexTerminals, codexExited, closeCodexChat, codexTied, sendToCodex
 import { readDoneCheck, stampedChats } from './approve'
 import { revivedChats, syncTerminals } from './terminals'
 import { codexFiles, endedCodex, lastCodexPrompt, lastCodexTurn, readAis, rolloutLines } from './ais'
-import { budgetEnd, codexRound, goalCheck, goalFor, goalHandoffLine, roundText, runGate, usageLine, type GateExec } from './indefinite'
+import { AUTOPILOT_DIR, autopilotEnd, budgetEnd, codexAutopilot, codexRound, wrapRound, goalCheck, goalFor, goalHandoffLine, roundText, runGate, usageLine, type GateExec } from './indefinite'
 import { archiveRow, backAgain, dueForHandoff, fullCodex, idleHandedOff, readArchive, recordArchive, removeArchive } from './chains'
-import { chainVersion, codexNote, handoffFile, planLabel, projectName } from './projects'
+import { chainVersion, codexNote, handoffFile, planLabel, projectName, repoTop } from './projects'
 import { execFile } from 'child_process'
 import * as fs from 'fs'
 import { readGroups } from './split'
@@ -138,27 +138,46 @@ export function codexPanel(d: {
 
   // Run indefinitely for Codex chats this window holds: the usage-meter mod does it for Claude (Stop block), Codex has no such hook.
   const roundSent = new Map<string, number>()
+  const wrapped = new Map<string, number>()
+  async function sendCodexWrap(c: ChatRow, text: string, on = indefiniteOn(c.sessionId)) {
+    if (on === undefined || wrapped.get(c.sessionId) === on) return
+    wrapped.set(c.sessionId, on)
+    if (c.updatedAt !== undefined) roundSent.set(c.sessionId, c.updatedAt)
+    try {
+      const problem = await sendToCodex(c, text)
+      if (problem) throw new Error(problem)
+    } catch (err) {
+      wrapped.delete(c.sessionId)
+      roundSent.delete(c.sessionId)
+      throw err
+    }
+  }
+
   async function indefiniteRounds(chats: ChatRow[]): Promise<void> {
     for (const c of chats) {
       if (c.ai !== 'codex' || c.status !== 'idle' || !codexTied(c.sessionId)) continue
-      const on = indefiniteOn(c.sessionId)
+      const { indefinite: on, budget } = readProfiles([c.sessionId])[c.sessionId] ?? {}
       if (on === undefined) continue
       const file = codexFiles.get(c.sessionId)
       const turn = file && c.updatedAt !== undefined ? lastCodexTurn(await rolloutLines(file, c.updatedAt)) : { aborted: false, answer: undefined }
       const held = d.state().closingCodex.has(c.sessionId) || !!hub.get().pause || !!hub.get().codexPause || hub.get().archive.some(a => a.sessionId === c.sessionId)
-      const act = codexRound(c, hub.get().progress.find(p => p.sessionId === c.sessionId), { on, held, ...turn }, roundSent)
+      const end = budget?.autopilot ? autopilotEnd(budget, on, Date.now(), c.costUsd) : undefined
+      const act = codexRound(c, hub.get().progress.find(p => p.sessionId === c.sessionId), {
+        on, held, ...turn, autopilot: budget?.autopilot, wrapped: wrapped.get(c.sessionId) === on,
+      }, roundSent)
       // A goal Check must pass too: the done line alone sends it through the gate.
-      const goalGate = act === 'done' && !readProfiles([c.sessionId])[c.sessionId]?.budget?.gate && goalCheck(goalFor(c.cwd, c.sessionId)?.text ?? '')
-      if (act === 'done' && !goalGate) finishCodexRun(c, on)
+      const goalGate = act === 'done' && !budget?.autopilot && !budget?.gate && goalCheck(goalFor(c.cwd, c.sessionId)?.text ?? '')
+      if (act === 'done' && !goalGate) finishCodexRun(c, on, budget?.autopilot ? end ?? 'stopped' : undefined)
       else if (act === 'send' || goalGate) {
         roundSent.set(c.sessionId, c.updatedAt!)
-        void codexNextRound(c, on)
+        void codexNextRound(c, on, budget, end)
       }
     }
   }
 
   // Ends a Codex run through the same path the mod's finish uses: the flag off, then the notice with the usage line.
   function finishCodexRun(c: ChatRow, on: number, reason?: string): void {
+    wrapped.delete(c.sessionId)
     indefiniteDone(c.sessionId)
     notifyIndefiniteDone(c.sessionId, usageLine(on, Date.now(), c.costUsd), reason)
   }
@@ -169,27 +188,39 @@ export function codexPanel(d: {
       resolve({ code, out: `${stdout}\n${stderr}${err && code === 1 && !stdout && !stderr ? err.message : ''}` })
     }))
 
-  // The gate runs async, one at a time per chat; a pass or a spent budget ends the run, a failure rides into the next round.
+  // One gate at a time per chat.
   const gating = new Set<string>()
-  async function codexNextRound(c: ChatRow, on: number): Promise<void> {
+  async function codexNextRound(c: ChatRow, on: number, budget?: IndefiniteBudget, wrap?: string): Promise<void> {
     // Mid-gate: forget the send so a later poll tries this turn again.
     if (gating.has(c.sessionId)) { roundSent.delete(c.sessionId); return }
     gating.add(c.sessionId)
     try {
-      const budget = readProfiles([c.sessionId])[c.sessionId]?.budget
+      if (wrap) { await sendCodexWrap(c, wrapRound(wrap), on); return }
       let failed = ''
-      const goal = goalFor(c.cwd, c.sessionId)
+      const goal = budget?.autopilot ? undefined : goalFor(c.cwd, c.sessionId)
       const check = budget?.gate ? undefined : goal && goalCheck(goal.text)
       const gate = budget?.gate ?? check
       if (gate) {
         const g = await runGate(gate, check ? goal!.dir : c.cwd, sh)
-        if (g.ok) { finishCodexRun(c, on, `gate passed: ${gate}`); return }
-        failed = g.out
+        if (g.ok && !budget?.autopilot) { finishCodexRun(c, on, `gate passed: ${gate}`); return }
+        if (!g.ok) failed = g.out
       }
       if (budget?.maxCostUsd !== undefined && c.costUsd === undefined) log.info(`Run indefinitely: no cost known for ${c.sessionId.slice(0, 8)}, cost cap skipped`)
-      const end = budgetEnd(budget, on, Date.now(), c.costUsd)
-      if (end) { finishCodexRun(c, on, end); return }
-      const problem = await sendToCodex(c, roundText(gate, failed, goal?.file))
+      let text: string
+      if (budget?.autopilot) {
+        const file = path.join(repoTop(c.cwd) ?? c.cwd, AUTOPILOT_DIR, 'log.md')
+        const rounds = await fs.promises.readFile(file, 'utf8').catch(() => undefined)
+        const current = readProfiles([c.sessionId])[c.sessionId]
+        if (current?.indefinite !== on || !current.budget?.autopilot || wrapped.get(c.sessionId) === on) return
+        const end = autopilotEnd(current.budget, on, Date.now(), c.costUsd)
+        if (end) { await sendCodexWrap(c, wrapRound(end), on); return }
+        text = codexAutopilot(rounds, current.budget, on, Date.now(), failed)
+      } else {
+        const end = budgetEnd(budget, on, Date.now(), c.costUsd)
+        if (end) { finishCodexRun(c, on, end); return }
+        text = roundText(gate, failed, goal?.file)
+      }
+      const problem = await sendToCodex(c, text)
       if (problem) { roundSent.delete(c.sessionId); log.warn(`Run indefinitely round not sent to ${c.sessionId.slice(0, 8)}: ${problem}`) }
     } catch (err) {
       roundSent.delete(c.sessionId)
@@ -357,7 +388,7 @@ export function codexPanel(d: {
     const note = path.join(os.homedir(), '.claude', 'handoffs', project, handoffFile(project, planLabel(plan), c.sessionId))
     try {
       await fs.promises.mkdir(path.dirname(note), { recursive: true })
-      const goal = goalFor(c.cwd, c.sessionId)
+      const goal = readProfiles([c.sessionId])[c.sessionId]?.budget?.autopilot ? undefined : goalFor(c.cwd, c.sessionId)
       await fs.promises.writeFile(note, codexNote({ project, cwd: c.cwd, branch: headBranch(c.cwd) ?? 'unknown', plan, prompt, why }) + (goal ? `\n${goalHandoffLine(goal)}\n` : ''))
     } catch (err) {
       // Unmarked, so the next refresh tries again.
@@ -371,5 +402,5 @@ export function codexPanel(d: {
     hub.dropRetry(c.sessionId)
     return true
   }
-  return { refreshChats, runInNewChat }
+  return { refreshChats, runInNewChat, sendCodexWrap }
 }

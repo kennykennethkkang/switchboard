@@ -137,8 +137,8 @@ export type Installed = { kind: 'mod' | 'plugin' | 'skill' | 'role' | 'preset' |
 /** One chat's plugins (by id) and user skills (by name), on or off; tools.ts turns it into the chat's --settings file. */
 /** assets: design references by project-relative path, named to the chat in its system note. indefinite: Run indefinitely is on since this epoch ms. */
 export type ChatProfile = { plugins: Record<string, boolean>; skills: Record<string, boolean>; assets?: Record<string, boolean>; /** Built-in tools by name and MCP servers as mcp:<server>, on or off. */ extras?: Record<string, boolean>; indefinite?: number; /** Limits and a gate for Run indefinitely; dropped when it ends. */ budget?: IndefiniteBudget; /** Check-back setting; stays after Run indefinitely ends. */ checkBack?: CheckBack }
-/** maxHours, maxCostUsd: stop at the nearer limit (not a success). gate: shell command run in the project folder; exit 0 lets the chat stop. All off when absent. */
-export type IndefiniteBudget = { maxHours?: number; maxCostUsd?: number; gate?: string }
+/** A passing gate ends Goal only. Autopilot wraps on a cap or a Stop request (stopAt). */
+export type IndefiniteBudget = { maxHours?: number; maxCostUsd?: number; gate?: string; autopilot?: true; stopAt?: number }
 /** One indefinite.json value: a bare number is onAt alone (older hubs), an object adds the budget. */
 export type IndefiniteEntry = number | ({ onAt: number } & IndefiniteBudget)
 /** Idle chats get a check-back every everyMin minutes, up to 12 times: text (the Timer loop's prompt) always, the default text only while work is open. count: sent so far; lastAt: the latest, epoch ms. */

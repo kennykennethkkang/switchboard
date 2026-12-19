@@ -47,6 +47,7 @@ import { jevStart, noCodeMode, readPrecedence, saveSmartStart, withGoal } from '
 import { newChatInputs } from './new-chat-inputs'
 import { tuiEnv } from './controls'
 import { EVERY, goalLine, type Every, type LoopPick } from './loop'
+import { autopilotRound, timeLeft, wrapRound } from './indefinite'
 import { editor } from '../editor'
 import { kitDir } from '../constants'
 import { readSeen } from './model-watch'
@@ -68,7 +69,7 @@ const trustHere = (dir: string, file?: string) => trustFolder(dir, { ask: ask.cl
 // bindCodexTerminals ties it to exactly one new rollout. Lost on reload: such a chat is then never closed by Switchboard.
 const codexTerminals = new Map<string, vscode.Terminal>()
 const codexBorn = new WeakMap<vscode.Terminal, number>()
-let codexStarts: (CodexStart & { terminal: vscode.Terminal; group?: string; title?: string; waitOn?: string[]; pick?: PickRow })[] = []
+let codexStarts: (CodexStart & { terminal: vscode.Terminal; group?: string; title?: string; waitOn?: string[]; pick?: PickRow; handoffFrom?: string })[] = []
 const START_TTL_MS = 60 * 60 * 1000
 const TEMP = /^switchboard-[0-9a-f-]{36}\.(txt|sh|ps1)$/
 /** Launch files left over a day: a first message is read by its chat's shell at start, a script never ran. */
@@ -102,8 +103,8 @@ const typed = (command: string) => {
 /** A research chat's system note (research mode skips the finishing steps). */
 const RESEARCH_NOTE = `Research chat: look things up and answer with sources; save findings to memory; no aar, standup or Commit message unless you made a change with the adjust skill. End the report with an ## Actions section (deep-research skill, Report) when the findings make a change worth making; asked to make a change here, use the adjust skill and its End steps. Keep the deep-research live draft file filled section by section as you write (step 11). After each report, ask with AskUserQuestion: question "${RESEARCH_DONE}", options exactly "Approve" (closes this chat) and "Send back" (more questions: type them in Other). Answer each follow-up here, then ask again.`
 const rowName = (first: string) => first.replace(/\s+/g, ' ').trim().slice(0, 60)
-const waitForCodex = (terminal: vscode.Terminal, cwd: string, name: string | undefined, group?: string, title?: string, waitOn?: string[], pick?: PickRow) => {
-  if (name) codexStarts.push({ key: Math.random().toString(36).slice(2), cwd, name, at: Date.now(), terminal, group, title, waitOn, pick })
+const waitForCodex = (terminal: vscode.Terminal, cwd: string, name: string | undefined, group?: string, title?: string, waitOn?: string[], pick?: PickRow, handoffFrom?: string) => {
+  if (name) codexStarts.push({ key: Math.random().toString(36).slice(2), cwd, name, at: Date.now(), terminal, group, title, waitOn, pick, handoffFrom })
 }
 
 // A resumed or handed-off to-do chat keeps its todo-band; a handoff opens before moveTodoChat, so the old id holds it.
@@ -118,12 +119,20 @@ export function bindCodexTerminals(chats: ChatRow[], now = Date.now(), onTied?: 
   codexStarts = codexStarts.filter(s => now - s.at < START_TTL_MS && s.terminal.exitStatus === undefined)
   const tied = matchCodexStarts(codexStarts, chats, new Set(codexTerminals.keys()), c => codexFirst.get(c.sessionId) ?? c.name)
   for (const [key, sessionId] of tied) {
-    const { terminal: t, group, title, waitOn, pick } = codexStarts.find(s => s.key === key)!
+    const { terminal: t, group, title, waitOn, pick, handoffFrom } = codexStarts.find(s => s.key === key)!
     // A Codex chat has no id until it is tied, so its pick row waits for it.
     if (pick) logPick({ ...pick, session: sessionId })
     if (group) saveGroup(sessionId, group)
     if (title) saveCodexOwn(sessionId, title)
     if (waitOn?.length) onTied?.(sessionId, waitOn)
+    if (handoffFrom) {
+      const profile = savedProfile(handoffFrom)
+      if (profile?.indefinite && profile.budget?.autopilot) {
+        saveProfile(sessionId, profile)
+        setChatProfile(sessionId, profile)
+        indefiniteDone(handoffFrom)
+      }
+    }
     codexTerminals.set(sessionId, t)
     tags.host(t, sessionId)
   }
@@ -438,10 +447,38 @@ export async function setCheckBack(sessionId: string, everyMin: Every | null, te
 /** What a Goal loop tells the chat: the Run indefinitely note when it just went on, and the goal when one was given. */
 export const loopPrompt = (fresh: boolean, doneWhen?: string) => [fresh ? INDEFINITE_TEXT : '', doneWhen?.trim() ? goalLine(doneWhen) : ''].filter(Boolean).join('\n\n') || undefined
 
+export const AUTOPILOT_TEXT = 'Autopilot is on for this chat. The user is away and will not answer questions. Work in rounds; each Stop starts the next one. Start round 1 now.'
+export const autopilotPrompt = (hours?: number) => `${AUTOPILOT_TEXT}\n\n${autopilotRound(1, timeLeft({ maxHours: hours }, 0, 0))}`
+
 /** One loop for a chat, the others off; answers the text to send it, if any. */
 export async function setLoop(sessionId: string, loop: LoopPick): Promise<string | undefined> {
   if (!/^[0-9a-f-]{36}$/i.test(sessionId)) throw new Error('Not a chat id')
+  if (loop.mode === 'autopilot') {
+    const { checkBack, ...base } = await baseProfile(sessionId)
+    const running = base.indefinite && base.budget?.autopilot
+    const budget = { ...base.budget, autopilot: true as const }
+    if (loop.stop) {
+      if (!running || budget.stopAt !== undefined) return
+      budget.stopAt = Date.now()
+      commit(sessionId, { ...base, budget })
+      const state = hub.get()
+      const working = state.progress.some(p => p.sessionId === sessionId && p.state === 'working')
+        || state.chats.some(c => c.sessionId === sessionId && c.status === 'busy')
+      return working ? undefined : wrapRound('stopped by you')
+    }
+    if (loop.hours === undefined) delete budget.maxHours
+    else budget.maxHours = loop.hours
+    commit(sessionId, { ...base, indefinite: running ? base.indefinite : Date.now(), budget })
+    return running ? undefined : autopilotPrompt(loop.hours)
+  }
   if (loop.mode !== 'goal') await setIndefinite(sessionId, false)
+  else {
+    const base = savedProfile(sessionId)
+    if (base?.budget?.autopilot) {
+      const { autopilot, stopAt, ...budget } = base.budget
+      commit(sessionId, { ...base, budget: Object.keys(budget).length ? budget : undefined })
+    }
+  }
   // Only a set check-back is cleared, so a plain chat does not get a saved profile out of it.
   if (loop.mode === 'timer') await setCheckBack(sessionId, loop.everyMin ?? null, loop.text)
   else if (savedProfile(sessionId)?.checkBack) await setCheckBack(sessionId, null)
@@ -693,7 +730,7 @@ export async function continueInFreshChat(h: Handoff, workspace: string | undefi
     return false
   }
   t.show(true)
-  if (codex) waitForCodex(t, h.cwd, fresh, undefined, undefined, undefined, kept && { ...kept, at: Date.now(), kept: true })
+  if (codex) waitForCodex(t, h.cwd, fresh, undefined, undefined, undefined, kept && { ...kept, at: Date.now(), kept: true }, h.sessionId)
   else t.sendText(typed(command))
   // Only now that the fresh chat runs: the old chat moves to History and is closed once the fresh one posts.
   try {

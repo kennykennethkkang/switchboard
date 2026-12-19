@@ -9,7 +9,7 @@ export const TUNE_OPTIONS: Record<SmartTunedKind, readonly string[]> = {
   ponytail: ['off', 'lite', 'full', 'ultra'],
   model: ['haiku', 'sonnet', 'opus', 'fable'],
   effort: ['low', 'medium', 'high', 'xhigh', 'max'],
-  loop: ['turn', 'goal', 'timer', 'proactive'],
+  loop: ['turn', 'goal', 'autopilot', 'timer', 'proactive'],
   question: [],
 }
 /** Built-in ponytail level per task. Copied from claude-mods smart-select/hooks/smart.ts RULE: keep in step. */

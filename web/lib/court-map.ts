@@ -223,7 +223,7 @@ export function buildCourt(h: HubState, stage?: { w: number; h: number }, mem?: 
     const leadTask = (run && stageView(run.run.stages).line) || tasks.find(t => t.status === 'in_progress' && (!t.role || t.role === 'lead'))?.subject
     const group = c.group, on = (h.links ?? []).filter(l => l.from === c.sessionId).flatMap(l => l.to)
     const waitsOn = on.length ? on.map(id => h.chats.find(x => x.sessionId === id)?.name ?? id.slice(0, 8)) : undefined
-    Object.assign(yard, { id: `yard:${c.sessionId}`, kind: 'courtyard', label: c.name ?? c.project ?? 'chat', ai, chatId: c.sessionId, state, task: leadTask, since: p?.startedAt, ask, parent: hub.id, from, missed, group, waitsOn, limits: [h.tools?.chats[c.sessionId]?.indefinite ? 'goal' : '', limitTag(c)].filter(Boolean).join(' · ') || undefined })
+    Object.assign(yard, { id: `yard:${c.sessionId}`, kind: 'courtyard', label: c.name ?? c.project ?? 'chat', ai, chatId: c.sessionId, state, task: leadTask, since: p?.startedAt, ask, parent: hub.id, from, missed, group, waitsOn, limits: [h.tools?.chats[c.sessionId]?.indefinite && !c.budget?.autopilot ? 'goal' : '', limitTag(c)].filter(Boolean).join(' · ') || undefined })
     nodes.push(yard); link(hub, yard); yardsOf.set(key, [...yardsOf.get(key) ?? [], yard])
 
     // Docked off the yard's rim, stacked top down, the stack centered on the yard.

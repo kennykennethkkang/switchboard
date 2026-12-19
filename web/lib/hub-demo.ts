@@ -450,7 +450,7 @@ function baseHub(now: number): HubState {
       // Started from one split message; d-wrap also waits on d-almost (links).
       { pid: 6, sessionId: 'd-almost', takes: true, name: 'Finished receipt', cwd: '/Users/k/GitHub/switchboard', link: '', live: true, why: [], group: 'g-demo' },
       { pid: 5, sessionId: 'd-wrap', takes: true, name: 'Accurate Done state', cwd: '/Users/k/GitHub/switchboard', link: '', live: true, why: [], group: 'g-demo' },
-      { pid: 4, sessionId: 'd-idle', name: 'Kit cleanup', cwd: '/Users/k/GitHub/claude-mods', link: '', live: true, why: [] },
+      { pid: 4, sessionId: 'd-idle', name: 'Kit cleanup', cwd: '/Users/k/GitHub/claude-mods', link: '', live: true, why: [], elapsedMs: 30 * 60e3, costUsd: 1.8, budget: { autopilot: true, maxHours: 3 } },
       { pid: 10, sessionId: 'd-research', takes: true, name: 'Sync to-do across Macs', cwd: '/Users/k/Documents/Research', link: '', live: true, why: [] },
     ],
     // Armasu has Jev set up with the AI-tell check off; switchboard has none, so its card offers Set up Jev.
@@ -676,7 +676,7 @@ function baseHub(now: number): HubState {
     ],
     tailscale: true,
     awake: false,
-    tools: { flagged: DEMO_FLAGGED, pick: null, precedence: { 'claude-x-jev': 'always', 'aws-core@claude-plugins-official': 'never' }, smart: { 'd-tree': { why: { 'claude-x-jev': 'Jev: needed (0.91)', phone: 'Jev: not needed (0.08)', 'aws-core@claude-plugins-official': 'Jev: not needed (0.12)', 'stitch-design@google-labs-code-stitch-skills': 'design words in the prompt' }, on: {}, refused: [], library: [], pending: false, at: now - 15 * 60e3 } }, chats: { 'd-work': { plugins: { 'superpowers@superpowers-dev': true, 'aws-core@claude-plugins-official': false, 'stitch-design@google-labs-code-stitch-skills': false }, skills: { 'claude-x-jev': false, phone: false }, assets: { 'docs/design/raycast-DESIGN.md': true, ...Object.fromEntries(['airbnb', 'apple', 'linear', 'notion', 'raycast', 'stripe', 'vercel'].map(b => [`/Users/demo/.claude/switchboard/design-md/${b}/DESIGN.md`, false])) } } } },
+    tools: { flagged: DEMO_FLAGGED, pick: null, precedence: { 'claude-x-jev': 'always', 'aws-core@claude-plugins-official': 'never' }, smart: { 'd-tree': { why: { 'claude-x-jev': 'Jev: needed (0.91)', phone: 'Jev: not needed (0.08)', 'aws-core@claude-plugins-official': 'Jev: not needed (0.12)', 'stitch-design@google-labs-code-stitch-skills': 'design words in the prompt' }, on: {}, refused: [], library: [], pending: false, at: now - 15 * 60e3 } }, chats: { 'd-idle': { plugins: {}, skills: {}, indefinite: now - 30 * 60e3, budget: { autopilot: true, maxHours: 3 } }, 'd-work': { plugins: { 'superpowers@superpowers-dev': true, 'aws-core@claude-plugins-official': false, 'stitch-design@google-labs-code-stitch-skills': false }, skills: { 'claude-x-jev': false, phone: false }, assets: { 'docs/design/raycast-DESIGN.md': true, ...Object.fromEntries(['airbnb', 'apple', 'linear', 'notion', 'raycast', 'stripe', 'vercel'].map(b => [`/Users/demo/.claude/switchboard/design-md/${b}/DESIGN.md`, false])) } } } },
     installed: [
       { kind: 'mod', name: 'usage-meter@kenneth-mods', enabled: true }, { kind: 'mod', name: 'repo-rules@kenneth-mods', enabled: true }, { kind: 'mod', name: 'paid-guard@kenneth-mods', enabled: true },
       { kind: 'plugin', name: 'superpowers@superpowers-dev', enabled: true, skills: ['brainstorming', 'test-driven-development', 'writing-plans'], description: 'Planning, test-first coding and review habits for every chat.' }, { kind: 'plugin', name: 'aws-core@claude-plugins-official', enabled: true, description: 'AWS docs, CLI help and account checks.' }, { kind: 'plugin', name: 'stitch-design@google-labs-code-stitch-skills', enabled: false },
@@ -1045,13 +1045,17 @@ export function demoApply(h: HubState, c: HubCommand): HubState {
     case 'hub-chat-tools': return h.tools ? { ...h, tools: { ...h.tools, chats: { ...h.tools.chats, [c.sessionId]: c.tools } } } : h
     case 'hub-tool-precedence': { if (!h.tools) return h; const p = { ...h.tools.precedence }; if (c.value === 'auto') delete p[c.name]; else p[c.name] = c.value; return { ...h, tools: { ...h.tools, precedence: p } } }
     case 'hub-loop': {
-      // Goal is Run indefinitely in the profile; Timer is the chat row's check-back, as the extension reports it.
+      // Goal and Autopilot are Run indefinitely in the profile; Timer is the chat row's check-back, as the extension reports it.
       const cur = h.tools?.chats[c.sessionId] ?? { plugins: {}, skills: {} }
       const { indefinite: was, checkBack: _, ...rest } = cur
-      const goal = c.loop.mode === 'goal', timer = c.loop.mode === 'timer' && c.loop.everyMin
-      const checkBack = timer ? { everyMin: c.loop.everyMin!, count: 0, ...(c.loop.text ? { text: c.loop.text } : {}) } : undefined
-      const chats = h.chats.map(x => (x.sessionId === c.sessionId ? { ...x, checkBack } : x))
-      return { ...h, chats, ...(h.tools ? { tools: { ...h.tools, chats: { ...h.tools.chats, [c.sessionId]: goal ? { ...rest, indefinite: was ?? Date.now() } : rest } } } : {}) }
+      const l = c.loop, goal = l.mode === 'goal' || l.mode === 'autopilot', timer = l.mode === 'timer' && l.everyMin
+      const checkBack = timer ? { everyMin: l.everyMin!, count: 0, ...(l.text ? { text: l.text } : {}) } : undefined
+      const old = h.chats.find(x => x.sessionId === c.sessionId)?.budget ?? cur.budget ?? {}
+      const { autopilot: _a, stopAt: _s, maxHours, ...base } = old
+      const next = l.mode !== 'autopilot' ? { ...base, ...(maxHours ? { maxHours } : {}) } : l.stop ? { ...old, stopAt: Date.now() } : { ...base, autopilot: true as const, ...(l.hours ? { maxHours: l.hours } : {}) }
+      const budget = Object.keys(next).length ? next : undefined
+      const chats = h.chats.map(x => (x.sessionId === c.sessionId ? { ...x, checkBack, budget } : x))
+      return { ...h, chats, ...(h.tools ? { tools: { ...h.tools, chats: { ...h.tools.chats, [c.sessionId]: goal ? { ...rest, budget, indefinite: was ?? Date.now() } : { ...rest, budget } } } } : {}) }
     }
     case 'hub-focus-chat': return h
     case 'hub-open-chat': return { ...h, openChat: { sessionId: c.sessionId, at: Date.now() } }

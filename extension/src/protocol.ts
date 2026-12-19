@@ -5,6 +5,7 @@ import type { UsageReport } from './hub/usage'
 import type { FlowMap } from './hub/flowmap'
 import type { ChatOutputs, ChatTranscript } from './hub/chat-view'
 import type { ScreenSnap } from './hub/screen'
+import type { LoopPick, SmartLoop } from './hub/loop'
 import type { IdeaOp } from './hub/ideas'
 /**
  * Message protocol between VS Code extension host and webview.
@@ -167,7 +168,7 @@ export type WebviewToExtensionMessage =
   /** Container chats' Claude login: start (or start over) claude auth login in a container, then hand it the pasted code. */
   | { type: 'hub-container-login' }
   | { type: 'hub-container-code'; code: string }
-  | { type: 'hub-new-chat'; path: string; text?: string; remote: boolean; branch?: string; ai?: AiId; tools?: ChatProfile; repo?: { create: string; private: boolean } | { clone: string }; waitOn?: string[]; /** Chats started from one split share it. */ group?: string; /** Claude only: start in its own git worktree. */ worktree?: boolean; /** Claude only: run in the repo's devcontainer, else Switchboard's default one. */ container?: boolean; /** The run's own picks (picker.ts fills what is unset while auto is not false): Claude model alias, effort level, ultracode (at xhigh it is --effort ultracode), no auto pick, start in the research folder with the research note. */ model?: string; effort?: 'low' | 'medium' | 'high' | 'xhigh' | 'max'; ultracode?: boolean; /** Claude only: --advisor, a model Claude consults mid-task. */ advisor?: string; auto?: boolean; research?: boolean; /** With research: start in the Workbench folder with its note. */ workbench?: boolean; /** Claude only: start in a Goal or Timer loop (loop.ts). */ loop?: { mode: 'turn' | 'goal' | 'timer'; doneWhen?: string; everyMin?: 10 | 30 | 60 | 180 | 1440; text?: string }; /** New chat's loop pick for Smart select to learn from (loop.ts SmartLoop). */ smartLoop?: { task: string; pick: 'turn' | 'goal' | 'timer' | 'proactive'; why: string; final?: 'turn' | 'goal' | 'timer' | 'proactive' } }
+  | { type: 'hub-new-chat'; path: string; text?: string; remote: boolean; branch?: string; ai?: AiId; tools?: ChatProfile; repo?: { create: string; private: boolean } | { clone: string }; waitOn?: string[]; /** Chats started from one split share it. */ group?: string; /** Claude only: start in its own git worktree. */ worktree?: boolean; /** Claude only: run in the repo's devcontainer, else Switchboard's default one. */ container?: boolean; /** The run's own picks (picker.ts fills what is unset while auto is not false): Claude model alias, effort level, ultracode (at xhigh it is --effort ultracode), no auto pick, start in the research folder with the research note. */ model?: string; effort?: 'low' | 'medium' | 'high' | 'xhigh' | 'max'; ultracode?: boolean; /** Claude only: --advisor, a model Claude consults mid-task. */ advisor?: string; auto?: boolean; research?: boolean; /** With research: start in the Workbench folder with its note. */ workbench?: boolean; /** Claude only: start in a Goal, Autopilot or Timer loop (loop.ts). */ loop?: LoopPick; /** New chat's loop pick for Smart select to learn from (loop.ts SmartLoop). */ smartLoop?: SmartLoop }
   /** Cut a New chat message into its separate asks; answered by hub-split-result with the same reqId. */
   | { type: 'hub-split'; reqId: string; path: string; text: string }
   /** Ideas page edits (ideas.ts). */
@@ -188,7 +189,7 @@ export type WebviewToExtensionMessage =
   | { type: 'hub-escalation-reset'; project: string; role: string; files: string[] }
   | { type: 'hub-chat-tools'; sessionId: string; tools: ChatProfile }
   /** A chat's loop (loop.ts): turn clears Run indefinitely and the check-back, goal turns Run indefinitely on, timer sets the check-back with its prompt. */
-  | { type: 'hub-loop'; sessionId: string; loop: { mode: 'turn' | 'goal' | 'timer'; doneWhen?: string; everyMin?: 10 | 30 | 60 | 180 | 1440; text?: string } }
+  | { type: 'hub-loop'; sessionId: string; loop: LoopPick }
   /** Run indefinitely limits for one chat; a field set to null clears it, one left out keeps it. */
   | { type: 'hub-budget'; sessionId: string; maxHours?: number | null; maxCostUsd?: number | null; gate?: string | null }
   /** Refine now: tells the chat to run the aar skill on itself. */
