@@ -58,10 +58,14 @@
   {
    "id": "46172b46",
    "text": "Release Switchboard 0.21.289 (auto loop picks by name, Auto in Simple view and Home box, automatic Tidy with word memory in ~/.claude/switchboard/vocab.json) once worktree switchboard-timer-tidy-memory-update-535f is merged into main: read Ship's merge.text in /hub/state first, never poll main. Bump only if main moved past 0.21.289, then package and install. From chat 'Timer tidy memory update'.",
-   "at": 1797746492104,
+   "at": 1797749056308,
    "from": "4fde5d3f-7245-4aa8-a915-6647f7ee2468",
    "name": "Switchboard Timer Tidy Memory Update",
-   "short": "Release Switchboard 0.21.289 (auto loop picks by name,..."
+   "short": "Release Switchboard 0.21.289 (auto loop picks by name,...",
+   "chat": "811e387a-93d8-4429-bee0-045d637ecfe9",
+   "host": "62903adf5e340f87",
+   "run": 373,
+   "auto": true
   }
  ],
  "removed": {
@@ -908,19 +912,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 372,
+ "seq": 373,
  "streak": 130,
  "ticked": [
   {
    "id": "058ccc20",
    "text": "Measure whether Tidy's '(My words: ...)' line helps Claude: extend scripts/tidy-eval.ts with messages from ~/.claude/projects that use a saved term in ~/.claude/switchboard/vocab.json (BH, daily fit, tira, rira), compare tidy with and without the line against the 'again' noise arm, and report. From chat 'Timer tidy memory update'; wait until worktree switchboard-timer-tidy-memory-update-535f is merged (Ship merge.text in /hub/state).",
+   "at": 1797749055658,
+   "by": "6f496495-a6f4-40f9-b06f-7d6f7acdb02c",
    "from": "4fde5d3f-7245-4aa8-a915-6647f7ee2468",
    "name": "Switchboard Timer Tidy Memory Update",
    "short": "Measure whether Tidy's '(My words:",
    "run": 372,
-   "auto": true,
-   "at": 1797749055658,
-   "by": "6f496495-a6f4-40f9-b06f-7d6f7acdb02c"
+   "auto": true
   },
   {
    "id": "1855ea2a",
