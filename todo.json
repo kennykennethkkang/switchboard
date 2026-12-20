@@ -66,10 +66,14 @@
   {
    "id": "058ccc20",
    "text": "Measure whether Tidy's '(My words: ...)' line helps Claude: extend scripts/tidy-eval.ts with messages from ~/.claude/projects that use a saved term in ~/.claude/switchboard/vocab.json (BH, daily fit, tira, rira), compare tidy with and without the line against the 'again' noise arm, and report. From chat 'Timer tidy memory update'; wait until worktree switchboard-timer-tidy-memory-update-535f is merged (Ship merge.text in /hub/state).",
-   "at": 1797748083570,
+   "at": 1797748096360,
    "from": "4fde5d3f-7245-4aa8-a915-6647f7ee2468",
    "name": "Switchboard Timer Tidy Memory Update",
-   "short": "Measure whether Tidy's '(My words:"
+   "short": "Measure whether Tidy's '(My words:",
+   "chat": "6f496495-a6f4-40f9-b06f-7d6f7acdb02c",
+   "host": "62903adf5e340f87",
+   "run": 372,
+   "auto": true
   }
  ],
  "removed": {
@@ -914,7 +918,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 371,
+ "seq": 372,
  "streak": 130,
  "ticked": [
   {
