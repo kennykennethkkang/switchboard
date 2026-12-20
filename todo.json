@@ -62,18 +62,6 @@
    "from": "4fde5d3f-7245-4aa8-a915-6647f7ee2468",
    "name": "Switchboard Timer Tidy Memory Update",
    "short": "Release Switchboard 0.21.289 (auto loop picks by name,..."
-  },
-  {
-   "id": "058ccc20",
-   "text": "Measure whether Tidy's '(My words: ...)' line helps Claude: extend scripts/tidy-eval.ts with messages from ~/.claude/projects that use a saved term in ~/.claude/switchboard/vocab.json (BH, daily fit, tira, rira), compare tidy with and without the line against the 'again' noise arm, and report. From chat 'Timer tidy memory update'; wait until worktree switchboard-timer-tidy-memory-update-535f is merged (Ship merge.text in /hub/state).",
-   "at": 1797748096360,
-   "chat": "6f496495-a6f4-40f9-b06f-7d6f7acdb02c",
-   "host": "62903adf5e340f87",
-   "from": "4fde5d3f-7245-4aa8-a915-6647f7ee2468",
-   "name": "Switchboard Timer Tidy Memory Update",
-   "short": "Measure whether Tidy's '(My words:",
-   "run": 372,
-   "auto": true
   }
  ],
  "removed": {
@@ -904,7 +892,8 @@
   "0a223fcc": 1797543720489,
   "826a3776": 1797544068481,
   "1855ea2a": 1797544095772,
-  "4ec7fceb": 1797748444150
+  "4ec7fceb": 1797748444150,
+  "058ccc20": 1797749055658
  },
  "order": {
   "ids": [
@@ -922,6 +911,17 @@
  "seq": 372,
  "streak": 130,
  "ticked": [
+  {
+   "id": "058ccc20",
+   "text": "Measure whether Tidy's '(My words: ...)' line helps Claude: extend scripts/tidy-eval.ts with messages from ~/.claude/projects that use a saved term in ~/.claude/switchboard/vocab.json (BH, daily fit, tira, rira), compare tidy with and without the line against the 'again' noise arm, and report. From chat 'Timer tidy memory update'; wait until worktree switchboard-timer-tidy-memory-update-535f is merged (Ship merge.text in /hub/state).",
+   "from": "4fde5d3f-7245-4aa8-a915-6647f7ee2468",
+   "name": "Switchboard Timer Tidy Memory Update",
+   "short": "Measure whether Tidy's '(My words:",
+   "run": 372,
+   "auto": true,
+   "at": 1797749055658,
+   "by": "6f496495-a6f4-40f9-b06f-7d6f7acdb02c"
+  },
   {
    "id": "1855ea2a",
    "text": "Release Switchboard once Ship merges worktree to-do-370-learn-checkproposals-extension-5483 into main (from chat 'To-do 370: Learn checkProposals'; gate on /hub/state ship[name=Switchboard].merge.text). CHANGELOG bullets: - Learn: memory consolidation no longer lists reworded lines as Added claims (ranges such as 11-84 for \"11 to 84\", ~60, designer/qa, 257's, a \\u2014 escape for a dash, a word after an escaped newline in a transcript); new numbers, paths and code words are still flagged. The proposals file is dated to the run's start. - Kit: memory-fix skips a proposal whose note changed after the proposals file and names it as skipped.",
@@ -1016,18 +1016,6 @@
    "short": "Tester specs, from chat 'To-do 359:",
    "run": 364,
    "auto": true
-  },
-  {
-   "id": "5eb91a66",
-   "text": "Investigate why qa-codex relayed Reports from unrelated Codex jobs: in chat To-do 357 (2026-12-17, brief /tmp/sb357/qa-codex-brief.md, a CSS review of the tap-target fix) it returned a deploy backend Report, then after a resend a src/lib/moneyView.ts Report from another repo; its own relay note flagged both as mismatched. Compare the Codex rollout the wrapper read with the one its codex exec started (claude-mods kit/agents/qa-codex.md, codex-screen.py) and fix the pickup.",
-   "at": 1797509095157,
-   "by": "8fc3a9be-d812-447e-bada-fab8dc785ea1",
-   "from": "4dcf6115-d517-4cd8-90b7-be5e100e728f",
-   "name": "To-do 357: Fix and test tester bugs",
-   "short": "Investigate why qa-codex relayed Reports from unrelated...",
-   "run": 363,
-   "auto": true
   }
- ],
- "cleared": 1
+ ]
 }
