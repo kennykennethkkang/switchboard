@@ -54,6 +54,14 @@
    "run": 338,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "46172b46",
+   "text": "Release Switchboard 0.21.289 (auto loop picks by name, Auto in Simple view and Home box, automatic Tidy with word memory in ~/.claude/switchboard/vocab.json) once worktree switchboard-timer-tidy-memory-update-535f is merged into main: read Ship's merge.text in /hub/state first, never poll main. Bump only if main moved past 0.21.289, then package and install. From chat 'Timer tidy memory update'.",
+   "at": 1797746492104,
+   "from": "4fde5d3f-7245-4aa8-a915-6647f7ee2468",
+   "name": "Switchboard Timer Tidy Memory Update",
+   "short": "Release Switchboard 0.21.289 (auto loop picks by name,..."
   }
  ],
  "removed": {
@@ -904,13 +912,13 @@
   {
    "id": "1855ea2a",
    "text": "Release Switchboard once Ship merges worktree to-do-370-learn-checkproposals-extension-5483 into main (from chat 'To-do 370: Learn checkProposals'; gate on /hub/state ship[name=Switchboard].merge.text). CHANGELOG bullets: - Learn: memory consolidation no longer lists reworded lines as Added claims (ranges such as 11-84 for \"11 to 84\", ~60, designer/qa, 257's, a \\u2014 escape for a dash, a word after an escaped newline in a transcript); new numbers, paths and code words are still flagged. The proposals file is dated to the run's start. - Kit: memory-fix skips a proposal whose note changed after the proposals file and names it as skipped.",
+   "at": 1797544095772,
+   "by": "9fbe7f42-8032-40ee-90e2-8c26d0e21f05",
    "from": "4875ca70-3bc2-4282-a840-81648eb0e946",
    "name": "To-do 370: Learn checkProposals (extension/src/hub/learn.ts)...",
    "short": "Release Switchboard once Ship merges worktree...",
    "run": 371,
-   "auto": true,
-   "at": 1797544095772,
-   "by": "9fbe7f42-8032-40ee-90e2-8c26d0e21f05"
+   "auto": true
   },
   {
    "id": "826a3776",
