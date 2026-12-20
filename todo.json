@@ -62,6 +62,14 @@
    "from": "4fde5d3f-7245-4aa8-a915-6647f7ee2468",
    "name": "Switchboard Timer Tidy Memory Update",
    "short": "Release Switchboard 0.21.289 (auto loop picks by name,..."
+  },
+  {
+   "id": "058ccc20",
+   "text": "Measure whether Tidy's '(My words: ...)' line helps Claude: extend scripts/tidy-eval.ts with messages from ~/.claude/projects that use a saved term in ~/.claude/switchboard/vocab.json (BH, daily fit, tira, rira), compare tidy with and without the line against the 'again' noise arm, and report. From chat 'Timer tidy memory update'; wait until worktree switchboard-timer-tidy-memory-update-535f is merged (Ship merge.text in /hub/state).",
+   "at": 1797748083570,
+   "from": "4fde5d3f-7245-4aa8-a915-6647f7ee2468",
+   "name": "Switchboard Timer Tidy Memory Update",
+   "short": "Measure whether Tidy's '(My words:"
   }
  ],
  "removed": {
