@@ -54,18 +54,6 @@
    "run": 338,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "46172b46",
-   "text": "Release Switchboard 0.21.289 (auto loop picks by name, Auto in Simple view and Home box, automatic Tidy with word memory in ~/.claude/switchboard/vocab.json) once worktree switchboard-timer-tidy-memory-update-535f is merged into main: read Ship's merge.text in /hub/state first, never poll main. Bump only if main moved past 0.21.289, then package and install. From chat 'Timer tidy memory update'.",
-   "at": 1797749056308,
-   "from": "4fde5d3f-7245-4aa8-a915-6647f7ee2468",
-   "name": "Switchboard Timer Tidy Memory Update",
-   "short": "Release Switchboard 0.21.289 (auto loop picks by name,...",
-   "chat": "811e387a-93d8-4429-bee0-045d637ecfe9",
-   "host": "62903adf5e340f87",
-   "run": 373,
-   "auto": true
   }
  ],
  "removed": {
@@ -897,7 +885,8 @@
   "826a3776": 1797544068481,
   "1855ea2a": 1797544095772,
   "4ec7fceb": 1797748444150,
-  "058ccc20": 1797749055658
+  "058ccc20": 1797749055658,
+  "46172b46": 1797749221996
  },
  "order": {
   "ids": [
@@ -915,6 +904,17 @@
  "seq": 373,
  "streak": 130,
  "ticked": [
+  {
+   "id": "46172b46",
+   "text": "Release Switchboard 0.21.289 (auto loop picks by name, Auto in Simple view and Home box, automatic Tidy with word memory in ~/.claude/switchboard/vocab.json) once worktree switchboard-timer-tidy-memory-update-535f is merged into main: read Ship's merge.text in /hub/state first, never poll main. Bump only if main moved past 0.21.289, then package and install. From chat 'Timer tidy memory update'.",
+   "from": "4fde5d3f-7245-4aa8-a915-6647f7ee2468",
+   "name": "Switchboard Timer Tidy Memory Update",
+   "short": "Release Switchboard 0.21.289 (auto loop picks by name,...",
+   "run": 373,
+   "auto": true,
+   "at": 1797749221996,
+   "by": "811e387a-93d8-4429-bee0-045d637ecfe9"
+  },
   {
    "id": "058ccc20",
    "text": "Measure whether Tidy's '(My words: ...)' line helps Claude: extend scripts/tidy-eval.ts with messages from ~/.claude/projects that use a saved term in ~/.claude/switchboard/vocab.json (BH, daily fit, tira, rira), compare tidy with and without the line against the 'again' noise arm, and report. From chat 'Timer tidy memory update'; wait until worktree switchboard-timer-tidy-memory-update-535f is merged (Ship merge.text in /hub/state).",
@@ -1008,17 +1008,6 @@
    "name": "Investigate ClearCard deploy changes",
    "short": "Switchboard deploy:",
    "run": 365,
-   "auto": true
-  },
-  {
-   "id": "46b579f4",
-   "text": "Tester specs, from chat 'To-do 359: Phone at 200% zoom': arjun-plan.spec.ts and tom-phone-main-screens.spec.ts (.switchboard/testers/2026-12-17/web-agent-testers/tests/) fail at step s2 on every build. The guide no longer opens by itself (main's guide.tsx change), so the recorded 'Close guide' click finds nothing. Re-record or make that step optional, then rerun both against the demo (?demo=1) and confirm the s3-zoom-1 and s7-zoom-2 checks pass.",
-   "at": 1797509647932,
-   "by": "c7867086-297c-42fb-beaf-e077b2c5eb1e",
-   "from": "09ae1bf0-b6cd-4982-b019-c5cc88eee9a6",
-   "name": "To-do 359: Phone at 200% zoom (160-215 px wide), from chat 'To-d",
-   "short": "Tester specs, from chat 'To-do 359:",
-   "run": 364,
    "auto": true
   }
  ]
