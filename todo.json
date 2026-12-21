@@ -54,16 +54,6 @@
    "run": 338,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "36f66cb9",
-   "text": "Memory consolidation: 10 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-21-3b87b4aa.md, 4 adding claims with no source (marked unproven). Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
-   "at": 1797836098257,
-   "short": "Memory consolidation:",
-   "chat": "dd87e71c-49f8-4616-b156-90e45ee2ddb0",
-   "host": "62903adf5e340f87",
-   "run": 374,
-   "auto": true
   }
  ],
  "removed": {
@@ -896,7 +886,8 @@
   "1855ea2a": 1797544095772,
   "4ec7fceb": 1797748444150,
   "058ccc20": 1797749055658,
-  "46172b46": 1797749221996
+  "46172b46": 1797749221996,
+  "36f66cb9": 1797836283918
  },
  "order": {
   "ids": [
@@ -914,6 +905,15 @@
  "seq": 374,
  "streak": 130,
  "ticked": [
+  {
+   "id": "36f66cb9",
+   "text": "Memory consolidation: 10 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-21-3b87b4aa.md, 4 adding claims with no source (marked unproven). Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
+   "short": "Memory consolidation:",
+   "run": 374,
+   "auto": true,
+   "at": 1797836283918,
+   "by": "dd87e71c-49f8-4616-b156-90e45ee2ddb0"
+  },
   {
    "id": "46172b46",
    "text": "Release Switchboard 0.21.289 (auto loop picks by name, Auto in Simple view and Home box, automatic Tidy with word memory in ~/.claude/switchboard/vocab.json) once worktree switchboard-timer-tidy-memory-update-535f is merged into main: read Ship's merge.text in /hub/state first, never poll main. Bump only if main moved past 0.21.289, then package and install. From chat 'Timer tidy memory update'.",
@@ -1007,17 +1007,6 @@
    "name": "Add area for add later",
    "short": "Release Switchboard once Ship merges worktree...",
    "run": 366,
-   "auto": true
-  },
-  {
-   "id": "c450d00b",
-   "text": "Switchboard deploy: the Firebase fallback in extension/src/hub/deploy.ts detectDeploy runs plain `firebase deploy` with no build, so it uploads whatever stale dist/ the main checkout holds (Clearcard shipped its 12-15 dist four times on 12-17; found by the clearcard investigate-clearcard-deploy-changes chat). Run the package.json build script first when one exists (or show 'no build step' on the Deploy row), and say in the deploy log which build it shipped.",
-   "at": 1797509947582,
-   "by": "81bfede2-8fe4-4330-a079-a5b179e739e0",
-   "from": "5d421d37-4b89-46f3-97fa-9c3fabe0188e",
-   "name": "Investigate ClearCard deploy changes",
-   "short": "Switchboard deploy:",
-   "run": 365,
    "auto": true
   }
  ]
