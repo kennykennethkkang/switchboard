@@ -54,6 +54,14 @@
    "run": 338,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "31edbca4",
+   "text": "CI failed: Release workflow at \"Run pnpm --dir extension test\" (https://github.com/kennykennethkkang/switchboard/actions/runs/50536126154). Find the cause and fix it. (From chat \"To-do 374: Memory consolidation\", dd87e71c.)",
+   "at": 1797890974641,
+   "from": "dd87e71c-49f8-4616-b156-90e45ee2ddb0",
+   "name": "To-do 374: Memory consolidation",
+   "short": "CI failed: Release workflow at \"Run pnpm --dir extension..."
   }
  ],
  "removed": {
@@ -908,11 +916,11 @@
   {
    "id": "36f66cb9",
    "text": "Memory consolidation: 10 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-21-3b87b4aa.md, 4 adding claims with no source (marked unproven). Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
+   "at": 1797836283918,
+   "by": "dd87e71c-49f8-4616-b156-90e45ee2ddb0",
    "short": "Memory consolidation:",
    "run": 374,
-   "auto": true,
-   "at": 1797836283918,
-   "by": "dd87e71c-49f8-4616-b156-90e45ee2ddb0"
+   "auto": true
   },
   {
    "id": "46172b46",
