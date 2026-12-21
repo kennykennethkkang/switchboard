@@ -54,6 +54,12 @@
    "run": 338,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "36f66cb9",
+   "text": "Memory consolidation: 10 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-21-3b87b4aa.md, 4 adding claims with no source (marked unproven). Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
+   "at": 1797836074925,
+   "short": "Memory consolidation:"
   }
  ],
  "removed": {
@@ -907,13 +913,13 @@
   {
    "id": "46172b46",
    "text": "Release Switchboard 0.21.289 (auto loop picks by name, Auto in Simple view and Home box, automatic Tidy with word memory in ~/.claude/switchboard/vocab.json) once worktree switchboard-timer-tidy-memory-update-535f is merged into main: read Ship's merge.text in /hub/state first, never poll main. Bump only if main moved past 0.21.289, then package and install. From chat 'Timer tidy memory update'.",
+   "at": 1797749221996,
+   "by": "811e387a-93d8-4429-bee0-045d637ecfe9",
    "from": "4fde5d3f-7245-4aa8-a915-6647f7ee2468",
    "name": "Switchboard Timer Tidy Memory Update",
    "short": "Release Switchboard 0.21.289 (auto loop picks by name,...",
    "run": 373,
-   "auto": true,
-   "at": 1797749221996,
-   "by": "811e387a-93d8-4429-bee0-045d637ecfe9"
+   "auto": true
   },
   {
    "id": "058ccc20",
