@@ -54,18 +54,6 @@
    "run": 338,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "31edbca4",
-   "text": "CI failed: Release workflow at \"Run pnpm --dir extension test\" (https://github.com/kennykennethkkang/switchboard/actions/runs/50536126154). Find the cause and fix it. (From chat \"To-do 374: Memory consolidation\", dd87e71c.)",
-   "at": 1797890981356,
-   "from": "dd87e71c-49f8-4616-b156-90e45ee2ddb0",
-   "name": "To-do 374: Memory consolidation",
-   "short": "CI failed: Release workflow at \"Run pnpm --dir extension...",
-   "chat": "f9818d9f-c83b-4d42-b079-6b608ff19470",
-   "host": "62903adf5e340f87",
-   "run": 375,
-   "auto": true
   }
  ],
  "removed": {
@@ -899,7 +887,8 @@
   "4ec7fceb": 1797748444150,
   "058ccc20": 1797749055658,
   "46172b46": 1797749221996,
-  "36f66cb9": 1797836283918
+  "36f66cb9": 1797836283918,
+  "31edbca4": 1797891228609
  },
  "order": {
   "ids": [
@@ -917,6 +906,17 @@
  "seq": 375,
  "streak": 130,
  "ticked": [
+  {
+   "id": "31edbca4",
+   "text": "CI failed: Release workflow at \"Run pnpm --dir extension test\" (https://github.com/kennykennethkkang/switchboard/actions/runs/50536126154). Find the cause and fix it. (From chat \"To-do 374: Memory consolidation\", dd87e71c.)",
+   "from": "dd87e71c-49f8-4616-b156-90e45ee2ddb0",
+   "name": "To-do 374: Memory consolidation",
+   "short": "CI failed: Release workflow at \"Run pnpm --dir extension...",
+   "run": 375,
+   "auto": true,
+   "at": 1797891228609,
+   "by": "f9818d9f-c83b-4d42-b079-6b608ff19470"
+  },
   {
    "id": "36f66cb9",
    "text": "Memory consolidation: 10 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-21-3b87b4aa.md, 4 adding claims with no source (marked unproven). Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
@@ -1008,17 +1008,6 @@
    "name": "To-do 365: Switchboard deploy",
    "short": "Release Switchboard once Ship merges worktree...",
    "run": 367,
-   "auto": true
-  },
-  {
-   "id": "15f59cce",
-   "text": "Release Switchboard once Ship merges worktree add-area-for-add-later-dc33 (chat \"Add area for add later\"). Read Ship's merge.text in /hub/state first. CHANGELOG lines: 'Ideas page: things to add to a project later and ideas for new projects, on a board by status (New, Soon, Someday, Done) with notes, links, project and To Plan; kept in ~/.claude/switchboard/ideas.json' and 'Tidy button in the message box, New chat and the Home ask box: one quick Haiku call fixes typos, filler and repeats and keeps your wording; keys never leave the Mac, ultrathink and ultracode are kept, Undo puts the text back'. Bump, package, install, then open Ideas and check the four reel ideas show.",
-   "at": 1797539124947,
-   "by": "380f8968-4ceb-455d-a2a4-5122ed1b7e60",
-   "from": "5b008261-34e9-4992-93a7-93ce8745e301",
-   "name": "Add area for add later",
-   "short": "Release Switchboard once Ship merges worktree...",
-   "run": 366,
    "auto": true
   }
  ]
