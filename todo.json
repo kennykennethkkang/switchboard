@@ -58,10 +58,14 @@
   {
    "id": "31edbca4",
    "text": "CI failed: Release workflow at \"Run pnpm --dir extension test\" (https://github.com/kennykennethkkang/switchboard/actions/runs/50536126154). Find the cause and fix it. (From chat \"To-do 374: Memory consolidation\", dd87e71c.)",
-   "at": 1797890974641,
+   "at": 1797890981356,
    "from": "dd87e71c-49f8-4616-b156-90e45ee2ddb0",
    "name": "To-do 374: Memory consolidation",
-   "short": "CI failed: Release workflow at \"Run pnpm --dir extension..."
+   "short": "CI failed: Release workflow at \"Run pnpm --dir extension...",
+   "chat": "f9818d9f-c83b-4d42-b079-6b608ff19470",
+   "host": "62903adf5e340f87",
+   "run": 375,
+   "auto": true
   }
  ],
  "removed": {
@@ -910,7 +914,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 374,
+ "seq": 375,
  "streak": 130,
  "ticked": [
   {
