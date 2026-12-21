@@ -106,7 +106,8 @@ import { readUploads, uploadEvents } from './uploads'
 import { containerAccount } from './container-login'
 import { applyIdea } from './ideas'
 import { readIdeas, writeIdeas } from './ideas-file'
-import { tidyText } from './tidy'
+import { tidyMessage } from './tidy'
+import { learnWord } from './vocab'
 import { devRows, knownDev, needsWindow, postLocal, postWindow, readDev, readFocused, readOwnedStuck, readWindows, sendHome, serve, setAwake, writeFocused } from './dev'
 
 const log = createLogger('Hub')
@@ -1491,7 +1492,10 @@ export function handleHubMessage(m: WebviewToExtensionMessage): boolean | string
       hub.set({ ideas: readIdeas() })
       return true
     case 'hub-tidy':
-      void tidyText(m.text, quickAsk).then(r => posters.send({ type: 'hub-tidy-result', reqId: m.reqId, ...r }))
+      void tidyMessage(m.text, quickAsk, hub.get().projects.map(p => p.name)).then(r => posters.send({ type: 'hub-tidy-result', reqId: m.reqId, ...r }))
+      return true
+    case 'hub-vocab':
+      try { learnWord(m.word, m.means) } catch (err) { log.warn('Vocab save failed:', err) }
       return true
     case 'hub-split':
       void splitAsks(m.text, quickAsk).then(asks => posters.send({ type: 'hub-split-result', reqId: m.reqId, asks }))

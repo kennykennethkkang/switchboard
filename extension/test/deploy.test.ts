@@ -317,7 +317,7 @@ test('Firebase builds first when package.json has a build script and logs what i
   const ship = (build?: string[], ...deploy: string[]) => execFileSync('/bin/sh', ['-c', shipScript(build), 'sh', ...deploy], { cwd: dir, encoding: 'utf8' })
   assert.match(ship(['npm', 'run', 'build'], 'cat', 'dist.txt'), new RegExp(`^Build: npm run build at ${sha} plus uncommitted changes\\n[\\s\\S]*fresh$`))
   git('add', '-A')
-  git('commit', '-qm', 'b', '--author', 'T <t@example.com>')
+  push('b')
   assert.equal(ship(undefined, 'echo', 'up'), `No build step: uploads the files already in the folder at ${git('rev-parse', '--short', 'HEAD')}\nup\n`)
   assert.throws(() => ship(['false'], 'echo', 'up'))
 })

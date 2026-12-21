@@ -66,7 +66,7 @@ export type ExtensionToWebviewMessage =
   /** The asks hub-split found, same reqId; [text] on timeout or error. */
   | { type: 'hub-split-result'; reqId: string; asks: string[] }
   /** hub-tidy's answer, same reqId: the tidied text, or the text kept with a note saying why. */
-  | { type: 'hub-tidy-result'; reqId: string; text: string; note?: string }
+  | { type: 'hub-tidy-result'; reqId: string; text: string; note?: string; unknown?: string[]; learned?: string[] }
   /** The view was hidden or shown: a hidden view stops its animation (VS Code keeps it alive but sets no document.hidden). */
   | { type: 'hub-visible'; visible: boolean }
   /** One 'upload-chunk' is on disk; the webview sends the next only after this. */
@@ -175,6 +175,8 @@ export type WebviewToExtensionMessage =
   | ({ type: 'hub-idea' } & IdeaOp)
   /** Tidy a message box's text for Claude; answered by hub-tidy-result with the same reqId. */
   | { type: 'hub-tidy'; reqId: string; text: string }
+  /** Teach Tidy what a word means; an empty meaning means never ask about it again. */
+  | { type: 'hub-vocab'; word: string; means: string }
   | { type: 'hub-pick-tools'; text: string; path?: string }
   | { type: 'hub-tool-precedence'; name: string; value: 'always' | 'auto' | 'never' }
   /** Advanced mode on or off for one project (an absolute path from the project list). */

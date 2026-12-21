@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { EVERY, autoLoop, everyOf, everyText, goalLine, isLoopPick, isSmartLoop, loopOf, scheduleText } from '../src/hub/loop'
+import { EVERY, autoLoop, everyOf, namedLoop, namedPick, pickOf, everyText, goalLine, isLoopPick, isSmartLoop, loopOf, scheduleText } from '../src/hub/loop'
 
 test('loopOf: goal wins over a timer, else turn', () => {
   assert.equal(loopOf(undefined), 'turn')
@@ -94,4 +94,38 @@ test('Auto picks Autopilot before Goal and after Timer', () => {
     assert.match(p.why, /it asks to run on its own/)
   }
   assert.equal(autoLoop('check back while I am out', 'fix').mode, 'timer')
+})
+
+test('namedLoop: a mode named outright, not in-turn talk or a bare word', () => {
+  assert.equal(namedLoop('use timer mode and check CI every 10 min')?.mode, 'timer')
+  assert.equal(namedLoop('put this on a timer')?.mode, 'timer')
+  assert.equal(namedLoop('Switch to Goal mode')?.mode, 'goal')
+  assert.equal(namedLoop('run it on autopilot tonight')?.mode, 'autopilot')
+  assert.equal(namedLoop('turn mode please')?.mode, 'turn')
+  assert.equal(namedLoop('each of them in turn'), undefined)
+  assert.equal(namedLoop('fix the timer bug in the countdown'), undefined)
+  assert.equal(namedLoop('what is our goal here'), undefined)
+})
+
+test('autoLoop: a named mode wins over the word rules and a fixed rule; reiterate words pick Timer', () => {
+  const a = autoLoop('timer mode: keep going until all tests pass', 'build')
+  assert.equal(a.mode, 'timer')
+  assert.match(a.why, /you named it/)
+  assert.equal(a.everyMin, 30)
+  assert.equal(autoLoop('goal mode, check back on it', 'build', {}, { kinds: { loop: { mode: 'fixed', rules: { build: 'turn' } } } }).mode, 'goal')
+  assert.equal(autoLoop('keep reiterating on the home page', 'build').mode, 'timer')
+  assert.equal(autoLoop('reiterate over the inbox every hour', 'other').everyMin, 60)
+  assert.equal(autoLoop('periodically look at the deploy', 'other').mode, 'timer')
+})
+
+test('pickOf and namedPick: what a start or a running chat sends', () => {
+  assert.deepEqual(pickOf({ mode: 'timer', everyMin: 10 }, ' check CI '), { mode: 'timer', everyMin: 10, text: 'check CI' })
+  assert.deepEqual(pickOf({ mode: 'goal' }, 'x'), { mode: 'goal' })
+  assert.deepEqual(pickOf({ mode: 'autopilot' }, 'x'), { mode: 'autopilot', hours: 3 })
+  assert.equal(pickOf({ mode: 'turn' }, 'x'), undefined)
+  assert.deepEqual(namedPick('timer mode every 10 min, check CI'), { mode: 'timer', everyMin: 10, text: 'timer mode every 10 min, check CI' })
+  assert.deepEqual(namedPick('back to turn mode'), { mode: 'turn' })
+  assert.equal(namedPick('proactive mode every morning'), undefined)
+  assert.equal(namedPick('fix the login page'), undefined)
+  for (const t of ['timer mode', 'goal mode', 'use autopilot', 'turn mode']) assert.ok(isLoopPick(namedPick(t)), t)
 })

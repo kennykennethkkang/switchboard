@@ -1,6 +1,6 @@
 import { describe, it, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { keepers, tidyPrompt, tidyText } from '../src/hub/tidy'
+import { keepers, tidyMessage, tidyPrompt, tidyText } from '../src/hub/tidy'
 
 const reply = (s: string) => async () => s
 
@@ -43,6 +43,45 @@ describe('tidyText', () => {
 
   it('returns blank text as it was without a call', async () => {
     assert.deepEqual(await tidyText('  \n ', async () => { throw new Error('no call') }), { text: '  \n ' })
+  })
+})
+
+describe('tidy with Kenneth\'s words', () => {
+  const vocab = { words: { BH: 'Bounty Hunter, a Clearcard spending category' }, skip: ['pls'] }
+
+  it('sends the known words and the meanings this draft uses, and reads back new words it cannot place', async () => {
+    let sent = ''
+    const out = await tidyText('tag the mirofsh run as BH and ping zorp pls', async p => { sent = p; return '<tidied>Tag the MiroFish run as BH and ping zorp.</tidied>\n<unknown>zorp, BH, pls, Ship, gone</unknown>' }, 1000, { vocab, names: ['Armasu'] })
+    assert.match(sent, /<words>[\s\S]*Armasu[\s\S]*MiroFish[\s\S]*BH: Bounty Hunter/)
+    assert.match(sent, /<unknown> tags/)
+    assert.deepEqual(out, { text: 'Tag the MiroFish run as BH and ping zorp.', unknown: ['zorp'] })
+  })
+
+  it('drops an unknown word Tidy rewrote (a typo) and a term the draft defines', async () => {
+    const out = await tidyText('Os tjos done, also tira is traditional ira', reply('<tidied>Is this done? Also, tira is a traditional IRA.</tidied><defined>tira: traditional IRA</defined><unknown>tjos, tira</unknown>'), 1000, { vocab })
+    assert.deepEqual(out, { text: 'Is this done? Also, tira is a traditional IRA.', defined: [{ word: 'tira', means: 'traditional IRA' }] })
+  })
+
+  it('tidyMessage saves terms the message defines, names them, and sends their meaning along', async () => {
+    const saved: string[] = []
+    const save = (w: string, m: string) => { saved.push(`${w}=${m}`); return { words: { ...vocab.words, [w]: m }, skip: [] } }
+    const out = await tidyMessage('rira is roth ira, move rira money', reply('<tidied>rira is a Roth IRA. Move the rira money.</tidied><defined>rira: Roth IRA\nBH: something else</defined>'), [], vocab, save)
+    assert.deepEqual(saved, ['rira=Roth IRA'])
+    assert.deepEqual(out.learned, ['rira'])
+    assert.equal(out.defined, undefined)
+    assert.match(out.text, /\(My words: rira means Roth IRA\.\)$/)
+  })
+
+  it('without words the prompt and the reply stay as before', async () => {
+    assert.doesNotMatch(tidyPrompt('hi'), /<words>|<unknown>/)
+    assert.deepEqual(await tidyText('fix it', reply('<tidied>Fix it.</tidied><unknown>zz</unknown>')), { text: 'Fix it.' })
+  })
+
+  it('tidyMessage adds one line with the taught words the message uses, never on a slash command', async () => {
+    const out = await tidyMessage('file it under bh', reply('<tidied>File it under BH.</tidied><unknown></unknown>'), [], vocab)
+    assert.equal(out.text, 'File it under BH.\n\n(My words: BH means Bounty Hunter, a Clearcard spending category.)')
+    assert.equal((await tidyMessage('/effort high', reply(''), [], vocab)).text, '/effort high')
+    assert.equal((await tidyMessage('fix it', reply('<tidied>Fix it.</tidied>'), [], vocab)).text, 'Fix it.')
   })
 })
 

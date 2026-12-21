@@ -1,44 +1,84 @@
 'use client'
-// Tidy in the message boxes: one model call cleans the typed text; Undo puts back the exact original.
-import { useEffect, useRef, useState } from 'react'
+// Tidy runs on its own: once typing pauses it cleans the text in the background, and Send takes that version.
+// The box is never rewritten; the line under it shows what will go, with Send as typed to keep your words.
+import { useEffect, useId, useRef, useState } from 'react'
+import type { Tidied } from '../../../extension/src/hub/tidy'
+import { tidyWorth } from '@/lib/tidy-auto'
 
-export type Tidy = (text: string) => Promise<{ text: string; note?: string }>
+export type Tidy = (text: string) => Promise<Tidied>
+/** Saves what a word means; an empty meaning means never ask again. */
+export type Learn = (word: string, means: string) => void
 
-/** at: the box text the message belongs to, so typing again clears it. undo: the text before Tidy. */
-type Said = { at: string; say: string; undo?: string }
+const PAUSE_MS = 1500
+// Send waits this long for a Tidy still running, then goes as typed. Tests showed Tidy reads clearer but no better plans, so a long wait is not worth it.
+const WAIT_MS = 3000
 
-export function useTidy(text: string, setText: (v: string) => void, tidy?: Tidy) {
+const lineStyle = { margin: 0, display: 'flex', flexWrap: 'wrap', gap: '4px 10px', alignItems: 'center', fontSize: 13, color: 'var(--hub-ash)' } as const
+const field = { font: 'inherit', padding: '4px 8px', borderRadius: 6, minWidth: 0, flex: '1 1 160px', background: 'var(--hub-canvas)', color: 'var(--hub-ink)', border: '1px solid var(--hub-hair)' } as const
+
+export function useTidy(text: string, tidy?: Tidy, learn?: Learn) {
+  const [ready, setReady] = useState<Tidied & { for: string }>()
+  // The text Kenneth chose to send as typed.
+  const [mine, setMine] = useState<string>()
   const [busy, setBusy] = useState(false)
-  const [said, setSaid] = useState<Said>()
-  // tidy is undefined on the server (no bridge there), so the button waits for mount to avoid a hydration mismatch.
-  const [mounted, setMounted] = useState(false)
-  useEffect(() => setMounted(true), [])
-  const now = useRef(text)
-  now.current = text
-  // Bumped on every change, so typing away and back to the same text still counts as an edit.
-  const edits = useRef(0)
-  useEffect(() => { edits.current++ }, [text])
-  const run = async () => {
-    const before = text, at = edits.current
-    if (!tidy || busy || !before.trim()) return
-    setBusy(true)
-    setSaid(undefined)
-    const got = await tidy(before).catch(() => undefined)
-    setBusy(false)
-    if (edits.current !== at) return setSaid({ at: now.current, say: 'Tidy skipped: the text changed while it ran.' })
-    if (!got) return setSaid({ at: before, say: 'Tidy failed, your text is kept.' })
-    const changed = got.text !== before
-    if (changed) setText(got.text)
-    setSaid({ at: got.text, say: got.note ?? (changed ? 'Tidied.' : 'Already tidy.'), undo: changed ? before : undefined })
+  // Words Tidy could not place, asked until answered or skipped; they outlive the message that raised them.
+  const [asks, setAsks] = useState<string[]>([])
+  const [means, setMeans] = useState('')
+  const id = useId()
+  const pending = useRef<{ for: string; p: Promise<Tidied | undefined> }>(undefined)
+  const on = !!tidy
+  const start = (t: string) => {
+    if (pending.current?.for === t) return pending.current.p
+    const p = tidy!(t).catch(() => undefined).then(r => {
+      if (r) {
+        setReady({ ...r, for: t })
+        if (r.unknown?.length) setAsks(a => [...new Set([...a, ...r.unknown!])].slice(0, 3))
+      }
+      return r
+    })
+    pending.current = { for: t, p }
+    return p
   }
-  const shown = said && said.at === text ? said : undefined
-  const button = mounted && tidy && (
-    <button type="button" className="hub-btn hub-tidy" disabled={busy || !text.trim()} onClick={run} aria-label="Tidy this message for Claude"
-      title="Fixes typos, filler and repetition. Keeps paths, code and links as written.">{busy ? 'Tidying…' : 'Tidy'}</button>
+  useEffect(() => {
+    if (!on || !tidyWorth(text) || ready?.for === text) return
+    const id = setTimeout(() => void start(text), PAUSE_MS)
+    return () => clearTimeout(id)
+  }, [text, on]) // eslint-disable-line react-hooks/exhaustive-deps
+  /** The text to send: Tidy's version of t, or t itself when Tidy is off, kept, slow or failed. */
+  const final = async (t: string): Promise<string> => {
+    if (!on || !tidyWorth(t) || mine === t) return t
+    if (ready?.for === t) return ready.text
+    setBusy(true)
+    const r = await Promise.race([start(t), new Promise<undefined>(done => setTimeout(done, WAIT_MS))])
+    setBusy(false)
+    return r?.text ?? t
+  }
+  const now = ready?.for === text ? ready : undefined
+  const changed = !!now && now.text !== text
+  const say = !on || !text.trim() ? undefined
+    : busy ? 'Tidying, then sending'
+    : mine === text ? 'Sends as typed.'
+    : now?.note ?? (changed ? `${now!.learned?.length ? `Remembered ${now!.learned.join(', ')}. ` : ''}Tidy will send: ${now!.text}` : undefined)
+  const act = on && text.trim() && !busy && (mine === text
+    ? <button type="button" className="hub-btn sm hub-tidy" onClick={() => setMine(undefined)}>Tidy it</button>
+    : changed && !now!.note && <button type="button" className="hub-btn sm hub-tidy" onClick={() => setMine(text)} title="Sends your words exactly as you typed them">Send as typed</button>)
+  const word = asks[0]
+  const answer = (m: string) => { learn?.(word, m); setAsks(a => a.slice(1)); setMeans('') }
+  const ask = on && learn && word && (
+    // A group, not a form: it sits inside the message box's own form.
+    <div role="group" aria-label="Teach Tidy a word" className="hub-tidy-ask" style={lineStyle}>
+      <label htmlFor={id} style={{ color: 'var(--hub-body)' }}>What does <b style={{ fontWeight: 500, color: 'var(--hub-ink)' }}>{word}</b> mean? Tidy and Claude will remember.</label>
+      <input id={id} style={field} value={means} maxLength={200} placeholder="A few words"
+        onChange={e => setMeans(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); e.stopPropagation(); if (means.trim()) answer(means.trim()) } }} />
+      <button type="button" className="hub-btn sm" disabled={!means.trim()} onClick={() => answer(means.trim())}>Save</button>
+      <button type="button" className="hub-btn sm" onClick={() => answer('')}>Skip</button>
+    </div>
   )
-  const undo = shown?.undo
-  const undoButton = undo !== undefined && <button type="button" className="hub-btn sm" onClick={e => { e.currentTarget.closest('form')?.querySelector('textarea')?.focus(); setText(undo); setSaid(undefined) }}>Undo</button>
   // The boxes with no status line of their own show this one under the text.
-  const line = shown && <p role="status" style={{ margin: 0, display: 'flex', flexWrap: 'wrap', gap: '4px 10px', alignItems: 'center', fontSize: 13, color: 'var(--hub-ash)' }}>{shown.say}{undoButton}</p>
-  return { button, say: shown?.say, undoButton, line }
+  const line = (say || ask) && <>
+    {say && <p role="status" className="hub-tidy-line" title={now?.text} style={{ ...lineStyle, minWidth: 0 }}>
+      <span style={{ minWidth: 0, flex: '0 1 auto', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{say}</span>{act}</p>}
+    {ask}
+  </>
+  return { say, act, ask, line, busy, final }
 }

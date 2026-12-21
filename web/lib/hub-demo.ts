@@ -1329,10 +1329,12 @@ export function demoApply(h: HubState, c: HubCommand): HubState {
 }
 
 /** The demo's hub-tidy-result: filler and doubled words out, sentences capitalized. */
-export function demoTidy(text: string): { text: string; note?: string } {
+export function demoTidy(text: string): { text: string; note?: string; unknown?: string[] } {
   const clean = text.replace(/\b(?:um+|uh+|like|basically|you know|kinda|so yeah)\b,?\s*/gi, '').replace(/\b(\w+)\s+\1\b/gi, '$1').replace(/\s+/g, ' ').trim()
   const sentences = clean.split(/(?<=[.!?])\s+/).filter(Boolean).map(s => s[0].toUpperCase() + s.slice(1)).map(s => (/[.!?]$/.test(s) ? s : `${s}.`))
-  return sentences.length ? { text: sentences.join(' ') } : { text }
+  // The demo does not know these words, so it asks about them.
+  const unknown = ['BH', 'zorp'].filter(w => new RegExp(`\\b${w}\\b`, 'i').test(text))
+  return { text: sentences.length ? sentences.join(' ') : text, ...(unknown.length ? { unknown } : {}) }
 }
 
 /** Where a demo upload says it went, laid out like the real uploads folder. */

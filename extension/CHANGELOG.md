@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.21.289
+
+- Loop: naming a loop ("timer mode", "put it on a timer", "switch to goal", "turn mode") picks it over every other Auto rule; "keep reiterating", "repeatedly", "periodically" and "every hour" pick Timer
+- Loop: Auto now also runs in the Simple view's New chat and the Home ask box, with its pick shown under the box; a message to a running Claude chat that names a loop switches the chat's loop as it sends
+- Tidy: runs on its own once typing pauses, and Send takes the clean version; the line under the box shows it, with Send as typed. No button
+- Tidy: remembers your words in ~/.claude/switchboard/vocab.json, knows Switchboard's terms and your project names, asks what an unknown word means, and sends a saved meaning to Claude with each message that uses the word
+- scripts/tidy-eval.ts scores Tidy on your own typed messages with a blind judge
+
 ## 0.21.288
 
 - Loop: Autopilot, a fifth loop that improves the app on its own in rounds for 1, 3, 8 or 24 hours or until you press Stop; it never asks questions, scouts for ideas every fourth round, parks big features on the Ideas board, and ends with the checks and one release. The map tags it "autopilot 3h"

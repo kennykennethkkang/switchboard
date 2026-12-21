@@ -10,6 +10,8 @@ import { chip } from './tool-chips'
 import { useDraft } from '@/hooks/use-draft'
 import { useDismiss } from './use-popover'
 import { useTidy, type Tidy } from './tidy-button'
+import { everyText, namedPick } from '@/lib/loop'
+import { MODES } from './chat-loop'
 
 const OFF: Keywords = { ultrathink: false, ultracode: false }
 // Both only append the word to this one send; withKeywords in lib/message-box.
@@ -72,7 +74,7 @@ export function MessageBox({ chat, send, upload, problem, tools, tidy }: { chat:
   // Saved as typed, so a refresh, switch or reload keeps it; dropped on send, put back from memory if it fails.
   const [text, setText, clearText, restoredDraft] = useDraft(`msg:${chat.sessionId}`)
   const [kept, setKept] = useState(false)
-  const td = useTidy(text, setText, chat.ai === 'codex' ? undefined : tidy)
+  const td = useTidy(text, chat.ai === 'codex' ? undefined : tidy, (word, means) => send({ type: 'hub-vocab', word, means }))
   // Claude's prompt keywords, for the next send only.
   const [kw, setKw] = useState(OFF)
   // raw and items: what was in the box, put back if the send fails.
@@ -114,12 +116,18 @@ export function MessageBox({ chat, send, upload, problem, tools, tidy }: { chat:
   const codex = chat.ai === 'codex'
   const msg = codex ? withAttached(text, files.paths) : withKeywords(withAttached(text, files.paths), sendKeywords(kw, opts.ultracode))
   const over = msg.length - MAX
-  const go = () => {
-    if (!msg || note || files.busy || over > 0) return
-    const cmd: HubCommand = { type: 'hub-send', sessionId: chat.sessionId, text: msg }
+  // "timer mode", "switch to goal" and the like also switch this chat's loop.
+  const named = codex ? undefined : namedPick(text)
+  const loopNote = named && `Also switches this chat to ${MODES.find(([m]) => m === named.mode)?.[1]}${named.everyMin ? `, ${everyText(named.everyMin)}` : ''}`
+  const go = async () => {
+    if (!msg || note || files.busy || over > 0 || td.busy) return
+    const tidied = await td.final(text)
+    const out = codex ? msg : withKeywords(withAttached(tidied, files.paths), sendKeywords(kw, opts.ultracode))
+    const cmd: HubCommand = { type: 'hub-send', sessionId: chat.sessionId, text: out.length > MAX ? msg : out }
+    if (named) send({ type: 'hub-loop', sessionId: chat.sessionId, loop: named })
     send(cmd)
     const n = files.paths.length
-    setSent({ text: text.trim() || `${n} file${n === 1 ? '' : 's'}`, at: Date.now(), raw: text, items: files.items, kw, cmd })
+    setSent({ text: tidied.trim() || `${n} file${n === 1 ? '' : 's'}`, at: Date.now(), raw: text, items: files.items, kw, cmd })
     clearText()
     setKept(false)
     setKw(OFF)
@@ -135,26 +143,26 @@ export function MessageBox({ chat, send, upload, problem, tools, tidy }: { chat:
             <ToolsPop kw={kw} setKw={setKw} codex>{tools}</ToolsPop>
           </div>
         : <>
-            <textarea id="say" aria-label={`Message to ${codex ? 'Codex' : 'Claude'}`} rows={2} maxLength={MAX} value={text} onChange={e => setText(e.target.value)} onPaste={files.onPaste} placeholder={`Message this chat. Sent to ${codex ? 'Codex' : 'Claude'} as if you typed it`}
+            <textarea id="say" aria-label={`Message to ${codex ? 'Codex' : 'Claude'}`} rows={2} maxLength={MAX} value={text} readOnly={td.busy} onChange={e => setText(e.target.value)} onPaste={files.onPaste} placeholder={`Message this chat. Sent to ${codex ? 'Codex' : 'Claude'} as if you typed it`}
               onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); go() } }}
               className="cp-say" />
             <AttachChips items={files.items} onRemove={files.remove} />
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 10px', alignItems: 'center' }}>
-              <span role="status" className="hub-say-hint" style={{ minWidth: 0, flex: td.say && td.undoButton ? '0 1 auto' : '1 1 150px', fontSize: 13, color: failed || effortErr || over > 0 ? 'var(--hub-red)' : 'var(--hub-ash)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {(failed ? (kept ? `Not sent, your text is kept: ${failed}` : failed) : undefined) ?? (effortErr ? `Effort not changed: ${effortErr}` : undefined) ?? hint ?? td.say
+              <span role="status" className="hub-say-hint" title={td.say} style={{ minWidth: 0, flex: td.act ? '0 1 auto' : '1 1 150px', fontSize: 13, color: failed || effortErr || over > 0 ? 'var(--hub-red)' : 'var(--hub-ash)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {(failed ? (kept ? `Not sent, your text is kept: ${failed}` : failed) : undefined) ?? (effortErr ? `Effort not changed: ${effortErr}` : undefined) ?? hint ?? loopNote ?? td.say
                   ?? (effortNewest ? `Queued ${effortSent.cmd.text}, also the default for new chats` : undefined)
                   ?? (restoredDraft ? 'Draft restored' : undefined) ?? (sent ? `${codex ? 'Typed into its terminal' : 'Queued, picked up within seconds'}: ${sent.text}` : touch ? '' : 'Shift+Enter for a new line')}
               </span>
-              {td.say && td.undoButton}
+              {td.say && !failed && !effortErr && !hint && !loopNote && td.act}
               {!codex && <ChatPicks opts={opts} onEffort={pickEffort} onUltracode={on => keep({ effort: opts.effort, ultracode: on })} />}
               {/* one group, so on a narrow box the buttons drop below the hint together */}
               <span style={{ display: 'flex', gap: 10, alignItems: 'center', marginLeft: 'auto' }}>
-                {td.button}
                 <ToolsPop kw={kw} setKw={setKw} codex={codex}>{tools}</ToolsPop>
                 <AttachButton onFiles={files.add} />
-                <button type="submit" className="hub-btn primary" disabled={!msg || files.busy || over > 0}>Send ⏎</button>
+                <button type="submit" className="hub-btn primary" disabled={!msg || files.busy || over > 0 || td.busy}>{td.busy ? 'Tidying…' : 'Send ⏎'}</button>
               </span>
             </div>
+            {td.ask}
           </>}
     </form>
   )

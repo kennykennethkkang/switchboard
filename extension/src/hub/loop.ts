@@ -39,10 +39,19 @@ export const goalLine = (doneWhen: string) => `Use the goal skill to pin this ch
 /** A Proactive chat's first prompt: Claude Code's /schedule turns it into a cloud routine that runs with this Mac off. */
 export const scheduleText = (what: string) => `/schedule ${what.trim()}`
 
+/** A loop named outright: "timer mode", "use a timer", "goal loop", "on autopilot", "switch to proactive". In-turn talk ("in turn") is not a pick. */
+const NAMED = /\b(?:(turn|goal|autopilot|timer|proactive)\s+(?:mode|loop)|(?:use|on|with|start|switch\s+to|turn\s+on|set|run\s+(?:it\s+|this\s+)?(?:on|in))\s+(?:an?\s+|the\s+)?(goal|autopilot|timer|proactive)(?:\s+(?:mode|loop))?)\b/i
+
+/** The mode Kenneth named in the text, if any, and the words that named it. */
+export function namedLoop(text: string): { mode: LoopMode; hit: string } | undefined {
+  const m = NAMED.exec(text)
+  return m ? { mode: (m[1] ?? m[2]).toLowerCase() as LoopMode, hit: m[0].toLowerCase() } : undefined
+}
+
 // First match wins: a schedule beats a check-back, which beats a keep-going word.
 const RULES: Array<[LoopMode, RegExp, string]> = [
   ['proactive', /\b(every\s+(weekday|morning|evening|night|day|week|month|monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?|each\s+(morning|day|week|weekday)|(daily|nightly|weekly|monthly)\s+(runs?|checks?|reports?|digests?|summar(y|ies)|jobs?|sweeps?|scans?|backups?)|((run|check|send|post|report)\w*|back\s?up|back\s+(it|this|them)\s+up)\s+(it\s+|this\s+|them\s+)?(daily|nightly|weekly|monthly)|at\s+\d{1,2}(:\d\d)?\s*(am|pm)|(a|cloud)\s+routine|on\s+a\s+schedule|cron|when(ever)?\s+(a|an)\s+(new\s+)?(pr|pull request|issue)\s+(opens|comes in|is opened)|on\s+(each|every)\s+(push|pr|pull request|issue|release)|(my|the)\s+mac\s+(is\s+)?off)\b/i, 'it runs on a schedule or an event'],
-  ['timer', /\b(check\s+back|keep\s+(an\s+eye|checking|watching)|monitor|poll(ing)?|watch\s+(the|for|it)|every\s+\d+\s*(m|min|mins|minutes?|h|hrs?|hours?)|every\s+(few|couple\s+of)\s+(minutes|hours)|hourly|remind\s+me)\b/i, 'it asks to check back'],
+  ['timer', /\b(check\s+back|keep\s+(an\s+eye|checking|watching)|monitor|poll(ing)?|watch\s+(the|for|it)|every\s+\d+\s*(m|min|mins|minutes?|h|hrs?|hours?)|every\s+(few|couple\s+of)\s+(minutes|hours)|every\s+(half\s+)?hour|hourly|remind\s+me|re-?iterat\w*|keep\s+(repeating|re-?running|looping)|repeatedly|on\s+repeat|over\s+and\s+over|periodically|every\s+so\s+often)\b/i, 'it asks to repeat or check back'],
   ['autopilot', /\b(autopilot|hands[-\s]?off|on its own|without me|while i(?:'m| am) (?:away|asleep|out))\b/i, 'it asks to run on its own'],
   ['goal', /\b(until|till|keep\s+going|don'?t\s+stop|do\s+not\s+stop|run\s+indefinitely|no\s+matter\s+how\s+long|(crash|bug|error)[-\s]?free|zero\s+(issues|errors|bugs|warnings|lag)|all\s+(the\s+)?tests\s+pass|end\s+to\s+end)\b/i, 'it asks to keep going'],
 ]
@@ -50,7 +59,7 @@ const RULES: Array<[LoopMode, RegExp, string]> = [
 /** "every 2 hours" as the nearest Timer interval; 30 min when the text names none. */
 export function everyOf(text: string): Every {
   const m = /\bevery\s+(\d+)\s*(m|min|mins|minutes?|h|hrs?|hours?)\b/i.exec(text)
-  const min = m ? Number(m[1]) * (/^h/i.test(m[2]) ? 60 : 1) : /\bhourly\b/i.test(text) ? 60 : 30
+  const min = m ? Number(m[1]) * (/^h/i.test(m[2]) ? 60 : 1) : /\bhourly\b|\bevery\s+hour\b/i.test(text) ? 60 : 30
   return EVERY.reduce((a, b) => (Math.abs(b - min) < Math.abs(a - min) ? b : a))
 }
 
@@ -58,6 +67,9 @@ export type AutoLoop = { mode: LoopMode; rule: LoopMode; why: string; everyMin?:
 
 /** Auto: the rule pick from the words, unless the learned table (kind loop, per task label) clearly knows better. */
 export function autoLoop(text: string, task: string, stats: Stats = {}, settings: SmartSettings = {}): AutoLoop {
+  // A named mode beats the word rules and the learned table.
+  const named = namedLoop(text)
+  if (named) return { mode: named.mode, rule: named.mode, why: `you named it ("${named.hit}")`, ...(named.mode === 'timer' ? { everyMin: everyOf(text) } : {}) }
   let rule: LoopMode = 'turn', why = 'nothing asks to repeat, keep going or run on a schedule'
   for (const [mode, re, what] of RULES) {
     const hit = re.exec(text)
@@ -67,6 +79,17 @@ export function autoLoop(text: string, task: string, stats: Stats = {}, settings
   const s = tune.mode === 'learn' ? smartPick('loop', task, base, LOOP_MODES, stats, tune) : { pick: base }
   const mode = (tune.mode === 'off' ? rule : s.pick) as LoopMode
   return { mode, rule: pickedRule, why: s.why ? `learned override, ${s.why.slice(8).trim()}` : tune.mode === 'fixed' && tune.rules[task] ? `your rule for ${task}` : why, ...(mode === 'timer' ? { everyMin: everyOf(text) } : {}) }
+}
+
+/** What a chat start sends for Auto's pick; Turn and Proactive need no hub-loop. */
+export const pickOf = (a: Pick<AutoLoop, 'mode' | 'everyMin'>, text: string): LoopPick | undefined =>
+  a.mode === 'goal' ? { mode: 'goal' } : a.mode === 'timer' ? { mode: 'timer', everyMin: a.everyMin ?? everyOf(text), text: text.trim().slice(0, 500) } : a.mode === 'autopilot' ? { mode: 'autopilot', hours: 3 } : undefined
+
+/** A loop named in a message to a running chat: the hub-loop to send with it. Proactive needs a new chat, so it is not one. */
+export function namedPick(text: string): LoopPick | undefined {
+  const n = namedLoop(text)
+  if (!n || n.mode === 'proactive') return undefined
+  return n.mode === 'turn' ? { mode: 'turn' } : pickOf({ mode: n.mode }, text)
 }
 
 /** What New chat sends so Smart select can learn: Auto's pick, and the mode Kenneth chose by hand when it differs. */

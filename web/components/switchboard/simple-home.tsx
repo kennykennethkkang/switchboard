@@ -1,7 +1,7 @@
 'use client'
 // Simple view's Home: the first-run checklist as one line on top until it is done or hidden, then the ask box; three plain lanes under both.
 // On phones, Needs you leads with 3 cards and expands in place.
-import { useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import type { ArchivedChat, HubState } from '@/lib/hub-types'
 import type { HubCommand } from '@/lib/vscode-bridge'
 import { laneRow } from '@/lib/now'
@@ -12,6 +12,8 @@ import type { Card } from './chat-cards'
 import { DidList } from './now-page'
 import { showGuide } from './guide'
 import { useTidy, type Tidy } from './tidy-button'
+import { autoLoop, everyText, pickOf, scheduleText, statsOf, taskLabel } from '@/lib/loop'
+import { MODES } from './chat-loop'
 import './layout.css'
 import './simple-home.css'
 
@@ -92,24 +94,32 @@ function AskBox({ hub, send, onProject, tidy }: { hub: HubState; send: (c: HubCo
   const here = hub.thisWindow ?? hub.lastWindow
   const [path, setPath] = useState('')
   const [text, setText] = useState('')
-  const td = useTidy(text, setText, tidy)
+  const td = useTidy(text, tidy, (word, means) => send({ type: 'hub-vocab', word, means }))
   const at = hub.projects.some(p => p.path === path) ? path : hub.projects.find(p => p.path === here)?.path ?? hub.projects[0]?.path ?? ''
-  const start = () => { const t = text.trim(); if (!t || !at) return; send({ type: 'hub-new-chat', path: at, text: t, remote: false }); setText('') }
+  // Auto picks the loop from the words, as in New chat.
+  const stats = useMemo(() => statsOf(hub.smart?.rates), [hub.smart?.rates])
+  const goal = text.trim(), task = taskLabel(goal)
+  const auto = useMemo(() => autoLoop(goal, task, stats, hub.smart?.settings), [goal, task, stats, hub.smart?.settings])
+  const start = async () => {
+    if (!goal || !at || td.busy) return
+    const t = (await td.final(goal)).trim(), loop = pickOf(auto, goal)
+    send({ type: 'hub-new-chat', path: at, text: auto.mode === 'proactive' ? scheduleText(t) : t, remote: false, ...(loop ? { loop } : {}), smartLoop: { task, pick: auto.mode, why: auto.why } })
+    setText('')
+  }
   return (
     <form className="sh-ask" onSubmit={e => { e.preventDefault(); start() }}>
       <label htmlFor="sh-ask">What should we work on?</label>
-      <textarea id="sh-ask" rows={3} value={text} onChange={e => setText(e.target.value)} placeholder="Describe the task in a sentence, like: the login page breaks on phones"
-        onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); start() } }} />
+      <textarea id="sh-ask" rows={3} value={text} readOnly={td.busy} onChange={e => setText(e.target.value)} placeholder="Describe the task in a sentence, like: the login page breaks on phones"
+        onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void start() } }} />
       {td.line}
+      {goal && auto.mode !== 'turn' && <p role="status" className="sh-hint">Auto: <b>{MODES.find(([m]) => m === auto.mode)?.[1]}{auto.everyMin ? `, ${everyText(auto.everyMin)}` : ''}</b>, {auto.why}. Write "turn mode" to get one answer instead.</p>}
       <div className="sh-ask-row">
-        {/* Tidy sits with the picker so Start stays the row's last direct child (full width on phones) */}
         <span style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', minWidth: 0 }}>
           {hub.projects.length
             ? <Pick label="Project" value={at} onChange={setPath} options={hub.projects.map(p => [p.path, p.name])} />
             : <button type="button" className="hub-btn" onClick={onProject}>Pick a project folder first</button>}
-          {td.button}
         </span>
-        <button type="submit" className="hub-btn primary" disabled={!text.trim() || !at}>Start chat</button>
+        <button type="submit" className="hub-btn primary" disabled={!text.trim() || !at || td.busy}>{td.busy ? 'Tidying…' : 'Start chat'}</button>
       </div>
     </form>
   )
