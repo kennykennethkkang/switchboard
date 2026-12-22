@@ -56,18 +56,6 @@
    "stopped": true
   },
   {
-   "id": "5718a883",
-   "text": "Handoff after Approve loses the approval: in chat 3abb5df9 Kenneth answered Approve at 07:01:02 UTC on 2026-12-22, usage-meter's context pause fired at 07:02:55 after the final standup, and archive.json got the row with no approvedAt. A v2 chat then opened with nothing to do and held the worktree, so Ship could not merge it. Same late handoff on 2026-12-07 (clearcard dba9bd9b to be29ebf0). Fix: no pause or fresh chat once the last answer holds a 'Commit message:' block after an Approve answer (keepGoing in claude-mods/usage-meter/hooks/handoff.ts already tests for that block), and keep the approval when a chat is archived by a handoff. Not traced: where the pause is triggered. Test first with that order of events.",
-   "at": 1797938881004,
-   "chat": "54564e07-2468-4b06-9b94-482131333fba",
-   "host": "62903adf5e340f87",
-   "from": "161aacc7-dc26-4b4c-bc81-ad16b8aa2106",
-   "name": "Switchboard Codex Parity Autopilot v2",
-   "short": "Handoff after Approve loses the approval:",
-   "run": 380,
-   "auto": true
-  },
-  {
    "id": "846b9113",
    "text": "Release 0.21.295 after Ship merges switchboard-codex-parity-autopilot-3980 (and to-do-377-new-chat-form-0c4f, whose CHANGELOG line is in the same block). Gate: both worktrees gone from Ship's Switchboard row. CHANGELOG Unreleased holds To-do 27, 377 and 378 lines. Then, on the installed version, close a real Codex chat's terminal and check it goes to History within seconds, once in a window reloaded after the chat started (from chat To-do 378).",
    "at": 1797935863660,
@@ -921,7 +909,8 @@
   "94983c5c": 1797933354901,
   "dfca316c": 1797935519550,
   "6fdedad3": 1797935863391,
-  "33ad7231": 1797937476353
+  "33ad7231": 1797937476353,
+  "5718a883": 1797940895646
  },
  "order": {
   "ids": [
@@ -939,6 +928,17 @@
  "seq": 380,
  "streak": 130,
  "ticked": [
+  {
+   "id": "5718a883",
+   "text": "Handoff after Approve loses the approval: in chat 3abb5df9 Kenneth answered Approve at 07:01:02 UTC on 2026-12-22, usage-meter's context pause fired at 07:02:55 after the final standup, and archive.json got the row with no approvedAt. A v2 chat then opened with nothing to do and held the worktree, so Ship could not merge it. Same late handoff on 2026-12-07 (clearcard dba9bd9b to be29ebf0). Fix: no pause or fresh chat once the last answer holds a 'Commit message:' block after an Approve answer (keepGoing in claude-mods/usage-meter/hooks/handoff.ts already tests for that block), and keep the approval when a chat is archived by a handoff. Not traced: where the pause is triggered. Test first with that order of events.",
+   "from": "161aacc7-dc26-4b4c-bc81-ad16b8aa2106",
+   "name": "Switchboard Codex Parity Autopilot v2",
+   "short": "Handoff after Approve loses the approval:",
+   "run": 380,
+   "auto": true,
+   "at": 1797940895646,
+   "by": "54564e07-2468-4b06-9b94-482131333fba"
+  },
   {
    "id": "33ad7231",
    "text": "Check on a live window whether /clear or /new in Codex sends the next Switchboard message to the wrong session, then fix the terminal tie (backlog row 39, recipe in vault raw/codex-live-test/live-window.mjs). Follow-up of chat 3abb5df9, base 0.21.293.",
@@ -1036,15 +1036,6 @@
    "short": "Release Switchboard once Ship merges worktree...",
    "run": 371,
    "auto": true
-  },
-  {
-   "id": "826a3776",
-   "text": "to-do 7666740f, a fix for the check that wrongly flags reworded lines. A newer edit to the memory note says worktree to-do-370 already fixed this. That fix goes live after it is merged and released.",
-   "at": 1797544068481,
-   "from": "30bc6042-2799-41ea-afb1-48df28bc6b47",
-   "name": "To-do 368: Memory consolidation",
-   "why": "later",
-   "short": "Merge and release the fix for reworded lines being flagged"
   }
  ]
 }
