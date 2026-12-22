@@ -58,10 +58,14 @@
   {
    "id": "846b9113",
    "text": "Release 0.21.295 after Ship merges switchboard-codex-parity-autopilot-3980 (and to-do-377-new-chat-form-0c4f, whose CHANGELOG line is in the same block). Gate: both worktrees gone from Ship's Switchboard row. CHANGELOG Unreleased holds To-do 27, 377 and 378 lines. Then, on the installed version, close a real Codex chat's terminal and check it goes to History within seconds, once in a window reloaded after the chat started (from chat To-do 378).",
-   "at": 1797935863660,
+   "at": 1797941847806,
    "from": "43b925a8-e783-491a-b1eb-3f2049e4bb67",
    "name": "To-do 378: A closed Codex terminal leaves its chat marked runnin",
-   "short": "Release 0.21.295 after Ship merges..."
+   "short": "Release 0.21.295 after Ship merges...",
+   "chat": "cd87885c-7c4a-4028-9e43-ab8a72d8ca72",
+   "host": "62903adf5e340f87",
+   "run": 381,
+   "auto": true
   },
   {
    "id": "59d1dc6c",
@@ -925,19 +929,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 380,
+ "seq": 381,
  "streak": 130,
  "ticked": [
   {
    "id": "5718a883",
    "text": "Handoff after Approve loses the approval: in chat 3abb5df9 Kenneth answered Approve at 07:01:02 UTC on 2026-12-22, usage-meter's context pause fired at 07:02:55 after the final standup, and archive.json got the row with no approvedAt. A v2 chat then opened with nothing to do and held the worktree, so Ship could not merge it. Same late handoff on 2026-12-07 (clearcard dba9bd9b to be29ebf0). Fix: no pause or fresh chat once the last answer holds a 'Commit message:' block after an Approve answer (keepGoing in claude-mods/usage-meter/hooks/handoff.ts already tests for that block), and keep the approval when a chat is archived by a handoff. Not traced: where the pause is triggered. Test first with that order of events.",
+   "at": 1797940895646,
+   "by": "54564e07-2468-4b06-9b94-482131333fba",
    "from": "161aacc7-dc26-4b4c-bc81-ad16b8aa2106",
    "name": "Switchboard Codex Parity Autopilot v2",
    "short": "Handoff after Approve loses the approval:",
    "run": 380,
-   "auto": true,
-   "at": 1797940895646,
-   "by": "54564e07-2468-4b06-9b94-482131333fba"
+   "auto": true
   },
   {
    "id": "33ad7231",
