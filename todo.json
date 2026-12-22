@@ -70,6 +70,14 @@
    "from": "161aacc7-dc26-4b4c-bc81-ad16b8aa2106",
    "name": "Switchboard Codex Parity Autopilot v2",
    "short": "Handoff after Approve loses the approval:"
+  },
+  {
+   "id": "846b9113",
+   "text": "Release 0.21.295 after Ship merges switchboard-codex-parity-autopilot-3980 (and to-do-377-new-chat-form-0c4f, whose CHANGELOG line is in the same block). Gate: both worktrees gone from Ship's Switchboard row. CHANGELOG Unreleased holds To-do 27, 377 and 378 lines. Then, on the installed version, close a real Codex chat's terminal and check it goes to History within seconds, once in a window reloaded after the chat started (from chat To-do 378).",
+   "at": 1797935863660,
+   "from": "43b925a8-e783-491a-b1eb-3f2049e4bb67",
+   "name": "To-do 378: A closed Codex terminal leaves its chat marked runnin",
+   "short": "Release 0.21.295 after Ship merges..."
   }
  ],
  "removed": {
@@ -929,13 +937,13 @@
   {
    "id": "6fdedad3",
    "text": "A closed Codex terminal leaves its chat marked running for 10 minutes; archive it at once like Claude's (codexExited, endedCodex; backlog row 42). After codex-parity-autopilot-3980 is merged.",
+   "at": 1797935863391,
+   "by": "43b925a8-e783-491a-b1eb-3f2049e4bb67",
    "from": "3abb5df9-5d90-455b-a164-bc2cf421c1ec",
    "name": "Switchboard Codex Parity Autopilot",
    "short": "A closed Codex terminal leaves its chat marked running...",
    "run": 378,
-   "auto": true,
-   "at": 1797935863391,
-   "by": "43b925a8-e783-491a-b1eb-3f2049e4bb67"
+   "auto": true
   },
   {
    "id": "dfca316c",
