@@ -78,6 +78,14 @@
    "from": "3abb5df9-5d90-455b-a164-bc2cf421c1ec",
    "name": "Switchboard Codex Parity Autopilot",
    "short": "A closed Codex terminal leaves its chat marked running..."
+  },
+  {
+   "id": "33ad7231",
+   "text": "Check on a live window whether /clear or /new in Codex sends the next Switchboard message to the wrong session, then fix the terminal tie (backlog row 39, recipe in vault raw/codex-live-test/live-window.mjs). Follow-up of chat 3abb5df9, base 0.21.293.",
+   "at": 1797921389957,
+   "from": "3abb5df9-5d90-455b-a164-bc2cf421c1ec",
+   "name": "Switchboard Codex Parity Autopilot",
+   "short": "Check on a live window whether /clear or /new in Codex..."
   }
  ],
  "removed": {
