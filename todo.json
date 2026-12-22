@@ -54,6 +54,14 @@
    "run": 338,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "94983c5c",
+   "text": "Codex: let to-do runs start on Codex when Codex is picked (runInNewChat in extension/src/hub/hub-panel-codex.ts always starts Claude). From chat \"Switchboard Codex Parity Autopilot\" (3abb5df9). First check that main is on 0.21.293 or later: that code sits in worktree switchboard-codex-parity-autopilot-3980 until Kenneth merges it on Ship.",
+   "at": 1797921383837,
+   "from": "3abb5df9-5d90-455b-a164-bc2cf421c1ec",
+   "name": "Switchboard Codex Parity Autopilot",
+   "short": "Codex: let to-do runs start on Codex when Codex is..."
   }
  ],
  "removed": {
@@ -909,13 +917,13 @@
   {
    "id": "31edbca4",
    "text": "CI failed: Release workflow at \"Run pnpm --dir extension test\" (https://github.com/kennykennethkkang/switchboard/actions/runs/50536126154). Find the cause and fix it. (From chat \"To-do 374: Memory consolidation\", dd87e71c.)",
+   "at": 1797891228609,
+   "by": "f9818d9f-c83b-4d42-b079-6b608ff19470",
    "from": "dd87e71c-49f8-4616-b156-90e45ee2ddb0",
    "name": "To-do 374: Memory consolidation",
    "short": "CI failed: Release workflow at \"Run pnpm --dir extension...",
    "run": 375,
-   "auto": true,
-   "at": 1797891228609,
-   "by": "f9818d9f-c83b-4d42-b079-6b608ff19470"
+   "auto": true
   },
   {
    "id": "36f66cb9",
