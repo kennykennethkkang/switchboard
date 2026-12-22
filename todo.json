@@ -56,18 +56,6 @@
    "stopped": true
   },
   {
-   "id": "94983c5c",
-   "text": "Codex: let to-do runs start on Codex when Codex is picked (runInNewChat in extension/src/hub/hub-panel-codex.ts always starts Claude). From chat \"Switchboard Codex Parity Autopilot\" (3abb5df9). First check that main is on 0.21.293 or later: that code sits in worktree switchboard-codex-parity-autopilot-3980 until Kenneth merges it on Ship.",
-   "at": 1797921390362,
-   "chat": "95bb0477-b171-450b-a832-7c7da9a9bf88",
-   "host": "62903adf5e340f87",
-   "from": "3abb5df9-5d90-455b-a164-bc2cf421c1ec",
-   "name": "Switchboard Codex Parity Autopilot",
-   "short": "Codex: let to-do runs start on Codex when Codex is...",
-   "run": 376,
-   "auto": true
-  },
-  {
    "id": "dfca316c",
    "text": "New chat form: \"Choose tools\" and \"In a container\" only work for Claude (web/components/switchboard/new-chat.tsx); offer them for Codex or say why not. Needs 0.21.293 on main (worktree codex-parity-autopilot-3980).",
    "at": 1797921389606,
@@ -933,7 +921,8 @@
   "46172b46": 1797749221996,
   "36f66cb9": 1797836283918,
   "31edbca4": 1797891228609,
-  "f3f1141b": 1797923074017
+  "f3f1141b": 1797923074017,
+  "94983c5c": 1797933354901
  },
  "order": {
   "ids": [
@@ -951,6 +940,17 @@
  "seq": 376,
  "streak": 130,
  "ticked": [
+  {
+   "id": "94983c5c",
+   "text": "Codex: let to-do runs start on Codex when Codex is picked (runInNewChat in extension/src/hub/hub-panel-codex.ts always starts Claude). From chat \"Switchboard Codex Parity Autopilot\" (3abb5df9). First check that main is on 0.21.293 or later: that code sits in worktree switchboard-codex-parity-autopilot-3980 until Kenneth merges it on Ship.",
+   "from": "3abb5df9-5d90-455b-a164-bc2cf421c1ec",
+   "name": "Switchboard Codex Parity Autopilot",
+   "short": "Codex: let to-do runs start on Codex when Codex is...",
+   "run": 376,
+   "auto": true,
+   "at": 1797933354901,
+   "by": "95bb0477-b171-450b-a832-7c7da9a9bf88"
+  },
   {
    "id": "31edbca4",
    "text": "CI failed: Release workflow at \"Run pnpm --dir extension test\" (https://github.com/kennykennethkkang/switchboard/actions/runs/50536126154). Find the cause and fix it. (From chat \"To-do 374: Memory consolidation\", dd87e71c.)",
@@ -1042,17 +1042,6 @@
    "by": "30bc6042-2799-41ea-afb1-48df28bc6b47",
    "short": "Memory consolidation:",
    "run": 368,
-   "auto": true
-  },
-  {
-   "id": "1df80937",
-   "text": "Release Switchboard once Ship merges worktree to-do-365-switchboard-deploy-0ac6 (from chat 'To-do 365: Switchboard deploy'). CHANGELOG bullets: - Deploy: a Firebase project with a package.json build script now builds before `firebase deploy`, so Deploy now no longer uploads a stale dist/; without one the row reads 'Firebase, no build step'. - Deploy: each Firebase run log starts with the build and commit it shipped (plus uncommitted changes when the folder is dirty).",
-   "at": 1797540305384,
-   "by": "681465b1-41d9-4884-97ce-e1987ad5fbdf",
-   "from": "81bfede2-8fe4-4330-a079-a5b179e739e0",
-   "name": "To-do 365: Switchboard deploy",
-   "short": "Release Switchboard once Ship merges worktree...",
-   "run": 367,
    "auto": true
   }
  ]
