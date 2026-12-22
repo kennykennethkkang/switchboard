@@ -58,10 +58,14 @@
   {
    "id": "dfca316c",
    "text": "New chat form: \"Choose tools\" and \"In a container\" only work for Claude (web/components/switchboard/new-chat.tsx); offer them for Codex or say why not. Needs 0.21.293 on main (worktree codex-parity-autopilot-3980).",
-   "at": 1797921389606,
+   "at": 1797933366349,
    "from": "3abb5df9-5d90-455b-a164-bc2cf421c1ec",
    "name": "Switchboard Codex Parity Autopilot",
-   "short": "New chat form:"
+   "short": "New chat form:",
+   "chat": "7f2fe1ec-cc2e-41bd-aa11-a56e15315269",
+   "host": "62903adf5e340f87",
+   "run": 377,
+   "auto": true
   },
   {
    "id": "6fdedad3",
@@ -937,19 +941,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 376,
+ "seq": 377,
  "streak": 130,
  "ticked": [
   {
    "id": "94983c5c",
    "text": "Codex: let to-do runs start on Codex when Codex is picked (runInNewChat in extension/src/hub/hub-panel-codex.ts always starts Claude). From chat \"Switchboard Codex Parity Autopilot\" (3abb5df9). First check that main is on 0.21.293 or later: that code sits in worktree switchboard-codex-parity-autopilot-3980 until Kenneth merges it on Ship.",
+   "at": 1797933354901,
+   "by": "95bb0477-b171-450b-a832-7c7da9a9bf88",
    "from": "3abb5df9-5d90-455b-a164-bc2cf421c1ec",
    "name": "Switchboard Codex Parity Autopilot",
    "short": "Codex: let to-do runs start on Codex when Codex is...",
    "run": 376,
-   "auto": true,
-   "at": 1797933354901,
-   "by": "95bb0477-b171-450b-a832-7c7da9a9bf88"
+   "auto": true
   },
   {
    "id": "31edbca4",
