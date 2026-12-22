@@ -90,6 +90,14 @@
    "from": "3abb5df9-5d90-455b-a164-bc2cf421c1ec",
    "name": "Switchboard Codex Parity Autopilot",
    "short": "Check on a live window whether /clear or /new in Codex..."
+  },
+  {
+   "id": "5718a883",
+   "text": "Handoff after Approve loses the approval: in chat 3abb5df9 Kenneth answered Approve at 07:01:02 UTC on 2026-12-22, usage-meter's context pause fired at 07:02:55 after the final standup, and archive.json got the row with no approvedAt. A v2 chat then opened with nothing to do and held the worktree, so Ship could not merge it. Same late handoff on 2026-12-07 (clearcard dba9bd9b to be29ebf0). Fix: no pause or fresh chat once the last answer holds a 'Commit message:' block after an Approve answer (keepGoing in claude-mods/usage-meter/hooks/handoff.ts already tests for that block), and keep the approval when a chat is archived by a handoff. Not traced: where the pause is triggered. Test first with that order of events.",
+   "at": 1797923276340,
+   "from": "161aacc7-dc26-4b4c-bc81-ad16b8aa2106",
+   "name": "Switchboard Codex Parity Autopilot v2",
+   "short": "Handoff after Approve loses the approval:"
   }
  ],
  "removed": {
@@ -1047,6 +1055,5 @@
    "run": 367,
    "auto": true
   }
- ],
- "cleared": 1
+ ]
 }
