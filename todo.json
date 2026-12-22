@@ -54,6 +54,14 @@
    "run": 338,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "00a06703",
+   "text": "usage-meter: do not hand off a finished chat that only waits for the Approve answer. In settle (claude-mods/usage-meter/hooks/feed.ts, 0.6.25) the skip needs closedOut(answer), a commit message block, which comes only after Approve. So when the Approve question closes at its 2 h limit and context is near full, a v2 chat opens whose only work is to ask Approve again. Seen twice on 2026-12-22: 95bb0477 (To-do 376) and f70dd21c (To-do 379). Proposed: also skip when no task is open, no agent or shell runs, and the chat's last AskUserQuestion was the unanswered 'Approve this chat as finished?'. Test: that case sends no pause; an open task or a Send back answer still does. Follow-up of To-do 380 (5718a883).",
+   "at": 1797954687958,
+   "from": "cb31973c-598d-4dfb-9f1d-c7857c1fa96a",
+   "name": "To-do 379: Check on a live window whether /clear or /new v2",
+   "short": "usage-meter:"
   }
  ],
  "removed": {
@@ -917,11 +925,11 @@
   {
    "id": "59d1dc6c",
    "text": "After Switchboard 0.21.295 is installed (release to-do 846b9113) and the Armasu window has reloaded onto it: run `node ~/Documents/vault/raw/codex-live-test/live-clear.mjs` once (3 small Codex turns, closes its own terminal). Check first: installed version is 0.21.295 or later, ~/.claude/switchboard/hook.js says v17, and the Armasu window's pid started after the install; if not, wait on 846b9113. Pass: BRAVO lands in a new session, the board then shows the terminal tied to that session and the first chat not live, and the CHARLIE send to the first chat is refused, so it lands nowhere. Follow-up of chat f70dd21c (To-do 379), note .switchboard/changes/2026-12-22-to-do-379-codex-terminal-follows-session.md.",
+   "at": 1797943474871,
+   "by": "cd87885c-7c4a-4028-9e43-ab8a72d8ca72",
    "from": "f70dd21c-416a-4afc-a4c4-c374a013bd4e",
    "name": "To-do 379: Check on a live window whether /clear or /new in Code",
-   "short": "After Switchboard 0.21.295 is installed (release to-do...",
-   "at": 1797943474871,
-   "by": "cd87885c-7c4a-4028-9e43-ab8a72d8ca72"
+   "short": "After Switchboard 0.21.295 is installed (release to-do..."
   },
   {
    "id": "846b9113",
