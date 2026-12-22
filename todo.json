@@ -56,18 +56,6 @@
    "stopped": true
   },
   {
-   "id": "6fdedad3",
-   "text": "A closed Codex terminal leaves its chat marked running for 10 minutes; archive it at once like Claude's (codexExited, endedCodex; backlog row 42). After codex-parity-autopilot-3980 is merged.",
-   "at": 1797933503015,
-   "chat": "43b925a8-e783-491a-b1eb-3f2049e4bb67",
-   "host": "62903adf5e340f87",
-   "from": "3abb5df9-5d90-455b-a164-bc2cf421c1ec",
-   "name": "Switchboard Codex Parity Autopilot",
-   "short": "A closed Codex terminal leaves its chat marked running...",
-   "run": 378,
-   "auto": true
-  },
-  {
    "id": "33ad7231",
    "text": "Check on a live window whether /clear or /new in Codex sends the next Switchboard message to the wrong session, then fix the terminal tie (backlog row 39, recipe in vault raw/codex-live-test/live-window.mjs). Follow-up of chat 3abb5df9, base 0.21.293.",
    "at": 1797921389957,
@@ -919,7 +907,8 @@
   "31edbca4": 1797891228609,
   "f3f1141b": 1797923074017,
   "94983c5c": 1797933354901,
-  "dfca316c": 1797935519550
+  "dfca316c": 1797935519550,
+  "6fdedad3": 1797935863391
  },
  "order": {
   "ids": [
@@ -938,16 +927,27 @@
  "streak": 130,
  "ticked": [
   {
+   "id": "6fdedad3",
+   "text": "A closed Codex terminal leaves its chat marked running for 10 minutes; archive it at once like Claude's (codexExited, endedCodex; backlog row 42). After codex-parity-autopilot-3980 is merged.",
+   "from": "3abb5df9-5d90-455b-a164-bc2cf421c1ec",
+   "name": "Switchboard Codex Parity Autopilot",
+   "short": "A closed Codex terminal leaves its chat marked running...",
+   "run": 378,
+   "auto": true,
+   "at": 1797935863391,
+   "by": "43b925a8-e783-491a-b1eb-3f2049e4bb67"
+  },
+  {
    "id": "dfca316c",
    "text": "New chat form: \"Choose tools\" and \"In a container\" only work for Claude (web/components/switchboard/new-chat.tsx); offer them for Codex or say why not. Needs 0.21.293 on main (worktree codex-parity-autopilot-3980).",
+   "at": 1797935519550,
+   "by": "7f2fe1ec-cc2e-41bd-aa11-a56e15315269",
    "from": "3abb5df9-5d90-455b-a164-bc2cf421c1ec",
    "name": "Switchboard Codex Parity Autopilot",
    "short": "New chat form:",
    "run": 377,
    "auto": true,
-   "stopped": true,
-   "at": 1797935519550,
-   "by": "7f2fe1ec-cc2e-41bd-aa11-a56e15315269"
+   "stopped": true
   },
   {
    "id": "94983c5c",
@@ -1031,17 +1031,6 @@
    "name": "To-do 368: Memory consolidation",
    "short": "Learn checkProposals (extension/src/hub/learn.ts)...",
    "run": 370,
-   "auto": true
-  },
-  {
-   "id": "3504fee3",
-   "text": "Switchboard deploy: check whether the Netlify (`npx -y netlify-cli deploy --prod`) and Cloudflare (`npx -y wrangler deploy`) fallbacks in extension/src/hub/deploy.ts detectDeploy upload without building first, like the Firebase one did (fixed in chat 'To-do 365: Switchboard deploy' with shipScript: build first when package.json has a build script, else 'no build step' on the row, build and commit named in the log). Fix only the ones whose CLI does not build on its own.",
-   "at": 1797541599904,
-   "by": "6cad78e2-0fdb-4724-a15b-1c3daccec6d5",
-   "from": "81bfede2-8fe4-4330-a079-a5b179e739e0",
-   "name": "To-do 365: Switchboard deploy",
-   "short": "Switchboard deploy:",
-   "run": 369,
    "auto": true
   }
  ]
