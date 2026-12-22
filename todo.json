@@ -1029,5 +1029,16 @@
    "run": 373,
    "auto": true
   }
+ ],
+ "suggested": [
+  {
+   "id": "3b8c2534",
+   "text": "Release Switchboard 0.21.296 or later after this worktree merges, with usage-meter 0.6.25 in the package. The History and Codex fixes start working with that release.",
+   "at": 1797956613978,
+   "from": "54564e07-2468-4b06-9b94-482131333fba",
+   "name": "To-do 380: Handoff after Approve loses the approval",
+   "why": "later",
+   "short": "Release Switchboard 0.21.296+ with usage-meter 0.6.25"
+  }
  ]
 }
