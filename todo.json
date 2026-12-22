@@ -62,6 +62,13 @@
    "from": "cb31973c-598d-4dfb-9f1d-c7857c1fa96a",
    "name": "To-do 379: Check on a live window whether /clear or /new v2",
    "short": "usage-meter:"
+  },
+  {
+   "id": "542f09fd",
+   "text": "Approve before applying: kit rule from Learn AAR (Switchboard chat 54564e07, 2026-12-22, To-do 380). An unanswered Left question keeps Approve from ever being asked: that chat was green at 12:01 UTC, asked Left twice, each closed at 2 h, and it ended unapproved at 16:21 with its worktree still held. Same pattern: Switchboard 688c7548 (2026-11-27) and 39f7e999 (To-do 139), a clearcard chat with two unanswered Left rounds, zellizard-tracker To-do 32 (three across two chats). Target: claude-mods/kit/rules.md, the \"Left question:\" bullet under Finishing. Replace its last sentence \"Skip when both are empty.\" with: \"Skip when both are empty. If it closes unanswered, do not ask it again: treat it as To-do later (its lines are already under Left in the standup) and ask Approve next.\" Then install with `node kit/setup.mjs --rules-only`. Show Kenneth the diff and ask before applying.",
+   "at": 1797956699836,
+   "from": "2119a6f8-196d-4f57-acbb-15bff7ec139b",
+   "short": "Approve before applying:"
   }
  ],
  "removed": {
