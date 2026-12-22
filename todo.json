@@ -62,6 +62,14 @@
    "from": "3abb5df9-5d90-455b-a164-bc2cf421c1ec",
    "name": "Switchboard Codex Parity Autopilot",
    "short": "Codex: let to-do runs start on Codex when Codex is..."
+  },
+  {
+   "id": "dfca316c",
+   "text": "New chat form: \"Choose tools\" and \"In a container\" only work for Claude (web/components/switchboard/new-chat.tsx); offer them for Codex or say why not. Needs 0.21.293 on main (worktree codex-parity-autopilot-3980).",
+   "at": 1797921389606,
+   "from": "3abb5df9-5d90-455b-a164-bc2cf421c1ec",
+   "name": "Switchboard Codex Parity Autopilot",
+   "short": "New chat form:"
   }
  ],
  "removed": {
