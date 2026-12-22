@@ -58,14 +58,13 @@
   {
    "id": "dfca316c",
    "text": "New chat form: \"Choose tools\" and \"In a container\" only work for Claude (web/components/switchboard/new-chat.tsx); offer them for Codex or say why not. Needs 0.21.293 on main (worktree codex-parity-autopilot-3980).",
-   "at": 1797933366349,
+   "at": 1797933487575,
    "from": "3abb5df9-5d90-455b-a164-bc2cf421c1ec",
    "name": "Switchboard Codex Parity Autopilot",
    "short": "New chat form:",
-   "chat": "7f2fe1ec-cc2e-41bd-aa11-a56e15315269",
-   "host": "62903adf5e340f87",
    "run": 377,
-   "auto": true
+   "auto": true,
+   "stopped": true
   },
   {
    "id": "6fdedad3",
