@@ -58,10 +58,14 @@
   {
    "id": "00a06703",
    "text": "usage-meter: do not hand off a finished chat that only waits for the Approve answer. In settle (claude-mods/usage-meter/hooks/feed.ts, 0.6.25) the skip needs closedOut(answer), a commit message block, which comes only after Approve. So when the Approve question closes at its 2 h limit and context is near full, a v2 chat opens whose only work is to ask Approve again. Seen twice on 2026-12-22: 95bb0477 (To-do 376) and f70dd21c (To-do 379). Proposed: also skip when no task is open, no agent or shell runs, and the chat's last AskUserQuestion was the unanswered 'Approve this chat as finished?'. Test: that case sends no pause; an open task or a Send back answer still does. Follow-up of To-do 380 (5718a883).",
-   "at": 1797954687958,
+   "at": 1797956968582,
    "from": "cb31973c-598d-4dfb-9f1d-c7857c1fa96a",
    "name": "To-do 379: Check on a live window whether /clear or /new v2",
-   "short": "usage-meter:"
+   "short": "usage-meter:",
+   "chat": "bd28eaf2-81ef-4dcd-b9dc-58a42d9f0536",
+   "host": "62903adf5e340f87",
+   "run": 382,
+   "auto": true
   },
   {
    "id": "542f09fd",
@@ -926,7 +930,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 381,
+ "seq": 382,
  "streak": 130,
  "ticked": [
   {
