@@ -58,9 +58,13 @@
   {
    "id": "542f09fd",
    "text": "Approve before applying: kit rule from Learn AAR (Switchboard chat 54564e07, 2026-12-22, To-do 380). An unanswered Left question keeps Approve from ever being asked: that chat was green at 12:01 UTC, asked Left twice, each closed at 2 h, and it ended unapproved at 16:21 with its worktree still held. Same pattern: Switchboard 688c7548 (2026-11-27) and 39f7e999 (To-do 139), a clearcard chat with two unanswered Left rounds, zellizard-tracker To-do 32 (three across two chats). Target: claude-mods/kit/rules.md, the \"Left question:\" bullet under Finishing. Replace its last sentence \"Skip when both are empty.\" with: \"Skip when both are empty. If it closes unanswered, do not ask it again: treat it as To-do later (its lines are already under Left in the standup) and ask Approve next.\" Then install with `node kit/setup.mjs --rules-only`. Show Kenneth the diff and ask before applying.",
-   "at": 1797956699836,
+   "at": 1797957553654,
    "from": "2119a6f8-196d-4f57-acbb-15bff7ec139b",
-   "short": "Approve before applying:"
+   "short": "Approve before applying:",
+   "chat": "9137dcbf-94bc-4025-bd34-3063da240041",
+   "host": "62903adf5e340f87",
+   "run": 383,
+   "auto": true
   }
  ],
  "removed": {
@@ -919,30 +923,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 382,
+ "seq": 383,
  "streak": 130,
- "suggested": [
-  {
-   "id": "3b8c2534",
-   "text": "Release Switchboard 0.21.296 or later after this worktree merges, with usage-meter 0.6.25 in the package. The History and Codex fixes start working with that release.",
-   "at": 1797956613978,
-   "from": "54564e07-2468-4b06-9b94-482131333fba",
-   "name": "To-do 380: Handoff after Approve loses the approval",
-   "why": "later",
-   "short": "Release Switchboard 0.21.296+ with usage-meter 0.6.25"
-  }
- ],
  "ticked": [
   {
    "id": "00a06703",
    "text": "usage-meter: do not hand off a finished chat that only waits for the Approve answer. In settle (claude-mods/usage-meter/hooks/feed.ts, 0.6.25) the skip needs closedOut(answer), a commit message block, which comes only after Approve. So when the Approve question closes at its 2 h limit and context is near full, a v2 chat opens whose only work is to ask Approve again. Seen twice on 2026-12-22: 95bb0477 (To-do 376) and f70dd21c (To-do 379). Proposed: also skip when no task is open, no agent or shell runs, and the chat's last AskUserQuestion was the unanswered 'Approve this chat as finished?'. Test: that case sends no pause; an open task or a Send back answer still does. Follow-up of To-do 380 (5718a883).",
+   "at": 1797957551627,
+   "by": "bd28eaf2-81ef-4dcd-b9dc-58a42d9f0536",
    "from": "cb31973c-598d-4dfb-9f1d-c7857c1fa96a",
    "name": "To-do 379: Check on a live window whether /clear or /new v2",
    "short": "usage-meter:",
    "run": 382,
-   "auto": true,
-   "at": 1797957551627,
-   "by": "bd28eaf2-81ef-4dcd-b9dc-58a42d9f0536"
+   "auto": true
   },
   {
    "id": "59d1dc6c",
@@ -1039,6 +1032,17 @@
    "short": "Memory consolidation:",
    "run": 374,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "3b8c2534",
+   "text": "Release Switchboard 0.21.296 or later after this worktree merges, with usage-meter 0.6.25 in the package. The History and Codex fixes start working with that release.",
+   "at": 1797956613978,
+   "from": "54564e07-2468-4b06-9b94-482131333fba",
+   "name": "To-do 380: Handoff after Approve loses the approval",
+   "why": "later",
+   "short": "Release Switchboard 0.21.296+ with usage-meter 0.6.25"
   }
  ]
 }
