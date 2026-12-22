@@ -59,11 +59,11 @@
    "id": "5718a883",
    "text": "Handoff after Approve loses the approval: in chat 3abb5df9 Kenneth answered Approve at 07:01:02 UTC on 2026-12-22, usage-meter's context pause fired at 07:02:55 after the final standup, and archive.json got the row with no approvedAt. A v2 chat then opened with nothing to do and held the worktree, so Ship could not merge it. Same late handoff on 2026-12-07 (clearcard dba9bd9b to be29ebf0). Fix: no pause or fresh chat once the last answer holds a 'Commit message:' block after an Approve answer (keepGoing in claude-mods/usage-meter/hooks/handoff.ts already tests for that block), and keep the approval when a chat is archived by a handoff. Not traced: where the pause is triggered. Test first with that order of events.",
    "at": 1797938881004,
+   "chat": "54564e07-2468-4b06-9b94-482131333fba",
+   "host": "62903adf5e340f87",
    "from": "161aacc7-dc26-4b4c-bc81-ad16b8aa2106",
    "name": "Switchboard Codex Parity Autopilot v2",
    "short": "Handoff after Approve loses the approval:",
-   "chat": "54564e07-2468-4b06-9b94-482131333fba",
-   "host": "62903adf5e340f87",
    "run": 380,
    "auto": true
   },
@@ -74,6 +74,14 @@
    "from": "43b925a8-e783-491a-b1eb-3f2049e4bb67",
    "name": "To-do 378: A closed Codex terminal leaves its chat marked runnin",
    "short": "Release 0.21.295 after Ship merges..."
+  },
+  {
+   "id": "59d1dc6c",
+   "text": "After Switchboard 0.21.295 is installed (release to-do 846b9113) and the Armasu window has reloaded onto it: run `node ~/Documents/vault/raw/codex-live-test/live-clear.mjs` once (3 small Codex turns, closes its own terminal). Check first: installed version is 0.21.295 or later, ~/.claude/switchboard/hook.js says v17, and the Armasu window's pid started after the install; if not, wait on 846b9113. Pass: BRAVO lands in a new session, the board then shows the terminal tied to that session and the first chat not live, and the CHARLIE send to the first chat is refused, so it lands nowhere. Follow-up of chat f70dd21c (To-do 379), note .switchboard/changes/2026-12-22-to-do-379-codex-terminal-follows-session.md.",
+   "at": 1797939031581,
+   "from": "f70dd21c-416a-4afc-a4c4-c374a013bd4e",
+   "name": "To-do 379: Check on a live window whether /clear or /new in Code",
+   "short": "After Switchboard 0.21.295 is installed (release to-do..."
   }
  ],
  "removed": {
