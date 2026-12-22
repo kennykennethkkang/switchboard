@@ -58,10 +58,14 @@
   {
    "id": "94983c5c",
    "text": "Codex: let to-do runs start on Codex when Codex is picked (runInNewChat in extension/src/hub/hub-panel-codex.ts always starts Claude). From chat \"Switchboard Codex Parity Autopilot\" (3abb5df9). First check that main is on 0.21.293 or later: that code sits in worktree switchboard-codex-parity-autopilot-3980 until Kenneth merges it on Ship.",
-   "at": 1797921383837,
+   "at": 1797921390362,
    "from": "3abb5df9-5d90-455b-a164-bc2cf421c1ec",
    "name": "Switchboard Codex Parity Autopilot",
-   "short": "Codex: let to-do runs start on Codex when Codex is..."
+   "short": "Codex: let to-do runs start on Codex when Codex is...",
+   "chat": "95bb0477-b171-450b-a832-7c7da9a9bf88",
+   "host": "62903adf5e340f87",
+   "run": 376,
+   "auto": true
   },
   {
    "id": "dfca316c",
@@ -935,7 +939,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 375,
+ "seq": 376,
  "streak": 130,
  "ticked": [
   {
