@@ -70,6 +70,14 @@
    "from": "3abb5df9-5d90-455b-a164-bc2cf421c1ec",
    "name": "Switchboard Codex Parity Autopilot",
    "short": "New chat form:"
+  },
+  {
+   "id": "6fdedad3",
+   "text": "A closed Codex terminal leaves its chat marked running for 10 minutes; archive it at once like Claude's (codexExited, endedCodex; backlog row 42). After codex-parity-autopilot-3980 is merged.",
+   "at": 1797921389817,
+   "from": "3abb5df9-5d90-455b-a164-bc2cf421c1ec",
+   "name": "Switchboard Codex Parity Autopilot",
+   "short": "A closed Codex terminal leaves its chat marked running..."
   }
  ],
  "removed": {
