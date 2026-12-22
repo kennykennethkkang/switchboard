@@ -56,25 +56,14 @@
    "stopped": true
   },
   {
-   "id": "dfca316c",
-   "text": "New chat form: \"Choose tools\" and \"In a container\" only work for Claude (web/components/switchboard/new-chat.tsx); offer them for Codex or say why not. Needs 0.21.293 on main (worktree codex-parity-autopilot-3980).",
-   "at": 1797933487575,
-   "from": "3abb5df9-5d90-455b-a164-bc2cf421c1ec",
-   "name": "Switchboard Codex Parity Autopilot",
-   "short": "New chat form:",
-   "run": 377,
-   "auto": true,
-   "stopped": true
-  },
-  {
    "id": "6fdedad3",
    "text": "A closed Codex terminal leaves its chat marked running for 10 minutes; archive it at once like Claude's (codexExited, endedCodex; backlog row 42). After codex-parity-autopilot-3980 is merged.",
    "at": 1797933503015,
+   "chat": "43b925a8-e783-491a-b1eb-3f2049e4bb67",
+   "host": "62903adf5e340f87",
    "from": "3abb5df9-5d90-455b-a164-bc2cf421c1ec",
    "name": "Switchboard Codex Parity Autopilot",
    "short": "A closed Codex terminal leaves its chat marked running...",
-   "chat": "43b925a8-e783-491a-b1eb-3f2049e4bb67",
-   "host": "62903adf5e340f87",
    "run": 378,
    "auto": true
   },
@@ -929,7 +918,8 @@
   "36f66cb9": 1797836283918,
   "31edbca4": 1797891228609,
   "f3f1141b": 1797923074017,
-  "94983c5c": 1797933354901
+  "94983c5c": 1797933354901,
+  "dfca316c": 1797935519550
  },
  "order": {
   "ids": [
@@ -947,6 +937,18 @@
  "seq": 378,
  "streak": 130,
  "ticked": [
+  {
+   "id": "dfca316c",
+   "text": "New chat form: \"Choose tools\" and \"In a container\" only work for Claude (web/components/switchboard/new-chat.tsx); offer them for Codex or say why not. Needs 0.21.293 on main (worktree codex-parity-autopilot-3980).",
+   "from": "3abb5df9-5d90-455b-a164-bc2cf421c1ec",
+   "name": "Switchboard Codex Parity Autopilot",
+   "short": "New chat form:",
+   "run": 377,
+   "auto": true,
+   "stopped": true,
+   "at": 1797935519550,
+   "by": "7f2fe1ec-cc2e-41bd-aa11-a56e15315269"
+  },
   {
    "id": "94983c5c",
    "text": "Codex: let to-do runs start on Codex when Codex is picked (runInNewChat in extension/src/hub/hub-panel-codex.ts always starts Claude). From chat \"Switchboard Codex Parity Autopilot\" (3abb5df9). First check that main is on 0.21.293 or later: that code sits in worktree switchboard-codex-parity-autopilot-3980 until Kenneth merges it on Ship.",
@@ -1040,15 +1042,6 @@
    "name": "To-do 365: Switchboard deploy",
    "short": "Switchboard deploy:",
    "run": 369,
-   "auto": true
-  },
-  {
-   "id": "59daf33a",
-   "text": "Memory consolidation: 9 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-17-325c2dbe.md, 7 adding claims with no source (marked unproven). Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
-   "at": 1797540431731,
-   "by": "30bc6042-2799-41ea-afb1-48df28bc6b47",
-   "short": "Memory consolidation:",
-   "run": 368,
    "auto": true
   }
  ]
