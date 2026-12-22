@@ -56,18 +56,6 @@
    "stopped": true
   },
   {
-   "id": "846b9113",
-   "text": "Release 0.21.295 after Ship merges switchboard-codex-parity-autopilot-3980 (and to-do-377-new-chat-form-0c4f, whose CHANGELOG line is in the same block). Gate: both worktrees gone from Ship's Switchboard row. CHANGELOG Unreleased holds To-do 27, 377 and 378 lines. Then, on the installed version, close a real Codex chat's terminal and check it goes to History within seconds, once in a window reloaded after the chat started (from chat To-do 378).",
-   "at": 1797941847806,
-   "from": "43b925a8-e783-491a-b1eb-3f2049e4bb67",
-   "name": "To-do 378: A closed Codex terminal leaves its chat marked runnin",
-   "short": "Release 0.21.295 after Ship merges...",
-   "chat": "cd87885c-7c4a-4028-9e43-ab8a72d8ca72",
-   "host": "62903adf5e340f87",
-   "run": 381,
-   "auto": true
-  },
-  {
    "id": "59d1dc6c",
    "text": "After Switchboard 0.21.295 is installed (release to-do 846b9113) and the Armasu window has reloaded onto it: run `node ~/Documents/vault/raw/codex-live-test/live-clear.mjs` once (3 small Codex turns, closes its own terminal). Check first: installed version is 0.21.295 or later, ~/.claude/switchboard/hook.js says v17, and the Armasu window's pid started after the install; if not, wait on 846b9113. Pass: BRAVO lands in a new session, the board then shows the terminal tied to that session and the first chat not live, and the CHARLIE send to the first chat is refused, so it lands nowhere. Follow-up of chat f70dd21c (To-do 379), note .switchboard/changes/2026-12-22-to-do-379-codex-terminal-follows-session.md.",
    "at": 1797939031581,
@@ -914,7 +902,8 @@
   "dfca316c": 1797935519550,
   "6fdedad3": 1797935863391,
   "33ad7231": 1797937476353,
-  "5718a883": 1797940895646
+  "5718a883": 1797940895646,
+  "846b9113": 1797943353377
  },
  "order": {
   "ids": [
@@ -932,6 +921,17 @@
  "seq": 381,
  "streak": 130,
  "ticked": [
+  {
+   "id": "846b9113",
+   "text": "Release 0.21.295 after Ship merges switchboard-codex-parity-autopilot-3980 (and to-do-377-new-chat-form-0c4f, whose CHANGELOG line is in the same block). Gate: both worktrees gone from Ship's Switchboard row. CHANGELOG Unreleased holds To-do 27, 377 and 378 lines. Then, on the installed version, close a real Codex chat's terminal and check it goes to History within seconds, once in a window reloaded after the chat started (from chat To-do 378).",
+   "from": "43b925a8-e783-491a-b1eb-3f2049e4bb67",
+   "name": "To-do 378: A closed Codex terminal leaves its chat marked runnin",
+   "short": "Release 0.21.295 after Ship merges...",
+   "run": 381,
+   "auto": true,
+   "at": 1797943353377,
+   "by": "cd87885c-7c4a-4028-9e43-ab8a72d8ca72"
+  },
   {
    "id": "5718a883",
    "text": "Handoff after Approve loses the approval: in chat 3abb5df9 Kenneth answered Approve at 07:01:02 UTC on 2026-12-22, usage-meter's context pause fired at 07:02:55 after the final standup, and archive.json got the row with no approvedAt. A v2 chat then opened with nothing to do and held the worktree, so Ship could not merge it. Same late handoff on 2026-12-07 (clearcard dba9bd9b to be29ebf0). Fix: no pause or fresh chat once the last answer holds a 'Commit message:' block after an Approve answer (keepGoing in claude-mods/usage-meter/hooks/handoff.ts already tests for that block), and keep the approval when a chat is archived by a handoff. Not traced: where the pause is triggered. Test first with that order of events.",
@@ -1028,17 +1028,6 @@
    "name": "Switchboard Timer Tidy Memory Update",
    "short": "Measure whether Tidy's '(My words:",
    "run": 372,
-   "auto": true
-  },
-  {
-   "id": "1855ea2a",
-   "text": "Release Switchboard once Ship merges worktree to-do-370-learn-checkproposals-extension-5483 into main (from chat 'To-do 370: Learn checkProposals'; gate on /hub/state ship[name=Switchboard].merge.text). CHANGELOG bullets: - Learn: memory consolidation no longer lists reworded lines as Added claims (ranges such as 11-84 for \"11 to 84\", ~60, designer/qa, 257's, a \\u2014 escape for a dash, a word after an escaped newline in a transcript); new numbers, paths and code words are still flagged. The proposals file is dated to the run's start. - Kit: memory-fix skips a proposal whose note changed after the proposals file and names it as skipped.",
-   "at": 1797544095772,
-   "by": "9fbe7f42-8032-40ee-90e2-8c26d0e21f05",
-   "from": "4875ca70-3bc2-4282-a840-81648eb0e946",
-   "name": "To-do 370: Learn checkProposals (extension/src/hub/learn.ts)...",
-   "short": "Release Switchboard once Ship merges worktree...",
-   "run": 371,
    "auto": true
   }
  ]
