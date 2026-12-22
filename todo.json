@@ -69,10 +69,14 @@
   {
    "id": "6fdedad3",
    "text": "A closed Codex terminal leaves its chat marked running for 10 minutes; archive it at once like Claude's (codexExited, endedCodex; backlog row 42). After codex-parity-autopilot-3980 is merged.",
-   "at": 1797921389817,
+   "at": 1797933503015,
    "from": "3abb5df9-5d90-455b-a164-bc2cf421c1ec",
    "name": "Switchboard Codex Parity Autopilot",
-   "short": "A closed Codex terminal leaves its chat marked running..."
+   "short": "A closed Codex terminal leaves its chat marked running...",
+   "chat": "43b925a8-e783-491a-b1eb-3f2049e4bb67",
+   "host": "62903adf5e340f87",
+   "run": 378,
+   "auto": true
   },
   {
    "id": "33ad7231",
@@ -940,7 +944,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 377,
+ "seq": 378,
  "streak": 130,
  "ticked": [
   {
