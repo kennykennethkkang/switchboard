@@ -56,18 +56,6 @@
    "stopped": true
   },
   {
-   "id": "699e40c6",
-   "text": "Learn: ignore gains that could be chance. betterOrNot in extension/src/hub/learn.ts accepts any higher pass rate. Use the gain check with the 95% interval that the self-improve skill has (extension/kit/skills/self-improve/scripts/self-improve.mjs) before Learn changes a kit file. Backlog item 66 in .switchboard/autopilot/backlog.md. Start only when the worktree switchboard-ai-research-autopilot-00e7 is gone from trees in Ship's row of /hub/state?fields=ship; until then main lacks this code. From chat f6a3f850 (AI research autopilot).",
-   "at": 1798016693095,
-   "chat": "97bfd96d-20ec-4e6f-86d9-42191fd602cc",
-   "host": "62903adf5e340f87",
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "short": "Learn: ignore gains that could be chance. betterOrNot in...",
-   "run": 390,
-   "auto": true
-  },
-  {
    "id": "ea426aef",
    "text": "UI round: New chat says \"Started\" and points at the new card (backlog 60); one summary card on Home when a loop ends, with rounds, changes kept or taken back, checks and what waits for Kenneth (backlog 57); keyboard focus moves to the next card after Approve, an answer or Start chat (backlog 58, 65). Details in .switchboard/autopilot/backlog.md. Start only when the worktree switchboard-ai-research-autopilot-00e7 is gone from trees in Ship's row of /hub/state?fields=ship; until then main lacks this code. From chat f6a3f850 (AI research autopilot).",
    "at": 1798016682849,
@@ -947,7 +935,8 @@
   "0b7b5d85": 1798016685272,
   "50a85900": 1798016685272,
   "c52f63da": 1798016685272,
-  "d3ebf50c": 1798016752687
+  "d3ebf50c": 1798016752687,
+  "699e40c6": 1798019828835
  },
  "order": {
   "ids": [
@@ -964,7 +953,29 @@
  },
  "seq": 390,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "594ad760",
+   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
+   "at": 1798016752687,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "blocked",
+   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
+  }
+ ],
  "ticked": [
+  {
+   "id": "699e40c6",
+   "text": "Learn: ignore gains that could be chance. betterOrNot in extension/src/hub/learn.ts accepts any higher pass rate. Use the gain check with the 95% interval that the self-improve skill has (extension/kit/skills/self-improve/scripts/self-improve.mjs) before Learn changes a kit file. Backlog item 66 in .switchboard/autopilot/backlog.md. Start only when the worktree switchboard-ai-research-autopilot-00e7 is gone from trees in Ship's row of /hub/state?fields=ship; until then main lacks this code. From chat f6a3f850 (AI research autopilot).",
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "short": "Learn: ignore gains that could be chance. betterOrNot in...",
+   "run": 390,
+   "auto": true,
+   "at": 1798019828835,
+   "by": "97bfd96d-20ec-4e6f-86d9-42191fd602cc"
+  },
   {
    "id": "60ab782b",
    "text": "Release the Vite stuck-check fix from To-do 387 (chat e63af2a1) once Ship has merged worktree to-do-387-stuck-job-check-stops-idle-vit-f9a7 into main. Gate: a folder .git/switchboard-merged/to-do-387-* exists in main, or the worktree is gone from Ship's row in /hub/state. Then: extension/CHANGELOG.md has the line under \"## Unreleased\"; bump to the next patch, run typecheck and test, package with CLAUDE_MODS_KIT=/nonexistent, install, and move the vsix into claude-mods/kit (memory note release-and-reload). After the install, correct the clearcard memory note code-mode-repl.md: \"node node_modules/vite/bin/vite.js --port N\" is no longer stopped as a stuck job from that version on. Change note: .switchboard/changes/2026-12-22-to-do-387-vite-stuck-check.md",
@@ -1057,28 +1068,6 @@
    "from": "f70dd21c-416a-4afc-a4c4-c374a013bd4e",
    "name": "To-do 379: Check on a live window whether /clear or /new in Code",
    "short": "After Switchboard 0.21.295 is installed (release to-do..."
-  },
-  {
-   "id": "846b9113",
-   "text": "Release 0.21.295 after Ship merges switchboard-codex-parity-autopilot-3980 (and to-do-377-new-chat-form-0c4f, whose CHANGELOG line is in the same block). Gate: both worktrees gone from Ship's Switchboard row. CHANGELOG Unreleased holds To-do 27, 377 and 378 lines. Then, on the installed version, close a real Codex chat's terminal and check it goes to History within seconds, once in a window reloaded after the chat started (from chat To-do 378).",
-   "at": 1797943353377,
-   "by": "cd87885c-7c4a-4028-9e43-ab8a72d8ca72",
-   "from": "43b925a8-e783-491a-b1eb-3f2049e4bb67",
-   "name": "To-do 378: A closed Codex terminal leaves its chat marked runnin",
-   "short": "Release 0.21.295 after Ship merges...",
-   "run": 381,
-   "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "594ad760",
-   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
-   "at": 1798016752687,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "blocked",
-   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
   }
  ]
 }
