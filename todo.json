@@ -59,11 +59,11 @@
    "id": "ea426aef",
    "text": "UI round: New chat says \"Started\" and points at the new card (backlog 60); one summary card on Home when a loop ends, with rounds, changes kept or taken back, checks and what waits for Kenneth (backlog 57); keyboard focus moves to the next card after Approve, an answer or Start chat (backlog 58, 65). Details in .switchboard/autopilot/backlog.md. Start only when the worktree switchboard-ai-research-autopilot-00e7 is gone from trees in Ship's row of /hub/state?fields=ship; until then main lacks this code. From chat f6a3f850 (AI research autopilot).",
    "at": 1798019829162,
+   "chat": "0d984f04-3083-4766-a05b-7983f35b7d8c",
+   "host": "62903adf5e340f87",
    "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
    "name": "Switchboard AI Research Autopilot",
    "short": "UI round: New chat says \"Started\" and points at the new...",
-   "chat": "0d984f04-3083-4766-a05b-7983f35b7d8c",
-   "host": "62903adf5e340f87",
    "run": 391,
    "auto": true
   },
@@ -82,6 +82,14 @@
    "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
    "name": "Switchboard AI Research Autopilot",
    "short": "Test one hosted Nemotron chat on NVIDIA's servers."
+  },
+  {
+   "id": "9b17d273",
+   "text": "Release: Learn ignores gains that could be chance. Start only when the worktree to-do-390-learn-ignore-gains-that-could-53ae is gone from trees in Ship's row of /hub/state?fields=ship (it waits for Kenneth to approve its chat), then check main's extension/src/hub/learn.ts holds gainOf. Follow the memory note release-and-reload; the chat \"Autopilot Duration Setup Fix\" plans 0.21.302 and to-do 2fba7963 is a kit release, so put this in the same version when one is still open. CHANGELOG bullets: \"- Learn: a tested kit edit is offered only when its gain on the held-out checks is more than chance (its 95% interval stays above zero). The rest go to the to-do with the interval in the text\" and \"- Learn: a result file whose rows do not pair up is refused\". Change note: .switchboard/changes/2026-12-23-to-do-390-learn-gain-gate.md. From chat To-do 390 (97bfd96d).",
+   "at": 1798019829505,
+   "from": "97bfd96d-20ec-4e6f-86d9-42191fd602cc",
+   "name": "To-do 390: Learn: ignore gains that could be chance. betterOrNot",
+   "short": "Release: Learn ignores gains that could be chance. Start..."
   }
  ],
  "removed": {
