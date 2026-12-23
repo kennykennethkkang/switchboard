@@ -1088,6 +1088,15 @@
    "name": "Switchboard AI Research Autopilot",
    "why": "blocked",
    "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
+  },
+  {
+   "id": "55b3eebf",
+   "text": "Please make sure when i mention how long I want autopilot inside of switchboard chat that the system understands which autopilot time I want selected so it continually works. Please also make sure",
+   "at": 1798023177909,
+   "from": "3e465f1e-13a3-4de3-b43f-6b9b40e4468d",
+   "name": "Autopilot Duration Setup Fix",
+   "why": "missed",
+   "short": "Please make sure when i mention how long I want..."
   }
  ]
 }
