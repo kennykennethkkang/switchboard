@@ -66,10 +66,14 @@
   {
    "id": "212b1aa1",
    "text": "Loop card comes back once if Got it is pressed within 3 seconds of a run ending (from chat To-do 396, 0ec63acd; found in the To-do 391 merge review). Cause: noteLoopEnd in extension/src/hub/actions.ts saves the card, then setTimeout(save, LAST_WORD_MS) saves it again after 3 s, and saveLoopEnd in extension/src/hub/loop-ends.ts adds it back although dropLoopEnd removed it. Fix idea: the second save only updates a card that is still in loop-ends.json. Start with a red test: end a loop, dropLoopEnd, let 3 s pass on a mocked timer, and the list must stay empty; without the drop the second save must still update the card. To-do 398 works on the same card, so check its worktree first. Then release with the next free version.",
-   "at": 1798060964895,
+   "at": 1798068116813,
    "from": "0ec63acd-eb15-4116-be4c-2aadd722d226",
    "name": "To-do 396: Release 0.21.303 with usage-meter 0.6.29 (or the next",
-   "short": "Loop card comes back once if Got it is pressed within 3..."
+   "short": "Loop card comes back once if Got it is pressed within 3...",
+   "chat": "fe5f9cd0-5b25-4d28-be34-0baa5d3af762",
+   "host": "62903adf5e340f87",
+   "run": 403,
+   "auto": true
   },
   {
    "id": "e2040e00",
@@ -971,28 +975,17 @@
   ],
   "at": 1795682858753
  },
- "seq": 402,
+ "seq": 403,
  "streak": 130,
- "suggested": [
-  {
-   "id": "594ad760",
-   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
-   "at": 1798016752687,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "blocked",
-   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
-  }
- ],
  "ticked": [
   {
    "id": "58fb5bfb",
    "text": "Release the Agents board zoom label fix (from To-do 401, worktree to-do-401-agents-board-99dd). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship, then check that main's web/components/switchboard/board.css has align-items: center on .board-zoom .hub-btn. Follow the memory note release-and-reload; ship it in the same version as any other waiting release (0c042fbd, 70f71c9b, 14b456b8, 8f30738b). CHANGELOG line: \"- Agents board: the +, - and Fit labels sit in the middle of their buttons\"",
+   "at": 1798068112248,
+   "by": "8057413d-1178-4090-b544-e23d293d183c",
    "from": "9e7f8c6f-2a58-4ed7-a4ea-fa9be904e61a",
    "name": "To-do 401: Agents board",
-   "short": "Release the Agents board zoom label fix (from To-do 401,...",
-   "at": 1798068112248,
-   "by": "8057413d-1178-4090-b544-e23d293d183c"
+   "short": "Release the Agents board zoom label fix (from To-do 401,..."
   },
   {
    "id": "0c042fbd",
@@ -1083,6 +1076,17 @@
    "short": "Phone Home, Simple view:",
    "run": 397,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "594ad760",
+   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
+   "at": 1798016752687,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "blocked",
+   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
   }
  ]
 }
