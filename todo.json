@@ -59,12 +59,20 @@
    "id": "542f09fd",
    "text": "Approve before applying: kit rule from Learn AAR (Switchboard chat 54564e07, 2026-12-22, To-do 380). An unanswered Left question keeps Approve from ever being asked: that chat was green at 12:01 UTC, asked Left twice, each closed at 2 h, and it ended unapproved at 16:21 with its worktree still held. Same pattern: Switchboard 688c7548 (2026-11-27) and 39f7e999 (To-do 139), a clearcard chat with two unanswered Left rounds, zellizard-tracker To-do 32 (three across two chats). Target: claude-mods/kit/rules.md, the \"Left question:\" bullet under Finishing. Replace its last sentence \"Skip when both are empty.\" with: \"Skip when both are empty. If it closes unanswered, do not ask it again: treat it as To-do later (its lines are already under Left in the standup) and ask Approve next.\" Then install with `node kit/setup.mjs --rules-only`. Show Kenneth the diff and ask before applying.",
    "at": 1797957553654,
-   "from": "2119a6f8-196d-4f57-acbb-15bff7ec139b",
-   "short": "Approve before applying:",
    "chat": "9137dcbf-94bc-4025-bd34-3063da240041",
    "host": "62903adf5e340f87",
+   "from": "2119a6f8-196d-4f57-acbb-15bff7ec139b",
+   "short": "Approve before applying:",
    "run": 383,
    "auto": true
+  },
+  {
+   "id": "3cec06de",
+   "text": "A closed Codex chat keeps its progress row for up to 24 h (Codex has no SessionEnd hook), so sweepChats in extension/src/hub/git.ts counts it as running and its empty worktree is removed late. Drop the row when refreshChats archives an ended Codex chat (hub-panel-codex.ts, the endedCodex loop), and keep a pending usage-limit retry for that chat (hub-service.ts retries). From chat To-do 378 (43b925a8).",
+   "at": 1797986220657,
+   "from": "43b925a8-e783-491a-b1eb-3f2049e4bb67",
+   "name": "To-do 378: A closed Codex terminal leaves its chat marked runnin",
+   "short": "A closed Codex chat keeps its progress row for up to 24..."
   }
  ],
  "removed": {
