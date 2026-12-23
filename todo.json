@@ -66,10 +66,14 @@
   {
    "id": "30f8a32e",
    "text": "Usage figure on the ended-loop card: say how much of the 5 hour limit a Goal or Autopilot run took (backlog row 57, web/components/switchboard/loop-end.tsx). Needs the card code from To-do 391 in main first.",
-   "at": 1798038551549,
+   "at": 1798058230432,
    "from": "0d984f04-3083-4766-a05b-7983f35b7d8c",
    "name": "To-do 391: UI round: New chat says \"Started\" and points at the n",
-   "short": "Usage figure on the ended-loop card:"
+   "short": "Usage figure on the ended-loop card:",
+   "chat": "53305f68-09bd-41f2-9966-798391112eb8",
+   "host": "62903adf5e340f87",
+   "run": 398,
+   "auto": true
   },
   {
    "id": "f8f86030",
@@ -977,30 +981,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 397,
+ "seq": 398,
  "streak": 130,
- "suggested": [
-  {
-   "id": "594ad760",
-   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
-   "at": 1798016752687,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "blocked",
-   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
-  }
- ],
  "ticked": [
   {
    "id": "7603baf7",
    "text": "Phone Home, Simple view: the label of the \"Show all N\" button under Needs you sits 15 px above the middle of its 44 px box (ui-check probe/off-center at 390 and 430; section.now-lane > button.hub-btn.sm). From chat To-do 391.",
+   "at": 1798058229938,
+   "by": "04798eb8-ac14-4548-8adc-6fdba90ebf47",
    "from": "0d984f04-3083-4766-a05b-7983f35b7d8c",
    "name": "To-do 391: UI round: New chat says \"Started\" and points at the n",
    "short": "Phone Home, Simple view:",
    "run": 397,
-   "auto": true,
-   "at": 1798058229938,
-   "by": "04798eb8-ac14-4548-8adc-6fdba90ebf47"
+   "auto": true
   },
   {
    "id": "98bbe2f1",
@@ -1097,6 +1090,17 @@
    "short": "Release the Vite stuck-check fix from To-do 387 (chat...",
    "run": 389,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "594ad760",
+   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
+   "at": 1798016752687,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "blocked",
+   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
   }
  ]
 }
