@@ -114,6 +114,14 @@
    "from": "0b6b1f77-f141-4915-9403-931a3ab2173e",
    "name": "To-do 399: Ship: merge a worktree from the files it started with",
    "short": "Release Ship's merge from copied files (from To-do 399,..."
+  },
+  {
+   "id": "8f30738b",
+   "text": "Release the merge fix-up prompt line (from To-do 400, worktree to-do-400-merge-fix-up-prompt-fixuppromp-e432). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship, then check that main's extension/src/hub/git.ts fixUpPrompt has \"every other worktree in\". Follow the memory note release-and-reload; ship it in the same version as any other waiting release (14b456b8, 70f71c9b, 0c042fbd). CHANGELOG line: \"- Ship: a merge fix-up chat also updates the other worktrees that hold main's old copy of a file it changed, so they no longer clash next\"",
+   "at": 1798066345957,
+   "from": "93ae052d-c764-4ed7-aaa0-e638ae9b32ca",
+   "name": "To-do 400: Merge fix-up prompt (fixUpPrompt,...",
+   "short": "Release the merge fix-up prompt line (from To-do 400,..."
   }
  ],
  "removed": {
@@ -1121,6 +1129,5 @@
    "why": "blocked",
    "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
   }
- ],
- "cleared": 1
+ ]
 }
