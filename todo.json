@@ -74,6 +74,13 @@
    "from": "54564e07-2468-4b06-9b94-482131333fba",
    "name": "To-do 380: Handoff after Approve loses the approval",
    "short": "Release the next Switchboard version (0.21.296 or later)..."
+  },
+  {
+   "id": "df72840d",
+   "text": "Approve before applying: ship the committed kit rules in the next Switchboard release. Releases package with CLAUDE_MODS_KIT=/nonexistent, so extension/kit still has rulesVersion 2026-12-16T00:42:48Z and lacks later committed text from claude-mods/kit: rules.md (Ship gate \"fields=ship\", \"check resolvedModel in the launch JSON\", \"treat it as To-do later\"), agents/engineer.md (\"Token habits\"), agents/designer.md and qa.md (ui-check lines) and skills/model-bench. People who install the vsix get the older rules; Kenneth's own copy is not affected. Check first: grep those phrases in extension/kit; if present, this is done. Plan: (1) ask Kenneth whether to ship them, and whether the ui-check skill should ship too (it is not in extension/kit/setup.json, so its lines in designer.md and qa.md point at a missing script; else keep those two files out). (2) With no unfinished claude-mods/kit edits from other chats, run one vsce package from extension/ without CLAUDE_MODS_KIT, using the real claude-mods folder (an archive gives a wrong rulesVersion). (3) diff -rq the unzipped vsix against the last one, put back only what Kenneth keeps out, with its bundle.json history keys, and add a Kit line to extension/CHANGELOG.md. From the Learn review of chat cd87885c (To-do 381); see memory release-and-reload.",
+   "at": 1797986606003,
+   "from": "de1cb76d-cbe4-4dfb-9b0d-cbf11cd8d580",
+   "short": "Approve before applying:"
   }
  ],
  "removed": {
@@ -1046,6 +1053,5 @@
    "run": 375,
    "auto": true
   }
- ],
- "cleared": 1
+ ]
 }
