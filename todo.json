@@ -92,6 +92,14 @@
    "from": "0d984f04-3083-4766-a05b-7983f35b7d8c",
    "name": "To-do 391: UI round: New chat says \"Started\" and points at the n",
    "short": "Release 0.21.303 with usage-meter 0.6.29 (or the next..."
+  },
+  {
+   "id": "7603baf7",
+   "text": "Phone Home, Simple view: the label of the \"Show all N\" button under Needs you sits 15 px above the middle of its 44 px box (ui-check probe/off-center at 390 and 430; section.now-lane > button.hub-btn.sm). From chat To-do 391.",
+   "at": 1798038473461,
+   "from": "0d984f04-3083-4766-a05b-7983f35b7d8c",
+   "name": "To-do 391: UI round: New chat says \"Started\" and points at the n",
+   "short": "Phone Home, Simple view:"
   }
  ],
  "removed": {
