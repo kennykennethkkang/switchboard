@@ -98,6 +98,14 @@
    "from": "e7d69c09-9037-451d-bd39-7f46bfe2193d",
    "name": "To-do 395: Installed kit skills lag claude-mods on this Mac",
    "short": "Release: unedited kit skill copies follow the..."
+  },
+  {
+   "id": "f8f86030",
+   "text": "Ship: merge a worktree from the files it started with, not from the last commit (from the To-do 391 merge clash chat, 2026-12-23). Problem: a to-do worktree gets main's uncommitted files by rsync (rule in kit/rules.md). mergeThreeWay and worktreePatch in extension/src/hub/git.ts take the merge-base commit as base, so those files count as the worktree's own edits. Each later edit in main to one of them then clashes. A file that is new on both sides clashes on any byte. It happened to To-do 390, 391 and autopilot-duration-setup-fix-3600 on one day, and each needed its own fix-up chat. Idea: when main's files are copied in, save that state as a git tree (temp index, write-tree, a ref in .git) and use it as base for the patch and the three-way merge. No saved tree: work as now. Start with a red test in extension/test/worktree.test.ts: main has uncommitted file A and untracked file B, the worktree copies both and edits only C, main then edits A and B. The merge must go through, keep main's A and B and add C. Memory: worktree-chats.md, section rsynced-new-files-clash.",
+   "at": 1798041850570,
+   "from": "ed612e8b-37cc-4c51-8f1b-7f94999a4a62",
+   "name": "Resolve worktree merge conflicts",
+   "short": "Ship: merge a worktree from the files it started with,..."
   }
  ],
  "removed": {
