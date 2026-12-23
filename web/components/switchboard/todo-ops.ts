@@ -7,6 +7,7 @@ import type { HubCommand } from '@/lib/vscode-bridge'
 import type { runFields } from '@/lib/model-effort'
 import { runLanded } from '@/lib/todo'
 import { liveSnoozes, snoozeTo, snoozed } from '@/lib/todo-layout'
+import { holdsItem } from '@/lib/todo-view'
 
 const UNDO_MS = 5000
 const SNOOZE_KEY = 'switchboard.todo.snoozed'
@@ -18,14 +19,14 @@ export const same = (a: string, b: string) => a.replace(/\s+/g, ' ').trim().toLo
 // sent: when it went out; the row stays hidden until the list drops it, so it never flickers back.
 type Pend = { key: string; ids: string[]; verb: 'done' | 'dismissed'; msg: string; cmd: HubCommand; sent?: number }
 type Wait = { path: string; msg: string; ids: string[]; ok: (l: TodoList) => boolean }
-/** Which model and effort a run takes: the fields hub-todo-run carries. */
-export type RunPicks = ReturnType<typeof runFields>
+/** Which AI, model and effort a run takes: the fields hub-todo-run carries. */
+export type RunPicks = ReturnType<typeof runFields> & { ai?: 'codex' }
 
 function readSnoozes(): Record<string, number> {
   try { return liveSnoozes(JSON.parse(localStorage.getItem(SNOOZE_KEY) ?? '{}'), Date.now()) } catch { return {} }
 }
 
-export function useTodoOps({ todos, chats, archive = [], windows, send }: { todos: Record<string, TodoList>; chats: ChatRow[]; archive?: ArchivedChat[]; windows?: WindowInfo[]; send: (c: HubCommand) => void }) {
+export function useTodoOps({ todos, chats, archive = [], windows, codex = false, starting, send }: { codex?: boolean; starting?: string[]; todos: Record<string, TodoList>; chats: ChatRow[]; archive?: ArchivedChat[]; windows?: WindowInfo[]; send: (c: HubCommand) => void }) {
   const [said, say] = useFlash('', 3000)
   const [open, setOpen] = useState<string[]>([])
   const [editing, setEditing] = useState<{ folder: string; id: string; text: string } | null>(null)
@@ -78,7 +79,7 @@ export function useTodoOps({ todos, chats, archive = [], windows, send }: { todo
     ? (['done', 'dismissed'] as const).map(v => [undoable.filter(p => p.verb === v).length, v] as const).filter(([n]) => n).map(([n, v]) => `${n} ${v}`).join(', ')
     : ''
 
-  const live = (id?: string) => !!id && chats.some(c => c.sessionId === id && c.live)
+  const live = (id?: string) => holdsItem({ chats, starting }, id)
   const busy = new Set(wait?.ids ?? [])
   const toggle = (id: string) => setOpen(o => (o.includes(id) ? o.filter(x => x !== id) : [...o, id]))
 
@@ -124,6 +125,6 @@ export function useTodoOps({ todos, chats, archive = [], windows, send }: { todo
   const setPilot = (folder: string, c: { on?: boolean; paused?: boolean }) => send({ type: 'hub-todo-pilot', path: folder, ...c })
   const move = (folder: string, ids: string[]) => send({ type: 'hub-todo-move', path: folder, ids })
 
-  return { todos, chats, archive, windows, said, say, open, toggle, editing, setEditing, edit, save, busy, hidden, toast, undoable, undoAll, live, run, approve, accept, decline, finish, snooze, wake, isSnoozed, snoozedCount: Object.keys(snoozes).length, restore, add, jump, setPilot, move, send }
+  return { todos, chats, archive, windows, codex, said, say, open, toggle, editing, setEditing, edit, save, busy, hidden, toast, undoable, undoAll, live, run, approve, accept, decline, finish, snooze, wake, isSnoozed, snoozedCount: Object.keys(snoozes).length, restore, add, jump, setPilot, move, send }
 }
 export type Ops = ReturnType<typeof useTodoOps>

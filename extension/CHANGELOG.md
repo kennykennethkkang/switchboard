@@ -1,5 +1,56 @@
 # Changelog
 
+## 0.21.297
+
+- Kit: Set up installs the newer rules. A to-do that waits on a Ship merge reads Ship's own row, qa and designer starts check which model they got, and an unanswered Left question goes on to Approve instead of being asked again
+- Kit: engineer reads and tests in fewer calls, growth runs on Haiku, and engineer-codex and qa-codex end on their Report instead of a design triage
+- Kit: new ui-check skill measures a web page at phone and desktop widths for overlaps, cut-off text, covered buttons and small tap targets. designer and qa run it on UI changes. Its first run downloads Playwright and three checkers into `~/.cache/ui-check`
+- Kit: model-bench has seven harder tasks, stops a run that hangs, and keeps scores of an older model apart. Its TypeScript tasks used to arrive without their code
+- Settings: the Codex model and effort of engineer-codex and qa-codex show and change again with the newest role files
+
+## 0.21.296
+
+- Approve: a chat you approved keeps its approval when its context fills, and no fresh chat opens for it. It used to open a v2 with nothing to do that held the worktree. Claude chats get it with usage-meter 0.6.26
+- Approve: a finished chat that only waits for your answer gets no context pause either, also with usage-meter 0.6.26
+- Codex: a full chat you approved is not handed to a fresh chat
+- Codex: the empty worktree of a closed chat goes about two minutes later, as for a Claude chat. It used to stay for up to a day. A chat waiting on a usage limit keeps its worktree, so it can resume there
+
+## 0.21.295
+
+- Codex: after /clear, /new, /fork or /resume in a Codex terminal, the chat list follows the terminal to the new chat with your next prompt, and the old chat goes to History. A message, loop or Close on the old chat used to land in the new one
+- Codex: a chat goes to History about a second after its terminal closes, also after a window reload; other windows follow within half a minute. It used to show as running for up to 10 minutes, or up to 2 hours after a reload
+- New chat: with Codex picked, In a container and Choose tools show switched off, with the reason under them. In a container used to vanish without a word
+- Loop: Autopilot sends its wrap-up once under 15 minutes of the time cap are left, instead of starting rounds too short to finish; Claude chats get it with usage-meter 0.6.24
+
+## 0.21.294
+
+- To-do: the arrow beside Start offers Codex when it is installed, and the item starts there with its own Codex model and effort. It used to start on Claude every time. The item stays in progress while Codex starts, then follows the chat. Autopilot still starts items on Claude
+
+## 0.21.293
+
+- Codex: a chat counts as running for as long as its terminal does. After ten quiet minutes it used to show as ended, refuse messages, skip its Timer loop and drop what it waited on. Other windows show it running too
+
+## 0.21.292
+
+- Codex: a message that starts with a Claude command such as /aar or /code-review reaches the chat as text. Codex used to reject it, show nothing in Switchboard and stick it to the next message. /compact, /plan, /goal and the other Codex commands that open no screen still run; use the terminal for the ones that do (/status, /model)
+- Codex: "You asked" on a chat's card shows the message, not the Switchboard brief in front of it
+
+## 0.21.291
+
+- Codex: No on a command prompt sends on a message queued behind it, which Codex used to put back in its box while Switchboard showed it as sent
+- Container chats: a message is refused while the chat has a question open, since Enter would pick an answer
+
+## 0.21.290
+
+- Codex: New chat offers Loop, Wait on, a group and a title for Codex chats, and a message that names a loop switches a Codex chat too; both reach the chat once its terminal is tied to its session
+- Codex: a chat can start in its own worktree, and every window keeps the folder of an open Codex terminal from being merged or removed
+- Codex: a folder Switchboard may trust no longer stops the start at "Trust this folder?", and the update screen is off for these runs
+- Codex: a message sent to a Codex chat can no longer approve the command it is asking about; "@" and "!" at the start stay plain text, and a message to a busy chat waits for the turn to end
+- Codex: skills synced from claude.ai are copied to ~/.agents/skills; Health shows plugins Codex lacks (with Fix) and an old Codex version
+- Security: 23 more hub commands and typing keys into a chat need the panel secret, not the token every chat holds
+- Two windows saving limits, approvals, starred chats, tabs or research marks at once no longer drop each other's write
+- New chat: switching AI no longer sends the other AI's model; "i" cards stay inside the window, and Escape closes the card first; the loop buttons fit a phone
+
 ## 0.21.289
 
 - Loop: naming a loop ("timer mode", "put it on a timer", "switch to goal", "turn mode") picks it over every other Auto rule; "keep reiterating", "repeatedly", "periodically" and "every hour" pick Timer

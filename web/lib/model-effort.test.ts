@@ -62,3 +62,10 @@ test('withFamilies adds an alias family the menu lacks', () => {
   assert.deepEqual(withFamilies(list, { opus: 'claude-opus-5-5', mythos: 'claude-mythos-5' }), [['opus', 'Opus'], ['mythos', 'Mythos']])
   assert.deepEqual(withFamilies(list), list)
 })
+
+test('runFields: a model picked for one AI never goes to the other', () => {
+  assert.deepEqual(runFields({ auto: false, model: 'opus', effort: 'max' }, 'codex'), { auto: false, effort: 'max' })
+  assert.deepEqual(runFields({ auto: false, model: 'mythos' }, 'codex'), { auto: false })
+  assert.deepEqual(runFields({ auto: false, model: 'gpt-6.3-astra' }, 'claude'), { auto: false })
+  assert.deepEqual(runFields({ auto: false, model: 'mythos' }, 'claude'), { auto: false, model: 'mythos' })
+})

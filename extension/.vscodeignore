@@ -10,10 +10,12 @@ esbuild.js
 tsconfig.json
 **/*.ts
 !dist/**
-# The bundled mods run from their .ts hooks
+# The bundled mods run from their .ts hooks, and model-bench tasks hold .ts code
 !kit/mods/**
+!kit/skills/**
 .next/**
 # Stray logs and test leftovers never ship
 *.jsonl
+.impeccable/**
 # Old builds never ship inside a new one
 **/*.vsix

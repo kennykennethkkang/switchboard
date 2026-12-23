@@ -109,8 +109,8 @@ describe('setup steps', () => {
   })
 
   it('hands the runner the bundled own skills, which it adds or refreshes itself', () => {
-    assert.deepEqual(KIT.own, ['aar', 'deep-research', 'harden', 'animation-styles', 'improve-system', 'awwwards', 'crowd-ab', 'model-bench', 'self-improve', 'stages', 'gemini', 'phone', 'accessibility', 'click-path-audit', 'accessible-motion', 'toolchain', 'memory-fix', 'goal', 'local-draft', 'adjust', 'risk-assess', 'bug-groups'])
-    assert.deepEqual(steps().filter(s => s.own), [{ label: 'Switchboard skills', own: { from: '/ext/kit/skills', names: ['aar', 'deep-research', 'harden', 'animation-styles', 'improve-system', 'awwwards', 'crowd-ab', 'model-bench', 'self-improve', 'stages', 'gemini', 'phone', 'accessibility', 'click-path-audit', 'accessible-motion', 'toolchain', 'memory-fix', 'goal', 'local-draft', 'adjust', 'risk-assess', 'bug-groups'] } }])
+    assert.deepEqual(KIT.own, ['aar', 'deep-research', 'harden', 'animation-styles', 'improve-system', 'awwwards', 'crowd-ab', 'model-bench', 'self-improve', 'stages', 'gemini', 'phone', 'accessibility', 'click-path-audit', 'accessible-motion', 'toolchain', 'memory-fix', 'goal', 'local-draft', 'adjust', 'risk-assess', 'bug-groups', 'ui-check'])
+    assert.deepEqual(steps().filter(s => s.own), [{ label: 'Switchboard skills', own: { from: '/ext/kit/skills', names: ['aar', 'deep-research', 'harden', 'animation-styles', 'improve-system', 'awwwards', 'crowd-ab', 'model-bench', 'self-improve', 'stages', 'gemini', 'phone', 'accessibility', 'click-path-audit', 'accessible-motion', 'toolchain', 'memory-fix', 'goal', 'local-draft', 'adjust', 'risk-assess', 'bug-groups', 'ui-check'] } }])
     assert.ok(fs.existsSync(path.join(__dirname, '..', 'kit', 'skills', 'animation-styles', 'SKILL.md')))
   })
 
@@ -420,6 +420,97 @@ describe('setup runner', () => {
     fs.rmSync(home, { recursive: true, force: true })
   })
 
+  it('adds synced skills on refresh, skipping local skills, installed plugins and plugin-relative files', t => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-sync-'))
+    t.after(() => fs.rmSync(home, { recursive: true, force: true }))
+    const put = (p: string, body: string) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, body) }
+    const sync = path.join(home, '.claude', 'plugins', 'synced', 'account')
+    const source = path.join(sync, 'bundle~g2', 'skills'), agents = path.join(home, '.agents', 'skills')
+    for (const n of ['council', 'local', 'native', 'custom', 'same', 'relative', 'github']) put(path.join(source, n, 'SKILL.md'), 'v1')
+    put(path.join(source, 'relative', 'scripts', 'go'), '$CLAUDE_PLUGIN_ROOT')
+    put(path.join(sync, 'superpowers~g2', 'skills', 'tdd', 'SKILL.md'), 'tdd')
+    put(path.join(home, '.claude', 'skills', 'local', 'SKILL.md'), 'local')
+    put(path.join(home, '.codex', 'skills', 'native', 'SKILL.md'), 'native')
+    put(path.join(home, '.codex', 'config.toml'), '[plugins."superpowers@dev"]\n[plugins."github@other"]\n')
+    put(path.join(agents, 'custom', 'SKILL.md'), 'mine')
+    put(path.join(agents, 'same', 'SKILL.md'), 'v1')
+    put(path.join(home, 'setup.json'), '{}')
+    const refresh = () => refreshSkills(home, home, () => {})
+    refresh()
+    assert.deepEqual(fs.readdirSync(agents).sort(), ['council', 'custom', 'same'])
+    put(path.join(source, 'council', 'SKILL.md'), 'v2')
+    refresh()
+    assert.equal(fs.readFileSync(path.join(agents, 'council', 'SKILL.md'), 'utf8'), 'v2')
+    fs.rmSync(sync, { recursive: true })
+    refresh()
+    assert.deepEqual(fs.readdirSync(agents).sort(), ['custom', 'same'])
+  })
+
+  it('keeps a skill held in skills-archive from Codex when claude.ai syncs one of the same name', t => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-sync-'))
+    t.after(() => fs.rmSync(home, { recursive: true, force: true }))
+    const put = (p: string, body: string) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, body) }
+    const agents = path.join(home, '.agents', 'skills')
+    for (const n of ['held', 'late', 'on']) put(path.join(home, '.claude', 'plugins', 'synced', 'a', 'bundle~g2', 'skills', n, 'SKILL.md'), 'v1')
+    put(path.join(home, '.claude', 'skills-archive', 'held', 'SKILL.md'), 'flagged')
+    assert.deepEqual(mirrorAllSkills(home, () => {}, true).sort(), ['late', 'on'])
+    assert.deepEqual(mirrorAllSkills(home), [])
+    // One parked after it was copied goes too.
+    put(path.join(home, '.claude', 'skills-archive', 'late', 'SKILL.md'), 'flagged')
+    mirrorAllSkills(home, () => {}, true)
+    assert.deepEqual(fs.readdirSync(agents), ['on'])
+    fs.rmSync(path.join(home, '.agents'), { recursive: true })
+    fs.symlinkSync(path.join(home, 'gone'), path.join(home, '.claude', 'skills-archive', 'on'), 'dir')
+    assert.deepEqual(mirrorAllSkills(home), [])
+  })
+
+  it('leaves a synced skill deleted from ~/.agents/skills gone at a window start; Set up puts it back', t => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-sync-'))
+    t.after(() => fs.rmSync(home, { recursive: true, force: true }))
+    const from = path.join(home, '.claude', 'plugins', 'synced', 'a', 'bundle~g2', 'skills', 'council'), to = path.join(home, '.agents', 'skills', 'council')
+    fs.mkdirSync(from, { recursive: true })
+    fs.writeFileSync(path.join(from, 'SKILL.md'), 'v1')
+    assert.deepEqual(mirrorAllSkills(home, () => {}, true), ['council'])
+    fs.rmSync(to, { recursive: true })
+    fs.writeFileSync(path.join(from, 'SKILL.md'), 'v2')
+    for (let i = 0; i < 2; i++) assert.deepEqual(mirrorAllSkills(home, () => {}, true), [])
+    const synced = path.join(home, '.claude', 'plugins', 'synced')
+    fs.renameSync(synced, `${synced}-away`)
+    mirrorAllSkills(home, () => {}, true)
+    fs.renameSync(`${synced}-away`, synced)
+    assert.deepEqual(mirrorAllSkills(home, () => {}, true), [])
+    assert.ok(!fs.existsSync(to))
+    assert.deepEqual(mirrorAllSkills(home), ['council'])
+    assert.equal(fs.readFileSync(path.join(to, 'SKILL.md'), 'utf8'), 'v2')
+  })
+
+  it('removes only unedited sync copies when a plugin arrives and ignores paths in the record', t => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-sync-'))
+    t.after(() => fs.rmSync(home, { recursive: true, force: true }))
+    const put = (p: string, body: string) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, body) }
+    const sync = path.join(home, '.claude', 'plugins', 'synced', 'a', 'bundle~g2', 'skills')
+    const agents = path.join(home, '.agents', 'skills')
+    for (const n of ['gone', 'edited', 'linked']) put(path.join(sync, n, 'SKILL.md'), 'v1')
+    const outside = path.join(home, 'outside')
+    put(path.join(outside, 'SKILL.md'), 'v1')
+    assert.deepEqual(mirrorAllSkills(home).sort(), ['edited', 'gone', 'linked'])
+    const record = path.join(home, '.claude', 'switchboard', 'codex-skills.json')
+    const map = JSON.parse(fs.readFileSync(record, 'utf8'))
+    put(record, JSON.stringify({ ...map, '../../outside': map.gone }))
+    put(path.join(agents, 'edited', 'SKILL.md'), 'edit')
+    fs.rmSync(path.join(agents, 'linked'), { recursive: true })
+    fs.symlinkSync(outside, path.join(agents, 'linked'), 'junction')
+    put(path.join(home, '.codex', 'config.toml'), '[plugins."bundle@dev"]\n')
+    mirrorAllSkills(home)
+    assert.ok(!fs.existsSync(path.join(agents, 'gone')))
+    assert.equal(fs.readFileSync(path.join(agents, 'edited', 'SKILL.md'), 'utf8'), 'edit')
+    assert.ok(fs.lstatSync(path.join(agents, 'linked')).isSymbolicLink())
+    assert.ok(fs.existsSync(path.join(outside, 'SKILL.md')))
+    put(path.join(home, '.claude', 'escaped', 'SKILL.md'), 'v1')
+    assert.equal(mirrorSkill('../escaped', home), false)
+    assert.ok(!fs.existsSync(path.join(home, '.agents', 'escaped')))
+  })
+
   it('mirrors every skill folder Claude has into ~/.agents/skills, leaving any Codex already has', () => {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-mirror-'))
     const put = (p: string, body: string) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, body) }
@@ -703,7 +794,7 @@ describe('setup runner', () => {
     assert.match(out, /copy .*mods/)
     assert.match(out, /Set up done/)
     assert.match(out, /git clone --filter=blob:none https:\/\/github.com\/emilkowalski\/skills.git/)
-    assert.match(out, /copy aar deep-research harden animation-styles improve-system awwwards crowd-ab model-bench self-improve stages gemini phone accessibility click-path-audit accessible-motion toolchain memory-fix goal local-draft adjust risk-assess bug-groups from .* to ~\/.claude\/skills and ~\/.agents\/skills/)
+    assert.match(out, /copy aar deep-research harden animation-styles improve-system awwwards crowd-ab model-bench self-improve stages gemini phone accessibility click-path-audit accessible-motion toolchain memory-fix goal local-draft adjust risk-assess bug-groups ui-check from .* to ~\/.claude\/skills and ~\/.agents\/skills/)
     assert.match(out, /claude mcp remove --scope user 21st/)
     assert.match(out, /claude mcp add-json --scope user 21st .*"type":"http"/)
     assert.match(out, /codex plugin add superpowers@superpowers-dev/)
@@ -755,6 +846,28 @@ describe('codex profile', () => {
 })
 
 describe('setup state', () => {
+  it('adds enabled Claude tools once alongside the kit, skipping hooks, LSPs and other copies', t => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-setup-'))
+    t.after(() => fs.rmSync(home, { recursive: true, force: true }))
+    const put = (p: string, body: string) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, body) }
+    const root = path.join(home, '.claude', 'plugins')
+    const tools = { 'founder@emotix': 'skills', 'review@extra': 'commands', 'qa@extra': 'agents', 'mcp@known': '.mcp.json', 'github@extra': 'skills', 'off@extra': 'skills', 'guard@extra': 'hooks', 'swift@extra': '.lsp.json', 'mod@kenneth-mods': 'skills', 'codex@openai-codex': 'skills' }
+    const plugins = Object.fromEntries(Object.entries(tools).map(([id, file]) => {
+      const installPath = path.join(root, id)
+      put(path.join(installPath, file.startsWith('.') ? file : file + '/x.md'), '{}')
+      return [id, [{ installPath }]]
+    }))
+    put(path.join(root, 'installed_plugins.json'), JSON.stringify({ plugins }))
+    put(path.join(root, 'known_marketplaces.json'), JSON.stringify(Object.fromEntries(['extra', 'emotix', 'kenneth-mods'].map(n => [n, { source: { source: 'github', repo: n === 'emotix' ? KIT.marketplaces.emotix : 'org/' + n } }]))))
+    put(path.join(home, '.claude', 'settings.json'), JSON.stringify({ enabledPlugins: Object.fromEntries(Object.keys(plugins).map(id => [id, id !== 'off@extra'])) }))
+    put(path.join(home, '.codex', 'config.toml'), '[plugins."github@curated"]\n[marketplaces.known]\n')
+    const commands = runs(setupState(home)).filter(c => c.startsWith('codex plugin '))
+    assert.deepEqual(commands.filter(c => /@extra|@known|org\/|@kenneth-mods|@openai-codex/.test(c)), [
+      'codex plugin marketplace add org/extra', 'codex plugin add review@extra', 'codex plugin add qa@extra', 'codex plugin add mcp@known',
+    ])
+    assert.deepEqual(commands.filter(c => /founder/.test(c)), ['codex plugin marketplace add emotixco/claude-skills-founder', 'codex plugin add founder@emotix'])
+  })
+
   it('reads installed plugins, marketplaces and user mcps, empty when missing', () => {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-setup-'))
     assert.deepEqual(setupState(home), { plugins: [], marketplaces: [], mcps: [], plain: [], codex: { plugins: [], marketplaces: [], mcps: [] } })

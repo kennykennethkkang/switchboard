@@ -2,6 +2,7 @@
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
+import { writeJsonAtomic } from '../fs-utils'
 import type { Win } from './dev'
 
 export const TAB_COMMANDS = {
@@ -51,8 +52,7 @@ export function loadKept(file = KEPT_FILE): TabKept | undefined {
 export function saveKept(kept: TabKept | undefined, file = KEPT_FILE): void {
   try {
     if (!kept) { fs.rmSync(file, { force: true }); return }
-    fs.mkdirSync(path.dirname(file), { recursive: true })
-    fs.writeFileSync(file, JSON.stringify(kept))
+    writeJsonAtomic(file, kept)
   } catch { /* best effort; off then leaves the setting as is */ }
 }
 

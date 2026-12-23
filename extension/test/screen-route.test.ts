@@ -12,6 +12,8 @@ const typed: Array<[string, unknown]> = []
 
 describe('the Screen routes', () => {
   const h = new HubService()
+  h.panelSecret = () => 'p'.repeat(64)
+  const keys = `/hub/chat/keys?token=${h.panelSecret()}`
   const t = () => `token=${h.token}`
   const chat = (o: Partial<ChatReads> = {}): ChatReads => ({
     outputs: async () => null,
@@ -31,6 +33,7 @@ describe('the Screen routes', () => {
     assert.equal((await get('/hub/chat/screen?session=s1&token=x')).status, 403)
     assert.equal((await post('/hub/chat/keys', '{"session":"s1","key":"enter"}')).status, 403)
     assert.equal((await post('/hub/chat/keys?token=x', '{"session":"s1","key":"enter"}')).status, 403)
+    assert.equal((await post(`/hub/chat/keys?${t()}`, '{"session":"s1","key":"enter"}')).status, 403)
     assert.deepEqual(typed, [])
   })
 
@@ -55,23 +58,23 @@ describe('the Screen routes', () => {
 
   it('types a key or text, 204 when sent', async () => {
     typed.length = 0
-    assert.equal((await post(`/hub/chat/keys?${t()}`, '{"session":"s1","key":"enter"}')).status, 204)
-    assert.equal((await post(`/hub/chat/keys?${t()}`, '{"session":"s1","text":"hello"}')).status, 204)
+    assert.equal((await post(keys, '{"session":"s1","key":"enter"}')).status, 204)
+    assert.equal((await post(keys, '{"session":"s1","text":"hello"}')).status, 204)
     assert.deepEqual(typed, [['s1', { key: 'enter' }], ['s1', { text: 'hello' }]])
   })
 
   it('says why it did not type: off, nothing there, or not claude', async () => {
-    const r = async (session: string) => post(`/hub/chat/keys?${t()}`, JSON.stringify({ session, key: 'esc' }))
+    const r = async (session: string) => post(keys, JSON.stringify({ session, key: 'esc' }))
     assert.deepEqual([(await r('off')).status, (await r('off')).body], [403, 'Typing from here is off.'])
     assert.equal((await r('idle')).status, 409)
     assert.equal((await r('gone')).status, 404)
-    assert.equal((await post(`/hub/chat/keys?${t()}`, '{"session":"s1","key":"esc"}', { outputs: async () => null, transcript: async () => null })).status, 404)
+    assert.equal((await post(keys, '{"session":"s1","key":"esc"}', { outputs: async () => null, transcript: async () => null })).status, 404)
   })
 
   it('refuses a body that is not exactly session plus text or key', async () => {
     typed.length = 0
     for (const body of ['', 'nope', '[]', '{}', '{"key":"enter"}', '{"session":5,"key":"enter"}', '{"session":"s1","key":"enter","extra":1}', '{"session":"s1","key":"enter","token":"x"}', `{"session":"${'a'.repeat(65)}","key":"enter"}`, '{"session":"a b","key":"enter"}']) {
-      assert.equal((await post(`/hub/chat/keys?${t()}`, body)).status, 400, body)
+      assert.equal((await post(keys, body)).status, 400, body)
     }
     assert.deepEqual(typed, [])
   })
@@ -79,7 +82,7 @@ describe('the Screen routes', () => {
   it('passes bad key input down to be refused with 400', async () => {
     const real = chat({ keys: undefined })
     const { typeKeys } = await import('../src/hub/screen')
-    const r = await post(`/hub/chat/keys?${t()}`, '{"session":"s1","text":"a\\u001b[A"}', { ...real, keys: (s, i) => typeKeys(s, i, { snapshot: async () => undefined, typing: () => true, type: async () => ({ status: 204 }) }) })
+    const r = await post(keys, '{"session":"s1","text":"a\\u001b[A"}', { ...real, keys: (s, i) => typeKeys(s, i, { snapshot: async () => undefined, typing: () => true, type: async () => ({ status: 204 }) }) })
     assert.equal(r.status, 400)
   })
 

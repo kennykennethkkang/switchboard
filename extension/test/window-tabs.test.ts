@@ -55,6 +55,17 @@ describe('one window switch', () => {
     assert.deepEqual(f.writes, [])
   })
 
+  it('keeps an open reader on the previous nativeTabs value during a save', t => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'one-window-'))
+    const file = path.join(dir, 'one-window.json')
+    saveKept({ nativeTabs: false }, file)
+    const fd = fs.openSync(file, 'r')
+    t.after(() => { fs.closeSync(fd); fs.rmSync(dir, { recursive: true }) })
+    saveKept({ nativeTabs: true }, file)
+    assert.deepEqual(loadKept(file), { nativeTabs: true })
+    assert.deepEqual(JSON.parse(fs.readFileSync(fd, 'utf8')), { nativeTabs: false })
+  })
+
   it('a second off from another window keeps the restored value', async () => {
     const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'one-window-')), 'one-window.json')
     const f = fakeConfig({ nativeTabs: false })

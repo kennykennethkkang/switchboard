@@ -19,7 +19,7 @@ export const KEEP = 'Keep the handoff below in the summary word for word: it is 
 export type Shell = { id: string; command: string; output?: string }
 export type Result = { id: string; line: string }
 // What the feed remembers between hooks; the chat's own part is saved to the store (saveFeed) so a reload keeps it.
-export type Kept = { tasks?: Array<[string, Task]>; ask?: string; requests?: string[]; errors?: string[]; shells?: Shell[]; results?: Result[]; stopped?: string[]; summary?: Summary; pausing?: number; at: number }
+export type Kept = { tasks?: Array<[string, Task]>; ask?: string; requests?: string[]; errors?: string[]; shells?: Shell[]; results?: Result[]; stopped?: string[]; summary?: Summary; pausing?: number; approval?: boolean; at: number }
 export const FEEDS_KEPT = 20
 export const REQUESTS_KEPT = 10
 /** This session's saved feed, once per session: a reloaded mod picks up where it was. */
@@ -40,6 +40,7 @@ export async function restoreFeed($: EngineInterface) {
   feed.stopped = k?.stopped ?? []
   feed.summary = k?.summary
   feed.pausing = k?.pausing
+  feed.approval = k?.approval
   feed.freshNote = undefined
   feed.nudge = undefined
   if (fresh) feed.plan = feed.file = feed.prompt = undefined
@@ -49,7 +50,7 @@ export async function saveFeed($: EngineInterface) {
   const all = ((await $.store.get('feeds')) ?? {}) as Record<string, Kept>
   const mine: Kept = {
     tasks: [...feed.tasks], ask: feed.ask, requests: feed.requests.slice(-REQUESTS_KEPT), errors: feed.errors,
-    shells: [...feed.shells.values()], results: feed.results, stopped: feed.stopped, summary: feed.summary, pausing: feed.pausing, at: await $.clock.now(),
+    shells: [...feed.shells.values()], results: feed.results, stopped: feed.stopped, summary: feed.summary, pausing: feed.pausing, approval: feed.approval, at: await $.clock.now(),
   }
   await $.store.set('feeds', Object.fromEntries(Object.entries({ ...all, [id]: mine } as Record<string, Kept>).sort((a, b) => b[1].at - a[1].at).slice(0, FEEDS_KEPT)))
 }
@@ -87,16 +88,27 @@ export const ASK_RULE = 'When you need the user to answer or act, ask with the A
 export const endsAsking = (text: string) => (text.replace(/\n*```[^\n]*\n(?:(?!```)[\s\S])*```\s*$/, '').trim().split(/\n\s*\n/).pop() ?? '').trim().endsWith('?')
 // Nudges per chat that keeps stopping without touching its tasks; after that it waits for the user.
 export const NUDGES = 3
+export const openWork = () => [...feed.tasks.values()].filter(t => t.status !== 'completed')
+// The kit's last message: a commit message block, sent after the Approve answer.
+export const closedOut = (answer: string) => /commit message[^\n]*\n+```/i.test(answer)
+/** The closing question, as done-check and phone-mode match it. */
+export const asksApproval = (questions: unknown) => Array.isArray(questions) && questions.some(q => String((q as { question?: unknown } | undefined)?.question ?? '').includes('Approve this chat as finished'))
+// How Claude Code words a question that closed with no answer; a hook's refusal reads differently.
+export const unanswered = (ran: { isError?: boolean; text?: string }) => ran.isError === true && /wait for the user to tell you how to proceed/.test(ran.text ?? '')
+/** Finished but for the user's answer: a fresh chat could only ask it again. */
+export async function awaitsApproval($: EngineInterface) {
+  return feed.approval === true && !feed.shells.size && !(await liveAgents($)).length
+}
 // The main chat's last answer, so a later compaction does not push past a question; a reload forgets it.
 /** A turn that ended with open tasks and nothing running is asked to carry on, unless it asked the user something or wrapped up. */
 export async function keepGoing($: EngineInterface, answer: string) {
   const tasks = JSON.stringify([...feed.tasks])
   if (feed.nudge?.tasks !== tasks) feed.nudge = undefined
-  const open = [...feed.tasks.values()].filter(t => t.status !== 'completed')
+  const open = openWork()
   const n = feed.nudge?.n ?? 0
   if (await holding($)) return
   if (await indefiniteOn($).catch(() => undefined) !== undefined) return
-  if (!open.length || n >= NUDGES || endsAsking(answer) || /commit message[^\n]*\n+```/i.test(answer) || feed.shells.size || (await liveAgents($)).length) return
+  if (!open.length || n >= NUDGES || endsAsking(answer) || closedOut(answer) || feed.shells.size || (await liveAgents($)).length) return
   feed.nudge = { n: n + 1, tasks }
   await $.prompt.submit({ text: `${OWN}you ended your turn with open tasks: ${open.slice(0, 10).map(t => t.subject.slice(0, 80)).join('; ')}. Keep working on them. ${ASK_RULE}` })
 }

@@ -2,7 +2,7 @@
 import { createContext, useEffect, useState, type ReactNode } from 'react'
 import type { HubState } from '@/lib/hub-types'
 import { rowsOf, splitA, type Row } from '@/lib/todo-layout'
-import { recentDone, shownProjects, titleOf } from '@/lib/todo-view'
+import { holdsItem, recentDone, shownProjects, titleOf } from '@/lib/todo-view'
 import { baseName } from '@/lib/path'
 import { planAddAction, planTabOf, type PlanTab } from '@/lib/plan-view'
 import { PageStats, Seg } from './page-kit'
@@ -32,7 +32,7 @@ export function PlanPage({ hub, folder, todo, today, jev }: { hub: HubState; fol
     if (tabReady) try { localStorage.setItem(PLAN_TAB_KEY, tab) } catch { /* storage blocked: tab lasts until reload */ }
   }, [tab, tabReady])
   const now = Date.now(), todos = hub.todos ?? {}
-  const live = (id?: string) => !!id && hub.chats.some(c => c.sessionId === id && c.live)
+  const live = (id?: string) => holdsItem(hub, id)
   // Snoozes live in the panel, so a snoozed suggestion still counts here.
   const per = shownProjects(todos, folder, now).map(f => { const d = rowsOf(todos[f] ?? { todo: [] }, live, now, () => false); return { f, a: splitA(d), done: recentDone(todos[f], now).length } })
   const sum = (k: 'decide' | 'running' | 'queue' | 'waiting' | 'stopped') => per.reduce((n, p) => n + p.a[k].length, 0)

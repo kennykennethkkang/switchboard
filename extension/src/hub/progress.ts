@@ -750,9 +750,15 @@ const MACHINE_START = new RegExp(`^(Switchboard:|<task-notification>|${RUN_PROMP
 const MACHINE_END = /(rerun it with a timeout if it is still needed\.|run_in_background and a check on its output\.|The chat has repeated .+ six times in a row; break that loop\.)$/
 // The pipeline line takes a first prompt's place after the person's own words.
 const SEED = /\s*A saved pipeline seeded \.switchboard\/stages\/.*$/
+/** Switchboard puts its brief (brain.ts, one block with no blank line) in front of a Codex chat's first message; the person's words are what follows. */
+export const withoutBrief = (m: string) => {
+  if (!/^Switchboard (brief for |notes: )/.test(m)) return m
+  const at = m.indexOf('\n\n')
+  return at < 0 ? '' : m.slice(at + 2)
+}
 /** The words a person typed, or undefined when the whole prompt is Switchboard's own. */
 export function askedText(text: string): string | undefined {
-  const t = text.replace(SEED, '').trim()
+  const t = withoutBrief(text).replace(SEED, '').trim()
   return !t || MACHINE_START.test(t) || MACHINE_END.test(t) ? undefined : t
 }
 /** text without wrapped blocks, or undefined when nothing human is left or it only nudges the chat. ask: a raw request, which must also read like a task. */

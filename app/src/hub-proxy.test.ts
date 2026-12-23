@@ -605,7 +605,7 @@ describe('proxyHub to-do', () => {
     for (const host of hosts()) {
       hops.length = 0; other.length = 0
       assert.equal((await call(host, 'POST', '/hub/chat/keys?token=evil&session=other', body)).status, 204, host)
-      assert.deepEqual(other, [`/hub/chat/keys tok2 ${body}`], host)
+      assert.deepEqual(other, [`/hub/chat/keys ptok ${body}`], host)
     }
     hops.length = 0
     const mine = JSON.stringify({ session: 's-1', key: 'enter' })
@@ -648,12 +648,13 @@ describe('proxyHub to-do', () => {
   })
 
   it('adds the panel secret only for a page, not a loopback caller with no Origin', async () => {
-    const approve = JSON.stringify({ type: 'hub-update-reload' })
-    hops.length = 0; tokens.length = 0
-    const curl = await new Promise<number>(ok => http.request({ host: '127.0.0.1', port, method: 'POST', path: '/hub/command', headers: { Host: `127.0.0.1:${port}`, 'X-Switchboard': '1' } }, x => { x.resume(); ok(x.statusCode ?? 0) }).end(approve))
-    assert.equal(curl, 204)
-    assert.equal((await call(`127.0.0.1:${port}`, 'POST', '/hub/command', approve)).status, 204)
-    assert.deepEqual(tokens, ['tok', 'ptok'])
+    for (const [path, body] of [['/hub/command', '{"type":"hub-update-reload"}'], ['/hub/chat/keys', '{"session":"s-1","key":"enter"}']]) {
+      hops.length = 0; tokens.length = 0
+      const curl = await new Promise<number>(ok => http.request({ host: '127.0.0.1', port, method: 'POST', path, headers: { Host: `127.0.0.1:${port}`, 'X-Switchboard': '1' } }, x => { x.resume(); ok(x.statusCode ?? 0) }).end(body))
+      assert.equal(curl, 204)
+      assert.equal((await call(`127.0.0.1:${port}`, 'POST', path, body)).status, 204)
+      assert.deepEqual(tokens, path === '/hub/command' ? ['tok', 'ptok'] : ['tok', 'tok', 'tok', 'ptok'])
+    }
   })
 
   it('refuses Mac-only commands from the phone with a short reason, and runs them from the Mac', async () => {

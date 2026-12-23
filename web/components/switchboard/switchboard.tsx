@@ -25,6 +25,7 @@ import { GitPanel } from './git-panel'
 import { ShipCard } from './ship-card'
 import { TodoPanel } from './todo-panel'
 import { busiestTodo, finishUp, openCount, planFolder, todoChips, upNext, withHome } from '@/lib/todo'
+import { holdsItem } from '@/lib/todo-view'
 import { JevCard } from './jev-card'
 import { LivePage, liveCount } from './live-page'
 import { Switcher } from './switcher'
@@ -386,9 +387,9 @@ export function Switchboard() {
     onSearch={q => send({ type: 'hub-search', q })}
     onNote={sessionId => send({ type: 'hub-open-note', sessionId })} onResume={(sessionId, ai) => send({ type: 'hub-resume', sessionId, ai })} running={hub.chats.filter(c => c.live).map(c => c.sessionId)} onBack={sessionId => send({ type: 'hub-unarchive', sessionId })} onRead={(id, name) => setReading({ id, name, state: 'done' })} />
   const list = todoAt ? todos[todoAt] : undefined
-  const next = list && { you: finishUp(list)[0]?.text, up: upNext(list, id => !!id && hub.chats.some(c => c.sessionId === id && c.live))?.text }
+  const next = list && { you: finishUp(list)[0]?.text, up: upNext(list, id => holdsItem(hub, id))?.text }
   const todayCard = <TodayCard today={today} tasks={tasks} next={next} trend={hub.trend} needsCount={hubCounts(hub, projects).needs} />
-  const todo = plan.folder && <TodoPanel folder={plan.folder} todos={todos} chats={hub.chats} windows={windows} archive={hub.archive} autoStart={hub.controls.switchboard.autoStart} send={send} />
+  const todo = plan.folder && <TodoPanel folder={plan.folder} todos={todos} chats={hub.chats} windows={windows} archive={hub.archive} autoStart={hub.controls.switchboard.autoStart} codex={hub.ais?.some(a => a.id === 'codex' && a.installed)} starting={hub.starting} send={send} />
   // The project the to-do follows gets its Jev card too.
   const jev = todoAt && <JevCard key={`jev-${todoAt}`} folder={todoAt} jev={hub.jevProjects?.[todoAt]} send={send} />
   const place = placeOf(current?.chat.cwd, windows)

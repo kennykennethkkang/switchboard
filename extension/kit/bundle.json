@@ -1,5 +1,5 @@
 {
-  "rulesVersion": "2026-12-16T00:42:48Z",
+  "rulesVersion": "2026-12-23T00:37:03Z",
   "generic": true,
   "history": {
     "Explore.md": [
@@ -26,7 +26,8 @@
       "546504b7a554",
       "37608419bfda",
       "b8b6828d846f",
-      "450571719eca"
+      "450571719eca",
+      "e23c02300e62"
     ],
     "engineer.md": [
       "f067ddefd984",
@@ -44,7 +45,8 @@
       "f95f2f9ab9cd",
       "673cbf8f48f2",
       "f693f51f1994",
-      "fbd263ff6901"
+      "fbd263ff6901",
+      "d9f552940b64"
     ],
     "growth.md": [
       "8f83534c5908",
@@ -53,7 +55,8 @@
       "9dfd56abdf33",
       "e7005aaa8a6c",
       "d5222fbd985a",
-      "ead983f8c3ea"
+      "ead983f8c3ea",
+      "59143685c295"
     ],
     "ops.md": [
       "edeaaf2febe5",
@@ -79,7 +82,8 @@
       "404a64147c6c",
       "c33534879293",
       "c4aa7a6190a4",
-      "dd95b8a8a813"
+      "dd95b8a8a813",
+      "1e0259519c79"
     ],
     "researcher.md": [
       "ab8bfc5bda95",
@@ -100,7 +104,8 @@
       "c8db2c1cd29e",
       "be784221dd20",
       "39315bee2fc4",
-      "28fefaf0a7c6"
+      "28fefaf0a7c6",
+      "fddc3b5c2291"
     ],
     "qa-codex.md": [
       "2f2f4485255e",
@@ -108,7 +113,8 @@
       "171addad6986",
       "6c837fad262e",
       "ee91c8c70be4",
-      "9c24c0df8877"
+      "9c24c0df8877",
+      "62e28257bc4a"
     ]
   }
 }

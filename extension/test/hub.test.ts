@@ -308,13 +308,14 @@ describe('hub state and command routes', () => {
     const h = new HubService()
     const seen: unknown[] = []
     h.runner = c => { seen.push(c); return true }
-    const post = (c: unknown) => handleHub(h, 'POST', `/hub/command?token=${h.token}`, JSON.stringify(c)) as { status: number; body: string }
+    h.panelSecret = () => 'p'.repeat(64)
+    const post = (c: unknown, token = h.token) => handleHub(h, 'POST', `/hub/command?token=${token}`, JSON.stringify(c)) as { status: number; body: string }
     const missing = post({ type: 'hub-send' })
     assert.equal(missing.status, 400)
     assert.match(missing.body, /sessionId/)
     assert.equal(post({ type: 'hub-send', sessionId: 's1', text: 7 }).status, 400)
     assert.equal(post({ type: 'hub-keep', onFull: 'later' }).status, 400)
-    assert.equal(post({ type: 'hub-switchboard', key: '__proto__', value: true }).status, 400)
+    assert.equal(post({ type: 'hub-switchboard', key: '__proto__', value: true }, h.panelSecret()).status, 400)
     assert.equal(post({ type: 'hub-layout', layout: 'x' }).status, 400)
     assert.equal(post({ type: 'hub-nope' }).status, 400)
     assert.equal(post({ type: 'hub-new-chat', path: '/a', remote: false, ai: 'gemini' }).status, 400)
@@ -325,7 +326,6 @@ describe('hub state and command routes', () => {
     assert.deepEqual(seen, [])
     assert.equal(post({ type: 'hub-keep', onFull: 'fresh' }).status, 204)
     assert.equal(post({ type: 'hub-new-chat', path: '/a', remote: false }).status, 204)
-    h.panelSecret = () => 'p'.repeat(64)
     assert.equal((handleHub(h, 'POST', `/hub/command?token=${'p'.repeat(64)}`, JSON.stringify({ type: 'hub-setting', key: 'model', value: null })) as { status: number }).status, 204)
     assert.equal(post({ type: 'hub-new-chat', path: '/a', remote: false, ai: 'codex' }).status, 204)
     assert.equal(post({ type: 'hub-star', sessionId: 's1', ai: 'claude', on: true }).status, 204)
@@ -333,12 +333,12 @@ describe('hub state and command routes', () => {
     assert.equal(post({ type: 'hub-open-note', sessionId: 'abc' }).status, 204)
     assert.equal(seen.length, 7)
     assert.equal(post({ type: 'hub-aws-window', profile: 3 }).status, 400)
-    assert.equal(post({ type: 'hub-aws-add', profile: 'a' }).status, 400)
+    assert.equal(post({ type: 'hub-aws-add', profile: 'a' }, h.panelSecret()).status, 400)
     assert.equal(post({ type: 'hub-aws-window', profile: null }).status, 204)
-    assert.equal(post({ type: 'hub-aws-login', profile: 'live', chrome: 'Default' }).status, 204)
+    assert.equal(post({ type: 'hub-aws-login', profile: 'live', chrome: 'Default' }, h.panelSecret()).status, 204)
     assert.equal(post({ type: 'hub-aws-rename', profile: 'live', to: 'main' }).status, 204)
     assert.equal(post({ type: 'hub-aws-label', profile: 'live', label: 'Me' }).status, 204)
-    assert.equal(post({ type: 'hub-aws-add', profile: 'a', region: 'us-west-1' }).status, 204)
+    assert.equal(post({ type: 'hub-aws-add', profile: 'a', region: 'us-west-1' }, h.panelSecret()).status, 204)
     assert.equal(post({ type: 'hub-aws-check' }).status, 204)
   })
 
@@ -403,6 +403,40 @@ describe('hub state and command routes', () => {
     assert.equal(post('p'.repeat(64), { type: 'hub-open-url', url: 'https://example.com' }), 204)
     assert.equal(post('p'.repeat(64), { type: 'hub-aws-check' }), 204)
     assert.deepEqual(ran, ['hub-aws-check', 'hub-open-url', 'hub-aws-check'])
+  })
+
+  it('requires the panel secret for user decisions and account actions', () => {
+    const h = new HubService()
+    h.panelSecret = () => 'p'.repeat(64)
+    const ran: unknown[] = []
+    h.runner = c => { ran.push(c); return true }
+    const commands = [
+      { type: 'hub-answer', sessionId: 's', askId: 'q', choice: [0] },
+      { type: 'hub-budget', sessionId: 's', gate: 'pnpm test' },
+      { type: 'hub-learn', id: 'rule', ok: true },
+      { type: 'hub-spend', key: 'openrouter', mode: 'ask' },
+      { type: 'hub-switchboard', key: 'phone', value: true },
+      { type: 'hub-adjust-apply', report: 'r', keys: ['a'] }, { type: 'hub-adjust-undo', id: 'a' },
+      { type: 'hub-health-fix' }, { type: 'hub-snapshot-restore', id: 'a' },
+      { type: 'hub-chat-tools', sessionId: 's', tools: { plugins: {}, skills: {}, mcps: {} } },
+      { type: 'hub-loop', sessionId: 's', loop: { mode: 'autopilot', stop: true } },
+      { type: 'hub-toggle', kind: 'mod', name: 'm', enabled: true },
+      { type: 'hub-setup' }, { type: 'hub-rules-sync' },
+      { type: 'hub-login-app-add', name: 'mail', url: 'https://example.com' },
+      { type: 'hub-login-app-delete', app: 'mail' },
+      { type: 'hub-login-add', app: 'mail', label: 'work', url: 'https://example.com' },
+      { type: 'hub-login-open', app: 'mail', id: 'work' },
+      { type: 'hub-login-agent', app: 'mail', id: 'work', do: 'sign-in' },
+      { type: 'hub-login-delete', app: 'mail', id: 'work' },
+      { type: 'hub-aws-add', profile: 'work', region: 'us-west-1' },
+      { type: 'hub-aws-login', profile: 'work' },
+      { type: 'hub-aws-delete', profile: 'work' },
+    ]
+    const post = (token: string, c: unknown) => handleHub(h, 'POST', `/hub/command?token=${token}`, JSON.stringify(c))?.status
+    assert.deepEqual(commands.map(c => post(h.token, c)), commands.map(() => 403))
+    assert.deepEqual(ran, [])
+    for (const c of commands) assert.equal(post(h.panelSecret(), c), 204, c.type)
+    assert.deepEqual(ran, commands)
   })
 
   it('has none of the commands nothing sent', () => {
@@ -974,6 +1008,34 @@ describe('usage limit pause', () => {
     const file = JSON.parse(fs.readFileSync(path.join(dir, 'limits.json'), 'utf8'))
     assert.equal(file.paused, true)
     assert.equal(file.windows[0].percentUsed, 99)
+  })
+
+  it('keeps newer windows and out when another window saves its controls', t => {
+    const { h, dir, feed } = setup()
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+    feed(40)
+    const b = new HubService()
+    b.keepRetries(path.join(dir, 'retries-y.json'))
+    feed(90, now + 1)
+    h.hook({ session_id: 'a', cwd: '/u/w', hook_event_name: 'StopFailure', error: 'rate_limit', last_assistant_message: "You've hit your 5-hour limit" }, now + 2)
+    const kept = h.get().limitsKept!
+    assert.ok(kept.out)
+    b.set({ controls: { ...b.get().controls, switchboard: { ...b.get().controls.switchboard, pauseAt: 95 } } })
+    const { at, windows, out, pauseAt } = JSON.parse(fs.readFileSync(path.join(dir, 'limits.json'), 'utf8'))
+    assert.equal(pauseAt, 95)
+    assert.deepEqual({ at, windows, out }, kept)
+    assert.deepEqual(b.get().limitsKept, kept)
+  })
+
+  it('ignores a limits.json dated in the future', t => {
+    const { h, dir, feed } = setup()
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+    feed(40)
+    const file = path.join(dir, 'limits.json'), kept = h.get().limitsKept
+    fs.writeFileSync(file, JSON.stringify({ at: Date.now() + 86_400_000, windows: [] }))
+    h.set({ controls: { ...h.get().controls, switchboard: { ...h.get().controls.switchboard, pauseAt: 95 } } })
+    assert.deepEqual(h.get().limitsKept, kept)
+    assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).at, kept!.at)
   })
 
   it('writes pauseAt and pauseOff to limits.json for the mod', () => {

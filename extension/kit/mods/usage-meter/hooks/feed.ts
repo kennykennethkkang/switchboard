@@ -1,5 +1,5 @@
 import type { EngineInterface, SessionContextBreakdown, SessionUsage } from 'claude-code'
-import { OWN, handedOff, handoff, hardFull, keepGoing, liveAgents, maybeHandoff, nearFull, pausePrompt, restoreFeed, saveFeed, whatIsLive } from './handoff'
+import { OWN, awaitsApproval, closedOut, handedOff, handoff, hardFull, keepGoing, liveAgents, maybeHandoff, nearFull, openWork, pausePrompt, restoreFeed, saveFeed, whatIsLive } from './handoff'
 import { ensureOpenTasks, handoffNote, openTasks, summaryOf } from './handoff-note'
 import { POST_EVERY_MS, discover, fetchSoon, fetchWithin, homeDir, homeOf, norm, post, rootOf, withToken } from './hub'
 import { HUB_RESUME, RESUME_DEDUP_MS, holding, liftHold, loadHold } from './limits'
@@ -199,6 +199,8 @@ export async function settle($: EngineInterface, answer: string) {
   const near = nearFull(tokens, feed.compactAt)
   await syncShells($, await transcriptOf($)).catch(() => undefined)
   if (!near && feed.pausing === undefined) await keepGoing($, answer)
+  // Done and approved, or only waiting for that: a fresh chat would have nothing to do and would hold the worktree.
+  if (near && !openWork().length && (closedOut(answer) || (await awaitsApproval($)))) return
   // undefined: no window answered, which says nothing about the mode.
   const kept = near ? await keepOf($) : undefined
   if (feed.pausing === undefined) {

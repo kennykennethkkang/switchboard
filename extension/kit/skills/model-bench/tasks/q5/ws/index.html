@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lantern Theatre</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <h1 tabindex="-1" dir="auto"></h1>
+  <div class="nav">
+    <button type="button" class="btn" data-go="-1" aria-label="Previous week"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
+    <button type="button" class="btn" data-go="0">Today</button>
+    <button type="button" class="btn" data-go="1" aria-label="Next week"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
+  </div>
+  <div class="kinds" role="group" aria-label="Kinds"></div>
+  <div class="picker" role="group" aria-label="Day" hidden></div>
+</header>
+<main class="scroll">
+  <div class="head">
+    <div class="names"></div>
+    <div class="strip" data-testid="all-day"></div>
+    <p class="none" hidden>Nothing planned</p>
+  </div>
+  <div class="hours"></div>
+</main>
+<div class="sr" role="status"></div>
+<script src="fixtures.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

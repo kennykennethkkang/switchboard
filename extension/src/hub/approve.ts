@@ -126,7 +126,7 @@ export const RESEARCH_IDLE_MS = 10 * 60 * 1000
 
 /** Live research chats idle past RESEARCH_IDLE_MS, not waiting on Kenneth, with nothing still running, background jobs included. Pure. */
 export function idleResearch(chats: ChatRow[], progress: ChatProgress[], now = Date.now()): string[] {
-  return chats.filter(c => c.live && isResearch(c.cwd) && c.status === 'idle' && c.updatedAt !== undefined && now - c.updatedAt >= RESEARCH_IDLE_MS)
+  return chats.filter(c => c.live && isResearch(c.cwd) && c.status === 'idle' && c.updatedAt !== undefined && now - Math.max(c.updatedAt, c.openedAt ?? 0) >= RESEARCH_IDLE_MS)
     .filter(c => { const p = progress.find(x => x.sessionId === c.sessionId); return !staysOpenOnApprove(p) && !approvalBlock(p, now) && p?.state !== 'needs-you' && !p?.ask && !p?.asks?.length && !p?.jobs?.length && !p?.subJobs?.length })
     .map(c => c.sessionId)
 }

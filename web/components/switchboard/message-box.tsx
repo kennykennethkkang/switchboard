@@ -74,7 +74,7 @@ export function MessageBox({ chat, send, upload, problem, tools, tidy }: { chat:
   // Saved as typed, so a refresh, switch or reload keeps it; dropped on send, put back from memory if it fails.
   const [text, setText, clearText, restoredDraft] = useDraft(`msg:${chat.sessionId}`)
   const [kept, setKept] = useState(false)
-  const td = useTidy(text, chat.ai === 'codex' ? undefined : tidy, (word, means) => send({ type: 'hub-vocab', word, means }))
+  const td = useTidy(text, tidy, (word, means) => send({ type: 'hub-vocab', word, means }))
   // Claude's prompt keywords, for the next send only.
   const [kw, setKw] = useState(OFF)
   // raw and items: what was in the box, put back if the send fails.
@@ -114,15 +114,17 @@ export function MessageBox({ chat, send, upload, problem, tools, tidy }: { chat:
     keep({ effort: e, ultracode: opts.ultracode })
   }
   const codex = chat.ai === 'codex'
-  const msg = codex ? withAttached(text, files.paths) : withKeywords(withAttached(text, files.paths), sendKeywords(kw, opts.ultracode))
+  const keywords = codex ? OFF : sendKeywords(kw, opts.ultracode)
+  const message = (body: string) => withKeywords(withAttached(body, files.paths), keywords)
+  const msg = message(text)
   const over = msg.length - MAX
   // "timer mode", "switch to goal" and the like also switch this chat's loop.
-  const named = codex ? undefined : namedPick(text)
+  const named = namedPick(text)
   const loopNote = named && `Also switches this chat to ${MODES.find(([m]) => m === named.mode)?.[1]}${named.everyMin ? `, ${everyText(named.everyMin)}` : ''}`
   const go = async () => {
     if (!msg || note || files.busy || over > 0 || td.busy) return
     const tidied = await td.final(text)
-    const out = codex ? msg : withKeywords(withAttached(tidied, files.paths), sendKeywords(kw, opts.ultracode))
+    const out = message(tidied)
     const cmd: HubCommand = { type: 'hub-send', sessionId: chat.sessionId, text: out.length > MAX ? msg : out }
     if (named) send({ type: 'hub-loop', sessionId: chat.sessionId, loop: named })
     send(cmd)
@@ -148,7 +150,7 @@ export function MessageBox({ chat, send, upload, problem, tools, tidy }: { chat:
               className="cp-say" />
             <AttachChips items={files.items} onRemove={files.remove} />
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 10px', alignItems: 'center' }}>
-              <span role="status" className="hub-say-hint" title={td.say} style={{ minWidth: 0, flex: td.act ? '0 1 auto' : '1 1 150px', fontSize: 13, color: failed || effortErr || over > 0 ? 'var(--hub-red)' : 'var(--hub-ash)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <span role="status" className="hub-say-hint" title={td.say} style={{ minWidth: 0, flex: td.act ? '0 1 auto' : '1 1 150px', fontSize: 13, color: failed || effortErr || over > 0 ? 'var(--hub-red)' : 'var(--hub-ash)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: loopNote ? 'normal' : 'nowrap' }}>
                 {(failed ? (kept ? `Not sent, your text is kept: ${failed}` : failed) : undefined) ?? (effortErr ? `Effort not changed: ${effortErr}` : undefined) ?? hint ?? loopNote ?? td.say
                   ?? (effortNewest ? `Queued ${effortSent.cmd.text}, also the default for new chats` : undefined)
                   ?? (restoredDraft ? 'Draft restored' : undefined) ?? (sent ? `${codex ? 'Typed into its terminal' : 'Queued, picked up within seconds'}: ${sent.text}` : touch ? '' : 'Shift+Enter for a new line')}

@@ -69,6 +69,19 @@ describe('terminal tags', () => {
     assert.deepEqual([a.disposed, b.disposed, c.disposed, mine.disposed], [true, true, false, false])
   })
 
+  it('closeEnded closes an approved Codex chat once it is idle and quiet: its open terminal keeps it live', () => {
+    let now = 100
+    const tags = new TerminalTags<Fake>(() => now)
+    const row = (status: string, updatedAt: number) => chat('s1', 'a', { ai: 'codex', status, updatedAt })
+    const a = term('Codex: a'), approved = new Map([['s1', 200]])
+    tags.own(a, 'Codex', 's1')
+    now = 60 * 60_000
+    for (const live of [true, false]) assert.equal(tags.closeEnded([{ ...row('busy', 0), live }], approved), 0)
+    assert.equal(tags.closeEnded([row('idle', now - 60_000)], approved), 0)
+    assert.equal(tags.closeEnded([row('idle', 0)], approved), 1)
+    assert.equal(a.disposed, true)
+  })
+
   it('a terminal revived after a reload keeps its chat and first-seen time, so Approve still closes it', () => {
     let now = 100
     const before = new TerminalTags<Fake>(() => now)

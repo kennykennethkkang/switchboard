@@ -10,6 +10,7 @@ import { AUTOPILOT_HOURS, EVERY, ROUTINES_URL, everyText, loopOf, scheduleText, 
 import { Pick } from './gear'
 import { TaskBar } from './chat-cards'
 import { label } from './look'
+import { useEscape } from './use-popover'
 import './chat-view.css'
 
 const field = { font: 'inherit', padding: '7px 10px', borderRadius: 8, minWidth: 0, background: 'var(--hub-canvas)', color: 'var(--hub-ink)', border: '1px solid var(--hub-hair)' } as const
@@ -22,10 +23,10 @@ export const MODES: Array<[LoopMode, string, string]> = [
   ['timer', 'Timer', 'Sends a prompt on an interval while the chat is open'],
   ['proactive', 'Proactive', 'A cloud routine: runs on a schedule or a GitHub event, even with this Mac off'],
 ]
-const AUTO: [LoopChoice, string, string] = ['auto', 'Auto', 'Picks one of the five from your message']
+const AUTO: [LoopChoice, string, string] = ['auto', 'Auto', 'Picks one of these from your message']
 /** The hover card per loop: what it is for, when it stops, and an example. */
 export const LOOP_INFO: Record<LoopChoice, { use: string; stops: string; example: string }> = {
-  auto: { use: 'Any message. Turn, unless it asks to keep going (Goal), to work on its own (Autopilot), to check back (Timer) or to run on a schedule (Proactive).', stops: 'Like the mode it picks, shown below before you start. Click a mode to pick it yourself; each mode you change and each chat you approve teaches it.', example: 'Fix the login bug until all tests pass: Goal' },
+  auto: { use: 'Any message. Turn, unless it asks to keep going (Goal), to work on its own (Autopilot), to check back (Timer) or, in Claude, to run on a schedule (Proactive).', stops: 'Like the mode it picks, shown below before you start. Click a mode to pick it yourself; each mode you change and each chat you approve teaches it.', example: 'Fix the login bug until all tests pass: Goal' },
   turn: { use: 'Questions, fixes and steps you want to look at before the next one.', stops: 'When it answers. You send the next message.', example: 'Why does the build fail on Windows?' },
   goal: { use: 'Long jobs with a clear finish: tests to pass, a score to reach, a list to clear.', stops: "When the goal file's check passes, the gate command exits 0, or a time or cost limit is hit.", example: 'Get Lighthouse to 90 or more on every page' },
   autopilot: { use: 'Leaving the app to get better while you are away: it fixes bugs and adds small features in rounds and never asks you anything.', stops: 'When the time you picked is up or you press Stop. It then finishes the round, runs the checks and releases once.', example: 'Run for 8 h overnight, then read the log' },
@@ -41,12 +42,13 @@ export const PROACTIVE_NOTE = "Made with /schedule in a new Claude chat. It runs
 /** The Turn / Goal / Autopilot / Timer / Proactive buttons (Auto first with auto); hover or keyboard focus shows the mode's card. */
 export function LoopSeg<M extends LoopChoice>({ value, onPick, label: name, only, auto }: { value: M; onPick: (m: M) => void; label: string; only?: LoopMode[]; auto?: boolean }) {
   const [tip, setTip] = useState<LoopChoice>()
+  useEscape(!!tip, () => setTip(undefined))
   const id = useId()
   const list = [...(auto ? [AUTO] : []), ...MODES.filter(([m]) => !only || only.includes(m))]
   const shown = tip && list.find(([m]) => m === tip)
   const mouse = (m?: LoopChoice) => (e: PointerEvent) => { if (e.pointerType === 'mouse') setTip(m) }
   return (
-    <span className="hub-tip-at" style={{ width: 'fit-content' }} onPointerLeave={mouse(undefined)} onKeyDown={e => { if (e.key === 'Escape' && tip) { e.stopPropagation(); setTip(undefined) } }}>
+    <span className="hub-tip-at" style={{ width: 'fit-content' }} onPointerLeave={mouse(undefined)}>
       <span style={{ ...label, display: 'block' }}>{name}</span>
       <div role="group" aria-label={name} className="cv-seg">
         {list.map(([m, text]) => <button key={m} type="button" title={`${text}: ${LOOP_INFO[m].use}`} aria-pressed={value === m} aria-describedby={tip === m ? id : undefined} onClick={() => onPick(m as M)}

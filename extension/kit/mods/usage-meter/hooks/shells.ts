@@ -19,23 +19,22 @@ export function noteShell(tool: string, e: Record<string, unknown>, result: unkn
 export function shellsDone(text: string) {
   for (const m of text.matchAll(/<task-id>([^<]+)<\/task-id>[\s\S]*?<status>(?:completed|failed|killed|stopped)<\/status>/g)) feed.shells.delete(m[1] ?? '')
 }
-/** Notices absorbed mid turn never reach prompt.submit; the transcript still has them. */
+const QUEUE_LINE = '"type":"queue-operation"'
+/** Notices absorbed mid turn or delivered to a subagent never reach prompt.submit; the transcript still has them. */
 export function shellsDoneIn(transcript: string) {
   for (const line of transcript.split('\n')) {
-    if (!line.includes('absorbed_mid_turn')) continue
+    if (!line.includes(QUEUE_LINE)) continue
     try {
-      const q = JSON.parse(line) as { type?: unknown; reason?: unknown; content?: unknown }
-      if (q.type === 'queue-operation' && q.reason === 'absorbed_mid_turn' && typeof q.content === 'string') shellsDone(q.content)
+      const q = JSON.parse(line) as { type?: unknown; content?: unknown }
+      if (q.type === 'queue-operation' && typeof q.content === 'string') shellsDone(q.content)
     } catch { /* a line mid-write */ }
   }
 }
-// fs.read refuses files over 4 MiB and a transcript runs to hundreds of MB, so tail seeks to the end.
-// The cut first line fails JSON.parse and is skipped.
-// ponytail: a notice absorbed more than TAIL_BYTES back is missed; keep a scanned byte offset if that bites.
-export const TAIL_BYTES = 2_000_000
+// fs.read refuses files over 4 MiB, and one long turn can put a notice several MB back, so grep reads the whole file.
+// shortcut: about 1 s per 100 MB while a shell is tracked; keep a scanned byte offset if that bites.
 export async function syncShells($: EngineInterface, transcript: string) {
   if (!feed.shells.size) return
-  const r = await Promise.resolve().then(() => $.process.run(['tail', '-c', String(TAIL_BYTES), transcript], { timeoutMs: 5_000 })).catch(() => undefined)
+  const r = await Promise.resolve().then(() => $.process.run(['grep', '-F', QUEUE_LINE, transcript], { timeoutMs: 5_000 })).catch(() => undefined)
   if (r?.exitCode === 0) shellsDoneIn(r.stdout)
 }
 export const liveShells = () => [...feed.shells.values()]

@@ -28,7 +28,9 @@ const GATE = 60
 export function runFields(v: RunPicks, ai: AiId): { auto?: boolean; model?: string; effort?: Effort; ultracode?: boolean; advisor?: string } {
   if (!MODELS[ai]) return {}
   const effort = EFFORTS.find(([e]) => e === v.effort)?.[0]
-  return { auto: v.auto, ...(v.model ? { model: v.model } : {}), ...(effort ? { effort } : {}), ...(v.ultracode && ai === 'claude' ? { ultracode: true } : {}),
+  // The pick outlives a switch of AI, so a model from the other one's menu is left out.
+  const model = !!MODELS.codex?.some(([m]) => m === v.model) === (ai === 'codex') ? v.model : undefined
+  return { auto: v.auto, ...(model ? { model } : {}), ...(effort ? { effort } : {}), ...(v.ultracode && ai === 'claude' ? { ultracode: true } : {}),
     ...(ai === 'claude' && advisorsFor(v.model).some(([a]) => a === v.advisor) ? { advisor: v.advisor } : {}) }
 }
 

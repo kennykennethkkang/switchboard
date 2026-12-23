@@ -8,6 +8,7 @@ import * as vscode from 'vscode'
 import * as os from 'os'
 import * as path from 'path'
 import { execFile } from 'child_process'
+import { sweepCodexHooks } from './temp'
 import { agentForeground, agentInTree, parseSize, PS_TREE, readFrame, Screens, setScreenHost, sweepFrames, writeFrame, type Host, type Size } from './screen'
 
 const screens = new Screens<vscode.Terminal>()
@@ -115,5 +116,6 @@ export function watchScreens(find: (session: string) => vscode.Terminal | undefi
   if (typeof vscode.window.onDidStartTerminalShellExecution === 'function') subs.push(vscode.window.onDidStartTerminalShellExecution(e => { void follow(e) }))
   setScreenHost(hostFor(find))
   sweepFrames(FRAMES)
+  void sweepCodexHooks(path.join(os.homedir(), '.claude', 'switchboard', 'codex-hooks'))
   return new vscode.Disposable(() => { setScreenHost(undefined); for (const s of subs) s.dispose() })
 }

@@ -569,11 +569,7 @@ function appendRun(root: string, id: string, r: ResearchRun, scrub: (s: string) 
     atomic(file, `${updated}${merged}`)
     writeResearchIndexes(root)
     written = true
-    try {
-      const seen = readSeen(root)
-      seen.delete(id)
-      atomic(path.join(root, SEEN), JSON.stringify([...seen]))
-    } catch {}
+    try { setSeen(root, id, false) } catch {}
     removeResearchAsk(root, r.sessionId)
     const item = listResearch(root).find(x => x.id === id)
     return { item, created: true }
@@ -597,11 +593,17 @@ export function readResearch(root: string, id: string): string {
 
 /** Marks a run seen; kept in .seen.json beside the folders. */
 export function markSeen(root: string, id: string): void {
-  locate(root, id)
-  const seen = readSeen(root)
-  seen.add(id)
-  fs.mkdirSync(root, { recursive: true })
-  fs.writeFileSync(path.join(root, SEEN), JSON.stringify([...seen]))
+  setSeen(root, id, true)
+}
+
+function setSeen(root: string, id: string, on: boolean): void {
+  withLock(path.join(root, '.folders.lock'), () => {
+    if (on) locate(root, id)
+    const seen = readSeen(root)
+    if (on) seen.add(id)
+    else if (!seen.delete(id)) return
+    atomic(path.join(root, SEEN), JSON.stringify([...seen]))
+  }, LOCK_MS)
 }
 
 /** Hides a run from the library's lists, or brings it back. The file stays where it is. */
@@ -622,8 +624,7 @@ export function deleteResearch(root: string, id: string): void {
   let dest = path.join(dir, path.basename(id))
   for (let n = 2; fs.existsSync(dest); n++) dest = path.join(dir, path.basename(id, '.md') + `-${n}.md`)
   fs.renameSync(file, dest)
-  const seen = readSeen(root)
-  if (seen.delete(id)) fs.writeFileSync(path.join(root, SEEN), JSON.stringify([...seen]))
+  setSeen(root, id, false)
   const archived = readIds(root, ARCHIVED)
   if (archived.delete(id)) atomic(path.join(root, ARCHIVED), JSON.stringify([...archived]))
   try {

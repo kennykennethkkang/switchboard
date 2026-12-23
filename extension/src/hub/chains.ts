@@ -64,16 +64,20 @@ const IDLE_MS = 2 * 60 * 1000
 export const idleHandedOff = (chats: ChatRow[], closing: Set<string>, now = Date.now()) =>
   chats.filter(c => closing.has(c.sessionId) && c.status === 'idle' && c.updatedAt !== undefined && now - c.updatedAt >= IDLE_MS)
 
-/** A Codex terminal Switchboard started, before its session id is known. key: the terminal's own id in actions.ts. */
-export type CodexStart = { key: string; cwd: string; name?: string; at: number }
+/** A Codex terminal Switchboard started, before its session id is known. key: the terminal's own id in actions.ts; real: the folder behind a link, as Codex records it. */
+export type CodexStart = { key: string; cwd: string; real?: string; name?: string; at: number }
+
+/** When a Codex chat was created, from its id (UUID version 7); undefined for any other id. */
+const bornAt = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-7/i.test(id) ? parseInt(id.slice(0, 8) + id.slice(9, 13), 16) : undefined
 
 /**
- * Which started terminals are now known by session id: a Codex row in the same folder, under the same first-message name (nameOf, not the display name),
- * written after the terminal opened and not tied yet. Only a single fit on both sides ties; anything else waits.
+ * Which started terminals are now known by session id: a Codex row in the same folder, under the same first message (nameOf, not the display name),
+ * created after the terminal opened and not tied yet. Only a single fit on both sides ties; anything else waits.
  */
 export function matchCodexStarts(starts: CodexStart[], chats: ChatRow[], bound: Set<string>, nameOf: (c: ChatRow) => string | undefined = c => c.name): Map<string, string> {
   const out = new Map<string, string>()
-  const fits = (s: CodexStart, c: ChatRow) => c.ai === 'codex' && !bound.has(c.sessionId) && c.cwd === s.cwd && !!s.name && nameOf(c) === s.name && (c.updatedAt ?? 0) >= s.at
+  const fits = (s: CodexStart, c: ChatRow) => c.ai === 'codex' && !bound.has(c.sessionId) && (c.cwd === s.cwd || c.cwd === s.real) && !!s.name && nameOf(c) === s.name
+    && (bornAt(c.sessionId) ?? c.updatedAt ?? 0) >= s.at
   for (const s of starts) {
     const rows = chats.filter(c => fits(s, c))
     if (rows.length === 1 && starts.filter(o => fits(o, rows[0])).length === 1) out.set(s.key, rows[0].sessionId)
@@ -101,11 +105,12 @@ function loadArchive(file: string): { rows: ArchivedChat[]; bad: boolean } {
 export const readArchive = (file = ARCHIVE): ArchivedChat[] => loadArchive(file).rows.map(r => ({ ...r, project: projectName(r.cwd) }))
 
 /** Writes the archive; an unreadable file is kept beside it first, so a write never wipes History. */
-function writeArchive(file: string, edit: (rows: ArchivedChat[]) => ArchivedChat[]): void {
+function writeArchive(file: string, edit: (rows: ArchivedChat[]) => ArchivedChat[], saved?: () => void): void {
   withLock(`${file}.lock`, () => {
     const { rows, bad } = loadArchive(file)
     if (bad) fs.copyFileSync(file, `${file}.bad-${Date.now()}`)
     writeJsonAtomic(file, edit(rows).slice(-ARCHIVE_MAX))
+    saved?.()
   })
 }
 
@@ -132,14 +137,18 @@ export function recordSentBack(sessionId: string, now = Date.now(), archive = AR
 /** Adds a closed chat, replacing an earlier row for the same session. Rows written from here on always carry sentBack (0 when never sent back); older rows lack it, which is how trendOf tells them apart. */
 export function recordArchive(row: ArchivedChat, file = ARCHIVE): void {
   const sentFile = sentBackFile(file)
-  const sent = readSentBack(sentFile)[row.sessionId]
-  // The pending entry is folded onto the row and dropped; a re-archive adds to the count the row already holds.
-  const prior = readArchive(file).find(r => r.sessionId === row.sessionId)
-  const n = row.sentBack ?? (prior?.sentBack ?? 0) + (sent?.n ?? 0)
-  const at = row.sentBackAt ?? sent?.at ?? prior?.sentBackAt
-  const full = { ...row, sentBack: n, ...(at ? { sentBackAt: at } : {}) }
-  writeArchive(file, rows => [...rows.filter(r => r.sessionId !== row.sessionId), full])
-  if (sent) withLock(`${sentFile}.lock`, () => { const { [row.sessionId]: _, ...rest } = readSentBack(sentFile); writeJsonAtomic(sentFile, rest) })
+  let sent: SentBacks[string] | undefined
+  writeArchive(file, rows => {
+    sent = readSentBack(sentFile)[row.sessionId]
+    // The pending entry is folded onto the row and dropped; a re-archive adds to the count the row already holds.
+    const prior = rows.find(r => r.sessionId === row.sessionId)
+    const n = row.sentBack ?? (prior?.sentBack ?? 0) + (sent?.n ?? 0)
+    const at = row.sentBackAt ?? sent?.at ?? prior?.sentBackAt
+    // A handoff's row knows nothing of an Approve answered before it.
+    const { approvedAt, commit, doneCheck, report } = row.approvedAt ? row : prior ?? {}
+    const full = { ...row, approvedAt, commit, doneCheck, report, sentBack: n, ...(at ? { sentBackAt: at } : {}) }
+    return [...rows.filter(r => r.sessionId !== row.sessionId), full]
+  }, () => { if (sent) withLock(`${sentFile}.lock`, () => { const { [row.sessionId]: _, ...rest } = readSentBack(sentFile); writeJsonAtomic(sentFile, rest) }) })
 }
 
 /** A chat as an archive row, archived by Kenneth or ended on its own. */
@@ -157,6 +166,12 @@ const BACK_MS = 60_000
 /** Ended rows whose chat runs again (resumed in a terminal); they go back to the live list. */
 export const backAgain = (archive: ArchivedChat[], chats: ChatRow[]) =>
   archive.filter(a => a.ended && chats.some(c => c.sessionId === a.sessionId && c.live && (c.updatedAt ?? 0) > a.archivedAt + BACK_MS)).map(a => a.sessionId)
+
+/** A Codex chat whose terminal closed here (exitedAt) or in another window (its ended row); its rollout still reads as live for LIVE_MS. */
+export const codexQuit = (c: ChatRow, exitedAt: number | undefined, archive: ArchivedChat[]) => {
+  const at = Math.max(exitedAt ?? 0, archive.find(a => a.ended && a.sessionId === c.sessionId)?.archivedAt ?? 0)
+  return c.ai === 'codex' && at > 0 && (c.updatedAt ?? 0) <= at + BACK_MS
+}
 
 /** Open terminal found nothing: the ended row for a chat with no live process that History lacks yet; undefined while it runs or once archived. */
 export function goneRow(s: { chats: ChatRow[]; progress: { sessionId: string; cwd: string; startedAt: number }[]; archive: ArchivedChat[] }, id: string, now = Date.now()): ArchivedChat | undefined {

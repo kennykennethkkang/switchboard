@@ -5,7 +5,8 @@ import * as path from 'path'
 import { execFile } from 'child_process'
 import { readWindows } from './dev'
 import { rulesState, syncRules } from './rules'
-import { claudeBinary } from './setup'
+import { claudeBinary, codexMissing, setupState, writeCodexProfile } from './setup'
+import { compareVersions } from './updater-pure'
 import { cliCall } from './windows'
 import type { HealthResult } from './types'
 
@@ -17,6 +18,7 @@ export type HealthDeps = {
   ports: () => number[]
   reach: (port: number) => Promise<boolean>
   onPath: (cmd: string) => boolean
+  codexVersions?: () => Promise<{ installed: string; newest: string } | undefined>
   /** The rules and agents sync; write false only reports what would change. */
   sync: (write: boolean) => string[]
   run: (cmd: string, ...args: string[]) => Promise<boolean>
@@ -26,10 +28,7 @@ const json = (f: string): unknown => { try { return JSON.parse(fs.readFileSync(f
 
 function defaults(): HealthDeps {
   const home = os.homedir(), kit = rulesState.kit
-  const onPath = (cmd: string) => {
-    if (cmd === 'claude' && fs.existsSync(claudeBinary())) return true
-    return (process.env.PATH ?? '').split(path.delimiter).some(d => ['', '.exe', '.cmd'].some(x => fs.existsSync(path.join(d, cmd + x))))
-  }
+  const find = (cmd: string) => (process.env.PATH ?? '').split(path.delimiter).flatMap(d => ['', '.exe', '.cmd'].map(x => path.join(d, cmd + x))).find(f => fs.existsSync(f))
   return {
     home, kit,
     mods: (json(path.join(kit, 'setup.json')) as { mods?: string[] } | undefined)?.mods ?? [],
@@ -38,7 +37,15 @@ function defaults(): HealthDeps {
       const s = net.connect({ port, host: '127.0.0.1', timeout: 2000 }, () => { s.destroy(); res(true) })
       s.on('error', () => res(false)).on('timeout', () => { s.destroy(); res(false) })
     }),
-    onPath,
+    onPath: cmd => (cmd === 'claude' && fs.existsSync(claudeBinary())) || !!find(cmd),
+    codexVersions: async () => {
+      const bin = fs.realpathSync(find('codex')!)
+      const file = bin.endsWith('.cmd') ? path.join(path.dirname(bin), 'node_modules', '@openai', 'codex', 'package.json') : path.resolve(path.dirname(bin), '..', 'package.json')
+      const pkg = json(file) as { name?: string; version?: string } | undefined
+      if (pkg?.name !== '@openai/codex' || !pkg.version) return
+      const r = await fetch('https://registry.npmjs.org/@openai%2fcodex/latest', { signal: AbortSignal.timeout(2000) })
+      if (r.ok) return { installed: pkg.version, newest: (await r.json() as { version: string }).version }
+    },
     sync: write => syncRules({ home, kit, write }).changed,
     run: (cmd, ...args) => { const c = cliCall(cmd === 'claude' ? claudeBinary() : cmd, args); return new Promise(res => execFile(c.cmd, c.args, { windowsVerbatimArguments: c.windowsVerbatimArguments, timeout: 120_000, windowsHide: true }, err => res(!err))) },
   }
@@ -64,7 +71,19 @@ export async function checkHealth(d: HealthDeps = defaults()): Promise<HealthRes
     else add(`mod:${m}`, `Mod ${m}`, have === want ? 'ok' : 'warn', have === want ? undefined : `Installed ${have}, kit has ${want}`, have !== want)
   }
   add('claude', 'claude CLI on PATH', d.onPath('claude') ? 'ok' : 'fail', d.onPath('claude') ? undefined : 'Install Claude Code')
-  add('codex', 'codex CLI on PATH', d.onPath('codex') ? 'ok' : 'warn', d.onPath('codex') ? undefined : 'Only needed for Codex chats')
+  const codex = d.onPath('codex')
+  add('codex', 'codex CLI on PATH', codex ? 'ok' : 'warn', codex ? undefined : 'Only needed for Codex chats')
+  if (codex) {
+    const { plugins } = codexMissing(setupState(d.home))
+    add('codex-plugins', "Codex has Claude's plugins", plugins.length ? 'warn' : 'ok', plugins.length ? `Missing in Codex: ${plugins.join(', ')}` : undefined, plugins.length > 0)
+    try {
+      const v = await d.codexVersions?.()
+      if (v) {
+        const behind = compareVersions(v.newest, v.installed) > 0
+        add('codex-version', 'Codex version', behind ? 'warn' : 'ok', `Installed ${v.installed}, newest ${v.newest}${behind ? '. Run npm i -g @openai/codex@latest' : ''}`)
+      }
+    } catch { /* no version row offline */ }
+  }
   const cfg = path.join(d.home, '.claude.json')
   if (!fs.existsSync(cfg)) add('mcp', 'MCP config parses', 'warn', 'No ~/.claude.json yet')
   else add('mcp', 'MCP config parses', json(cfg) === undefined ? 'fail' : 'ok', json(cfg) === undefined ? '~/.claude.json is not valid JSON; fix it by hand' : undefined)
@@ -73,7 +92,7 @@ export async function checkHealth(d: HealthDeps = defaults()): Promise<HealthRes
 
 /** Reruns the install path for the fixable results among ids (all fixable ones when empty); returns a fresh check. */
 export async function fixHealth(ids: string[], d: HealthDeps = defaults()): Promise<HealthResult[]> {
-  const todo = (await checkHealth(d)).filter(r => r.fixable && (!ids.length || ids.includes(r.id)))
+  const todo = (await checkHealth({ ...d, codexVersions: undefined })).filter(r => r.fixable && (!ids.length || ids.includes(r.id)))
   if (todo.some(r => r.id === 'kit')) d.sync(true)
   const mods = todo.filter(r => r.id.startsWith('mod:'))
   if (mods.length) {
@@ -82,6 +101,13 @@ export async function fixHealth(ids: string[], d: HealthDeps = defaults()): Prom
       const id = `${r.id.slice(4)}@kenneth-mods`
       await d.run('claude', 'plugin', r.detail?.startsWith('Not installed') ? 'install' : 'update', id)
     }
+  }
+  if (todo.some(r => r.id === 'codex-plugins')) {
+    const missing = codexMissing(setupState(d.home))
+    for (const repo of Object.values(missing.marketplaces)) await d.run('codex', 'plugin', 'marketplace', 'add', repo)
+    for (const id of missing.plugins) await d.run('codex', 'plugin', 'add', id)
+    const home = process.env.CODEX_HOME || path.join(d.home, '.codex')
+    if (fs.existsSync(home)) writeCodexProfile(home)
   }
   return checkHealth(d)
 }

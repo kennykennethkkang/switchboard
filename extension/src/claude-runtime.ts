@@ -34,7 +34,7 @@ import { dailySummary, fillBoxes, notify, notifyResearchDone } from './hub/notif
 import { onSwitchboard, pendingReload, readBuild, RECHECK_MS } from './hub/self-update'
 import { idle, watchActivity } from './hub/idle'
 import { keepQuestions } from './hub/questions'
-import { refreshWeb, smartSwitch } from './hub/hub-panel'
+import { codexPrompted, refreshWeb, smartSwitch } from './hub/hub-panel'
 import { checkAsked } from './hub/coverage'
 import { markReloading, postLocal, readWindows } from './hub/dev'
 import { chatEnded, chatFinished, chatMissed, chatResumed } from './hub/todo'
@@ -181,6 +181,8 @@ export async function startClaudeRuntime(
       const change = hub.hook(payload, Date.now(), mirror)
       if (!mirror) smartHook(hub, payload).catch(err => log.warn('Smart toggle failed:', err))
       if (!mirror) smartSwitch(payload).catch(err => log.warn('Smart switch failed:', err))
+      // Mirrors too: the terminal can sit in another window than the chat's folder.
+      codexPrompted(payload).catch(err => log.warn('Codex terminal not followed:', err))
       if (process.platform === 'darwin') try { noteTab(payload) } catch (err) { log.warn('Tab not recorded:', err) }
       if (payload.hook_event_name === 'UserPromptSubmit') {
         const prompt = String(payload.prompt ?? '')

@@ -17,7 +17,7 @@
  * GET  /hub/chat/transcript  ?session=&before=: 50 messages ending before byte before (token in the x-switchboard-token header or the query)
  * GET  /hub/chat/shot        ?session=&path=: an image listed in that chat's outputs, under 10 MB (token in the x-switchboard-token header or the query)
  * GET  /hub/chat/screen      ?session=&ansi=: the chat terminal's screen as masked text (and ANSI with ansi=1), from the window holding it (screen.ts; token in the x-switchboard-token header or the query)
- * POST /hub/chat/keys        {session, text | key}: types into that terminal, only when the Mac's Screen Typing setting is on and claude or codex has the terminal (token in the x-switchboard-token header or the query)
+ * POST /hub/chat/keys        {session, text | key}: types into that terminal, only when the Mac's Screen Typing setting is on and claude or codex has the terminal (panel.secret in the x-switchboard-token header or the query)
  * GET  /hub/voice   {voice, level, heard}: the mic while it runs, polled by the app (token in the x-switchboard-token header or the query)
  * POST /hub/voice   a phone's audio clip, under 5 MB (handleVoice): answers {text}, or the problem as plain text (token in the x-switchboard-token header or the query)
  * GET  /hub/state   the whole HubState (or ?fields=chats,live), for the standalone web app's proxy (token in the x-switchboard-token header or the query); no thisWindow, it is no window
@@ -273,7 +273,7 @@ const SHAPES: { [T in HubCommand['type']]: { [K in Exclude<keyof Extract<HubComm
   'hub-todo-accept': { path: str, id: str },
   'hub-todo-dismiss': { path: str, id: str },
   'hub-todo-move': { path: str, ids: v => Array.isArray(v) && v.length > 0 && v.length <= 500 && v.every(x => typeof x === 'string') },
-  'hub-todo-run': { path: str, ids: v => Array.isArray(v) && v.length > 0 && v.length <= 50 && v.every(x => typeof x === 'string'), to: opt(str), model: opt(model), effort: opt(oneOf('low', 'medium', 'high', 'xhigh', 'max')), ultracode: opt(bool), advisor: opt(model), auto: opt(bool), research: opt(bool) },
+  'hub-todo-run': { path: str, ids: v => Array.isArray(v) && v.length > 0 && v.length <= 50 && v.every(x => typeof x === 'string'), to: opt(str), ai: opt(oneOf('claude', 'codex')), model: opt(model), effort: opt(oneOf('low', 'medium', 'high', 'xhigh', 'max')), ultracode: opt(bool), advisor: opt(model), auto: opt(bool), research: opt(bool) },
   'hub-todo-sync': { path: str, on: bool },
   'hub-todo-pilot': { path: str, on: opt(bool), paused: opt(bool) },
   'hub-todo-replace': { path: str, remote: v => typeof v === 'string' && /^[0-9a-f]{40}$/.test(v) },
@@ -293,7 +293,13 @@ export function commandProblem(c: unknown): string | undefined {
 // hub-sweep-approve stays open: the ask server sends it, and Kenneth confirms it in a modal (sweep.ts confirmApprove).
 // hub-env-setup writes saved keys into a project's env file, hub-tool-add installs a repo, hub-auto-merge merges into main, hub-update-reload cuts off every chat.
 // hub-dev-start and hub-todo-run stay open: a chat can run a dev server or start a peer chat (todo_add) on its own.
-const PANEL_ONLY = new Set(['hub-git', 'hub-deploy', 'hub-deploy-auto', 'hub-key-save', 'hub-key-test', 'hub-key-remove', 'hub-setting', 'hub-approve', 'hub-open-url', 'hub-device', 'hub-env-setup', 'hub-tool-add', 'hub-auto-merge', 'hub-update-reload', 'hub-research-reveal', 'hub-research-pdf', 'hub-test-local'])
+const PANEL_ONLY = new Set([
+  'hub-git', 'hub-deploy', 'hub-deploy-auto', 'hub-key-save', 'hub-key-test', 'hub-key-remove', 'hub-setting', 'hub-approve', 'hub-open-url', 'hub-device',
+  'hub-env-setup', 'hub-tool-add', 'hub-auto-merge', 'hub-update-reload', 'hub-research-reveal', 'hub-research-pdf', 'hub-test-local',
+  'hub-answer', 'hub-budget', 'hub-learn', 'hub-spend', 'hub-switchboard', 'hub-adjust-apply', 'hub-adjust-undo', 'hub-chat-tools', 'hub-toggle', 'hub-setup', 'hub-rules-sync',
+  'hub-login-app-add', 'hub-login-app-delete', 'hub-login-add', 'hub-login-open', 'hub-login-agent', 'hub-login-delete',
+  'hub-aws-add', 'hub-aws-login', 'hub-aws-delete', 'hub-health-fix', 'hub-loop', 'hub-snapshot-restore',
+])
 
 // The header keeps the token out of URLs; ?token= stays for older windows and mods. A header, when sent, is the only one read.
 const tokenOf = (u: URL, header?: string) => header ?? u.searchParams.get('token')
@@ -439,7 +445,7 @@ export function handleHub(hub: HubService, method: string | undefined, url: stri
 
   // Typing into a chat's terminal. screen.ts checks the input, the Mac's setting and what runs in the terminal.
   if (method === 'POST' && u.pathname === '/hub/chat/keys') {
-    if (!hub.isToken(sent)) return { status: 403, body: '' }
+    if (!hub.isPanelToken(sent)) return { status: 403, body: '' }
     let b: unknown
     try { b = JSON.parse(body) } catch { return { status: 400, body: '' } }
     if (!obj(b) || typeof b.session !== 'string' || !/^[\w-]{1,64}$/.test(b.session) || Object.keys(b).some(k => k !== 'session' && k !== 'text' && k !== 'key')) return { status: 400, body: 'session and one of text or key only' }

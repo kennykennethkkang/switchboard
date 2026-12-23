@@ -37,6 +37,7 @@ describe('run fields on hub-new-chat and hub-todo-run', () => {
       assert.equal(post({ ...c, model: 7 }).status, 400)
       assert.equal(post({ ...c, effort: 'ultracode' }).status, 400)
       assert.equal(post({ ...c, effort: 'High' }).status, 400)
+      assert.equal(post({ ...c, ai: 'gemini' }).status, 400)
       assert.equal(post({ ...c, ultracode: 'yes' }).status, 400)
       assert.equal(post({ ...c, auto: 1 }).status, 400)
       assert.equal(post({ ...c, research: 'true' }).status, 400)

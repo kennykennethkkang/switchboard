@@ -1,5 +1,5 @@
 // Pure parts of the to-do panel.
-import type { TickedItem, TodoItem, TodoList } from './hub-types'
+import type { HubState, TickedItem, TodoItem, TodoList } from './hub-types'
 import { holdOf, type Held } from './todo'
 import { todoTitle } from '../../extension/src/hub/todo-title'
 
@@ -71,6 +71,9 @@ export function waitOf(t: TodoItem, live: (chat?: string) => boolean, now: numbe
   const p = behind(t)
   return p && { why: 'after', on: p }
 }
+
+/** The chat holding an item runs, or its Codex terminal is still starting. */
+export const holdsItem = (hub: Pick<HubState, 'chats' | 'starting'>, chat?: string) => !!chat && (hub.chats.some(c => c.sessionId === chat && c.live) || !!hub.starting?.includes(chat))
 
 /** One status per item, so every page agrees. Give list for inbox, done and prerequisites; without it the item is open. */
 export function statusOf(t: TodoItem | TickedItem, live: (chat?: string) => boolean, now: number, list?: TodoList): Status {

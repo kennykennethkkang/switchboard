@@ -48,7 +48,7 @@ export const CODEX_MODELS = ['gpt-6-luna', 'gpt-6.3-astra', 'gpt-5.6-terra', 'gp
 export const CODEX_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max', 'persistent'] as const
 
 // -m and -c model_reasoning_effort= flags straight after the command line's codex exec (not the description's), also when codex-screen.py runs it; the file's command line is the only state.
-const EXEC = /^(SWITCHBOARD_ROLE_RUN=\S+ (?:python3 \S+ )?codex exec)((?: -m \S+| -c model_reasoning_effort=\S+)*)/m
+const EXEC = /^((?:[A-Z_]+=\S+ )*SWITCHBOARD_ROLE_RUN=\S+ (?:python3 \S+ )?codex exec)((?: -m \S+| -c model_reasoning_effort=\S+)*)/m
 
 /** The Codex model and effort on a role's codex exec line (undefined = config.toml default); undefined when the body has no such line. */
 export function codexOf(text: string): { model?: string; effort?: string } | undefined {

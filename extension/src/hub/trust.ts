@@ -21,8 +21,11 @@ export type TrustGuard = { trusted: boolean; roots: string[]; others?: string[];
 /** The workspaces of live Switchboard windows whose discovery file says VS Code trusts them. */
 export const trustedWindowRoots = (dir?: string) => readWindows(dir).filter(w => w.trusted === true).map(w => w.workspace)
 
-const revParse = (dir: string, ...what: string[]) =>
-  execFileSync('git', ['-C', dir, 'rev-parse', '--path-format=absolute', ...what], { encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] }).trim().split('\n')
+const git = (dir: string, ...args: string[]) =>
+  execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] }).trim().split('\n')
+const revParse = (dir: string, ...what: string[]) => git(dir, 'rev-parse', '--path-format=absolute', ...what)
+/** A repo's main checkout and worktrees by its own list, which a forged .git file or a core.worktree cannot join. */
+const worktrees = (repo: string) => git(repo, 'worktree', 'list', '--porcelain').filter(l => l.startsWith('worktree ')).map(l => path.resolve(l.slice('worktree '.length)))
 
 /** A folder's repository, as its real git common dir (a worktree shares its main checkout's); none outside git or on a failure. */
 function commonDir(dir: string): string | undefined {
@@ -33,12 +36,12 @@ function commonDir(dir: string): string | undefined {
  * The folder Claude keys trust on: a repo's root (a worktree's main checkout), else the folder itself.
  * git through execFile, no shell; any failure is the folder.
  */
-function trustKey(dir: string): string {
+function trustKey(dir: string) {
   try {
     const [common, top] = revParse(dir, '--git-common-dir', '--show-toplevel')
     // A submodule's common dir is inside its parent's .git/modules: its own top level then.
-    return fs.realpathSync(path.basename(common) === '.git' ? path.dirname(common) : top)
-  } catch { return dir }
+    return { key: fs.realpathSync(path.basename(common) === '.git' ? path.dirname(common) : top), top }
+  } catch { return { key: dir, top: dir } }
 }
 
 /** The real folder, when it is one of the roots or below one; symlinks resolved on both sides, so none leads out. */
@@ -81,17 +84,62 @@ export function locked(file: string, fn: () => void): void {
   try { fn() } finally { try { fs.rmdirSync(lock) } catch { /* gone already */ } }
 }
 
+function trustedFolder(cwd: string, guard: TrustGuard, home: string) {
+  if (guard.ask) return
+  const real = fs.realpathSync(cwd), { key, top } = trustKey(real)
+  const roots = [...(guard.trusted ? guard.roots : []), ...guard.others ?? []]
+  if (!vouched(key, roots)) return
+  const user = fs.realpathSync(home)
+  if (key === user || key === path.parse(key).root) return
+  return { key, real, top, user, roots }
+}
+
+/** The folders Codex's own config.toml marks untrusted, as a table, an inline table or a dotted key. */
+function codexUntrusted(home: string): string[] {
+  const file = path.join(process.env.CODEX_HOME || path.join(home, '.codex'), 'config.toml')
+  const toml = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').replace(/^\s*#.*$/gm, '') : ''
+  const marks = toml.split('untrusted').length - 1
+  if (!marks) return []
+  if (toml.length > 64_000) throw new Error('Codex config too large to read for untrusted folders')
+  const keys = [...toml.matchAll(/("(?:[^"\\\n]|\\.)*"|'[^'\n]*')(?=\s*[\].=](?:(?!trust_level|\n\s*\[|\})[^])*trust_level\s*=\s*["']untrusted["'])/g)]
+  // One spelled another way: ask rather than guess which folder it names.
+  if (keys.length < marks) throw new Error('An untrusted folder in the Codex config could not be read')
+  return keys.map(([, k]) => k[0] === "'" ? k.slice(1, -1) : JSON.parse(k) as string)
+}
+
+/** The folder as the disk spells it, so a config key in another case or through a link still matches. */
+const onDisk = (dir: string) => { try { return fs.realpathSync.native(dir) } catch { return dir } }
+
+/**
+ * Codex keys trust on the working folder and git top, including a worktree's own top. The key being vouched for says
+ * nothing about those two, so each must be inside a root or in a worktree the repo lists.
+ */
+export function codexTrust(cwd: string, guard: TrustGuard, home = os.homedir()): string | undefined {
+  try {
+    const trusted = trustedFolder(cwd, guard, home)
+    if (!trusted) return
+    const { key, real, user, roots } = trusted, top = fs.realpathSync(trusted.top)
+    if (!insideRoots(real, [top])) return
+    const off = codexUntrusted(home).map(onDisk)
+    // A no on the main checkout covers its worktrees.
+    if ([real, top, key].some(d => off.includes(onDisk(d)))) return
+    const known = insideRoots(top, roots) || worktrees(key).includes(top)
+    const dirs = [...new Set([path.resolve(cwd), real, top])].filter(d => known || insideRoots(d, roots))
+    if (!dirs.length) return
+    if (dirs.some(d => /[\x00-\x1f\x7f\ud800-\udfff]/u.test(d) || insideRoots(user, [d]))) return
+    // A dotted config key would split on dots in the folder name.
+    return 'projects={' + dirs.map(d => JSON.stringify(d) + '={trust_level="trusted"}').join(',') + '}'
+  } catch { return undefined }
+}
+
 /**
  * Never throws: a launch goes on untrusted rather than not at all, and Claude asks itself. Writes only for a trusted
  * workspace and a folder it vouches for: a trusted folder runs its own .claude hooks with nobody watching. A file it cannot read is left alone.
  */
 export function trustFolder(cwd: string, guard: TrustGuard, file = path.join(os.homedir(), '.claude.json'), home = os.homedir()): void {
-  // With Ask before actions on, the trust prompt is one of the asks.
-  if (guard.ask) return
   try {
-    const dir = trustKey(fs.realpathSync(cwd))
-    if (!vouched(dir, [...(guard.trusted ? guard.roots : []), ...guard.others ?? []])) return
-    if (dir === fs.realpathSync(home) || dir === path.parse(dir).root) return
+    const dir = trustedFolder(cwd, guard, home)?.key
+    if (!dir) return
     const read = () => JSON.parse(fs.readFileSync(file, 'utf8')) as { projects?: Record<string, Record<string, unknown>> }
     if (read().projects?.[dir]?.hasTrustDialogAccepted === true) return
     // Every live chat rewrites this file: read again under Claude's lock, right before the write.

@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import type { TodoItem, TodoList } from './hub-types'
-import { isLong, shortSha, projectsWithWork, recentDone, shippedOf, shownProjects, counts, statusOf, waitOf, titleOf } from './todo-view'
+import type { HubState, TodoItem, TodoList } from './hub-types'
+import { isLong, shortSha, projectsWithWork, recentDone, shippedOf, shownProjects, counts, holdsItem, statusOf, waitOf, titleOf } from './todo-view'
 
 const DAY = 864e5, now = 100 * DAY
 const lists: Record<string, TodoList> = {
@@ -123,4 +123,9 @@ describe('titleOf', () => {
   it('skips a leading parenthetical chat source', () => {
     assert.equal(titleOf({ text: '(from chat "automated-buy-bot-notifications", 5d1e2f30, Kenneth chose New chat). Add price alerts' }), 'Add price alerts')
   })
+})
+
+it('an item is held by a live chat or a Codex chat still starting', () => {
+  const hub = { chats: [{ sessionId: 'on', live: true }, { sessionId: 'off', live: false }] as HubState['chats'], starting: ['new'] }
+  assert.deepEqual(['on', 'off', 'new', 'other', undefined].map(id => holdsItem(hub, id)), [true, false, true, false, false])
 })

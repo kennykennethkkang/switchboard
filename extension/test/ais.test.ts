@@ -3,7 +3,8 @@
  */
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { AIS, chatTerminal, hermesMcp, pickCli, shareKitWithHermes, signedIn, closeChatTerminal, codexPaste, codexReady, codexRow, endedCodex, readCodexOwn, saveCodexOwn, lastCodexTurn, isCodexCommand, lastCodexPrompt, rolloutLines } from '../src/hub/ais'
+import { AIS, chatTerminal, hermesMcp, pickCli, shareKitWithHermes, signedIn, closeChatTerminal, codexPaste, codexReady, codexRow, endedCodex, readCodexOwn, saveCodexOwn, lastCodexTurn, isCodexCommand, lastCodexPrompt, rolloutLines, codexFirst } from '../src/hub/ais'
+import { randomUUID } from 'crypto'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
@@ -105,12 +106,32 @@ describe('ais', () => {
   })
 
   it('starts and resumes each AI with its own CLI', () => {
-    assert.equal(AIS.codex.startCommand({ text: "it's" }, 'posix'), `codex 'it'\\''s'`)
-    assert.equal(AIS.codex.startCommand({ text: 'it\u2019s' }, 'powershell'), "codex 'it\u2019\u2019s'")
-    assert.equal(AIS.codex.resumeCommand('abc'), 'codex resume --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust -p switchboard abc')
+    assert.equal(AIS.codex.startCommand({ text: "it's" }, 'posix'), `codex -c check_for_update_on_startup=false 'it'\\''s'`)
+    assert.equal(AIS.codex.startCommand({ text: 'it\u2019s' }, 'powershell'), "codex -c check_for_update_on_startup=false 'it\u2019\u2019s'")
+    assert.equal(AIS.codex.resumeCommand('abc'), 'codex resume --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust -p switchboard -c check_for_update_on_startup=false abc')
     assert.equal(AIS.claude.resumeCommand('abc'), 'claude --resume abc')
     assert.equal(AIS.claude.startCommand({ name: 'x' }, 'posix'), `claude --name 'x'`)
   })
+})
+
+it('lists an open Codex chat however old its rollout and however many newer ones there are', async t => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'codex-home-')), was = process.env.CODEX_HOME
+  process.env.CODEX_HOME = home
+  t.after(() => { if (was === undefined) delete process.env.CODEX_HOME; else process.env.CODEX_HOME = was; fs.rmSync(home, { recursive: true, force: true }) })
+  const write = (at: Date, id: string) => {
+    const dir = path.join(home, 'sessions', String(at.getFullYear()), String(at.getMonth() + 1).padStart(2, '0'), String(at.getDate()).padStart(2, '0'))
+    fs.mkdirSync(dir, { recursive: true })
+    const file = path.join(dir, `rollout-2026-01-01T00-00-00-${id}.jsonl`)
+    fs.writeFileSync(file, JSON.stringify({ type: 'session_meta', payload: { id, cwd: '/u/app' } }))
+    fs.utimesSync(file, at, at)
+  }
+  const now = Date.now(), quiet = randomUUID(), old = randomUUID()
+  write(new Date(now - 3_600_000), quiet)
+  write(new Date(now - 9 * 86_400_000), old)
+  for (let i = 0; i < 25; i++) write(new Date(now), randomUUID())
+  const listed = async (open?: Set<string>) => { const ids = (await AIS.codex.chats(open)).map(c => c.sessionId); return [quiet, old].map(id => ids.includes(id)) }
+  assert.deepEqual(await listed(), [false, false])
+  assert.deepEqual(await listed(new Set([quiet, old])), [true, true])
 })
 
 it('reads an unchanged rollout once: the same mtime returns the lines it read before', async () => {
@@ -315,4 +336,13 @@ describe('lastCodexTurn usage limit', () => {
     assert.equal(lastCodexTurn([hit, JSON.stringify({ type: 'event_msg', payload: { type: 'task_started' } })]).limit, undefined)
     assert.equal(lastCodexTurn([meta, ask]).limit, undefined)
   })
+})
+
+it('codexFirst keeps the whole first message, or a handoff\'s To: name, to tie a terminal by', () => {
+  const rollout = (id: string, message: string) => [JSON.stringify({ type: 'session_meta', payload: { id, cwd: '/u/a' } }), JSON.stringify({ type: 'event_msg', payload: { type: 'user_message', message } })]
+  const long = 'Fix the login page so that the session survives a reload and\n\nnever logs out'
+  assert.equal(codexRow(rollout('long', long), 0, 0, undefined, new Map(), new Map([['long', 'Login']]))?.name, 'Login')
+  assert.equal(codexFirst.get('long'), long.replace(/\s+/g, ' '))
+  codexRow(rollout('hand', 'Continue from /h/n.md: read it first'), 0, 0, () => 'To: My Proj v2\n')
+  assert.equal(codexFirst.get('hand'), 'My Proj v2')
 })

@@ -5,19 +5,23 @@ description: Benchmark every role agent (engineer, qa, researcher, Explore, desi
 
 # model-bench
 
-Each role runs headless as itself (`claude -p --agent <role>`, its own role file with the model and effort lines swapped) on fixed tasks, in a clean workspace with only `~/.claude/CLAUDE.md` loaded. Scoring follows what the task folder holds: `hidden/` tests, a `rubric.md` judge, or `answers.json` regexes.
+Each role runs headless as itself (`claude -p --agent <role>`, its own role file with the model and effort lines swapped) on fixed tasks, in a clean workspace with only `~/.claude/CLAUDE.md` loaded. Scoring follows what the task folder holds: `hidden/` tests (counted by `score.mjs` when the task has one), a `rubric.md` judge, or `answers.json` regexes.
 
-- engineer: t8 to t13 (small fixes and features; current models saturate them) and the projects p1 (greenfield service from a 200 line spec, 80 hidden tests) and p2 (cross-cutting feature plus interacting bugs in a 1,200 line codebase, 55 hidden tests). Projects get a $25 budget and 90 minutes.
-- qa: q1 to q3, reviews with planted bugs, Sonnet judge, false positives cost half a bug.
+- engineer: p3 (theatre week planner) and p4 (support triage page), each a page with 17 or 18 planted faults to find and fix against its DESIGN.md, 14 groups of hidden browser tests; p5, twelve slow functions to make fast enough for a CPU budget without changing an answer, 12 groups. t8 to t13, p1 (service from a 200 line spec) and p2 (feature plus bugs in a 1,200 line codebase) are still there, but current models score 95 to 100% on them.
+- qa: q4 and q5, the same two pages to review in a browser, Sonnet judge, false positives cost half a bug. q1 to q3 are code reviews that every current model passes.
 - researcher and Explore: r1 (lookups) and r2 (eight questions that need tracing across files).
-- designer d1, ops o1, growth g1: work graded by an Opus judge against a strict rubric, with every file the run created or changed.
+- designer: d2 and d3, the same two pages built to their DESIGN.md (d2 redesigns a rough page, bad contrast and all, d3 starts empty), 14 groups of hidden browser tests. d1 is a small page graded by a rubric.
+- d1, ops o1, growth g1: work graded by an Opus judge against a strict rubric, with every file the run created or changed.
+
+A group of hidden tests counts only when all its cases pass (`scripts/groups.mjs`), so one missed rule costs the whole feature. The page tasks need the `ui-check` skill next to this one: its Playwright and Chromium run the tests, and `browser.mjs` in the task folder opens the page for the agent inside the sandbox. p* projects, d2 and d3 get a $25 budget and 90 minutes, the rest $6 and 20 minutes; a run past its time is stopped together with the processes it started, and so are all runs when you stop the bench with Ctrl-C.
 
 ## Steps
 
 1. Check which models exist: `claude -p "Reply OK" --model <id> --output-format json` for any new id the user names. A 404 `unrecognized_model` means it is not out yet; say so and bench the aliases (`fable opus sonnet haiku`).
-2. Run it in the background (resumable, stops the queue on a usage limit; rerun the same command to continue). Default round, cheap tasks first:
-   `node <skill>/scripts/bench.mjs --tasks q3,r2,d1,o1,g1 --reps 2 --jobs 3 && node <skill>/scripts/bench.mjs --roles engineer --tasks p1,p2 --jobs 2`
-   `--models` narrows the models, `--roles` and `--tasks` the set, `--reps` repeats, and `--efforts medium,xhigh` runs every model at each effort level (arms show as `opus@xhigh`). Role files default to medium effort when they set none. Results land in `~/.claude/model-bench/results.json` and `report.txt`; `--report` reprints the table without running. `--agents <dir>` reads role files from that folder instead of `~/.claude/agents`, to compare role-file variants (one `--out` per variant). Run folders sit in the system temp dir: Claude Code refuses edits under `~/.claude`. `--rescore` re-judges kept rubric runs in place, once the bench has exited (a running chain rewrites results.json from memory); rows with no saved reply keep their score.
+2. Run it in the background (resumable, stops the queue on a usage limit; rerun the same command to continue). Default round:
+   `node <skill>/scripts/bench.mjs --tasks r2,o1,g1,q4,q5,p3,p4,p5,d2,d3 --reps 2 --jobs 2`
+   Give the same `--tasks` to `--report`, or the easy tasks of older rounds hide the gap.
+   `--models` narrows the models, `--roles` and `--tasks` the set, `--reps` repeats, and `--efforts medium,xhigh` runs every model at each effort level (arms show as `opus@xhigh`). Role files default to medium effort when they set none. Results land in `~/.claude/model-bench/results.json` and `report.txt`; `--report` reprints the table without running. When an alias has moved to a new model id, a run first moves its old rows to `results-stale.json`. `--agents <dir>` reads role files from that folder instead of `~/.claude/agents`, to compare role-file variants (one `--out` per variant). `--tasks-dir <dir>` benches tasks from another folder instead of `tasks/` (engineer takes every task there with `hidden/`; a task may ship `setup.mjs` and `score.mjs`, see `bench-kit/heavy/FORMAT.md`; give it its own `--out`). Run folders sit in the system temp dir: Claude Code refuses edits under `~/.claude`. `--rescore` re-judges kept rubric runs in place, once the bench has exited (a running chain rewrites results.json from memory); rows with no saved reply keep their score.
 3. Show the table per role (score, sd, cost, wall, output tokens) and the pick. Where a pricier model beats the pick by 10 points or more, say so with the numbers and let the user choose.
 4. Ask which picks to apply. Apply each by setting the `model:` line (and `effort:` when an effort arm won) of `~/.claude/agents/<role>.md` (the same file the gear's Role models rows write). In the claude-mods repo also update `kit/agents/<role>.md` so new installs get it.
 

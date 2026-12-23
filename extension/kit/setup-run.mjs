@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Runs a Switchboard setup plan (JSON steps from src/hub/setup.ts) on any OS.
 //   node setup-run.mjs plan.json [--dry-run]
-//   node setup-run.mjs --refresh          (skill copies already there, brought up to date at a window start)
+//   node setup-run.mjs --refresh          (refresh copies and pick up synced skills at window start)
 //   node setup-run.mjs --headers <name>   (the 21st headersHelper: prints {"<name>": key} from the OS store)
 // The 21st key comes from API_KEY_21ST in the env only, goes to the OS store by stdin or env, and is never printed.
 import { spawnSync } from 'node:child_process'
@@ -167,8 +167,9 @@ function replaceDir(from, to, opts) {
 
 /** Codex reads ~/.agents/skills: a skill on in ~/.claude/skills (not held in skills-archive) is copied there when missing, and again when it changed
  * and the copy is as this left it (or was the same before). An edited copy, a link and a GENERIC one (installOwnSkills refreshes those) stay. existing: a missing one is not added. True when it copied. */
-export function mirrorSkill(n, home = homedir(), log = () => {}, existing = false) {
-  const from = join(home, '.claude', 'skills', n), to = join(home, '.agents', 'skills', n)
+export function mirrorSkill(n, home = homedir(), log = () => {}, existing = false, synced) {
+  if (!plainName(n)) return false
+  const from = synced ?? join(home, '.claude', 'skills', n), to = join(home, '.agents', 'skills', n)
   const codexHome = process.env.CODEX_HOME || join(home, '.codex')
   if (!existsSync(join(from, 'SKILL.md')) || lstatSync(join(codexHome, 'skills', n), { throwIfNoEntry: false })) return false
   const st = lstatSync(to, { throwIfNoEntry: false })
@@ -176,23 +177,65 @@ export function mirrorSkill(n, home = homedir(), log = () => {}, existing = fals
   try {
     if (st) {
       if (!st.isDirectory() || isOurs(to)) return false
-      const had = digestOf(to, true), last = recorded(MIRRORED, home)[n]
-      if (had === digestOf(from)) { if (last !== had) record(MIRRORED, n, had, home); return false }
-      if (last !== had) return false
+      const last = recorded(MIRRORED, home)[n]
+      if (synced && !last?.sync) return false
+      const had = digestOf(to, true)
+      if (had === digestOf(from)) { if (!synced && last !== had) record(MIRRORED, n, had, home); return false }
+      if ((last?.sync ? last.digest : last) !== had) return false
     }
     // dereference: a claude-mods link lands as a copy.
     replaceDir(from, to, { dereference: true, filter: f => !JUNK.has(basename(f)) })
-    record(MIRRORED, n, digestOf(to), home)
+    const digest = digestOf(to)
+    record(MIRRORED, n, synced ? { sync: true, digest } : digest, home)
   } catch (e) { log(`${n}: could not copy for Codex (${e.message}), ${existsSync(to) ? 'the copy there stays' : 'not added'}.`); return false }
   log(`${st ? 'Updated' : 'Added'} skill ${n} for Codex`)
   return true
 }
 
-/** Every folder in ~/.claude/skills with a SKILL.md, mirrored for Codex by the same rules; the names added or updated. Plugin skills live under plugins/, so they never show here. */
+function standalone(dir) {
+  return readdirSync(dir, { withFileTypes: true }).every(f => {
+    if (JUNK.has(f.name)) return true
+    const file = join(dir, f.name)
+    return f.isDirectory() ? standalone(file) : f.isFile() && !readFileSync(file).includes('CLAUDE_PLUGIN_ROOT')
+  })
+}
+
+/** Local skills take precedence over claude.ai sync, and one held in skills-archive is not taken from it. Never adopt an existing folder as a sync copy.
+ * existing (a window start, which nobody clicked): a copy the user deleted stays gone. */
 export function mirrorAllSkills(home = homedir(), log = () => {}, existing = false) {
   const root = join(home, '.claude', 'skills')
-  if (!existsSync(root)) return []
-  return readdirSync(root).filter(n => !n.startsWith('.') && mirrorSkill(n, home, log, existing))
+  const local = existsSync(root) ? readdirSync(root) : []
+  const changed = local.filter(n => !n.startsWith('.') && mirrorSkill(n, home, log, existing))
+  const sync = join(home, '.claude', 'plugins', 'synced')
+  const config = join(process.env.CODEX_HOME || join(home, '.codex'), 'config.toml')
+  const dirs = dir => lstatSync(dir, { throwIfNoEntry: false })?.isDirectory()
+    ? readdirSync(dir, { withFileTypes: true }).filter(d => d.isDirectory() && !d.name.startsWith('.')).map(d => d.name) : []
+  const keep = new Set(local), archive = join(home, '.claude', 'skills-archive')
+  try {
+    const toml = existsSync(config) ? readFileSync(config, 'utf8') : ''
+    const plugins = new Set([...toml.matchAll(/^\[plugins\."([^"@]+)@[^"]+"\]/gm)].map(m => m[1]))
+    for (const account of dirs(sync)) for (const plugin of dirs(join(sync, account))) {
+      if (plugins.has(plugin.replace(/~g\d+$/, ''))) continue
+      const skills = join(sync, account, plugin, 'skills')
+      for (const n of dirs(skills)) {
+        if (!plainName(n) || keep.has(n) || plugins.has(n) || lstatSync(join(archive, n), { throwIfNoEntry: false })) continue
+        const from = join(skills, n)
+        if (!existsSync(join(from, 'SKILL.md'))) continue
+        keep.add(n)
+        if (standalone(from) && mirrorSkill(n, home, log, existing && Object.hasOwn(recorded(MIRRORED, home), n), from)) changed.push(n)
+      }
+    }
+    for (const [n, last] of Object.entries(recorded(MIRRORED, home))) {
+      if (!last?.sync || !plainName(n) || keep.has(n)) continue
+      const to = join(home, '.agents', 'skills', n)
+      const st = lstatSync(to, { throwIfNoEntry: false })
+      // A copy the user deleted keeps its record, so it stays gone if the source comes back.
+      if (!st?.isDirectory() || digestOf(to, true) !== last.digest) continue
+      rmSync(to, { recursive: true })
+      record(MIRRORED, n, undefined, home)
+    }
+  } catch (e) { log(`Could not refresh synced skills for Codex (${e.message}).`) }
+  return changed
 }
 
 /** Clones the repo and sweeps each named skill (by its SKILL.md name, under k.path, default skills) before copying it into ~/.claude/skills.
@@ -291,7 +334,7 @@ export function installOwnSkills(k, { home = homedir(), log = console.log, root 
 // Claude's and Codex's, in the order mirrorAllSkills wants them.
 const OWN_ROOTS = [join('.claude', 'skills'), join('.agents', 'skills')]
 
-/** A window start: what Set up copied, brought up to date. Only copies that exist and nobody edited; nothing is added. */
+/** A window start: refresh unedited copies and add synced skills not copied before. */
 export function refreshSkills(kit = dirname(fileURLToPath(import.meta.url)), home = homedir(), log = console.log) {
   const names = JSON.parse(readFileSync(join(kit, 'setup.json'), 'utf8')).own ?? []
   for (const root of OWN_ROOTS) installOwnSkills({ from: join(kit, 'skills'), names }, { home, log, root, existing: true })

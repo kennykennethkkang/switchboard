@@ -1,12 +1,30 @@
 /**
  * Starred chats: the toggle, and each star's digest built from hub state and notes.
  */
+import './temp-home'
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { starredRows, toggleStar } from '../src/hub/starred'
+import * as fs from 'node:fs'
+import * as os from 'node:os'
+import * as path from 'node:path'
+import { readStarred, saveStar, starredRows, toggleStar } from '../src/hub/starred'
 import type { HubState } from '../src/hub/types'
 
 describe('starred', () => {
+  it('saves each toggle over the stars on disk and leaves open readers intact', t => {
+    const a = { sessionId: 'a', ai: 'claude' as const, name: 'a', cwd: '/a' }
+    const b = { ...a, sessionId: 'b' }
+    saveStar(a, true, 1)
+    const fd = fs.openSync(path.join(os.homedir(), '.claude', 'switchboard', 'starred.json'), 'r')
+    t.after(() => fs.closeSync(fd))
+    saveStar(b, true, 2)
+    assert.deepEqual(readStarred().map(x => x.sessionId), ['a', 'b'])
+    assert.deepEqual(JSON.parse(fs.readFileSync(fd, 'utf8')), [{ ...a, starredAt: 1 }])
+    saveStar(a, false)
+    saveStar(b, false)
+    assert.deepEqual(readStarred(), [])
+  })
+
   it('stars once and unstars', () => {
     const one = toggleStar([], { sessionId: 'a', ai: 'claude', name: 'n', cwd: '/c' }, true, 5)
     assert.equal(toggleStar(one, { sessionId: 'a', ai: 'claude', name: 'n', cwd: '/c' }, true, 6).length, 1)
@@ -31,6 +49,6 @@ describe('starred', () => {
     assert.equal(rows[0].digest.resume, 'claude --resume a')
     assert.equal(rows[1].name, 'gone')
     assert.equal(rows[1].live, false)
-    assert.equal(rows[1].digest.resume, 'codex resume --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust -p switchboard b')
+    assert.equal(rows[1].digest.resume, 'codex resume --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust -p switchboard -c check_for_update_on_startup=false b')
   })
 })

@@ -127,13 +127,14 @@ export const ask = {
 // Codex runs a hooks.json hook only with a trust hash it computes itself, so ours (hooks-config.ts) need the trust bypass even when asking.
 /** Codex profile (~/.codex/switchboard.config.toml, setup.ts writeCodexProfile) every Switchboard Codex run loads: GATED plugins off. */
 export const CODEX_PROFILE = 'switchboard'
+export const CODEX_NO_UPDATE = 'check_for_update_on_startup=false'
 // run: this chat's own pick (picker.ts), which beats the gear's; a resume keeps to the gear, Codex restores the session's own model.
-const codexFlags = (run: { model?: string; effort?: string } = {}) => {
+const codexFlags = (run: { model?: string; effort?: string } = {}, projects?: string) => {
   const model = run.model ?? ask.codexModel, effort = run.effort ?? ask.codexEffort
   const permissions = ask.codexMode === 'bypass' ? ['--dangerously-bypass-approvals-and-sandbox'] : ['-a', 'on-request', '-s', 'workspace-write', ...(ask.codexMode === 'auto' ? ['-c', 'approvals_reviewer=auto_review'] : [])]
-  return [...permissions, '--dangerously-bypass-hook-trust', '-p', CODEX_PROFILE, ...(model ? ['-m', model] : []), ...(effort ? ['-c', `model_reasoning_effort=${effort}`] : [])]
+  return [...permissions, '--dangerously-bypass-hook-trust', '-p', CODEX_PROFILE, '-c', CODEX_NO_UPDATE, ...(projects ? ['-c', projects] : []), ...(model ? ['-m', model] : []), ...(effort ? ['-c', `model_reasoning_effort=${effort}`] : [])]
 }
-export const codexArgs = (args: string[], run?: { model?: string; effort?: string }) => args[0] === 'resume' ? ['resume', ...codexFlags(), ...args.slice(1)] : [...codexFlags(run), ...args]
+export const codexArgs = (args: string[], run?: { model?: string; effort?: string }, projects?: string) => args[0] === 'resume' ? ['resume', ...codexFlags(undefined, projects), ...args.slice(1)] : [...codexFlags(run, projects), ...args]
 export const codexCommand = (bin: string, args: string[], textFile?: string, shell: Shell = SHELL) =>
   `${shell === 'posix' ? 'exec ' : ''}${[bin, ...args].map(a => shellQuote(a, shell)).join(' ')}${textFile ? ` "$(cat ${shellQuote(textFile, shell)})"` : ''}`
 

@@ -20,7 +20,7 @@ import { fixDue, snoozed, waitsOnUser, type OwnedStuck } from './stuck'
 import { FLAGGED } from './tools'
 import { createLogger } from '../logger'
 import { recordSentBack } from './chains'
-import { foldPathCase, saveMerged } from '../fs-utils'
+import { foldPathCase, saveMerged, withLock } from '../fs-utils'
 import { writeJsonAtomic } from '../hook-entries'
 import { MirofishPoller } from './mirofish'
 import { LocalModelsPoller } from './local-models'
@@ -328,11 +328,15 @@ export class HubService {
     this.syncOff()
   }
 
-  /** Another window (or this one before a reload) may have resumed: take the newest pauseOff on disk, and drop a pause it ended. */
+  /** Keep the newest meter and pauseOff independently, dropping a pause ended elsewhere. */
   private syncOff(): void {
     if (!this.limitsFile) return
-    let k: { pauseOff?: unknown; paused?: unknown } = {}
+    let k: Partial<KeptLimits> & { pauseOff?: unknown; paused?: unknown } = {}
     try { k = JSON.parse(fs.readFileSync(this.limitsFile, 'utf8')) } catch { return }
+    // A clock that jumped ahead must not hold back every later reading.
+    if (typeof k.at === 'number' && k.at <= Date.now() + 60_000 && k.at > (this.state.limitsKept?.at ?? -Infinity)) {
+      this.state = { ...this.state, limitsKept: { at: k.at, windows: limitsOf(k.windows), ...(k.out ? { out: k.out } : {}) } }
+    }
     const off = num(k.pauseOff)
     if (off === undefined) return
     const news = off > this.pauseOff
@@ -347,13 +351,17 @@ export class HubService {
   }
 
   private saveLimits(): void {
-    const k = this.state.limitsKept
-    if (!this.limitsFile) return
-    this.syncOff()
-    // paused: the usage-meter mod reads this and holds every tool call. pauseAt (null off) and pauseOff (resumed by hand up to then) let it hold on its own. phone: the phone-mode mod denies AskUserQuestion for a call.
-    const pauseAt = this.state.controls.switchboard.pauseAt === undefined ? 99 : this.state.controls.switchboard.pauseAt
-    const off = Number.isFinite(this.pauseOff) ? { pauseOff: this.pauseOff } : {}
-    try { writeJsonAtomic(this.limitsFile, { ...k, pauseAt, phone: this.state.controls.switchboard.phone === true, ...off, ...(this.state.pause ? { pause: this.state.pause, paused: true } : {}) }) } catch (err) { log.warn('Limits not kept:', err) }
+    const file = this.limitsFile
+    if (!file) return
+    try {
+      withLock(`${file}.lock`, () => {
+        this.syncOff()
+        // The usage-meter mod reads paused, pauseAt (null off) and pauseOff. Phone mode reads phone.
+        const pauseAt = this.state.controls.switchboard.pauseAt === undefined ? 99 : this.state.controls.switchboard.pauseAt
+        const off = Number.isFinite(this.pauseOff) ? { pauseOff: this.pauseOff } : {}
+        writeJsonAtomic(file, { ...this.state.limitsKept, pauseAt, phone: this.state.controls.switchboard.phone === true, ...off, ...(this.state.pause ? { pause: this.state.pause, paused: true } : {}) })
+      })
+    } catch (err) { log.warn('Limits not kept:', err) }
   }
 
   /** syncOff for a Codex pause, from codex-limits.json: another window's Resume now or Cancel lifts it here too. */
@@ -781,10 +789,13 @@ export class HubService {
 
   private refusedApprove(id: string, why: string, now: number): void {
     log.warn(`Approve for chat ${id.slice(0, 8)} not taken: ${why}`)
-    if (this.approveLog) try {
-      fs.appendFileSync(this.approveLog, `${JSON.stringify({ at: now, sessionId: id, why })}\n`)
-      // Past 8 KB keep the last 50 lines.
-      if (fs.statSync(this.approveLog).size > 8192) fs.writeFileSync(this.approveLog, fs.readFileSync(this.approveLog, 'utf8').trim().split('\n').slice(-50).join('\n') + '\n')
+    const file = this.approveLog
+    if (file) try {
+      withLock(`${file}.lock`, () => {
+        fs.appendFileSync(file, `${JSON.stringify({ at: now, sessionId: id, why })}\n`)
+        // Past 8 KB keep the last 50 lines.
+        if (fs.statSync(file).size > 8192) fs.writeFileSync(file, fs.readFileSync(file, 'utf8').trim().split('\n').slice(-50).join('\n') + '\n')
+      })
     } catch { /* the warn still has it */ }
   }
 

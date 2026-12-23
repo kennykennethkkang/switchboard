@@ -3,7 +3,7 @@ import './temp-home'
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import * as fs from 'node:fs'
+import fs from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
 import { approvalBlock, APPROVE_OPTIONS, APPROVE_QUESTION, closingPick, approvedFields, closeApproved, closeApprovedRetry, idleResearch, RESEARCH_IDLE_MS, staysOpenOnApprove, LIVE_SUB_MS, ourTerminal, readDoneCheck, stampedChats } from '../src/hub/approve'
@@ -214,6 +214,31 @@ describe('HubService temp filter', () => {
     const row = JSON.parse(fs.readFileSync(log, 'utf8').trim())
     assert.deepEqual(row, { at: 1000, sessionId: 'r2', why: 'subagents still running: a1' })
   })
+  it("keeps another window's refusal during a trim", t => {
+    const log = path.join(os.homedir(), '.claude', 'switchboard', 'approve.log')
+    fs.writeFileSync(log, 'x'.repeat(8193) + '\n')
+    const a = new HubService(), b = new HubService()
+    a.approveLog = b.approveLog = log
+    const refuse = (hub: HubService, session_id: string) => {
+      const base = { session_id, cwd: '/Users/k/proj' }
+      const questions = [{ question: APPROVE_QUESTION, options: [{ label: 'Approve' }, { label: 'Send back' }] }]
+      hub.hook({ ...base, hook_event_name: 'SubagentStart', agent_id: 'a1', agent_type: 'engineer' })
+      hub.hook({ ...base, hook_event_name: 'PostToolUse', tool_name: 'AskUserQuestion', tool_input: { questions }, tool_response: { answers: { [APPROVE_QUESTION]: 'Approve' } } })
+    }
+    let waiting = true
+    const read = fs.readFileSync
+    t.mock.method(fs, 'readFileSync', (...args: Parameters<typeof read>) => {
+      const data = read(...args)
+      if (args[0] === log && waiting && !fs.existsSync(`${log}.lock`)) {
+        waiting = false
+        refuse(b, 'b')
+      }
+      return data
+    })
+    refuse(a, 'a')
+    if (waiting) refuse(b, 'b')
+    assert.deepEqual(read(log, 'utf8').trim().split('\n').slice(1).map(line => JSON.parse(line).sessionId), ['a', 'b'])
+  })
   it('keeps the approval log to its last 50 lines', () => {
     const log = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'approve-log-')), 'approve.log')
     fs.writeFileSync(log, Array.from({ length: 200 }, (_, i) => JSON.stringify({ at: i, sessionId: 'x', why: 'w'.repeat(60) })).join('\n') + '\n')
@@ -391,6 +416,9 @@ describe('idleResearch', () => {
     const chats = [row('done'), row('fresh', { updatedAt: now - 60_000 }), row('busy', { status: 'busy' }), row('project', { cwd: '/repo' }), row('gone', { live: false }), row('asking')]
     const asking = { sessionId: 'asking', cwd: RESEARCH_ROOT, state: 'needs-you', roles: [], tasks: [], startedAt: 0, at: 0, ask: { kind: 'question' } }
     assert.deepEqual(idleResearch(chats, [asking as never], now), ['done'])
+  })
+  it('counts a reopened Codex chat from its opening, not its last turn', () => {
+    assert.deepEqual(idleResearch([row('old', { openedAt: now - 60_000 }), row('done', { openedAt: 0 })], [], now), ['done'])
   })
   it('keeps one waiting on an answer in text', () => {
     const p = { sessionId: 'text', cwd: RESEARCH_ROOT, state: 'needs-you', question: 'Fix it?', roles: [], tasks: [], startedAt: 0, at: 0 }

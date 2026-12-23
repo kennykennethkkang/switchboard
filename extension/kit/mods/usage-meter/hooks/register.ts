@@ -4,7 +4,7 @@
 import type { EngineInterface, Register } from 'claude-code'
 import { budgetDenial, pausedDenial, readCompany, startsToday } from './company'
 import { askHome, count, midTurnNote, ownerOf, poll, postLive, readNote, settle, start } from './feed'
-import { ASK, ASK_RULE, EDITS, ERRORS_KEPT, FRESH, KEEP, KEPT_TOOLS, OWN, RECALL, RESULTS_KEPT, afterTool, checkFresh, errorEntry, freshStart, handedOff, handoff, heldBack, notePlan, noteTasks, restoreFeed, saveFeed, stagesRule, wrapUp } from './handoff'
+import { ASK, ASK_RULE, EDITS, ERRORS_KEPT, FRESH, KEEP, KEPT_TOOLS, OWN, RECALL, RESULTS_KEPT, afterTool, asksApproval, checkFresh, errorEntry, freshStart, handedOff, handoff, heldBack, notePlan, noteTasks, restoreFeed, saveFeed, stagesRule, unanswered, wrapUp } from './handoff'
 import { POLL_MS, cwdOf, homeDir, norm, post } from './hub'
 import { carryGoal, indefiniteAsk, indefiniteDenial, indefiniteStop, noteWrap } from './indefinite'
 import { fiveHour, heldNow, holdTick, noteActive } from './limits'
@@ -111,6 +111,7 @@ export const register: Register = on => {
     if (e.isMeta || e.command || e.origin?.kind === 'task-notification' || e.text.startsWith(OWN) || e.text.startsWith('<task-notification>')) return next(e)
     await restoreFeed($).catch(() => undefined)
     feed.nudge = undefined
+    feed.approval = false
     feed.stopped = []
     feed.prompt = redact(e.text).replace(/\s+/g, ' ').slice(0, 200)
     feed.ask = redact(e.text)
@@ -186,7 +187,11 @@ export const register: Register = on => {
     notePlan(file)
     if (tool.startsWith('mcp__')) await count($, ownerOf(tool)).catch(() => undefined)
     await restoreFeed($).catch(() => undefined)
+    const asks = tool === 'AskUserQuestion' && !(e as { agentId?: string }).agentId
+    // Saved before the wait: the question can stay open for 2 h, past a turn end or a reload.
+    if (asks) { feed.approval = asksApproval((e as { questions?: unknown }).questions); await saveFeed($).catch(() => undefined) }
     const ran = await next(e)
+    if (asks && !unanswered(ran)) { feed.approval = false; await saveFeed($).catch(() => undefined) }
     if (ran.deny === undefined) {
       // Only an edit that ran: a denied one would read as this chat editing a file it never wrote.
       if (EDITS.has(tool) && typeof file === 'string') feed.file = norm(file)

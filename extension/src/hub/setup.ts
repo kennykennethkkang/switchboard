@@ -6,6 +6,7 @@ import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import type { ApiKey } from './types'
+import { readJsonOr } from '../fs-utils'
 import { cliCall } from './windows'
 import { CODEX_PROFILE } from './projects'
 import { GATED } from './tools'
@@ -33,8 +34,29 @@ export type Tool = { uv: string; skill?: { repo: string; path: string; name: str
 /** What Codex has, from its config.toml. */
 /** askOld: the switchboard entry was added without --codex, so Codex lacks chats_wait, chats_check, hub_ask and hub_recall. */
 export type CodexState = { plugins: string[]; marketplaces: string[]; mcps: string[]; askOld?: true }
+type PluginList = Pick<SetupKit, 'plugins' | 'marketplaces'>
 /** What the machine has: plugin ids, marketplace names, user-scope MCP server names; plain: those holding a literal header, left out of mcps. */
-export type SetupState = { plugins: string[]; marketplaces: string[]; mcps: string[]; plain: string[]; codex: CodexState }
+export type SetupState = { plugins: string[]; marketplaces: string[]; mcps: string[]; plain: string[]; codex: CodexState; claudeTools?: PluginList }
+
+/** Prefer the kit's source and keep any marketplace Codex already uses for the same plugin. */
+export function codexMissing({ codex, claudeTools }: SetupState, kit?: PluginList): PluginList {
+  const seen = new Set(codex.plugins.map(id => id.split('@')[0]))
+  const repos = { ...claudeTools?.marketplaces, ...kit?.marketplaces }
+  const marketplaces: Record<string, string> = {}, plugins: string[] = []
+  for (const id of [...(kit?.plugins ?? []), ...(claudeTools?.plugins ?? [])]) {
+    if (!/^[a-z0-9][\w.-]*@[a-z0-9][\w.-]*$/i.test(id)) continue
+    const [name, market] = id.split('@')
+    if (seen.has(name) || market === CLAUDE_ONLY || market === 'kenneth-mods') continue
+    if (!codex.marketplaces.includes(market)) {
+      const repo = repos[market]
+      if (typeof repo !== 'string' || !/^[a-z0-9][a-z0-9-]*\/[a-z0-9_][\w.-]*$/i.test(repo)) continue
+      marketplaces[market] = repo
+    }
+    plugins.push(id)
+    seen.add(name)
+  }
+  return { plugins, marketplaces }
+}
 
 /** The terminal's env carries the key; kit/setup-run.mjs moves it to the OS secret store, never into a command or config. */
 export const KEY_ENV = 'API_KEY_21ST'
@@ -95,9 +117,9 @@ export function setupSteps(kit: SetupKit, o: SetupState & { key21st: boolean; mo
   // Codex gets the same kit; the mods are Claude hooks, so they stay out.
   const cx = o.codex
   const codex = (label: string, ...args: string[]) => out.push({ label: `${label} (Codex)`, needs: ['codex'], run: ['codex', ...args] })
-  // The Codex plugin drives Codex from Claude, so Codex itself never gets it.
-  for (const [name, repo] of Object.entries(kit.marketplaces)) if (name !== CLAUDE_ONLY && !cx.marketplaces.includes(name)) codex(name, 'plugin', 'marketplace', 'add', repo)
-  for (const id of kit.plugins) if (!id.endsWith(`@${CLAUDE_ONLY}`) && !cx.plugins.includes(id)) codex(id, 'plugin', 'add', id)
+  const missing = codexMissing(o, kit)
+  for (const [name, repo] of Object.entries(missing.marketplaces)) codex(name, 'plugin', 'marketplace', 'add', repo)
+  for (const id of missing.plugins) codex(id, 'plugin', 'add', id)
   for (const m of kit.mcps) {
     if (cx.mcps.includes(m.name)) continue
     if (keyed.has(m.name)) {
@@ -171,10 +193,22 @@ export function writeCodexProfile(home: string): void {
 
 export function setupState(home: string): SetupState {
   const plugins = path.join(home, '.claude', 'plugins')
+  const installed = (readJsonOr(path.join(plugins, 'installed_plugins.json')) as { plugins?: Record<string, { scope?: string; installPath?: string }[]> } | undefined)?.plugins ?? {}
+  const known = (readJsonOr(path.join(plugins, 'known_marketplaces.json')) ?? {}) as Record<string, { source?: { source?: string; repo?: string } }>
+  const enabled = (readJsonOr(path.join(home, '.claude', 'settings.json')) as { enabledPlugins?: Record<string, boolean> } | undefined)?.enabledPlugins
+  const tools = Object.keys(installed).filter(id => {
+    const entries = installed[id]
+    if (enabled?.[id] !== true || !Array.isArray(entries)) return false
+    const dir = (entries.find(e => e?.scope === 'user') ?? entries[0])?.installPath
+    return typeof dir === 'string' && path.isAbsolute(dir) && ['skills', 'commands', 'agents', '.mcp.json'].some(f => fs.existsSync(path.join(dir, f)))
+  })
+  const repos: Record<string, string> = {}
+  for (const [name, m] of Object.entries(known)) if (m?.source?.source === 'github' && typeof m.source.repo === 'string') repos[name] = m.source.repo
   const plainOnes = names(path.join(home, '.claude.json'), j => Object.fromEntries(Object.entries((j.mcpServers ?? {}) as object).filter(([, m]) => plain(m))))
   return {
-    plugins: names(path.join(plugins, 'installed_plugins.json'), j => j.plugins),
-    marketplaces: names(path.join(plugins, 'known_marketplaces.json'), j => j),
+    plugins: Object.keys(installed),
+    marketplaces: Object.keys(known),
+    ...(tools.length ? { claudeTools: { plugins: tools, marketplaces: repos } } : {}),
     mcps: names(path.join(home, '.claude.json'), j => j.mcpServers).filter(n => !plainOnes.includes(n)),
     plain: plainOnes,
     codex: codexState(path.join(process.env.CODEX_HOME || path.join(home, '.codex'), 'config.toml')),

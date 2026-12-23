@@ -381,6 +381,31 @@ test('a Codex role run (SWITCHBOARD_ROLE_RUN set) posts its events tagged role_r
   }
 })
 
+test('a Codex prompt posts the pid of the Codex that ran the hook; a Claude prompt and a codex exec inside a chat do not', async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-codex-pid-'))
+  const dir = path.join(home, '.claude', 'switchboard')
+  fs.mkdirSync(dir, { recursive: true })
+  const script = path.join(home, 'hook.js')
+  fs.writeFileSync(script, getHookScriptContent())
+  const got: string[] = []
+  const s = await new Promise<http.Server>(resolve => {
+    const srv = http.createServer((req, res) => { let b = ''; req.on('data', c => { b += c }); req.on('end', () => { got.push(b); res.end() }) })
+    srv.listen(0, '127.0.0.1', () => resolve(srv))
+  })
+  fs.writeFileSync(path.join(dir, 'aa-1.json'), JSON.stringify({ pid: process.pid, port: (s.address() as { port: number }).port, workspace: home }))
+  try {
+    for (const [turn, thread] of [[{ turn_id: 't' }, ''], [{}, ''], [{ turn_id: 't' }, 'outer']] as const) {
+      const child = spawn(process.execPath, [script], { env: { ...process.env, HOME: home, USERPROFILE: home, CODEX_THREAD_ID: thread } })
+      child.stdin.end(JSON.stringify({ cwd: home, session_id: 's', hook_event_name: 'UserPromptSubmit', ...turn }))
+      await new Promise(resolve => child.on('exit', resolve))
+    }
+    assert.deepEqual(got.map(b => JSON.parse(b).codex_pid), [process.pid, undefined, undefined])
+  } finally {
+    s.close()
+    fs.rmSync(home, { recursive: true, force: true })
+  }
+})
+
 test('with no editor window live, the app gets the chat; when a window is live, both receive it', async () => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-app-'))
   const appDir = path.join(home, '.claude', 'switchboard-app')

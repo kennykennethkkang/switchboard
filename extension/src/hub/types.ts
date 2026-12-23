@@ -293,6 +293,8 @@ export type HubState = {
   ship?: ShipRepo[]
   /** The to-do list by project folder (todo.ts); an older extension sends none. */
   todos?: Record<string, TodoList>
+  /** Stand-in chat ids To-do items are held under while their chat starts. */
+  starting?: string[]
   /** Jev per project folder (jev-project.ts); an older extension sends none. */
   jevProjects?: Record<string, JevProject>
   mirofish?: MirofishState
@@ -401,7 +403,7 @@ export type StageRun = { run: string; sessionId?: string; at: number; stages: St
 /** A role smart model switch moved to another model, from model-learn.json. resolvedBy: who settled it. */
 export type Escalation = { project: string; role: string; files: string[]; from: string; to: string; reason: string; at: number; resolvedBy?: string }
 /** One running chat, and why it may be missing from the Claude app. fill: a Codex chat's context, 0..1. chain: the handoff chain it is in. takes: the message box reaches it. */
-export type ChatRow = { pid: number; sessionId: string; name?: string; cwd: string; status?: string; /** When Claude Code last changed status (busy, waiting, idle, shell), and what a waiting one waits for. */ statusAt?: number; waitingFor?: string; version?: string; kind?: string; updatedAt?: number; bridgeId?: string; link: string; live: boolean; why: string[]; ai?: AiId; fill?: number; chain?: string; takes?: boolean; /** The repo's name (projectName), so a chat in switchboard/extension reads switchboard. */ project?: string; /** Chats started from one split message share it. */ group?: string; /** Goal budget card: ms since the chat started, its cost so far (usage feed) and its Run indefinitely limits. */ elapsedMs?: number; costUsd?: number; budget?: IndefiniteBudget; checkBack?: CheckBack; /** Runs in a dev container: pid 0 (its own pid means nothing on the Mac), live from Docker, and no mods in there, so messages are typed into its terminal. */ container?: true }
+export type ChatRow = { pid: number; sessionId: string; name?: string; cwd: string; status?: string; /** When Claude Code last changed status (busy, waiting, idle, shell), and what a waiting one waits for. */ statusAt?: number; waitingFor?: string; version?: string; kind?: string; updatedAt?: number; /** When this Codex chat's terminal opened: it counts as idle from then at the earliest. */ openedAt?: number; bridgeId?: string; link: string; live: boolean; why: string[]; ai?: AiId; fill?: number; chain?: string; takes?: boolean; /** The repo's name (projectName), so a chat in switchboard/extension reads switchboard. */ project?: string; /** Chats started from one split message share it. */ group?: string; /** Goal budget card: ms since the chat started, its cost so far (usage feed) and its Run indefinitely limits. */ elapsedMs?: number; costUsd?: number; budget?: IndefiniteBudget; checkBack?: CheckBack; /** Runs in a dev container: pid 0 (its own pid means nothing on the Mac), live from Docker, and no mods in there, so messages are typed into its terminal. */ container?: true }
 
 /** A terminal in this window: who opened it, the chat in it and how that chat is doing. id: per window, until reload. */
 export type TerminalRow = { id: number; owner: 'switchboard' | 'user'; name: string; state: 'running' | 'ended' | 'exited'; sessionId?: string; chat?: string }

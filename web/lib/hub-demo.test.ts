@@ -179,6 +179,8 @@ test('a demo run starts the picked item and its prerequisite, like the extension
   assert.ok(chat)
   assert.equal(todo.find(t => t.id === 'dt2')?.chat, chat)
   assert.equal(todo.find(t => t.id === 'dt4')?.chat, undefined)
+  const codex = demoApply(demoHub(0), { type: 'hub-todo-run', path: at, ids: ['dt1'], ai: 'codex' })
+  assert.equal(codex.chats[0].ai, 'codex')
 })
 
 test('demo sign-ins name only folders the projects list has', () => {
@@ -374,4 +376,11 @@ test('demo deploy runs from the button, then finishes; auto deploy toggles', () 
   assert.equal(run?.state, 'running')
   assert.equal(demoTick(h, run!.at + 5000).deploys?.find(d => d.path === at)?.last?.state, 'done')
   assert.equal(demoApply(h, { type: 'hub-deploy-auto', path: at, on: false }).deploys?.find(d => d.path === at)?.auto, false)
+})
+
+test('demoApply: a new Codex chat stays a Codex chat and keeps its loop', () => {
+  const h = demoApply(demoHub(), { type: 'hub-new-chat', path: '/u/app', text: 'Watch the build', remote: false, ai: 'codex', loop: { mode: 'timer', everyMin: 30 } })
+  assert.equal(h.chats[0].ai, 'codex')
+  assert.equal(h.chats[0].checkBack?.everyMin, 30)
+  assert.equal(demoApply(demoHub(), { type: 'hub-new-chat', path: '/u/app', text: 'Fix', remote: false }).chats[0].ai, undefined)
 })

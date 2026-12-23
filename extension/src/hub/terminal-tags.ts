@@ -1,5 +1,6 @@
 /** Who opened each VS Code terminal: Switchboard (a chat's, tagged at creation) or the user. No vscode import, so tests inject terminals. */
 import * as path from 'path'
+import { LIVE_MS } from './ais'
 import type { ChatProgress, ChatRow, TerminalRow, WindowColor } from './types'
 
 export const ANSI: Record<WindowColor, string> = {
@@ -95,6 +96,13 @@ export class TerminalTags<T extends Term> {
     this.lost.delete(sessionId)
   }
 
+  /** The terminal runs another chat now. */
+  move(t: T, sessionId: string): void {
+    const tag = this.tags.get(t)
+    if (tag) { tag.sessionId = undefined; tag.at = this.now() }
+    this.host(t, sessionId)
+  }
+
   /** Live chats found in a terminal by pid (ais.chatTerminal). */
   async bindLive(chats: ChatRow[], locate: (pid: number) => Promise<T | undefined>): Promise<void> {
     const bound = new Set([...this.tags.values()].map(t => t.sessionId))
@@ -104,8 +112,8 @@ export class TerminalTags<T extends Term> {
       if (!t) continue
       // A new chat started in a terminal whose old one ended (a reload memo keeps the old tie): it is the new chat's now.
       const tag = this.tags.get(t)
-      if (tag?.sessionId && !live.has(tag.sessionId)) { tag.sessionId = undefined; tag.at = this.now() }
-      this.host(t, c.sessionId)
+      if (tag?.sessionId && !live.has(tag.sessionId)) this.move(t, c.sessionId)
+      else this.host(t, c.sessionId)
     }
   }
 
@@ -146,7 +154,9 @@ export class TerminalTags<T extends Term> {
    * Ended = the terminal's process exited, or the chat is listed as not live; a chat missing from the list is not
    * enough, a failed read lists none. */
   closeEnded(chats: ChatRow[], approved: ReadonlyMap<string, number>): number {
-    const ended = new Set(chats.filter(c => !c.live).map(c => c.sessionId))
+    // A Codex chat is live as long as its terminal is open, so once approved it ends by staying idle.
+    const over = (c: ChatRow) => c.ai === 'codex' ? c.status !== 'busy' && this.now() - (c.updatedAt ?? 0) >= LIVE_MS : !c.live
+    const ended = new Set(chats.filter(over).map(c => c.sessionId))
     let n = 0
     for (const [t, tag] of this.tags) {
       const at = tag.sessionId ? approved.get(tag.sessionId) : undefined

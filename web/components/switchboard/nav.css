@@ -145,6 +145,7 @@
   .hub-chats { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 479px) { .hub-col > .hub-top > .hub-note[title='Sample data: no editor window is connected'] { display: none; } }
+@media (max-width: 760px) { .nc-dialog .cv-seg { flex-wrap: wrap; } .nc-dialog .cv-seg button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; padding-inline: 9px; } }
 @media (max-width: 760px) { .nc-dialog { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); border-radius: 12px; } }
 @media (pointer: coarse) { .nav-find, .nav-item, .nav-coder { min-height: 44px; } }
 /* Coder view switch at the foot of the rail; on a phone it lives in Settings only. */

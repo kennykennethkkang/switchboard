@@ -23,12 +23,12 @@ import { refuse } from './hub-panel-shared'
 import { sweepPanel } from './hub-panel-sweep'
 import { signInsPanel } from './hub-panel-signins'
 import { syncHandle } from './sync'
-import { codexPanel } from './hub-panel-codex'
+import { applyChatStart, codexPanel, liveWorktree, repoInUse } from './hub-panel-codex'
 import { devPanel } from './hub-panel-dev'
-import { awsLogin, fixUpMerges, answerInTerminal, answerInCodex, openLogin, stopDev, closeCodexChat, codexTied, sendToCodex, sendToContainer, continueInFreshChat, exportKit, runSetup, focusChat, newChat, openDiff, openNote, pickTools, rcServer, rcServers, resumeChat, saveChatTools, indefiniteDone, REFINE_TEXT, setBudget, setLoop, loopPrompt, autopilotPrompt, type RunOpts } from './actions'
+import { awsLogin, fixUpMerges, answerInTerminal, answerInCodex, openLogin, stopDev, closeCodexChat, codexClosed, followCodex, codexStarting, codexTied, sendToCodex, sendToContainer, continueInFreshChat, exportKit, runSetup, focusChat, newChat, openDiff, openNote, pickTools, rcServer, rcServers, resumeChat, saveChatTools, indefiniteDone, REFINE_TEXT, setBudget, setLoop, loopPrompt, autopilotPrompt, type RunOpts } from './actions'
 import { dropEffortGuard, keepEffortDefault } from './picks'
-import { buildSmart, logLoop, readSettings as readSmartSettings, writeSettings as writeSmartSettings } from './smart-select'
-import { applySmartSet, tuneOf } from './smart-tune'
+import { buildSmart, readSettings as readSmartSettings, writeSettings as writeSmartSettings } from './smart-select'
+import { applySmartSet } from './smart-tune'
 import { approvedFields, closeApprovedRetry, idleResearch, staysOpenOnApprove } from './approve'
 import { openChat, tags, terminalAction, watchTerminals } from './terminals'
 import { signInTerminal } from './codex-login'
@@ -36,7 +36,7 @@ import { AIS, chatTerminal, closeChatTerminal } from './ais'
 import { readCodexAccount } from './codex-account'
 import { touch } from './idle'
 import { archiveRow, goneRow, readArchive, readChains, recordArchive, removeArchive, searchNotes } from './chains'
-import { newestNotes, readStarred, starredRows, toggleStar, writeStarred } from './starred'
+import { newestNotes, readStarred, saveStar, starredRows } from './starred'
 import { rcTargets, readChats } from './sessions'
 import { ask, crossNote, mergeProjects, projectName, repoPlan, repoTop, type RepoAsk } from './projects'
 import { RESEARCH_ROOT, dismissOffer, isResearch } from './research'
@@ -78,7 +78,7 @@ import { LOGINS, pruneLinks, readLinks, readLogins, writeLogins } from './logins
 import { CODEX_EFFORTS, CODEX_MODELS, setRoleCodex, setRoleModel } from './roles'
 import { installGuard } from './git-guard'
 import { keyEnv, keyStatus, keyStore, reconcileKeys } from './keys'
-import { autoMergeOn, ghPath, git, gitOp, inWorktree, liveIn, mainOf, mergeBusy, mergeOnEnd, readRepo, realOf, repoReadKey, repoRoot, setAutoMerge, worktreeFolder } from './git'
+import { autoMergeOn, ghPath, git, gitOp, inWorktree, mainOf, mergeBusy, mergeOnEnd, readRepo, realOf, repoReadKey, repoRoot, setAutoMerge, worktreeFolder } from './git'
 import { readShip, shipFolder } from './ship'
 import { idleChats, idleOffer } from './idle-chats'
 import { startedServer } from './reap'
@@ -527,6 +527,8 @@ export function startHub(context: vscode.ExtensionContext): void {
     if (d.kind === 'start') runDev(row)
     else stopDev(row.project)
   }))
+  // Before watchTerminals, which drops the closed terminal's tag. The wait lets its process exit.
+  context.subscriptions.push(vscode.window.onDidCloseTerminal(t => { if (codexClosed(t)) setTimeout(() => { refreshChats().catch(err => log.warn('Chats failed:', err)) }, 800) }))
   context.subscriptions.push(watchTerminals(context.workspaceState))
   context.subscriptions.push(vscode.window.onDidCloseTerminal(t => {
     const s = served.get(t.name)
@@ -730,7 +732,7 @@ async function refreshShip(): Promise<void> {
   if (h.projects.length) S.shipAt = Date.now()
   const roots = [...h.projects.map(p => p.path), ...h.chats.flatMap(c => repoTop(c.cwd) ?? [])]
   const queued = new Set([...mergeOnEnd.values()].flatMap(c => { const wt = worktreeFolder(c); return wt ? [realOf(wt)] : [] }))
-  const list = await readShip(roots, liveIn(h.chats, codexTied))
+  const list = await readShip(roots, liveWorktree(h.chats))
   hub.set({ ship: list.map(r => ({ ...r, trees: r.trees.map(t => (queued.has(realOf(t.id)) ? { ...t, queued: true } : t)) })) })
 }
 
@@ -805,7 +807,7 @@ async function runGit(m: Extract<WebviewToExtensionMessage, { type: 'hub-git' }>
   mark({ busy: m.op })
   try {
     const { sessionId: _s, type: _t, ...cmd } = m
-    const r = await gitOp(root, cmd, await ghPath(), hub.get().chats.some(c => c.live && underDir(root, c.cwd)), wt => liveIn(hub.get().chats, codexTied)(wt))
+    const r = await gitOp(root, cmd, await ghPath(), repoInUse(root, hub.get().chats), wt => liveWorktree(hub.get().chats)(wt))
     if (r.open) openPage(r.open)
     void fixUpMerges(r).then(p => { if (p.length) log.warn(`Merge fix-up chat not started: ${p.join('; ')}`) }).catch(err => log.warn('Merge fix-up failed:', err))
     mark({ busy: undefined, result: { text: r.text, ok: r.ok, at: Date.now() } })
@@ -910,7 +912,7 @@ async function todoCommand(m: Extract<WebviewToExtensionMessage, { type: `hub-to
         await mark(m.to)
         return true
       }
-      if (!await runInNewChat(m.path, items, true, runOpts(m))) return refuse('those to-do items are already running in a chat')
+      if (!await runInNewChat(m.path, items, true, runOpts(m), m.ai)) return refuse('those to-do items are already running in a chat')
     }
     return true
   } catch (err) {
@@ -1184,26 +1186,24 @@ async function updateModels(force: boolean, folder?: string): Promise<void> {
 
 /** The run's own picks a hub-new-chat or hub-todo-run carries. */
 const runOpts = (m: { model?: string; effort?: RunOpts['effort']; ultracode?: boolean; advisor?: string; auto?: boolean; research?: boolean; workbench?: boolean; container?: boolean }): RunOpts => ({ model: m.model, effort: m.effort, ultracode: m.ultracode, advisor: m.advisor, auto: m.auto, research: m.research, workbench: m.workbench, container: m.container })
-/** newChat for a hub-new-chat: a Claude chat's id is picked here so its waits and group can find it; a new Codex chat's id is only known once it runs, so it cannot wait yet. */
+/** Claude gets its id here. Codex gets one when the terminal is tied to a rollout. */
 async function startChat(folder: string, m: Extract<WebviewToExtensionMessage, { type: 'hub-new-chat' }>): Promise<string | undefined> {
-  const claude = (m.ai ?? 'claude') === 'claude', waits = m.waitOn ?? []
-  // A loop needs the id up front too, and so does the loop pick's ledger row; New chat offers loops to Claude chats only.
-  const loop = claude && m.loop?.mode !== 'turn' ? m.loop : undefined
-  const id = claude && (waits.length || m.group || loop || m.smartLoop) ? randomUUID() : undefined
-  // A Codex chat has no id yet: its waits are applied once bindCodexTerminals ties it.
-  const prompt = loop?.mode === 'autopilot' ? autopilotPrompt(loop.hours) : loop?.mode === 'goal' ? loopPrompt(true, loop.doneWhen) : ''
+  const claude = (m.ai ?? 'claude') === 'claude', codex = m.ai === 'codex'
+  const loop = (claude || codex) && m.loop?.mode !== 'turn' ? m.loop : undefined
+  const after = { folder, waitOn: m.waitOn, loop, smartLoop: m.smartLoop }
+  const id = claude && (m.waitOn?.length || m.group || loop || m.smartLoop) ? randomUUID() : undefined
+  const prompt = loop?.mode === 'autopilot' ? autopilotPrompt(loop.hours) : loop?.mode === 'goal' ? loopPrompt(true, loop.doneWhen)
+    : codex && loop?.mode === 'timer' && loop.text && !m.text?.trim() ? loop.text : ''
   const text = [m.text, takeSeeded(folder), prompt].filter(Boolean).join('\n\n') || m.text
-  const problem = await newChat(folder, text, m.remote, m.branch, m.ai, m.tools, id, false, undefined, m.group, claude ? undefined : waits, claude && m.worktree === true, runOpts(m))
-  if (!problem && id && waits.length) pendingWaits.set(id, { on: waits, at: Date.now() })
-  if (!problem && id && m.smartLoop && tuneOf(readSmartSettings(), 'loop').mode !== 'off') logLoop(id, folder, m.smartLoop)
-  // The loop text rode in the first prompt, so setLoop's own text is not sent.
-  if (!problem && id && loop) void setLoop(id, loop).catch(err => log.warn(`Loop not set for ${id.slice(0, 8)}: ${(err as Error).message}`))
+  if (codex && !text?.trim() && (loop || m.waitOn?.length || m.group)) return 'a Codex chat needs a first message before it can loop, wait or join a group'
+  const problem = await newChat(folder, text, m.remote, m.branch, m.ai, m.tools, id, false, undefined, m.group, codex ? after : undefined, m.worktree === true, runOpts(m))
+  if (!problem && id) applyChatStart(id, after, pendingWaits)
   return problem
 }
 function startWaits(now = Date.now()): void {
   for (const [id, w] of pendingWaits) {
     if (now - w.at > START_GRACE_MS) { pendingWaits.delete(id); log.warn(`Chat ${id.slice(0, 8)} never started, so its waits were dropped`); continue }
-    if (!hub.get().chats.some(c => c.sessionId === id && c.live && c.takes)) continue
+    if (codexStarting(id, now) || !hub.get().chats.some(c => c.sessionId === id && c.live && c.takes)) continue
     pendingWaits.delete(id)
     for (const to of w.on) void Promise.resolve(waitFor(id, to)).then(r => { if (r !== true) log.warn(`Chat ${id.slice(0, 8)} could not wait on ${to.slice(0, 8)}: ${r}`) })
   }
@@ -1598,7 +1598,7 @@ export function handleHubMessage(m: WebviewToExtensionMessage): boolean | string
     case 'hub-star': {
       const s = hub.get()
       const chat = s.chats.find(c => c.sessionId === m.sessionId) ?? s.starred.find(c => c.sessionId === m.sessionId)
-      writeStarred(toggleStar(readStarred(), { sessionId: m.sessionId, ai: m.ai, name: chat?.name ?? m.sessionId.slice(0, 8), cwd: chat?.cwd ?? '' }, m.on))
+      saveStar({ sessionId: m.sessionId, ai: m.ai, name: chat?.name ?? m.sessionId.slice(0, 8), cwd: chat?.cwd ?? '' }, m.on)
       refreshHub()
       return true
     }
@@ -1816,6 +1816,9 @@ const inHome = async (folder: string | undefined, m: { type: string }) => {
 
 // SessionStart ids not yet prompted, in the window that owns the chat (hooks never mirror here).
 const unprompted = new Set<string>()
+
+/** A prompt typed after /clear or /new in a Codex terminal: the list follows it to the new chat. */
+export const codexPrompted = async (payload: Record<string, unknown>): Promise<void> => { if (await followCodex(payload)) await refreshChats() }
 
 /** Smart switch: a chat typed in one project's window whose first prompt is about another listed project starts there instead. */
 export async function smartSwitch(payload: Record<string, unknown>): Promise<void> {

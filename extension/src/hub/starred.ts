@@ -6,6 +6,7 @@
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
+import { withLock, writeJsonAtomic } from '../fs-utils'
 import { AIS, isAi } from './ais'
 import { chainBase } from './projects'
 import type { AiId, HubState, StarredChat } from './types'
@@ -23,9 +24,8 @@ export function readStarred(): Star[] {
   } catch { return [] }
 }
 
-export function writeStarred(list: Star[]): void {
-  fs.mkdirSync(path.dirname(FILE), { recursive: true })
-  fs.writeFileSync(FILE, JSON.stringify(list, null, 2), { mode: 0o600 })
+export function saveStar(star: Omit<Star, 'starredAt'>, on: boolean, now = Date.now()): void {
+  withLock(`${FILE}.lock`, () => writeJsonAtomic(FILE, toggleStar(readStarred(), star, on, now)))
 }
 
 export function toggleStar(list: Star[], s: Omit<Star, 'starredAt'>, on: boolean, now = Date.now()): Star[] {

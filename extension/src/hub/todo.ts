@@ -1226,7 +1226,7 @@ const show = (folder: string, d?: TodoDoc, hold?: TodoHold | null) => {
   const src = d ?? was
   const h = hold === undefined ? was?.plan?.hold : hold ?? undefined
   hub.set({ todos: { ...hub.get().todos, [folder]: { todo: src?.todo ?? [], ticked: src?.ticked, suggested: src?.suggested, cleared: src?.cleared, pilot: src?.pilot, seq: src?.seq, streak: src?.streak, sync: syncState.get(folder),
-    plan: { ...upcoming(src?.todo ?? [], src?.seq, new Set(hub.get().chats.filter(c => c.live).map(c => c.sessionId))), ...(h ? { hold: h } : {}) } } } })
+    plan: { ...upcoming(src?.todo ?? [], src?.seq, new Set([...hub.get().chats.filter(c => c.live).map(c => c.sessionId), ...hub.get().starting ?? []])), ...(h ? { hold: h } : {}) } } } })
 }
 /** The auto-start hold for a folder (holdReason), shown with its plan. */
 export const holdShown = (folder: string, hold: TodoHold | null) => show(folder, undefined, hold)

@@ -1420,3 +1420,9 @@ test('Code Mode: a question still open when the turn ends stays open until it is
   const direct = run([ev('SessionStart'), ev('PreToolUse', { ...q, tool_use_id: 'toolu_q' }), ev('Stop', { last_assistant_message: standup })])!
   assert.equal(direct.ask, undefined, 'a direct ask cannot outlive its turn')
 })
+
+test('a Codex chat\'s first ask is the message, not the Switchboard brief in front of it', () => {
+  const asks = (prompt: string) => run([ev('SessionStart'), ev('UserPromptSubmit', { prompt })])?.asked
+  assert.deepEqual(asks('Switchboard brief for Armasu. Ask the hub_ask tool for more.\nSwitchboard notes: x.\n\nFix the closet button'), ['Fix the closet button'])
+  assert.equal(asks('Switchboard brief for Armasu. Ask the hub_ask tool for more.'), undefined)
+})

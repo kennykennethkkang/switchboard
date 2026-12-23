@@ -624,7 +624,7 @@ function baseHub(now: number): HubState {
     ],
     ais: [
       { id: 'claude', name: 'Claude Code', installed: true, chats: 3 },
-      { id: 'codex', name: 'Codex', installed: false, detail: 'CLI not installed: npm i -g @openai/codex', chats: 0 },
+      { id: 'codex', name: 'Codex', installed: true, chats: 2 },
     ],
     ideas: [
       { id: 'i1', title: 'Watermark remover skill', note: 'Strip the invisible characters ChatGPT hides in text. Commits already get this (clean-text.ts); a skill would cover any pasted text.', link: 'https://www.instagram.com/reel/DgYlA9PoIDC/', project: '/Users/k/GitHub/switchboard', status: 'soon', at: now - 2 * 3600e3, updatedAt: now - 2 * 3600e3 },
@@ -1033,13 +1033,14 @@ export function demoApply(h: HubState, c: HubCommand): HubState {
       const first = (c.text ?? '').split(/\s+/).filter(Boolean).slice(0, 5).join(' ')
       const name = first ? first[0].toUpperCase() + first.slice(1) : 'New chat'
       const sessionId = `d-new-${h.chats.length + 1}`, now = Date.now()
-      return {
+      const next: HubState = {
         ...h,
-        chats: [{ pid: 0, sessionId, name, cwd: c.path, link: '', live: true, why: [], takes: true, ...(c.group ? { group: c.group } : {}) }, ...h.chats],
+        chats: [{ pid: 0, sessionId, name, cwd: c.path, link: '', live: true, why: [], takes: true, ...(c.ai && c.ai !== 'claude' ? { ai: c.ai } : {}), ...(c.group ? { group: c.group } : {}) }, ...h.chats],
         ...(c.waitOn?.length ? { links: [...h.links ?? [], { from: sessionId, to: c.waitOn, reason: 'Kenneth picked these in New chat', auto: false, since: now }] } : {}),
         progress: [{ sessionId, cwd: c.path, state: 'working', roles: [], tasks: [], startedAt: now, at: now }, ...h.progress],
         ...(h.tools ? { tools: { ...h.tools, pick: null, chats: { ...h.tools.chats, [sessionId]: c.tools ?? demoPick(h, c.text ?? '') } } } : {}),
       }
+      return c.loop ? demoApply(next, { type: 'hub-loop', sessionId, loop: c.loop }) : next
     }
     case 'hub-pick-tools': return h.tools ? { ...h, tools: { ...h.tools, pick: { goal: c.text, folder: c.path, profile: demoPick(h, c.text) } } } : h
     case 'hub-chat-tools': return h.tools ? { ...h, tools: { ...h.tools, chats: { ...h.tools.chats, [c.sessionId]: c.tools } } } : h
@@ -1296,7 +1297,7 @@ export function demoApply(h: HubState, c: HubCommand): HubState {
       }
       // Run: a new demo chat (or the one named) takes the items and their open prerequisites.
       const run = runIds(list.todo, c.ids), items = list.todo.filter(t => run.has(t.id))
-      const started = c.to ? h : demoApply(h, { type: 'hub-new-chat', path: c.path, text: items.map(t => t.text).join('; '), remote: false })
+      const started = c.to ? h : demoApply(h, { type: 'hub-new-chat', path: c.path, text: items.map(t => t.text).join('; '), remote: false, ...(c.ai ? { ai: c.ai } : {}) })
       const chat = c.to ?? started.chats[0].sessionId
       const n = (list.seq ?? 0) + 1
       return withPlans({ ...started, todos: { ...h.todos, [c.path]: { ...list, seq: n, streak: list.streak ?? n, todo: list.todo.map(t => (run.has(t.id) ? { ...t, chat, at: now, run: n } : t)) } } }, now)

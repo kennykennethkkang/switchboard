@@ -20,7 +20,7 @@ import { stripResearchInstructions } from './research-question'
 import { RESEARCH_DONE } from './research-capture'
 import { ensureWorkbench, WORKBENCH_NOTE, WORKBENCH_ROOT } from './adjustments'
 import { presetFor } from './jev-project'
-import { AIS, chatTerminal, cliPath, codexFirst, codexPaste, codexReady, saveCodexOwn, shareKitWithHermes } from './ais'
+import { AIS, CODEX_BOOT_MS, chatTerminal, cliPath, codexFirst, codexPaste, codexReady, codexText, saveCodexOwn, shareKitWithHermes } from './ais'
 import { quickAsk, withBrief } from './brain'
 import { rulesState, withPointer } from './rules'
 import { accountsNote, readLinks, readLogins } from './logins'
@@ -29,7 +29,9 @@ import { CLI_APPS, cliBinary, cliBusy, deviceUrl, endCli, startCli } from './cli
 import { awsBinary, browserEnv, chromeCall, chromeChoice, deleteAwsProfile, loginError, moveProfile, readAwsConfig, refreshIdentity, rowText, browserFor, profileFor, readPrefs, readSessions, sameLogin, ssoProfile, validProfileName, writeOpenChrome, writePrefs, writeSessions } from './aws'
 import { SHELL, ask, shellQuote, chainBase, codexArgs, codexCommand, scriptBody, scriptLine, chainVersion, freshPrompt, inWorkspace, labelNote, newChatCommand, nextChainName, projectName, repoTop, stillRunning, ultracodeFlags } from './projects'
 import { insideCwd, libraryInventory, projectInventory, safeFile } from './local'
-import { addWorktree, fixUpDue, fixUpPrompt, noteFixUp, type GitResult } from './git'
+import { addWorktree, fixUpDue, fixUpPrompt, noteFixUp, pidAlive, realOf, type GitResult } from './git'
+import { writeJsonAtomic } from '../fs-utils'
+import { createLogger } from '../logger'
 import { seedHistory } from './prompt-history'
 import { CONTAINER_SETTINGS, DATA, containerPrefix, defaultConfigFile, hasOwnConfig } from './devcontainer'
 import { saveGroup } from './split'
@@ -38,7 +40,7 @@ import { RC_NAME, rcRunning, rcRunningNow, rcServerCommand } from './sessions'
 import { titleFor } from './title'
 import { todoTitle } from './todo-title'
 import { heldLabel, moveTodoChat, projectOf, todoEnv, type RunLabel } from './todo'
-import { trustFolder, trustedWindowRoots } from './trust'
+import { codexTrust, trustFolder, trustedWindowRoots } from './trust'
 import { openChatTerminal, tags } from './terminals'
 import { launchFlags } from './terminal-tags'
 import { KEY_ENV, setupState, setupSteps, type SetupKit } from './setup'
@@ -46,7 +48,7 @@ import { CHROME_NOTE, FLAGGED, chatSettings, cleanProfile, clearIndefinite, defa
 import { jevStart, noCodeMode, readPrecedence, saveSmartStart, withGoal } from './smart-tools'
 import { newChatInputs } from './new-chat-inputs'
 import { tuiEnv } from './controls'
-import { EVERY, goalLine, type Every, type LoopPick } from './loop'
+import { EVERY, goalLine, type Every, type LoopPick, type SmartLoop } from './loop'
 import { autopilotRound, timeLeft, wrapRound } from './indefinite'
 import { editor } from '../editor'
 import { kitDir } from '../constants'
@@ -61,16 +63,59 @@ const chatEnv = (cwd: string): Record<string, string | null> => {
   const p = profileFor(hub.get().signIns.projects, cwd), b = browserFor(hub.get().signIns.browsers ?? {}, cwd)
   return { ...OWN_CHAT, ...tuiEnv(hub.get().controls.claude.tui), ...(p &&validProfileName(p) ? { AWS_PROFILE: p } : {}), ...browserEnv(chromeChoice(undefined, b, knownChrome()).dir, writeOpenChrome()) }
 }
+const log = createLogger('Hub')
 const HANDOFFS = path.join(os.homedir(), '.claude', 'handoffs')
 /** Auto trust, only inside this window's workspace while trusted, or another live trusted window's (trust.ts). */
-const trustHere = (dir: string, file?: string) => trustFolder(dir, { ask: ask.claude, trusted: vscode.workspace.isTrusted, roots: (vscode.workspace.workspaceFolders ?? []).map(f => f.uri.fsPath), others: trustedWindowRoots() }, file)
+const trustGuard = () => ({ ask: ask.claude, trusted: vscode.workspace.isTrusted, roots: (vscode.workspace.workspaceFolders ?? []).map(f => f.uri.fsPath), others: trustedWindowRoots() })
+const trustHere = (dir: string, file?: string) => trustFolder(dir, trustGuard(), file)
 // A Codex chat has no pid to stop: the terminal Switchboard started it in, by session id. A terminal waits in
-// codexStarts under the name its row will show (the message's first 60 characters, or a handoff's To: name) until
+// codexStarts under its first message (whitespace folded), or a handoff's To: name, until
 // bindCodexTerminals ties it to exactly one new rollout. Lost on reload: such a chat is then never closed by Switchboard.
 const codexTerminals = new Map<string, vscode.Terminal>()
-const codexBorn = new WeakMap<vscode.Terminal, number>()
-let codexStarts: (CodexStart & { terminal: vscode.Terminal; group?: string; title?: string; waitOn?: string[]; pick?: PickRow; handoffFrom?: string })[] = []
+type CodexRun = { cwd: string; at: number; sessionId?: string; claim?: string }
+const codexRuns = new Map<vscode.Terminal, CodexRun>()
+// Every window's open Codex terminals, one file per Codex pid, so a reload or another window keeps their worktrees and knows the chat runs.
+const CODEX_OPEN = path.join(os.homedir(), '.claude', 'switchboard', 'codex-open')
+function noteCodexShell(t: vscode.Terminal, { cwd, sessionId, claim }: CodexRun): Promise<void> {
+  return (async () => {
+    const pid = await t.processId
+    if (!pid) throw new Error('its terminal has no process id')
+    fs.mkdirSync(CODEX_OPEN, { recursive: true })
+    writeJsonAtomic(path.join(CODEX_OPEN, `${pid}.json`), { cwd, sessionId, claim })
+  })().catch(err => log.warn(`Codex chat not recorded for other windows: ${(err as Error).message}`))
+}
+type OpenCodex = CodexRun
+function sharedCodex(): OpenCodex[] {
+  const gone = (e: unknown) => { if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e; return [] as OpenCodex[] }
+  let names: string[]
+  try { names = fs.readdirSync(CODEX_OPEN) } catch (e) { return gone(e) }
+  const boot = Date.now() - os.uptime() * 1000
+  return names.flatMap(name => {
+    const pid = /^(\d+)\.json$/.exec(name)?.[1], file = path.join(CODEX_OPEN, name)
+    if (!pid) return []
+    try {
+      // A pid from before a reboot may belong to anything now.
+      if (!pidAlive(Number(pid)) || fs.statSync(file).mtimeMs <= boot) { fs.rmSync(file, { force: true }); return [] }
+      // Up to 0.21.292 it held the folder alone.
+      const v: unknown = JSON.parse(fs.readFileSync(file, 'utf8')), run = typeof v === 'string' ? { cwd: v } : v as CodexRun | null
+      if (typeof run?.cwd !== 'string') throw new Error(`${name} names no folder`)
+      return [{ ...run, at: fs.statSync(file).mtimeMs }]
+    } catch (e) { return gone(e) }
+  })
+}
+/** Folders with an open Codex terminal, any window's, and its session once tied: its rollout can fall out of the recent list first. Undefined when the records cannot be read: merge and remove nothing then. */
+export function openCodexFolders(): (OpenCodex & { live: true })[] | undefined {
+  try {
+    return [...[...codexRuns].flatMap(([t, r]) => t.exitStatus === undefined ? [r] : []), ...sharedCodex()].map(r => ({ ...r, live: true }))
+  } catch (err) { log.warn(`Open Codex folders not read, so no worktree is merged or removed: ${(err as Error).message}`); return undefined }
+}
+/** What a new chat waits on and loops by, applied once it has an id. */
+export type ChatStart = { folder: string; waitOn?: string[]; loop?: LoopPick; smartLoop?: SmartLoop; /** The stand-in chat id a To-do run claimed its items under. */ claim?: string }
+let codexStarts: (CodexStart & { terminal: vscode.Terminal; group?: string; title?: string; after?: ChatStart; pick?: PickRow; handoffFrom?: string; told?: true })[] = []
+/** The stand-in ids of To-do runs in open Codex terminals, any window's: items under them are in progress. Undefined when the records cannot be read: free nothing then. */
+export const codexClaims = () => openCodexFolders()?.flatMap(o => o.claim ?? [])
 const START_TTL_MS = 60 * 60 * 1000
+const START_TELL_MS = 5 * 60 * 1000
 const TEMP = /^switchboard-[0-9a-f-]{36}\.(txt|sh|ps1)$/
 /** Launch files left over a day: a first message is read by its chat's shell at start, a script never ran. */
 export function sweepTemp(dir = os.tmpdir(), now = Date.now()): void {
@@ -102,29 +147,58 @@ const typed = (command: string) => {
 }
 /** A research chat's system note (research mode skips the finishing steps). */
 const RESEARCH_NOTE = `Research chat: look things up and answer with sources; save findings to memory; no aar, standup or Commit message unless you made a change with the adjust skill. End the report with an ## Actions section (deep-research skill, Report) when the findings make a change worth making; asked to make a change here, use the adjust skill and its End steps. Keep the deep-research live draft file filled section by section as you write (step 11). After each report, ask with AskUserQuestion: question "${RESEARCH_DONE}", options exactly "Approve" (closes this chat) and "Send back" (more questions: type them in Other). Answer each follow-up here, then ask again.`
-const rowName = (first: string) => first.replace(/\s+/g, ' ').trim().slice(0, 60)
-const waitForCodex = (terminal: vscode.Terminal, cwd: string, name: string | undefined, group?: string, title?: string, waitOn?: string[], pick?: PickRow, handoffFrom?: string) => {
-  if (name) codexStarts.push({ key: Math.random().toString(36).slice(2), cwd, name, at: Date.now(), terminal, group, title, waitOn, pick, handoffFrom })
+const foldSpace = (s: string) => s.replace(/\s+/g, ' ').trim()
+const waitForCodex = (terminal: vscode.Terminal, cwd: string, name: string | undefined, group?: string, title?: string, after?: ChatStart, pick?: PickRow, handoffFrom?: string) => {
+  if (name) codexStarts.push({ key: Math.random().toString(36).slice(2), cwd, real: realOf(cwd), name, at: Date.now(), terminal, group, title, after, pick, handoffFrom })
 }
 
 // A resumed or handed-off to-do chat keeps its todo-band; a handoff opens before moveTodoChat, so the old id holds it.
 const heldEnv = (cwd: string, chats: string[]) => { const f = projectOf(cwd); return todoEnv(heldLabel(hub.get().todos?.[f]?.todo, f, chats)) }
 
-/** Codex chats whose Switchboard terminal exited this run; hub-panel.ts archives them once their rollout stops moving. */
-export const codexExited = new Set<string>()
+/** Codex chats whose Switchboard terminal closed this run, and when; hub-panel-codex.ts archives them. */
+export const codexExited = new Map<string, number>()
+
+/** Marks a closed terminal's Codex chat as ended; false for any other terminal. After a reload only its tag names the chat. */
+export function codexClosed(t: vscode.Terminal): boolean {
+  const id = tags.chatOf(t)
+  if (!id || hub.get().chats.find(c => c.sessionId === id)?.ai !== 'codex') return false
+  codexExited.set(id, Date.now())
+  return true
+}
+
+/**
+ * Moves a Codex terminal's tie to the session a prompt just went to: /clear, /new, /fork and /resume switch it with no sign before
+ * that prompt. True when it moved. hook.js sends no codex_pid for a codex exec inside the chat.
+ */
+export async function followCodex(payload: Record<string, unknown>): Promise<boolean> {
+  const { session_id: id, codex_pid: pid, cwd } = payload
+  if (typeof id !== 'string' || typeof pid !== 'number' || typeof cwd !== 'string' || payload.agent_id || payload.role_run) return false
+  const t = await chatTerminal(pid, vscode.window.terminals), old = t && tags.chatOf(t)
+  if (!t || !old || old === id || hub.get().chats.find(c => c.sessionId === old)?.ai !== 'codex') return false
+  codexTerminals.delete(old)
+  codexExited.set(old, Date.now())
+  codexExited.delete(id)
+  codexTerminals.set(id, t)
+  tags.move(t, id)
+  const run: CodexRun = { cwd, at: codexRuns.get(t)?.at ?? 0, sessionId: id }
+  codexRuns.set(t, run)
+  await noteCodexShell(t, run)
+  return true
+}
 
 /** Ties started Codex terminals to their sessions; hub-panel.ts calls it with each fresh chat list. */
-export function bindCodexTerminals(chats: ChatRow[], now = Date.now(), onTied?: (sessionId: string, waitOn: string[]) => void): void {
-  for (const [id, t] of codexTerminals) if (t.exitStatus !== undefined) { codexTerminals.delete(id); codexExited.add(id) }
-  codexStarts = codexStarts.filter(s => now - s.at < START_TTL_MS && s.terminal.exitStatus === undefined)
+export function bindCodexTerminals(chats: ChatRow[], now = Date.now(), onTied?: (sessionId: string, after: ChatStart) => void): void {
+  for (const t of codexRuns.keys()) if (t.exitStatus !== undefined) codexRuns.delete(t)
+  for (const [id, t] of codexTerminals) if (t.exitStatus !== undefined) { codexTerminals.delete(id); codexExited.set(id, now) }
+  codexStarts = codexStarts.filter(s => s.terminal.exitStatus === undefined)
   const tied = matchCodexStarts(codexStarts, chats, new Set(codexTerminals.keys()), c => codexFirst.get(c.sessionId) ?? c.name)
   for (const [key, sessionId] of tied) {
-    const { terminal: t, group, title, waitOn, pick, handoffFrom } = codexStarts.find(s => s.key === key)!
+    const { terminal: t, group, title, after, pick, handoffFrom } = codexStarts.find(s => s.key === key)!
     // A Codex chat has no id until it is tied, so its pick row waits for it.
     if (pick) logPick({ ...pick, session: sessionId })
     if (group) saveGroup(sessionId, group)
     if (title) saveCodexOwn(sessionId, title)
-    if (waitOn?.length) onTied?.(sessionId, waitOn)
+    if (after) onTied?.(sessionId, after)
     if (handoffFrom) {
       const profile = savedProfile(handoffFrom)
       if (profile?.indefinite && profile.budget?.autopilot) {
@@ -135,19 +209,34 @@ export function bindCodexTerminals(chats: ChatRow[], now = Date.now(), onTied?: 
     }
     codexTerminals.set(sessionId, t)
     tags.host(t, sessionId)
+    const run = codexRuns.get(t)
+    if (run) { run.sessionId = sessionId; void noteCodexShell(t, run) }
   }
-  codexStarts = codexStarts.filter(s => !tied.has(s.key))
+  // After the match, so a long sleep between two refreshes neither drops nor warns about a chat that is there now.
+  codexStarts = codexStarts.filter(s => {
+    if (tied.has(s.key)) return false
+    if (!s.told && now - s.at >= START_TELL_MS && (s.after?.loop || s.after?.waitOn?.length || s.after?.claim || s.group || s.handoffFrom)) {
+      s.told = true
+      const problem = `The Codex chat "${s.name!.slice(0, 60)}" is not linked to its terminal, so its loop, waits, group and to-do are off. Close it, and any other chat with the same first message, then start it again`
+      log.warn(problem)
+      void vscode.window.showWarningMessage(`${problem}.`)
+    }
+    return now - s.at < START_TTL_MS
+  })
 }
 
 /** Answers why a Codex chat could not start. */
-async function codexTerminal(name: string, cwd: string, args: string[], sessionId?: string, env?: Record<string, string>, run?: { model?: string; effort?: string }): Promise<vscode.Terminal | string> {
+async function codexTerminal(name: string, cwd: string, args: string[], sessionId?: string, env?: Record<string, string>, run?: { model?: string; effort?: string }, claim?: string): Promise<vscode.Terminal | string> {
   const bin = await cliPath('codex')
   if (!bin) return 'codex is not on PATH'
   const fileBacked = process.platform !== 'win32' && args[0] !== 'resume' && args[0]?.trim() ? messageFile(args[0]) : undefined
-  const commandArgs = fileBacked ? args.slice(1) : args
-  const t = openChatTerminal({ name, cwd, env: { ...chatEnv(cwd), ...env }, ...(process.platform === 'win32' ? { shellPath: bin, shellArgs: codexArgs(args, run) } : {}) }, AIS.codex.name, sessionId)
-  if (process.platform !== 'win32') t.sendText(codexCommand(bin, codexArgs(commandArgs, run), fileBacked))
-  codexBorn.set(t, Date.now())
+  const projects = ask.codexMode === 'ask' ? undefined : codexTrust(cwd, trustGuard())
+  const commandArgs = codexArgs(fileBacked ? args.slice(1) : args, run, projects)
+  const t = openChatTerminal({ name, cwd, env: { ...chatEnv(cwd), ...env }, ...(process.platform === 'win32' ? { shellPath: bin, shellArgs: commandArgs } : {}) }, AIS.codex.name, sessionId)
+  if (process.platform !== 'win32') t.sendText(codexCommand(bin, commandArgs, fileBacked))
+  const started: CodexRun = { cwd, at: Date.now(), sessionId, claim }
+  codexRuns.set(t, started)
+  void noteCodexShell(t, started)
   return t
 }
 
@@ -211,12 +300,12 @@ export async function resolveRun(want: NewChatAi, text: string | undefined, fold
  * noRemote: Remote Control stays off even when it is on at startup, so a To-do run stays in VS Code.
  * todo: a To-do run's label (runLabel): the chat is named `To-do N: <title>` and gets it as SWITCHBOARD_TODO.
  * group: a split's group id (split.ts), saved once the session id is known.
- * worktree: Claude only, starts in repo/.claude/worktrees/<slug> on branch worktree-<slug>; a path: starts in that existing worktree.
+ * worktree: Claude or Codex, starts in repo/.claude/worktrees/<slug> on branch worktree-<slug>; a path: starts in that existing worktree.
  * container: Claude only, runs in Switchboard's own devcontainer (never the repo's), at the same path.
  * run: the run's own model, effort and ultracode, auto false, research (resolveRun). A To-do run counts as unattended.
  * research: starts in the research folder instead, with a note that skips the finishing steps; workbench: in its Workbench folder, to change things.
  */
-export async function newChat(folder: string, text: string | undefined, remote: boolean, branch: string | undefined, want: NewChatAi = 'claude', tools?: ChatProfile, id?: string, noRemote = false, todo?: RunLabel, group?: string, waitOn?: string[], worktree: boolean | string = false, run?: RunOpts): Promise<string | undefined> {
+export async function newChat(folder: string, text: string | undefined, remote: boolean, branch: string | undefined, want: NewChatAi = 'claude', tools?: ChatProfile, id?: string, noRemote = false, todo?: RunLabel, group?: string, after?: ChatStart, worktree: boolean | string = false, run?: RunOpts): Promise<string | undefined> {
   const project = hub.get().projects.find(p => p.path === folder)
   if (!project) return `${folder} is not in the project list yet; open Switchboard once and try again`
   const goal = text ? stripResearchInstructions(text) : undefined
@@ -251,25 +340,16 @@ export async function newChat(folder: string, text: string | undefined, remote: 
   const notes = ai === 'codex' ? [profile ? toolsNote(profile, new Set(inv.filter(i => i.held).map(i => i.name)), about) : '', myName(), accountsNote(readLogins(), readLinks(), where, hub.get().signIns.chrome, browserFor(hub.get().signIns.browsers ?? {}, where)) ?? '', agentNote(readLogins()) ?? '', uiSdkNote(where) ?? '', run?.research ? (run.workbench ? WORKBENCH_NOTE : RESEARCH_NOTE) : ''].filter(Boolean).join(' ').replace(/\s*\n\s*/g, ' ') : ''
   const lead = [withBrief(hub.get(), where, undefined), notes && `Switchboard notes: ${notes}`].filter(Boolean).join('\n')
   const first = withPointer(ai === 'claude' ? '' : [lead, text].filter(Boolean).join('\n\n'), rulesState.ready[ai], rulesState.kit)
-  if (ai === 'codex') {
-    const t = await codexTerminal(`${AIS.codex.name}: ${title}`, where, first.trim() ? [first] : [], undefined, todoEnv(todo), { model: picked.model, effort: picked.effort })
-    if (typeof t === 'string') return t
-    t.show(true)
-    // The row is tied by the message, never the brief in front of it (ais.ts); the title is what it then shows.
-    waitForCodex(t, where, rowName(goal ?? '') || undefined, group, title, waitOn, picked.row && { ...picked.row, at: Date.now(), project: project.name })
-    return undefined
-  }
   if (ai === 'hermes') {
     const t = openChatTerminal({ name: `${AIS.hermes.name}: ${title}`, cwd: where }, AIS.hermes.name)
     t.show(true)
     t.sendText(typed(AIS.hermes.startCommand({ text: first }, SHELL)))
     return undefined
   }
-  let command: string
   // Own worktree: made here, then a plain claude starts in it (claude --worktree makes Claude Code's guard refuse compound Bash).
   let cwd = typeof worktree === 'string' ? worktree : where
   const top = worktree === true ? repoTop(where) : undefined
-  if (run?.container) {
+  if (ai === 'claude' && run?.container) {
     if (SHELL !== 'posix') return 'Container chats need macOS or Linux for now'
     if (!await cliPath('docker')) return 'Docker is not installed. Install and start Colima or OrbStack, then try again'
   }
@@ -278,8 +358,17 @@ export async function newChat(folder: string, text: string | undefined, remote: 
     if (!made.ok) return made.error
     cwd = made.dir
     // A container chat keeps its own history in DATA.
-    if (!run?.container) { try { seedHistory(where, cwd) } catch { /* the up arrow just starts empty */ } }
+    if (ai === 'claude' && !run?.container) { try { seedHistory(where, cwd) } catch { /* the up arrow just starts empty */ } }
   }
+  if (ai === 'codex') {
+    const t = await codexTerminal(`${AIS.codex.name}: ${title}`, cwd, first.trim() ? [first] : [], undefined, todoEnv(todo), { model: picked.model, effort: picked.effort }, after?.claim)
+    if (typeof t === 'string') return t
+    t.show(true)
+    // The row is tied by the message, never the brief in front of it (ais.ts); the title is what it then shows.
+    waitForCodex(t, cwd, foldSpace(first.slice(lead.length)) || undefined, group, title, after, picked.row && { ...picked.row, at: Date.now(), project: project.name })
+    return undefined
+  }
+  let command: string
   // A picked chat always has an id, so the log row and a later handoff can find it.
   // A container chat too: its pid is not on the Mac, so only the id ties it to its terminal.
   // Containers have no Chrome to drive.
@@ -512,21 +601,52 @@ const codexTerm = (sessionId: string) => codexTerminals.get(sessionId) ?? tags.o
 /** Whether a live terminal is tied to this Codex chat, so the message box can type into it. */
 export const codexTied = (sessionId: string) => { const t = codexTerm(sessionId); return !!t && t.exitStatus === undefined }
 
-/** Types a message into a Codex chat's terminal as Kenneth would; Enter goes a beat later so Codex reads the paste first. */
+/** A Codex terminal opened too recently to type into. */
+export const codexStarting = (id: string, now: number) => {
+  const t = codexTerminals.get(id), run = t && codexRuns.get(t)
+  return !!run && now - run.at < CODEX_BOOT_MS
+}
+
+const typing = new WeakMap<vscode.Terminal, Promise<void>>()
+/** Terminals whose Codex was busy when Switchboard last typed a message, so it may still be queued. */
+const queued = new WeakSet<vscode.Terminal>()
+const beat = (ms = 150) => new Promise<void>(r => setTimeout(r, ms))
+/** One at a time per terminal, or two pastes land in one prompt. */
+function inTurn<T>(t: vscode.Terminal, type: () => Promise<T>): Promise<T> {
+  const turn = (typing.get(t) ?? Promise.resolve()).then(type)
+  typing.set(t, turn.then(() => {}, () => {}))
+  return turn
+}
+
+/**
+ * Types a message into a Codex chat's terminal; the submit key goes a beat later so Codex reads the paste first. Tab, never Enter:
+ * both send, but Enter on an open permission prompt approves the command. The last space closes the /command and @file menus, which take Tab;
+ * the first one keeps a leading ! from being run as a shell command.
+ */
 export async function sendToCodex(chat: ChatRow, text: string): Promise<string | undefined> {
-  const paste = codexPaste(text)
+  const paste = codexPaste(`${codexText(text)} `)
   if (!paste) return 'the message has control characters in it, so it was not typed into Codex'
   const t = codexTerm(chat.sessionId)
-  const problem = await codexReady({ terminal: t, live: chat.live, startedAt: (t && codexBorn.get(t)) ?? 0, now: Date.now() })
+  const problem = await codexReady({ terminal: t, live: chat.live, startedAt: (t && codexRuns.get(t)?.at) ?? 0, now: Date.now() })
   if (problem || !t) return problem
-  t.show(true)
-  t.sendText(paste, false)
-  setTimeout(() => t.sendText('\r', false), 150)
-  return undefined
+  const p = hub.get().progress.find(x => x.sessionId === chat.sessionId)
+  if (p?.ask?.codex) return 'Codex asked for permission: answer that first. If you did, send this again when its command ends'
+  return inTurn(t, async () => {
+    if (t.exitStatus !== undefined) return 'that Codex chat has quit, so the message was not sent'
+    t.show(true)
+    t.sendText(paste, false)
+    await beat()
+    t.sendText('\t', false)
+    if (chat.status === 'busy' || p?.state === 'working') queued.add(t)
+    await beat()
+    return undefined
+  })
 }
 
 /** Types a message into a container chat's terminal: no host mods run in there, so nothing polls the hub for it. */
 export function sendToContainer(chat: ChatRow, text: string): string | undefined {
+  // Enter would pick the highlighted answer.
+  if (chat.status === 'waiting') return 'that chat has a question open: answer it in its terminal first'
   const paste = codexPaste(text)
   if (!paste) return 'the message has control characters in it, so it was not typed into the chat'
   const t = tags.ourOf(chat.sessionId)
@@ -599,6 +719,8 @@ export async function answerInCodex(sessionId: string, keys: string[], claim: ()
     if (i) await new Promise(r => setTimeout(r, 300))
     t.sendText(k, false)
   }
+  // No ends the turn, and Codex puts a queued message back in its box: send it on. Tab on an empty box does nothing.
+  if (keys.at(-1) === '\x1b' && queued.delete(t)) void inTurn(t, async () => { await beat(1000); if (t.exitStatus === undefined) t.sendText('\t', false); await beat() })
   return undefined
 }
 

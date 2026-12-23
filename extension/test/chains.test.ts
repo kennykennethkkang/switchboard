@@ -102,6 +102,55 @@ describe('chains', () => {
     assert.deepEqual(readArchive(file).map(r => r.sessionId), ['z'])
   })
 
+  it('keeps the approval when a handoff archives the chat again; a new approval wins', () => {
+    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'archive-approved-')), 'archive.json')
+    const row = { sessionId: 'a', ai: 'claude' as const, name: 'n', origin: 'n', version: 1, cwd: '/u', project: 'u', archivedAt: 1 }
+    const doneCheck = { verified: true }, report = { done: ['x'], left: [] }
+    recordArchive({ ...row, approvedAt: 5, commit: 'feat: x', doneCheck, report }, file)
+    recordArchive({ ...row, note: '/n.md', archivedAt: 9 }, file)
+    assert.deepEqual(readArchive(file), [{ ...row, note: '/n.md', archivedAt: 9, approvedAt: 5, commit: 'feat: x', doneCheck, report, sentBack: 0 }])
+    recordArchive({ ...row, approvedAt: 12, commit: 'feat: y' }, file)
+    assert.deepEqual(readArchive(file).map(r => [r.approvedAt, r.commit]), [[12, 'feat: y']])
+    recordArchive({ ...row, approvedAt: 15 }, file)
+    assert.deepEqual(readArchive(file), [{ ...row, approvedAt: 15, sentBack: 0 }])
+  })
+
+  it('keeps an approval another window is writing while the handoff waits', async () => {
+    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'archive-race-')), 'archive.json')
+    const row = { sessionId: 'a', ai: 'claude' as const, name: 'n', origin: 'n', version: 1, cwd: '/u', project: 'u', archivedAt: 1 }
+    const { exited, go } = await otherWindow(file, JSON.stringify([{ ...row, approvedAt: 5 }]))
+    go()
+    recordArchive({ ...row, archivedAt: 9 }, file)
+    await exited
+    assert.deepEqual(readArchive(file), [{ ...row, archivedAt: 9, approvedAt: 5, sentBack: 0 }])
+  })
+
+  it('counts a Send back once when another window archives the chat first', async () => {
+    const { recordSentBack } = await import('../src/hub/chains')
+    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'archive-sent-')), 'archive.json'), sent = path.join(path.dirname(file), 'sent-back.json')
+    const row = { sessionId: 'a', ai: 'claude' as const, name: 'n', origin: 'n', version: 1, cwd: '/u', project: 'u', archivedAt: 1 }
+    recordSentBack('a', 100, file)
+    // The other window folds the count onto its row and clears the pending entry before it lets go.
+    const child = spawn(process.execPath, ['-e', `const fs=require('fs');const [l,f,b,s]=process.argv.slice(1);fs.writeFileSync(l,'x',{flag:'wx'});setTimeout(()=>{fs.writeFileSync(f,b);fs.writeFileSync(s,'{}');fs.rmSync(l)},60)`, `${file}.lock`, file, JSON.stringify([{ ...row, sentBack: 1, sentBackAt: 100 }]), sent])
+    while (!fs.existsSync(`${file}.lock`)) await new Promise(r => setTimeout(r, 1))
+    recordArchive({ ...row, archivedAt: 9 }, file)
+    await new Promise(r => child.on('exit', r))
+    assert.equal(readArchive(file)[0].sentBack, 1)
+  })
+
+  it('keeps a pending Send back when the archive cannot be saved', async () => {
+    const { recordSentBack } = await import('../src/hub/chains')
+    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'archive-full-')), 'archive.json')
+    const row = { sessionId: 'a', ai: 'claude' as const, name: 'n', origin: 'n', version: 1, cwd: '/u', project: 'u', archivedAt: 1 }
+    recordSentBack('a', 100, file)
+    // A folder in its place fails the save.
+    fs.mkdirSync(file)
+    assert.throws(() => recordArchive(row, file))
+    fs.rmdirSync(file)
+    recordArchive(row, file)
+    assert.equal(readArchive(file)[0].sentBack, 1)
+  })
+
   it('takes a resumed chat out of the archive', () => {
     const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'archive-rm-')), 'archive.json')
     const row = { sessionId: 'a', ai: 'claude' as const, name: 'n', origin: 'n', version: 1, cwd: '/u', project: 'u', archivedAt: 1 }
@@ -118,6 +167,31 @@ describe('chains', () => {
     const chats = [row('s-old', '/u/a', 'Fix login', 50), row('s1', '/u/a', 'Fix login', 150), row('s2', '/u/a', 'Same', 150), row('s3', '/u/a', 'Same', 160), row('s4', '/u/b', 'Fix login', 150)]
     assert.deepEqual([...matchCodexStarts(starts, chats, new Set())], [['t1', 's1']])
     assert.deepEqual([...matchCodexStarts(starts, chats, new Set(['s1']))], [])
+  })
+
+  const at = Date.UTC(2026, 11, 22), v7 = (ms: number, end: string) => ms.toString(16).padStart(12, '0').replace(/^(.{8})/, '$1-') + '-7000-8000-00000000000' + end
+  const same = (sessionId: string, updatedAt = at + 9000, cwd = '/u/a') => ({ pid: 0, sessionId, cwd, name: 'Same', link: '', live: true, why: [], ai: 'codex' as const, updatedAt })
+
+  it('two starts with the same message never swap, whichever Codex is up first', () => {
+    const starts = [{ key: 't1', cwd: '/u/a', name: 'Same', at }, { key: 't2', cwd: '/u/a', name: 'Same', at: at + 100 }]
+    const a = same(v7(at + 2000, 'a')), b = same(v7(at + 3000, 'b'))
+    assert.deepEqual([...matchCodexStarts(starts, [a], new Set())], [])
+    assert.deepEqual([...matchCodexStarts(starts, [b, a], new Set())], [])
+    // The first was up before the second terminal opened: each has one fit.
+    const later = [starts[0], { ...starts[1], at: at + 2500 }]
+    assert.deepEqual([...matchCodexStarts(later, [a], new Set())], [['t1', a.sessionId]])
+    assert.deepEqual([...matchCodexStarts(later.slice(1), [a, b], new Set([a.sessionId]))], [['t2', b.sessionId]])
+  })
+
+  it('an older chat with the same message that is still writing never takes a new start', () => {
+    const start = [{ key: 't1', cwd: '/u/a', name: 'Same', at }], old = same(v7(at - 60_000, 'c')), fresh = same(v7(at + 2000, 'd'))
+    assert.deepEqual([...matchCodexStarts(start, [old], new Set())], [])
+    assert.deepEqual([...matchCodexStarts(start, [old, fresh], new Set())], [['t1', fresh.sessionId]])
+  })
+
+  it('a folder opened through a link ties by its real path', () => {
+    const fresh = same(v7(at + 2000, 'e'), at + 9000, '/real/a')
+    assert.deepEqual([...matchCodexStarts([{ key: 't1', cwd: '/u/a', real: '/real/a', name: 'Same', at }], [fresh], new Set())], [['t1', fresh.sessionId]])
   })
 
   it('ties by the first-message name even when the row shows a title', () => {

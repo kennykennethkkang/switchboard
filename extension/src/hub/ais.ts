@@ -8,10 +8,11 @@ import { execFile } from 'child_process'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
-import { recentSessionDirs } from '../codex-session-watcher'
+import { codexRolloutFile, recentSessionDirs } from '../codex-session-watcher'
 import { isCodexRoleRun } from '../codex-rollout-parser'
 import { readChains, withChains } from './chains'
-import { codexArgs, newChatCommand, noteTo, shellQuote, type Shell } from './projects'
+import { withoutBrief } from './progress'
+import { CODEX_NO_UPDATE, codexArgs, newChatCommand, noteTo, shellQuote, type Shell } from './projects'
 import { readChats } from './sessions'
 import { isTempDir } from './temp'
 import { resumeSettingsArg } from './tools'
@@ -26,6 +27,11 @@ const log = createLogger('Ais')
 // eslint-disable-next-line no-control-regex
 export const codexPaste = (text: string) => (/[\x00-\x08\x0b-\x1f\x7f]/.test(text) ? undefined : `\x1b[200~${text}\x1b[201~`)
 
+// Codex's own commands that open no screen: one that does (/status, /new, a bare /review) would swallow the next message.
+const CODEX_COMMAND = /^\/((clear|compact|exit|init|plan|quit|recap)(\s|$)|(goal(?!\s+edit\s*$)|rename|review)\s+\S)/
+/** A leading space keeps a message a message: Codex runs "!" text as a shell command and rejects a /name it does not know, a Claude skill's say. */
+export const codexText = (text: string) => (/^[!/]/.test(text) && !CODEX_COMMAND.test(text) ? ` ${text}` : text)
+
 /** A `ps` command line that is Codex itself: the binary, or node running its npm launcher. Never a shell, whatever its arguments say. */
 export const isCodexCommand = (cmd: string) => {
   const [first = '', second = ''] = cmd.trim().split(/\s+/).map(w => w.split(/[\\/]/).pop() ?? '')
@@ -33,7 +39,7 @@ export const isCodexCommand = (cmd: string) => {
 }
 
 // Text typed before Codex's screen is up can be lost.
-const CODEX_BOOT_MS = 3_000
+export const CODEX_BOOT_MS = 3_000
 type CodexTerm = { processId: Thenable<number | undefined>; exitStatus: unknown }
 const psCommand = (pid: number) => new Promise<string>(done => process.platform === 'win32'
   ? execFile('powershell.exe', ['-NoProfile', '-Command', `(Get-CimInstance Win32_Process -Filter "ProcessId = ${pid}").CommandLine`], { windowsHide: true }, (err, out) => done(err ? '' : String(out)))
@@ -91,7 +97,8 @@ export type Ai = {
   detect: () => Promise<{ installed: boolean; detail?: string; signedIn?: boolean }>
   /** Run in a terminal to sign in. */
   loginCommand: string
-  chats: () => Promise<ChatRow[]>
+  /** open: sessions listed whatever their age. */
+  chats: (open?: ReadonlySet<string>) => Promise<ChatRow[]>
   startCommand: (o: { text?: string; name?: string }, shell: Shell) => string
   /** extra: a system note for this resume (the name note); starred digests leave it out. */
   resumeCommand: (sessionId: string, extra?: string) => string
@@ -99,7 +106,7 @@ export type Ai = {
   optional?: true
 }
 
-const LIVE_MS = 10 * 60 * 1000
+export const LIVE_MS = 10 * 60 * 1000
 // An ended Codex row leaves the board after this much rollout silence with no terminal running for it.
 export const CODEX_GONE_MS = 2 * 60 * 60 * 1000
 const HEAD_BYTES = 512 * 1024
@@ -141,14 +148,6 @@ const parse = (line: string): Line | undefined => { try { return JSON.parse(line
 const HANDOFFS = path.join(os.homedir(), '.claude', 'handoffs')
 const CONTINUE = /Continue from (.+?\.md): read it first/
 const TURN_END = new Set(['task_complete', 'turn_complete', 'turn_aborted'])
-// Switchboard puts its brief (brain.ts, one block with no blank line) in front of a Codex chat's first message;
-// every Codex chat in a project would share a name made from it, so the name comes from what follows.
-const withoutBrief = (m: string) => {
-  if (!/^Switchboard (brief for |notes: )/.test(m)) return m
-  const at = m.indexOf('\n\n')
-  return at < 0 ? '' : m.slice(at + 2)
-}
-
 // Context Codex injects as user messages ahead of the real prompt.
 const INJECTED = /^\s*(# AGENTS\.md instructions|<environment_context>|<INSTRUCTIONS>|<user_instructions>|<permissions)/
 
@@ -168,7 +167,7 @@ export function saveCodexOwn(id: string, title: string, file = OWN_TITLES): void
   try { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify(all)) } catch { /* the row falls back to its first message */ }
 }
 
-/** Each Codex row's first-message name, which a started terminal is tied by (the display name may be a title). */
+/** Each Codex row's whole first message (or handoff name), which a started terminal is tied by (the display name may be a title). */
 export const codexFirst = new Map<string, string>()
 
 /** ~/.codex/session_index.jsonl thread names by session id; read once per refresh. */
@@ -219,6 +218,7 @@ export function codexRow(lines: string[], mtime: number, now = Date.now(), read 
   const short = (t?: string) => t?.replace(/\s+/g, ' ').trim().slice(0, 60) || undefined
   // A handoff's To: name, the title Switchboard gave a chat it started, the first message, then the thread title.
   const name = (note && noteTo(read(note) ?? '')) || short(own?.get(id)) || short(text) || short(titles?.get(id))
+  codexFirst.set(id, (note && noteTo(read(note) ?? '')) || text?.replace(/\s+/g, ' ').trim() || '')
   const live = now - mtime < LIVE_MS
   return { pid: 0, sessionId: id, name, cwd, updatedAt: mtime, link: '', live, why: [], ai: 'codex', ...(fill === undefined ? {} : { fill }), ...(status ? { status } : {}) }
 }
@@ -228,7 +228,7 @@ export function codexRow(lines: string[], mtime: number, now = Date.now(), read 
  * terminal exited or the rollout has been silent past CODEX_GONE_MS. A quiet chat whose terminal runs stays.
  * Temp-folder chats never: the hub drops them from its archive, so they would be archived again every tick.
  */
-export const endedCodex = (chats: ChatRow[], tied: (id: string) => boolean, exited: ReadonlySet<string>, now = Date.now()) =>
+export const endedCodex = (chats: ChatRow[], tied: (id: string) => boolean, exited: { has(id: string): boolean }, now = Date.now()) =>
   chats.filter(c => c.ai === 'codex' && !c.live && !isTempDir(c.cwd) && !tied(c.sessionId) && (exited.has(c.sessionId) || now - (c.updatedAt ?? now) > CODEX_GONE_MS))
 
 /** How a Codex chat's last turn ended: its last answer, whether it was interrupted, and the usage limit message that cut it off. */
@@ -316,7 +316,7 @@ async function readRollout(file: string): Promise<string[]> {
 /** Each Codex chat's rollout file by session id, for the auto handoff in hub-panel.ts. */
 export const codexFiles = new Map<string, string>()
 
-async function codexChats(): Promise<ChatRow[]> {
+async function codexChats(open: ReadonlySet<string> = new Set()): Promise<ChatRow[]> {
   const files: { file: string; mtime: number }[] = []
   for (const dir of recentSessionDirs(new Date())) {
     for (const n of await fs.promises.readdir(dir).catch(() => [] as string[])) {
@@ -330,12 +330,17 @@ async function codexChats(): Promise<ChatRow[]> {
   const titles = codexTitles(), own = readCodexOwn()
   const rows: ChatRow[] = []
   const recent = files.slice(0, CODEX_FILES)
+  // An open chat stays listed, however old its rollout and however many newer ones there are.
+  for (const id of open) {
+    if (recent.some(f => f.file.endsWith(`${id}.jsonl`))) continue
+    const file = codexFiles.get(id) ?? await codexRolloutFile(id), st = file && await fs.promises.stat(file).catch(() => undefined)
+    if (file && st) recent.push({ file, mtime: st.mtimeMs })
+  }
   for (const f of readLines.keys()) if (!recent.some(r => r.file === f)) readLines.delete(f)
   for (const { file, mtime } of recent) {
     const lines = await rolloutLines(file, mtime)
     const row = codexRow(lines, mtime, Date.now(), undefined, titles, own)
     if (!row) continue
-    codexFirst.set(row.sessionId, (titles.has(row.sessionId) || own.has(row.sessionId) ? codexRow(lines, mtime)?.name : row.name) ?? '')
     codexFiles.set(row.sessionId, file)
     rows.push(row)
   }
@@ -362,7 +367,7 @@ export const AIS: Record<AiId, Ai> = {
     // One command so PowerShell 5.1 runs it; the Sign in button's tooltip names --device-auth for a remote machine.
     loginCommand: 'codex login',
     chats: codexChats,
-    startCommand: (o, shell) => (o.text?.trim() ? `codex ${shellQuote(o.text, shell)}` : 'codex'),
+    startCommand: (o, shell) => `codex -c ${CODEX_NO_UPDATE}${o.text?.trim() ? ` ${shellQuote(o.text, shell)}` : ''}`,
     resumeCommand: id => ['codex', ...codexArgs(['resume', id])].join(' '),
   },
   // Nous Research's hermes-agent: any model (OpenRouter, local endpoint), cron, phone gateway. Started and resumed in a plain terminal.
@@ -420,9 +425,9 @@ export function shareKitWithHermes(home = os.homedir()): boolean {
 export const isAi = (v: unknown): v is AiId => typeof v === 'string' && Object.hasOwn(AIS, v)
 
 /** Every AI's chats, each in its handoff chain, and a status row per AI. */
-export async function readAis(): Promise<{ chats: ChatRow[]; ais: AiStatus[] }> {
+export async function readAis(open: ReadonlySet<string> = new Set()): Promise<{ chats: ChatRow[]; ais: AiStatus[] }> {
   const ids = Object.keys(AIS) as AiId[]
-  const all = await Promise.all(ids.map(async id => ({ id, d: await AIS[id].detect(), chats: await AIS[id].chats().catch(() => []) })))
+  const all = await Promise.all(ids.map(async id => ({ id, d: await AIS[id].detect(), chats: await AIS[id].chats(open).catch(() => []) })))
   const found = all.filter(f => f.d.installed || !AIS[f.id].optional)
   return {
     chats: withChains(found.flatMap(f => f.chats), readChains()),

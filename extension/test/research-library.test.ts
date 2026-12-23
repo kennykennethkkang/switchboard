@@ -262,6 +262,20 @@ describe('listResearch', () => {
 })
 
 describe('seen, read, delete', () => {
+  for (const action of ['mark', 'delete']) it(`leaves open seen lists intact on ${action}`, t => {
+    const r = root()
+    const a = saveResearch(r, run()).item
+    const b = saveResearch(r, run({ question: 'Next?', sessionId: 's-2' })).item
+    markSeen(r, a.id)
+    const file = path.join(r, '.seen.json')
+    const fd = fs.openSync(file, 'r')
+    t.after(() => fs.closeSync(fd))
+    if (action === 'mark') markSeen(r, b.id)
+    else deleteResearch(r, a.id)
+    assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), action === 'mark' ? [a.id, b.id] : [])
+    assert.deepEqual(JSON.parse(fs.readFileSync(fd, 'utf8')), [a.id])
+  })
+
   it('keeps seen state across reads', () => {
     const r = root()
     const { item } = saveResearch(r, run())

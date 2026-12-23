@@ -18,6 +18,10 @@ type Props = {
   folder: string; todos: Record<string, TodoList>; chats: ChatRow[]; windows?: WindowInfo[]; archive?: ArchivedChat[]
   /** The global Auto-start, which a project's own Auto-run overrides. */
   autoStart?: boolean
+  /** Codex is installed, so Start offers it. */
+  codex?: boolean
+  /** HubState's starting. */
+  starting?: string[]
   /** Project folders the app lists; a to-do list outside them shows under Other folders. */
   known?: string[]
   send: (c: HubCommand) => void
@@ -45,8 +49,8 @@ function useFold(uid: string): Fold {
   }
 }
 
-export function TodoPanel({ folder, todos, chats, windows, archive, autoStart = false, known, send }: Props) {
-  const ops = useTodoOps({ todos, chats, archive, windows, send })
+export function TodoPanel({ folder, todos, chats, windows, archive, autoStart = false, codex, starting, known, send }: Props) {
+  const ops = useTodoOps({ todos, chats, archive, windows, codex, starting, send })
   const now = Date.now(), uid = useId(), fold = useFold(uid)
   const shown = shownProjects(todos, folder, now)
   const { main, other } = splitKnown(shown, known)

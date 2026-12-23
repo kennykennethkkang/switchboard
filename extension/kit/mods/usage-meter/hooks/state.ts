@@ -15,6 +15,8 @@ export const feed: {
   file?: string; plan?: string; brief?: string; tasks: Map<string, Task>; shells: Map<string, Shell>; results: Result[]; summary?: Summary
   // Subagents TaskStop cut off since the last request.
   stopped: string[]
+  // The closing Approve question is on screen, or closed with no answer.
+  approval?: boolean
   restored?: string; pausing?: number; freshNote?: string; nudge?: { n: number; tasks: string }
 } = { targets: [], foundAt: -Infinity, lastLive: -Infinity, tasks: new Map(), requests: [], errors: [], shells: new Map(), results: [], stopped: [] }
 export const ind: { at: number; flags: Record<string, unknown> } = { at: -Infinity, flags: {} }

@@ -33,4 +33,8 @@ export const CREDITS: Credit[] = [
   { name: 'watermarks-remover', by: 'Guillaume Meyer', license: 'MIT', url: 'https://github.com/guillaumemeyer/watermarks-remover', what: 'The commit cleanup idea, no code copied' },
   { name: 'prompt-enhancer', by: 'anant-acog', license: 'MIT', url: 'https://github.com/anant-acog/prompt-enhancer', what: "Tidy's rewrite rules, no code copied" },
   { name: 'Pixel Agents', by: 'pablodelucca', license: 'MIT', url: 'https://github.com/pablodelucca/pixel-agents', what: 'The Board idea, no code copied' },
+  { name: 'Playwright', by: 'Microsoft', license: 'Apache 2.0', url: 'https://github.com/microsoft/playwright', what: 'Installed by ui-check on first run' },
+  { name: 'layout-guards', by: 'Sara Tavares', license: 'MIT', url: 'https://github.com/stavares843/layout-guards', what: 'Installed by ui-check on first run' },
+  { name: 'vlint', by: 'vaportown', license: 'MIT', url: 'https://github.com/vaportown/vlint', what: 'Installed by ui-check on first run' },
+  { name: 'pixelmatch', by: 'Volodymyr Agafonkin (Mapbox)', license: 'ISC', url: 'https://github.com/mapbox/pixelmatch', what: 'Installed by ui-check on first run' },
 ]

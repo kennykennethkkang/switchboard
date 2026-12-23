@@ -493,7 +493,7 @@ async function prState(main: string, branch: string, sha: string): Promise<strin
   try { const j = JSON.parse(r.out); return j.headRefOid === sha ? String(j.state) : undefined } catch { return undefined }
 }
 
-const pidAlive = (pid: number) => { try { process.kill(pid, 0); return true } catch (e) { return (e as NodeJS.ErrnoException).code === 'EPERM' } }
+export const pidAlive = (pid: number) => { try { process.kill(pid, 0); return true } catch (e) { return (e as NodeJS.ErrnoException).code === 'EPERM' } }
 
 /** Unlocks a worktree whose lock names a pid that is no longer running (Claude Code locks its own). False while it stays locked. */
 async function unlockStale(main: string, wt: string): Promise<boolean> {

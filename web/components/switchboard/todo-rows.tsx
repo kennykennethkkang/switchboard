@@ -180,8 +180,8 @@ export function ItemRow({ folder, row, ops, project, next, keys, targets = [], o
         <button type="button" className="hub-btn sm" disabled={busy} aria-label={`Decline: ${title}`} title="Drop it" onClick={() => ops.decline(folder, t)}>Decline{keys && <kbd>2</kbd>}</button>
         <button type="button" className="hub-btn sm" disabled={busy} aria-label={`Snooze: ${title}`} aria-expanded={snoozing} title="Hide it for a while" onClick={() => setSnoozing(s => !s)}>Snooze{keys && <kbd>H</kbd>}</button>
       </>}
-      {status === 'running' && t.chat && <button type="button" className="hub-btn sm" aria-label={`Open chat: ${title}`} onClick={() => ops.jump(t.chat!)}>Open chat</button>}
-      {canStart && !busy && <Start folder={folder} label={startLabel} title={title} primary={next || ok}
+      {chat && t.chat && <button type="button" className="hub-btn sm" aria-label={`Open chat: ${title}`} onClick={() => ops.jump(t.chat!)}>Open chat</button>}
+      {canStart && !busy && <Start folder={folder} codex={ops.codex} label={startLabel} title={title} primary={next || ok}
         onStart={picks => (ok ? ops.approve(folder, t, picks) : ops.run(folder, [t.id], { picks }))} />}
     </div>
   </li>

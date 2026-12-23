@@ -596,8 +596,9 @@ button.hub-done:active > span { transform: scale(0.9); }
 .nc-info-btn::before { content: ''; position: absolute; inset: 0; margin: auto; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--hub-hair-strong); }
 .nc-info-btn:hover, .nc-info-btn[aria-expanded="true"] { color: var(--hub-ink); }
 .nc-info-btn:hover::before, .nc-info-btn[aria-expanded="true"]::before { border-color: var(--hub-ink); }
-.nc-info .hub-tip { width: min(340px, calc(100vw - 32px)); }
+.nc-info .hub-tip { width: min(340px, calc(100vw - 48px)); }
 .nc-info .hub-tip.nc-info-end { left: auto; right: 0; }
+.nc-info .hub-tip.nc-info-up { top: auto; bottom: 100%; padding: 0 0 6px; }
 .nc-info-card { display: grid; gap: 6px; padding: 12px; border-radius: 10px; font: 400 13px/1.45 var(--hub-sans); font-style: normal; text-align: left; color: var(--hub-body); background: var(--hub-elev); border: 1px solid var(--hub-hair-strong); box-shadow: var(--hub-shadow-pop); }
 .nc-info-card > b { font-weight: 500; color: var(--hub-ink); }
 .nc-info-card dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; margin: 0; }

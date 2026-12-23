@@ -164,7 +164,7 @@ const VAR_RE = /\$\{?\w*(KEY|TOKEN|SECRET|PASS|CRED|AUTH)|\$\{?\w*_PAT\b/i
 /** The forwarder script's text; exported for the test that runs it. */
 export function getHookScriptContent(): string {
   return `#!/usr/bin/env node
-// Switchboard hook forwarder v16, installed by the Switchboard VS Code extension.
+// Switchboard hook forwarder v17, installed by the Switchboard VS Code extension.
 // Claude Code invokes this as a command hook. It reads a discovery directory to
 // find live extension instances, checks their PIDs, and forwards the event via
 // HTTP POST. Dead instances are cleaned up automatically.
@@ -184,6 +184,7 @@ export function getHookScriptContent(): string {
 // v14: forwards to the matching standalone app instances too.
 // v15: panel.secret counts as a secret.
 // v16: a role run in Codex's own screen (codex-screen.py) carries role_screen, the screen's socket.
+// v17: a Codex prompt carries codex_pid, so its terminal can be found.
 //
 // Discovery dir: ~/.claude/switchboard/
 // Discovery file: {workspace-hash}-{pid}.json  →  { port, pid, workspace }
@@ -239,6 +240,8 @@ process.stdin.on('end', () => {
     if (process.env.SWITCHBOARD_CODEX_SCREEN) ev.role_screen = process.env.SWITCHBOARD_CODEX_SCREEN;
     input = JSON.stringify(ev);
   }
+  // Only Codex has turn_id on a prompt; CODEX_THREAD_ID means another Codex chat ran this one in its shell.
+  if (ev.hook_event_name === 'UserPromptSubmit' && ev.turn_id !== undefined && !process.env.CODEX_THREAD_ID) { ev.codex_pid = process.ppid; input = JSON.stringify(ev); }
   // A learn run Switchboard started headless: the hub drops it, so it never shows as a chat.
   if (process.env.SWITCHBOARD_HEADLESS) { ev.headless = true; input = JSON.stringify(ev); }
   // Bash never asks, unless it looks like exfiltration; deny rules in settings still win over a hook's allow.

@@ -2,6 +2,7 @@
 // The Now page: the pass board, or the old lanes at ?layout=classic. It reads NowPage's own props, so counts and actions match it.
 import { useEffect, useId, useState, type ComponentProps, type ReactElement, type ReactNode } from 'react'
 import type { ArchivedChat, ChatProgress, HubState, TodoList } from '@/lib/hub-types'
+import { holdsItem } from '@/lib/todo-view'
 import type { HubCommand } from '@/lib/vscode-bridge'
 import { chatRun, stageView } from '@/lib/stages-ui'
 import { chatShown } from '@/lib/chat-state'
@@ -199,7 +200,7 @@ function DoneList({ p, groups }: { p: Props; groups: Record<DoneKind, ArchivedCh
 
 /** Up next rows with their To-do number, why the plan holds them, and Start. */
 function useNext(p: Props) {
-  const live = (chat?: string) => !!chat && p.hub.chats.some(c => c.sessionId === chat && c.live)
+  const live = (chat?: string) => holdsItem(p.hub, chat)
   const rows = nextRows(p.todo?.list, live)
   const stopped = stoppedRows(p.todo?.list)
   const num = new Map(p.todo?.list?.plan?.runs.flatMap(r => r.ids.map(id => [id, r.n] as const)))

@@ -19,6 +19,6 @@ Browser and crowd-test work: batch agent-browser steps into few calls, and wait 
 
 Mutation testing (optional): when the diff adds tests in a JS or TS repo with a real suite, run Stryker on the changed source only (`npx stryker run --mutate <file>`, alarm 600) and report survivors the new tests should have killed. Skip it for any other diff.
 
-Usual kit: code-review, superpowers:verification-before-completion, ponytail:ponytail-review, security-review for anything that touches input, files, hooks or secrets, run plus playwright or claude-in-chrome to try the change like a person, web-design-guidelines and accessibility for UI, click-path-audit when a button or flow misbehaves.
+Usual kit: code-review, superpowers:verification-before-completion, ponytail:ponytail-review, security-review for anything that touches input, files, hooks or secrets, run plus playwright or claude-in-chrome to try the change like a person, web-design-guidelines and accessibility for UI, ui-check on every UI diff (`node ~/.claude/skills/ui-check/scripts/ui-check.mjs --states <file> --base <url> --baseline <dir>` on the base build first, then on the change; view every frame after), click-path-audit when a button or flow misbehaves.
 
 <!-- switchboard generic copy -->

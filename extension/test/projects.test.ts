@@ -222,17 +222,24 @@ describe('crossNote', () => {
 })
 
 it('starts and resumes Codex chats in bypass mode with our hooks trusted', () => {
-  const flags = ['--dangerously-bypass-approvals-and-sandbox', '--dangerously-bypass-hook-trust', '-p', 'switchboard']
+  const flags = ['--dangerously-bypass-approvals-and-sandbox', '--dangerously-bypass-hook-trust', '-p', 'switchboard', '-c', 'check_for_update_on_startup=false']
   ask.codexMode = 'bypass'
   assert.deepEqual(codexArgs(['Fix login']), [...flags, 'Fix login'])
   assert.deepEqual(codexArgs([]), flags)
   assert.deepEqual(codexArgs(['resume', 'abc']), ['resume', ...flags, 'abc'])
 })
 
+it('keeps the per-run trust table on resume, before the session id', () => {
+  const table = 'projects={"/work/a.b"={trust_level="trusted"}}'
+  for (const args of [['Fix'], ['resume', 'abc']]) {
+    assert.deepEqual(codexArgs(args, undefined, table).slice(-3), ['-c', table, args.at(-1)])
+  }
+})
+
 it('Codex Ask uses the workspace sandbox and resumes with the same flags', () => {
   ask.codexMode = 'ask'
   try {
-    const flags = ['-a', 'on-request', '-s', 'workspace-write', '--dangerously-bypass-hook-trust', '-p', 'switchboard']
+    const flags = ['-a', 'on-request', '-s', 'workspace-write', '--dangerously-bypass-hook-trust', '-p', 'switchboard', '-c', 'check_for_update_on_startup=false']
     assert.deepEqual(codexArgs(['Fix login']), [...flags, 'Fix login'])
     assert.deepEqual(codexArgs(['resume', 'abc']), ['resume', ...flags, 'abc'])
   } finally { ask.codexMode = 'bypass' }
@@ -241,13 +248,13 @@ it('Codex Ask uses the workspace sandbox and resumes with the same flags', () =>
 it('Codex Auto uses the workspace sandbox and automatic review', () => {
   ask.codexMode = 'auto'
   try {
-    assert.deepEqual(codexArgs(['Fix login']), ['-a', 'on-request', '-s', 'workspace-write', '-c', 'approvals_reviewer=auto_review', '--dangerously-bypass-hook-trust', '-p', 'switchboard', 'Fix login'])
-    assert.deepEqual(codexArgs(['resume', 'abc']), ['resume', '-a', 'on-request', '-s', 'workspace-write', '-c', 'approvals_reviewer=auto_review', '--dangerously-bypass-hook-trust', '-p', 'switchboard', 'abc'])
+    assert.deepEqual(codexArgs(['Fix login']), ['-a', 'on-request', '-s', 'workspace-write', '-c', 'approvals_reviewer=auto_review', '--dangerously-bypass-hook-trust', '-p', 'switchboard', '-c', 'check_for_update_on_startup=false', 'Fix login'])
+    assert.deepEqual(codexArgs(['resume', 'abc']), ['resume', '-a', 'on-request', '-s', 'workspace-write', '-c', 'approvals_reviewer=auto_review', '--dangerously-bypass-hook-trust', '-p', 'switchboard', '-c', 'check_for_update_on_startup=false', 'abc'])
   } finally { ask.codexMode = 'bypass' }
 })
 
 it('Codex chat model and effort go in as -m and -c on new and resumed chats, nothing when unset', () => {
-  const flags = ['-a', 'on-request', '-s', 'workspace-write', '--dangerously-bypass-hook-trust', '-p', 'switchboard']
+  const flags = ['-a', 'on-request', '-s', 'workspace-write', '--dangerously-bypass-hook-trust', '-p', 'switchboard', '-c', 'check_for_update_on_startup=false']
   ask.codexMode = 'ask'
   try {
     ask.codexModel = 'gpt-5.6-terra'
@@ -263,7 +270,7 @@ it('Codex chat model and effort go in as -m and -c on new and resumed chats, not
 })
 
 it("a chat's own Codex model and effort beat the gear's, and resume keeps to the gear", () => {
-  const flags = ['-a', 'on-request', '-s', 'workspace-write', '--dangerously-bypass-hook-trust', '-p', 'switchboard']
+  const flags = ['-a', 'on-request', '-s', 'workspace-write', '--dangerously-bypass-hook-trust', '-p', 'switchboard', '-c', 'check_for_update_on_startup=false']
   ask.codexMode = 'ask'
   try {
     ask.codexModel = 'gpt-5.6-terra'

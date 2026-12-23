@@ -154,7 +154,7 @@
 
 .nc-more > summary { cursor: pointer; color: var(--hub-mute); font-size: 13px; width: fit-content; padding: 4px 0; }
 .nc-more[open] > summary { color: var(--hub-ink); }
-.nc-more-in { display: grid; gap: 10px; padding-top: 6px; }
+.nc-more-in { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding-top: 6px; }
 .nc-more-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
 .nc-more > summary:focus-visible { outline: 2px solid var(--hub-blue); outline-offset: 2px; border-radius: 4px; }
 @media (pointer: coarse) { .nc-more > summary { display: flex; align-items: center; min-height: 44px; } }

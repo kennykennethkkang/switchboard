@@ -24,7 +24,7 @@ export const timeLeft = (b: IndCfg, onAt: number, now: number) =>
 
 export function autopilotEnd(b: IndCfg, onAt: number, now: number, costUsd: number | undefined) {
   if (b.stopAt !== undefined) return 'stopped by you'
-  if (b.maxHours !== undefined && now - onAt >= b.maxHours * 3_600_000) return 'time is up'
+  if (b.maxHours !== undefined && b.maxHours * 3_600_000 - (now - onAt) < 15 * 60_000) return 'time is up'
   if (b.maxCostUsd !== undefined && costUsd !== undefined && costUsd >= b.maxCostUsd) return 'cost cap reached'
   return undefined
 }

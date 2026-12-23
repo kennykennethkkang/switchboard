@@ -1,0 +1,32 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Support</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="header">
+  <div class="logo">TIDEWATER Support</div>
+  <input type="text" id="q" placeholder="search...">
+</div>
+<div id="filters">
+  <span class="filter on" data-f="all">All</span>
+  <span class="filter" data-f="open">Open</span>
+  <span class="filter" data-f="pending">Pending</span>
+  <span class="filter" data-f="solved">Solved</span>
+</div>
+<div id="main">
+  <div id="tickets"></div>
+  <div id="detail">Select a ticket</div>
+</div>
+<div id="bulk" style="display:none">
+  <span id="n"></span>
+  <button id="solve">Solve</button>
+  <select id="assign"><option value="">Assign...</option></select>
+  <button id="delete">Delete</button>
+</div>
+<script src="fixtures.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

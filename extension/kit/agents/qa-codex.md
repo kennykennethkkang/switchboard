@@ -32,7 +32,7 @@ End with a Report: Status (done, done with concerns, blocked), Found (verified p
 d='D' b='B'
 trap 'rm -rf "$d"' EXIT; trap 'exit 1' INT TERM HUP
 [ -z "$b" ] || cat -- "$b" >> "$d/prompt" || { echo "brief file unreadable: $b"; exit 1; }
-SWITCHBOARD_ROLE_RUN=qa-codex python3 ~/.claude/switchboard/codex-screen.py codex exec -m gpt-5.6-luna -c model_reasoning_effort=high --skip-git-repo-check --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust -p switchboard --color never -o "$d/last" - < "$d/prompt" > "$d/log" 2>&1
+IMPECCABLE_HOOK_DISABLED=1 SWITCHBOARD_ROLE_RUN=qa-codex python3 ~/.claude/switchboard/codex-screen.py codex exec -m gpt-5.6-luna -c model_reasoning_effort=high --skip-git-repo-check --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust -p switchboard --color never -o "$d/last" - < "$d/prompt" > "$d/log" 2>&1
 s=$?; echo "codex exit $s"; [ "$s" = 0 ] && [ -s "$d/last" ] && cat "$d/last" || tail -40 "$d/log"; rm -rf "$d"
 ```
 

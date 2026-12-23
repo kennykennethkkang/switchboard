@@ -9,7 +9,7 @@ import { MAX_MESSAGE, withAttached, type Upload } from '@/lib/attach'
 import { AttachButton, AttachChips, dropStyle, useAttach } from './attach'
 import { useDraft } from '@/hooks/use-draft'
 import { CLONE_REPO, NEW_REPO, repoAsk } from '@/lib/new-repo'
-import { startTargets, startsAfter, toggleId } from '@/lib/start-wait'
+import { repeatAsSent, startTargets, startsAfter, toggleId } from '@/lib/start-wait'
 import { WaitOnChips } from './start-wait'
 import { looksMulti, mergeBack, newGroupId, splitNote } from '@/lib/split-plan'
 import { freshRun } from '@/lib/budget-ui'
@@ -87,32 +87,35 @@ export function NewChat({ hub, send, upload, split, simple, researchFirst, onDon
   const [toolsFor, setToolsFor] = useState('')
   const [edited, setEdited] = useState<ChatProfile>()
   const goal = text.trim()
-  // Loop: Claude chats in a project only; Goal and Timer need the id the extension picks for a Claude chat. Auto reads the message (loop.ts autoLoop).
-  const [loop, setLoop] = useState<LoopChoice>('auto')
+  const [choice, setLoop] = useState<LoopChoice>('auto')
+  const only: LoopMode[] | undefined = ai === 'codex' ? ['turn', 'goal', 'autopilot', 'timer'] : undefined
+  const loop = ai === 'codex' && choice === 'proactive' ? 'auto' : choice
   const [doneWhen, setDoneWhen] = useState('')
   const [every, setEvery] = useState('30')
   const [repeat, setRepeat] = useState('')
   const [runHours, setRunHours] = useState('3')
   // The picker shows in the Coder view; Auto still reads the message in the Simple view.
-  const autoLoops = ai === 'claude' && !research
+  const autoLoops = (ai === 'claude' || ai === 'codex') && !research
   const loops = autoLoops && !simple
   const task = taskLabel(goal)
   const rates = hub.smart?.rates
   const stats = useMemo(() => statsOf(rates), [rates])
-  const auto = useMemo(() => autoLoop(goal, task, stats, hub.smart?.settings), [goal, task, stats, hub.smart?.settings])
+  const noRoutine: AutoLoop = { mode: 'turn', rule: 'turn', why: 'scheduled routines need Claude' }
+  const available = (pick: AutoLoop): AutoLoop => ai === 'codex' && pick.mode === 'proactive' ? noRoutine : pick
+  const auto = available(useMemo(() => autoLoop(goal, task, stats, hub.smart?.settings), [goal, task, stats, hub.smart?.settings]))
   const mode: LoopMode = !autoLoops ? 'turn' : loop === 'auto' ? auto.mode : loop
   // Smart select learns from Auto's pick and from a mode chosen by hand over it.
   const smartLoop: SmartLoop | undefined = autoLoops && goal ? { task, pick: auto.mode, why: auto.why, ...(loop !== 'auto' ? { final: loop } : {}) } : undefined
   const project = making ? '' : hub.projects.find(p => p.path === path)?.name ?? ''
   // What each chat is on, for the related match: its running task, else its first.
   const texts = useMemo(() => Object.fromEntries(hub.progress.map(p => [p.sessionId, (p.tasks.find(t => t.status === 'in_progress') ?? p.tasks[0])?.subject ?? ''])), [hub.progress])
-  const targets = startTargets(hub.chats, project, ai)
+  const targets = startTargets(hub.chats, project)
   const [picked, setPicked] = useState<string[]>([])
-  // A code chat, or a second Claude chat in a busy project, gets its own git worktree unless unticked.
+  // A code chat, or a second chat in a busy project, gets its own git worktree unless unticked.
   const [own, setOwn] = useState(true)
   const [box, setBox] = useState(false)
   const claudeHere = !making && !research && ai === 'claude'
-  const ownOffer = claudeHere && (targets.length > 0 || (hub.controls.switchboard.codeWorktrees !== false && codeTask(goal)))
+  const ownOffer = autoLoops && !making && (targets.length > 0 || (hub.controls.switchboard.codeWorktrees !== false && codeTask(goal)))
   const waitOn = picked.filter(id => targets.some(c => c.sessionId === id))
   const after = startsAfter(waitOn.map(id => targets.find(c => c.sessionId === id)?.name || id.slice(0, 8)))
   const waitProps = { targets, progress: hub.progress, project, picked: waitOn, onToggle: (id: string) => setPicked(p => toggleId(p, id)) }
@@ -121,6 +124,7 @@ export function NewChat({ hub, send, upload, split, simple, researchFirst, onDon
   const msg = withAttached(text, files.paths)
   const over = msg.length - MAX_MESSAGE
   const ready = !!msg && !!path && (!making || !!repo) && !files.busy && over <= 0
+  const claudeOnly = !making && !research && !simple && ai !== 'claude'
   const pick = hub.tools?.pick?.folder === path ? hub.tools.pick.profile : undefined
   const tools = toolsFor === path && !research ? edited ?? pick : undefined
   const askPick = () => {
@@ -151,21 +155,23 @@ export function NewChat({ hub, send, upload, split, simple, researchFirst, onDon
     if (!ready || asks || td.busy) return
     const t = await td.final(text)
     const one = withAttached(t, files.paths).length > MAX_MESSAGE ? msg : withAttached(t, files.paths)
+    const run = { mode, loopPick: repeatAsSent(loopPick, loop === 'timer' ? repeat : '', t), smartLoop }
+    const go = () => { startOne(one, undefined, run); finish() }
     // A Goal, Timer or Proactive picked by hand keeps the message whole; Auto splits and each ask gets its own loop.
-    if (!split || making || (loops && loop !== 'auto' && loop !== 'turn') || !looksMulti(goal)) { startOne(one); finish(); return }
+    if (!split || making || (loops && loop !== 'auto' && loop !== 'turn') || !looksMulti(goal)) { go(); return }
     const n = ++req.current
     setAsks([])
     split(path, t).then(got => {
       if (n !== req.current) return
       const parts = got.map(a => a.trim()).filter(Boolean)
       if (parts.length >= 2) { splitGot.current = parts; setAskModes([]); setAsks(parts) }
-      else { setAsks(undefined); startOne(one); finish() }
-    }, () => { if (n === req.current) { setAsks(undefined); startOne(one); finish() } })
+      else { setAsks(undefined); go() }
+    }, () => { if (n === req.current) { setAsks(undefined); go() } })
   }
   // Edited asks go back into the box, so Escape or Merge back never drops them.
   const merge = () => { req.current++; if (asks?.length) setText(mergeBack(text, splitGot.current, asks)); setAsks(undefined) }
   const askRun = (a: string, i: number): Run & { auto: AutoLoop; byHand?: LoopMode } => {
-    const t = a.trim(), al = autoLoop(t, taskLabel(t), stats, hub.smart?.settings)
+    const t = a.trim(), al = available(autoLoop(t, taskLabel(t), stats, hub.smart?.settings))
     const byHand = askModes[i] ?? (loop !== 'auto' ? loop : undefined)
     const m: LoopMode = !autoLoops ? 'turn' : byHand ?? al.mode
     return { auto: al, byHand, mode: m,
@@ -185,7 +191,7 @@ export function NewChat({ hub, send, upload, split, simple, researchFirst, onDon
   }
   const sendTo = (sessionId: string, text: string) => { send({ type: 'hub-send', sessionId, text }); finish() }
   if (asks) return modal(
-    <form onSubmit={e => { e.preventDefault(); startAll() }} onKeyDown={e => { if (e.key === 'Escape') { e.preventDefault(); merge() } }} className="hub-split" style={{ padding: 16, border: '1px solid var(--hub-hair)', background: 'var(--hub-elev)', borderRadius: 10 }}>
+    <form onSubmit={e => { e.preventDefault(); startAll() }} onKeyDown={e => { if (e.key === 'Escape' && !e.nativeEvent.isComposing) { e.preventDefault(); merge() } }} className="hub-split" style={{ padding: 16, border: '1px solid var(--hub-hair)', background: 'var(--hub-elev)', borderRadius: 10 }}>
       {!asks.length
         ? <p role="status" className="hub-checking"><i aria-hidden />Checking for separate asks</p>
         : <>
@@ -196,7 +202,7 @@ export function NewChat({ hub, send, upload, split, simple, researchFirst, onDon
               <svg aria-hidden width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M3 3l8 8M11 3l-8 8" /></svg>
             </button>
             {loops && <div className="hub-split-loop">
-              <LoopSeg value={runs[i].mode} onPick={v => setAskModes(Object.assign([...askModes], { [i]: v }))} label={`Loop for ask ${i + 1}`} />
+              <LoopSeg only={only} value={runs[i].mode} onPick={v => setAskModes(Object.assign([...askModes], { [i]: v }))} label={`Loop for ask ${i + 1}`} />
               <p role="status"><b>{MODES.find(([m]) => m === runs[i].mode)?.[1]}{runs[i].loopPick?.everyMin ? `, ${everyText(runs[i].loopPick!.everyMin!)}` : ''}</b>: {MODES.find(([m]) => m === runs[i].mode)?.[2]}. {runs[i].byHand ? 'Picked by hand.' : `Auto: ${runs[i].auto.why}.`}</p>
             </div>}
             <Related text={a} chats={hub.chats} project={project} texts={texts} onSend={id => {
@@ -216,7 +222,7 @@ export function NewChat({ hub, send, upload, split, simple, researchFirst, onDon
     </form>
   )
   return modal(
-    <form onSubmit={e => { e.preventDefault(); start() }} onKeyDown={e => { if (e.key === 'Escape') onDone() }} {...files.drop} style={{ display: 'grid', gap: 10, padding: 16, border: '1px solid var(--hub-hair)', background: 'var(--hub-elev)', ...dropStyle(files.over), borderRadius: 10 }}>
+    <form onSubmit={e => { e.preventDefault(); start() }} onKeyDown={e => { if (e.key === 'Escape' && !e.nativeEvent.isComposing) onDone() }} {...files.drop} style={{ display: 'grid', gap: 10, padding: 16, border: '1px solid var(--hub-hair)', background: 'var(--hub-elev)', ...dropStyle(files.over), borderRadius: 10 }}>
       <label htmlFor="goal" style={{ fontWeight: 500, color: 'var(--hub-ink)' }}>{asForm ? 'What should it look into?' : 'What should this chat do?'}</label>
       <textarea id="goal" ref={goalRef} rows={3} value={text} readOnly={td.busy} onChange={e => setText(e.target.value)} onPaste={files.onPaste}
         onKeyDown={e => {
@@ -227,10 +233,10 @@ export function NewChat({ hub, send, upload, split, simple, researchFirst, onDon
       {asForm && <TimeChips value={minutes} onChange={setMinutes} />}
       {!making && goal && <Related text={text} chats={hub.chats} project={project} texts={texts} onSend={id => void td.final(text).then(t => sendTo(id, withAttached(t, files.paths)))} />}
       {restored && over <= 0 && !files.busy && <p role="status" style={{ ...caps, textTransform: 'none' }}>Draft restored</p>}
-      {!loops && autoLoops && goal && auto.mode !== 'turn' && <p role="status" style={{ margin: 0, fontSize: 13, color: 'var(--hub-mute)' }}>
-        Auto: <b style={{ fontWeight: 500, color: 'var(--hub-ink)' }}>{MODES.find(([m]) => m === auto.mode)?.[1]}{auto.everyMin ? `, ${everyText(auto.everyMin)}` : ''}</b>, {auto.why}. Write "turn mode" to get one answer instead.</p>}
+      {!loops && autoLoops && goal && (auto.mode !== 'turn' || auto.why === noRoutine.why) && <p role="status" style={{ margin: 0, fontSize: 13, color: 'var(--hub-mute)' }}>
+        Auto: <b style={{ fontWeight: 500, color: 'var(--hub-ink)' }}>{MODES.find(([m]) => m === auto.mode)?.[1]}{auto.everyMin ? `, ${everyText(auto.everyMin)}` : ''}</b>, {auto.why}.{auto.mode !== 'turn' && ' Write "turn mode" to get one answer instead.'}</p>}
       {loops && <div style={{ display: 'grid', gap: 8 }}>
-        <LoopSeg value={loop} onPick={setLoop} label="Loop" auto />
+        <LoopSeg only={only} value={loop} onPick={setLoop} label="Loop" auto />
         {loop === 'auto' && <p role="status" style={{ margin: 0, fontSize: 13, color: 'var(--hub-mute)' }}>{goal
           ? <>Auto: <b style={{ fontWeight: 500, color: 'var(--hub-ink)' }}>{MODES.find(([m]) => m === auto.mode)?.[1]}{auto.everyMin ? `, ${everyText(auto.everyMin)}` : ''}</b>, {auto.why}.{auto.mode === 'proactive' ? ` ${PROACTIVE_NOTE}` : ''}</>
           : 'Auto picks the loop from your message. Hover a mode to see what it does.'}</p>}
@@ -290,11 +296,12 @@ export function NewChat({ hub, send, upload, split, simple, researchFirst, onDon
         </span>}
         {ownOffer && !simple && <span className="nc-opt"><label className="nc-own" style={{ display: 'flex', gap: 6, alignItems: 'center', color: 'var(--hub-mute)', fontSize: 13 }}>
           <input type="checkbox" checked={own} onChange={e => setOwn(e.target.checked)} /> Separate copy of the project</label><InfoTip k="worktree" /></span>}
-        {claudeHere && !simple && <span className="nc-opt"><label className="nc-own" style={{ display: 'flex', gap: 6, alignItems: 'center', color: 'var(--hub-mute)', fontSize: 13 }}>
-          <input type="checkbox" checked={box} onChange={e => setBox(e.target.checked)} /> In a container</label><InfoTip k="container" /></span>}
-        {!research && !simple && <span className="nc-opt"><button type="button" className="hub-btn nc-tools" disabled={!path || making || ai !== 'claude'} onClick={askPick}>Choose tools</button><InfoTip k="tools" end /></span>}
+        {!making && !research && !simple && <span className="nc-opt"><label className="nc-own" style={{ display: 'flex', gap: 6, alignItems: 'center', color: 'var(--hub-mute)', fontSize: 13 }}>
+          <input type="checkbox" checked={claudeHere && box} disabled={!claudeHere} aria-describedby={claudeOnly ? 'nc-claude-only' : undefined} onChange={e => setBox(e.target.checked)} /> In a container</label><InfoTip k="container" /></span>}
+        {!research && !simple && <span className="nc-opt"><button type="button" className="hub-btn nc-tools" disabled={!path || making || ai !== 'claude'} aria-describedby={claudeOnly ? 'nc-claude-only' : undefined} onClick={askPick}>Choose tools</button><InfoTip k="tools" end /></span>}
+        {claudeOnly && <p id="nc-claude-only" style={{ flexBasis: '100%', margin: 0, fontSize: 13, color: 'var(--hub-mute)' }}>In a container and Choose tools need Claude: the container has only Claude in it, and tool picks are saved as Claude settings.</p>}
           </div>
-      {toolsFor && !research && (toolsFor !== path
+      {toolsFor && ai === 'claude' && !research && (toolsFor !== path
         ? <p style={{ ...caps, textTransform: 'none' }}>Project changed. Press Choose tools again, or Start with everything on.</p>
         : tools
           ? <ToolChips profile={tools} flagged={hub.tools?.flagged ?? []} onChange={setEdited} />

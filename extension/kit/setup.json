@@ -38,7 +38,7 @@
     "mobile-agent-testers@mobile-agent-testers"
   ],
   "mods": ["usage-meter", "repo-rules", "paid-guard", "cache-keeper", "ecc-agents", "chat-wait", "phone-mode", "todo-band", "tab-close", "account-guard", "done-check", "bash-approve", "role-rows", "smart-select", "side-pane"],
-  "own": ["aar", "deep-research", "harden", "animation-styles", "improve-system", "awwwards", "crowd-ab", "model-bench", "self-improve", "stages", "gemini", "phone", "accessibility", "click-path-audit", "accessible-motion", "toolchain", "memory-fix", "goal", "local-draft", "adjust", "risk-assess", "bug-groups"],
+  "own": ["aar", "deep-research", "harden", "animation-styles", "improve-system", "awwwards", "crowd-ab", "model-bench", "self-improve", "stages", "gemini", "phone", "accessibility", "click-path-audit", "accessible-motion", "toolchain", "memory-fix", "goal", "local-draft", "adjust", "risk-assess", "bug-groups", "ui-check"],
   "mcps": [
     { "name": "slack", "url": "https://mcp.slack.com/mcp" },
     { "name": "cloudflare", "url": "https://mcp.cloudflare.com/mcp" },

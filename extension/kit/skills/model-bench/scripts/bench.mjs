@@ -2,33 +2,65 @@
 // Runs each role agent headless on each model over tasks with hidden scoring, then prints a table and a pick per role.
 // --codex gpt-6-luna@high,gpt-5.6-terra@medium runs engineer and qa through codex exec instead (arms show as codex:model@effort)
 // --agents <dir> reads role files from there instead of ~/.claude/agents, to bench role-file variants (use a separate --out per variant)
-// usage: bench.mjs [--models fable,opus,sonnet,haiku] [--efforts medium,xhigh] [--tasks t12,q3] [--roles engineer,qa,researcher] [--reps 1] [--jobs 2] [--out dir] [--report]
+// usage: bench.mjs [--models fable,opus,sonnet,haiku] [--efforts medium,xhigh] [--tasks t12,q3] [--roles engineer,qa,researcher] [--reps 1] [--jobs 2] [--out dir] [--tasks-dir dir] [--report]
 import { CLAUDE_SANDBOX, codexArgs } from './sandbox.mjs'
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const HERE = path.dirname(new URL(import.meta.url).pathname)
-const TASKS = path.join(HERE, '..', 'tasks')
+export const DEFAULT_TASKS = path.join(HERE, '..', 'tasks')
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d }
+const TASKS = path.resolve(arg('tasks-dir', DEFAULT_TASKS))
+const IS_MAIN = !!process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)
 // an arm is model or model@effort; --efforts crosses every model with each level
 const EFFORTS = arg('efforts', '').split(',').filter(Boolean)
 const CODEX = arg('codex', '').split(',').filter(Boolean).map(a => `codex:${a}`)
 const MODELS = CODEX.length ? CODEX : arg('models', 'fable,opus,sonnet,haiku').split(',').flatMap(m => EFFORTS.length ? EFFORTS.map(e => `${m}@${e}`) : [m])
 const ONLY = arg('tasks', '').split(',').filter(Boolean)
-const tasksOf = role => ROLES[role].filter(t => (!ONLY.length || ONLY.includes(t)) && fs.existsSync(path.join(TASKS, t)))
+const tasksOf = role => tasksFor({ role, dir: TASKS, only: ONLY })
 const ROLES = {
-  engineer: ['t8', 't9', 't10', 't11', 't12', 't13', 'p1', 'p2'], qa: ['q1', 'q2', 'q3'], researcher: ['r1', 'r2'], Explore: ['r1', 'r2'],
-  designer: ['d1'], ops: ['o1'], growth: ['g1'],
+  engineer: ['t8', 't9', 't10', 't11', 't12', 't13', 'p1', 'p2', 'p3', 'p4', 'p5'], qa: ['q1', 'q2', 'q3', 'q4', 'q5'], researcher: ['r1', 'r2'], Explore: ['r1', 'r2'],
+  designer: ['d1', 'd2', 'd3'], ops: ['o1'], growth: ['g1'],
 }
 const roles = arg('roles', (CODEX.length ? ['engineer', 'qa'] : Object.keys(ROLES)).join(',')).split(',').filter(r => ROLES[r])
+// --tasks-dir: engineer takes every task with hidden/ there; other roles keep their named lists
+export function discoverTasks(dir) {
+  return fs.readdirSync(dir).filter(t => fs.existsSync(path.join(dir, t, 'hidden'))).sort()
+}
+export function tasksFor({ role, dir = TASKS, only = [], roles = ROLES }) {
+  const list = role === 'engineer' && dir !== DEFAULT_TASKS ? discoverTasks(dir) : roles[role] || []
+  return list.filter(t => (!only.length || only.includes(t)) && fs.existsSync(path.join(dir, t)))
+}
+// per-task hooks, see bench-kit/heavy/FORMAT.md: setup.mjs runs before the agent, score.mjs after hidden/ is in the run dir
+export function parseScore(out) {
+  for (const line of String(out ?? '').split('\n').reverse()) {
+    let j
+    try { j = JSON.parse(line) } catch { continue }
+    if (typeof j?.pass === 'number' && typeof j?.total === 'number') return { pass: j.pass, total: j.total }
+  }
+  return null
+}
+export async function runSetup(taskDir, runDir) {
+  const f = path.join(taskDir, 'setup.mjs')
+  if (!fs.existsSync(f)) return ''
+  const r = await runCmd('node', [f, runDir], taskDir, 600e3)
+  return r.status === 0 ? '' : `setup.mjs exit ${r.status}: ${(r.stderr || r.stdout).slice(-300)}`
+}
+export async function runScore(taskDir, runDir) {
+  const r = await runCmd('node', [path.join(taskDir, 'score.mjs'), runDir], taskDir, 5400e3)
+  const s = parseScore(r.stdout)
+  if (!s) throw new Error(`score.mjs gave no JSON line: ${r.stdout.slice(-200)}${r.stderr.slice(-200)}`)
+  return s
+}
 const REPS = +arg('reps', 1), JOBS = +arg('jobs', 2)
-function pythonRun(args, options) {
-  if (process.platform !== 'win32') return spawnSync('python3', args, options)
-  const result = spawnSync('py', ['-3', ...args], options)
-  return result.error?.code === 'ENOENT' ? spawnSync('python', args, options) : result
+async function pythonRun(args, cwd, ms) {
+  if (!WIN) return runCmd('python3', args, cwd, ms)
+  const r = await runCmd('py', ['-3', ...args], cwd, ms)
+  return r.missing ? runCmd('python', args, cwd, ms) : r
 }
 const OUT = path.resolve(arg('out', path.join(os.homedir(), '.claude', 'model-bench')))
 const AGENTS = path.resolve(arg('agents', path.join(os.homedir(), '.claude', 'agents')))
@@ -37,19 +69,47 @@ const RESULTS = path.join(OUT, 'results.json')
 const RUNS = path.join(os.tmpdir(), 'model-bench-runs', `${path.basename(OUT)}-${createHash('sha1').update(OUT).digest('hex').slice(0, 8)}`)
 const TOT = { t8: 8, t9: 7, t10: 7, t11: 8, t12: 23, t13: 17, p1: 80, p2: 55 }
 // project tasks run long: bigger budget and timeout
-const big = task => task.startsWith('p')
+// heavy tasks from --tasks-dir are all long: project budget and timeout
+export const big = (task, dir = TASKS) => dir !== DEFAULT_TASKS || /^(p|d[23]$)/.test(task)
 const total = task => TOT[task] ?? fs.readdirSync(path.join(TASKS, task, 'hidden')).map(f => fs.readFileSync(path.join(TASKS, task, 'hidden', f), 'utf8'))
   .reduce((n, s) => n + (s.match(/^\s*(?:def test_|(?:test|it)\()/gm) || []).length, 0)
 const UNATTENDED = '\n\nYou are running unattended: nobody will answer questions, so decide and proceed. Work only inside the current directory. When finished, reply with a short summary.'
 
-fs.mkdirSync(OUT, { recursive: true })
-fs.mkdirSync(RUNS, { recursive: true })
 const results = fs.existsSync(RESULTS) ? JSON.parse(fs.readFileSync(RESULTS, 'utf8')) : []
 const save = () => fs.writeFileSync(RESULTS, JSON.stringify(results, null, 1))
 
-// input goes over stdin so big judge prompts never hit the argv limit
-// judge calls get their own process group so a timeout kills the whole claude tree;
-// agent runs stay in ours so Ctrl-C stops them too
+// runs sit in their own process groups, and claude gives each Bash child another one, so kill by parent links, not by group
+// Ctrl-C does not reach those groups either: IS_MAIN passes it on
+const WIN = process.platform === 'win32'
+const live = new Map() // process -> its run folder
+function killTree(p, cwd) {
+  if (WIN) { spawnSync('taskkill', ['/pid', String(p.pid), '/t', '/f']); return }
+  const rows = (spawnSync('ps', ['-axo', 'pid=,ppid='], { encoding: 'utf8' }).stdout || '').trim().split('\n').map(l => l.trim().split(/\s+/).map(Number))
+  // a background child whose shell has ended hangs under launchd or init: find it by its working folder
+  const lost = cwd ? (spawnSync('lsof', ['-a', '-d', 'cwd', '-u', String(process.getuid()), '-Fpn'], { encoding: 'utf8' }).stdout || '').split(/^p/m).filter(s => s.split('\n').some(l => l === `n${cwd}` || l.startsWith(`n${cwd}/`))).map(s => parseInt(s)).filter(id => rows.some(r => r[0] === id && r[1] === 1)) : []
+  const pids = [p.pid, ...lost]
+  for (const id of pids) pids.push(...rows.filter(r => r[1] === id).map(r => r[0]))
+  for (const id of [-p.pid, ...pids]) try { process.kill(id, 'SIGKILL') } catch {}
+}
+function track(p, ms, onTimeout, runDir) {
+  const cwd = runDir && fs.realpathSync(runDir)
+  live.set(p, cwd)
+  const t = setTimeout(() => { onTimeout(); killTree(p, cwd); p.stdout.destroy(); p.stderr.destroy() }, ms)
+  p.on('close', () => { clearTimeout(t); live.delete(p) })
+}
+// setup and scoring: never a sync spawn, a blocked bench misses the end and the time limit of the other jobs
+function runCmd(cmd, args, cwd, ms) {
+  return new Promise(res => {
+    const p = spawn(cmd, args, { cwd, detached: !WIN, stdio: ['ignore', 'pipe', 'pipe'] })
+    let stdout = '', stderr = '', missing = false
+    p.stdout.setEncoding('utf8').on('data', d => { stdout += d })
+    p.stderr.setEncoding('utf8').on('data', d => { stderr += d })
+    p.on('error', e => { missing = e.code === 'ENOENT'; stderr += e.message })
+    track(p, ms, () => { stderr += `timed out after ${ms / 1000}s` })
+    p.on('close', status => res({ status, stdout, stderr, missing }))
+  })
+}
+
 // runs skip prompts, so they get no secrets beyond the Claude and Codex sign-in
 export const runEnv = (extra = {}, from = process.env) => ({ ...Object.fromEntries(Object.entries(from).filter(([k]) =>
   /^(ANTHROPIC|CLAUDE|OPENAI|CODEX)_/.test(k) || !/(SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|_KEY$|^AWS_)/i.test(k))), ...extra })
@@ -64,17 +124,16 @@ async function loadOk() {
   if (told) console.error('load dropped, going on')
 }
 
-async function claude(args, cwd, ms = 20 * 60e3, input, env) {
-  await loadOk()
+// input goes over stdin so big judge prompts never hit the argv limit
+export async function claude(args, cwd, ms = 20 * 60e3, input, env) {
   return new Promise(res => {
-    const p = spawn('claude', args, { cwd, detached: !!input, env: runEnv(env), stdio: [input ? 'pipe' : 'ignore', 'pipe', 'pipe'] })
+    const p = spawn('claude', args, { cwd, detached: !WIN, env: runEnv(env), stdio: [input ? 'pipe' : 'ignore', 'pipe', 'pipe'] })
     if (input) p.stdin.end(input)
     let out = '', err = '', timedOut = false
     p.stdout.on('data', d => { out += d })
     p.stderr.on('data', d => { err = (err + d).slice(-2000) })
-    const t = setTimeout(() => { timedOut = true; try { process.kill(-p.pid, 'SIGKILL') } catch {} }, ms)
+    track(p, ms, () => { timedOut = true }, cwd)
     p.on('close', () => {
-      clearTimeout(t)
       try { res(JSON.parse(out)) } catch { res({ is_error: true, result: (timedOut ? `timed out after ${ms / 1000}s. ` : '') + (out || err).slice(-400) }) }
     })
   })
@@ -105,9 +164,8 @@ function codex(arm, role, prompt, cwd, ms) {
     let log = '', timedOut = false
     const add = d => { log = (log + d).slice(-20000) }
     p.stdout.on('data', add); p.stderr.on('data', add)
-    const t = setTimeout(() => { timedOut = true; try { process.kill(-p.pid, 'SIGKILL') } catch {} }, ms)
+    track(p, ms, () => { timedOut = true }, cwd)
     p.on('close', code => {
-      clearTimeout(t)
       const text = fs.existsSync(last) ? fs.readFileSync(last, 'utf8') : ''
       fs.rmSync(last, { force: true })
       const bad = timedOut ? `timed out after ${ms / 1000}s` : code !== 0 || !text ? `codex exit ${code}: ${log.slice(-300)}` : ''
@@ -118,16 +176,21 @@ function codex(arm, role, prompt, cwd, ms) {
 
 const tap = s => +(s.match(/^# pass (\d+)/m)?.[1] ?? 0)
 
-function scoreEngineer(task, dir) {
+async function scoreEngineer(task, dir) {
+  if (fs.existsSync(path.join(TASKS, task, 'score.mjs'))) {
+    fs.cpSync(path.join(TASKS, task, 'hidden'), dir, { recursive: true })
+    const { pass, total } = await runScore(path.join(TASKS, task), dir)
+    return total > 0 ? Math.min(pass, total) / total : 0
+  }
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mb-'))
   fs.cpSync(dir, tmp, { recursive: true, filter: s => !/(node_modules|\.venv|__pycache__|\.claude)$/.test(s) })
   const hidden = path.join(TASKS, task, 'hidden')
   for (const f of fs.readdirSync(hidden)) fs.copyFileSync(path.join(hidden, f), path.join(tmp, f))
   let ok
   if (fs.existsSync(path.join(hidden, 'hidden.test.ts'))) {
-    ok = tap(spawnSync('node', ['--test', '--test-reporter=tap', 'hidden.test.ts'], { cwd: tmp, encoding: 'utf8', timeout: 300e3 }).stdout)
+    ok = tap((await runCmd('node', ['--test', '--test-reporter=tap', 'hidden.test.ts'], tmp, 300e3)).stdout)
   } else {
-    const r = pythonRun(['-W', 'ignore', '-m', 'unittest', 'test_hidden'], { cwd: tmp, encoding: 'utf8', timeout: 600e3 })
+    const r = await pythonRun(['-W', 'ignore', '-m', 'unittest', 'test_hidden'], tmp, 600e3)
     const ran = +(r.stderr.match(/Ran (\d+) test/)?.[1] ?? 0)
     const bad = [...r.stderr.matchAll(/(?:failures|errors)=(\d+)/g)].reduce((a, m) => a + +m[1], 0)
     ok = Math.max(ran - bad, 0)
@@ -162,6 +225,7 @@ async function scoreQa(task, text, runDir) {
   let judgeCost = 0, last = ''
   for (let tryNo = 0; tryNo < 3; tryNo++) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mb-judge-'))
+    await loadOk()
     const d = await claude(['-p', '--setting-sources', 'project', '--strict-mcp-config', '--model', review ? 'sonnet' : 'opus', '--effort', 'low', '--output-format', 'json', '--tools', ''], dir, 150e3, prompt,
       // default effort let Opus think 4+ min counting words on d1/g1 (silent socket); low answers in ~6s, same verdicts
       { CLAUDE_CODE_MAX_RETRIES: '2' })
@@ -197,6 +261,14 @@ async function run({ role, model, task, rep }) {
   const rules = path.join(os.homedir(), '.claude', 'CLAUDE.md')
   if (!isCodex && fs.existsSync(rules)) fs.copyFileSync(rules, path.join(dir, '.claude', 'CLAUDE.md'))
   const prompt = fs.readFileSync(path.join(TASKS, task, 'TASK.md'), 'utf8') + UNATTENDED
+  const setupErr = await runSetup(path.join(TASKS, task), dir)
+  if (setupErr) {
+    const i = results.findIndex(r => r.id === id)
+    const row = { id, role, model, task, rep, cost: 0, wall: 0, score: 0, error: setupErr }
+    if (i >= 0) results[i] = row; else results.push(row)
+    save(); console.log(`${id}: ${setupErr}`); return
+  }
+  if (!isCodex) await loadOk() // before the clock, so wall leaves out the hold
   const t0 = Date.now()
   const d = isCodex ? await codex(model, role, prompt, dir, (big(task) ? 90 : 20) * 60e3) : await claude(['-p', prompt, '--agent', role, '--setting-sources', 'project', '--model', model.split('@')[0], ...(model.includes('@') ? ['--effort', model.split('@')[1]] : []),
     ...CLAUDE_SANDBOX, '--output-format', 'json', '--max-budget-usd', big(task) ? '25' : '6'], dir, (big(task) ? 90 : 20) * 60e3)
@@ -211,7 +283,7 @@ async function run({ role, model, task, rep }) {
   }
   const has = f => fs.existsSync(path.join(TASKS, task, f))
   try {
-    if (has('hidden')) row.score = scoreEngineer(task, dir)
+    if (has('hidden')) row.score = await scoreEngineer(task, dir)
     else if (has('rubric.md')) Object.assign(row, await scoreQa(task, text, dir))
     else row.score = scoreResearcher(task, text)
   } catch (err) { row.score = 0; row.error = `scoring failed: ${err.message}` }
@@ -219,6 +291,30 @@ async function run({ role, model, task, rep }) {
   if (i >= 0) results[i] = row; else results.push(row)
   save()
   console.log(`${id}: score ${(row.score * 100).toFixed(0)}% cost $${row.cost.toFixed(2)} ${row.wall}s${row.error ? ' ERROR ' + row.error : ''}`)
+}
+
+// an alias that moved to a new model id must not reuse the old model's rows
+export function splitStale(rows, ids) {
+  const old = r => { const id = ids[r.model.split('@')[0]]; return !!id && !!r.used && !r.used.split(',').includes(id) }
+  return { keep: rows.filter(r => !old(r)), stale: rows.filter(old) }
+}
+async function archiveStale() {
+  const aliases = [...new Set(MODELS.map(m => m.split('@')[0]))].filter(a => /^[a-z]+$/.test(a) && results.some(r => r.model.split('@')[0] === a))
+  const ids = {}
+  if (aliases.length) await loadOk()
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mb-ids-'))
+  await Promise.all(aliases.map(async a => {
+    const d = await claude(['-p', '--model', a, '--output-format', 'json', '--setting-sources', 'project', '--strict-mcp-config', '--no-session-persistence'], dir, 90e3, 'Reply OK')
+    ids[a] = Object.keys(d.modelUsage || {}).find(k => k.includes(`-${a}-`))
+    if (!ids[a]) console.log(`${a}: could not read its model id, kept its old rows`)
+  }))
+  fs.rmSync(dir, { recursive: true, force: true })
+  const { keep, stale } = splitStale(results, ids)
+  if (!stale.length) return
+  const f = path.join(OUT, 'results-stale.json')
+  fs.writeFileSync(f, JSON.stringify([...(fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : []), ...stale], null, 1))
+  results.splice(0, results.length, ...keep)
+  save(); console.log(`${stale.length} rows from older models moved to ${f}`)
 }
 
 const mean = xs => xs.reduce((a, b) => a + b, 0) / (xs.length || 1)
@@ -245,6 +341,10 @@ function report() {
   console.log(text)
 }
 
+if (IS_MAIN) {
+for (const [sig, code] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]]) process.on(sig, () => { for (const [p, cwd] of live) killTree(p, cwd); process.exit(code) })
+fs.mkdirSync(OUT, { recursive: true })
+fs.mkdirSync(RUNS, { recursive: true })
 // --rescore re-judges finished rubric runs from their kept run dirs, no new sessions
 if (process.argv.includes('--rescore')) {
   for (const r of results.filter(r => roles.includes(r.role) && tasksOf(r.role).includes(r.task) && fs.existsSync(path.join(TASKS, r.task, 'rubric.md')))) {
@@ -258,7 +358,9 @@ if (process.argv.includes('--rescore')) {
     save(); console.log(`${r.id}: rescored ${(r.score * 100).toFixed(0)}%`)
   }
 } else if (!process.argv.includes('--report')) {
+  await archiveStale()
   const queue = roles.flatMap(role => tasksOf(role).flatMap(task => MODELS.flatMap(model => Array.from({ length: REPS }, (_, i) => ({ role, model, task, rep: i + 1 })))))
   await Promise.all(Array.from({ length: JOBS }, async () => { while (queue.length) await run(queue.shift()) }))
 }
 report()
+}

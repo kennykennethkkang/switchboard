@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tidewater support</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <h1>Tidewater</h1>
+  <input id="search" type="search" aria-label="Search tickets" placeholder="Subject, name or id" autocomplete="off">
+</header>
+<section class="queue" aria-label="Queue">
+  <div class="filters" role="group" aria-label="Status"></div>
+  <div class="list-wrap">
+    <div id="list" role="listbox" aria-label="Tickets" aria-multiselectable="true"></div>
+    <div id="note" class="note" hidden></div>
+  </div>
+</section>
+<section class="ticket" aria-label="Ticket"></section>
+<div class="toasts"></div>
+<div class="bulk-slot"></div>
+<div id="status" class="sr" role="status"></div>
+<dialog id="dialog" aria-labelledby="dialog-title">
+  <h2 id="dialog-title"></h2>
+  <p>You can undo this for a few seconds.</p>
+  <button type="button" class="btn" data-act="reason" aria-haspopup="menu" aria-expanded="false"></button>
+  <div class="dialog-end">
+    <button type="button" class="btn" data-act="cancel">Cancel</button>
+    <button type="button" class="btn danger" data-act="delete">Delete</button>
+  </div>
+</dialog>
+<script src="fixtures.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
