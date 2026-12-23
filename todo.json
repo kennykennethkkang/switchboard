@@ -67,11 +67,11 @@
    "id": "0c042fbd",
    "text": "Release after To-do 397 merges: CHANGELOG line \"- Phone Home: the Show all label under Needs you sits in the middle of its button\". Start only when the worktree to-do-397-phone-home-simple-view-17cd is gone from trees in Ship's row of /hub/state?fields=ship (it waits for Kenneth to approve its chat), then check that main's simple-home.css has align-items: center on .sh-needs-toggle. Follow the memory note release-and-reload and ship it in the same version as any other open release.",
    "at": 1798067111571,
+   "chat": "8057413d-1178-4090-b544-e23d293d183c",
+   "host": "62903adf5e340f87",
    "from": "04798eb8-ac14-4548-8adc-6fdba90ebf47",
    "name": "To-do 397: Phone Home, Simple view",
    "short": "Release after To-do 397 merges:",
-   "chat": "8057413d-1178-4090-b544-e23d293d183c",
-   "host": "62903adf5e340f87",
    "run": 402,
    "auto": true
   },
@@ -82,30 +82,6 @@
    "from": "0ec63acd-eb15-4116-be4c-2aadd722d226",
    "name": "To-do 396: Release 0.21.303 with usage-meter 0.6.29 (or the next",
    "short": "Loop card comes back once if Got it is pressed within 3..."
-  },
-  {
-   "id": "70f71c9b",
-   "text": "Release the 5 hour limit figure on the ended-loop card (from To-do 398; the change is uncommitted in main, installed 0.21.306 does not have it). Take the next free version, include To-do 397 if Ship has merged it. CHANGELOG line: \"Home: the card of an ended loop also says about how much of a 5 hour limit the run took\". After the install, end a short Goal loop in a live window and check that the figure shows on its card about 3 seconds later (none is right while the open 5 hour window is under 5% used). Details: .switchboard/changes/2026-12-23-to-do-398-loop-card-limit-share.md",
-   "at": 1798060966690,
-   "from": "53305f68-09bd-41f2-9966-798391112eb8",
-   "name": "To-do 398: Usage figure on the ended-loop card",
-   "short": "Release the 5 hour limit figure on the ended-loop card..."
-  },
-  {
-   "id": "14b456b8",
-   "text": "Release Ship's merge from copied files (from To-do 399, worktree to-do-399-ship-merge-a-worktree-from-the-9926). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship, then check that main has extension/ask/copy-main.mjs and startTree in extension/src/hub/git.ts. Follow the memory note release-and-reload; ship it in the same version as any other waiting release (To-do 397, the 5 hour figure of To-do 398). CHANGELOG lines: \"- Ship: a worktree that copied main's uncommitted files in merges from those copies, so later edits to them in main no longer clash\" and \"- Kit: chats copy main into a worktree with ~/.claude/switchboard/ask/copy-main.mjs in place of rsync\". After the install, check that ~/.claude/switchboard/ask/copy-main.mjs exists, and only then run node kit/setup.mjs --rules-only in claude-mods, so the live rules name the script (claude-mods/kit/rules.md already does). Then drop \"unreleased until Ship merges it\" from the memory note worktree-chats, section rsynced-new-files-clash.",
-   "at": 1798065934839,
-   "from": "0b6b1f77-f141-4915-9403-931a3ab2173e",
-   "name": "To-do 399: Ship: merge a worktree from the files it started with",
-   "short": "Release Ship's merge from copied files (from To-do 399,..."
-  },
-  {
-   "id": "8f30738b",
-   "text": "Release the merge fix-up prompt line (from To-do 400, worktree to-do-400-merge-fix-up-prompt-fixuppromp-e432). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship, then check that main's extension/src/hub/git.ts fixUpPrompt has \"every other worktree in\". Follow the memory note release-and-reload; ship it in the same version as any other waiting release (14b456b8, 70f71c9b, 0c042fbd). CHANGELOG line: \"- Ship: a merge fix-up chat also updates the other worktrees that hold main's old copy of a file it changed, so they no longer clash next\"",
-   "at": 1798066345957,
-   "from": "93ae052d-c764-4ed7-aaa0-e638ae9b32ca",
-   "name": "To-do 400: Merge fix-up prompt (fixUpPrompt,...",
-   "short": "Release the merge fix-up prompt line (from To-do 400,..."
   },
   {
    "id": "58fb5bfb",
@@ -995,7 +971,10 @@
   "f8f86030": 1798065935079,
   "a6a1a2b8": 1798066201601,
   "4d999c66": 1798066346206,
-  "33fba200": 1798067104517
+  "33fba200": 1798067104517,
+  "70f71c9b": 1798067800151,
+  "14b456b8": 1798067800151,
+  "8f30738b": 1798067800151
  },
  "order": {
   "ids": [
@@ -1012,7 +991,54 @@
  },
  "seq": 402,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "594ad760",
+   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
+   "at": 1798016752687,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "blocked",
+   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
+  }
+ ],
  "ticked": [
+  {
+   "id": "8f30738b",
+   "text": "Release the merge fix-up prompt line (from To-do 400, worktree to-do-400-merge-fix-up-prompt-fixuppromp-e432). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship, then check that main's extension/src/hub/git.ts fixUpPrompt has \"every other worktree in\". Follow the memory note release-and-reload; ship it in the same version as any other waiting release (14b456b8, 70f71c9b, 0c042fbd). CHANGELOG line: \"- Ship: a merge fix-up chat also updates the other worktrees that hold main's old copy of a file it changed, so they no longer clash next\"",
+   "from": "93ae052d-c764-4ed7-aaa0-e638ae9b32ca",
+   "name": "To-do 400: Merge fix-up prompt (fixUpPrompt,...",
+   "short": "Release the merge fix-up prompt line (from To-do 400,...",
+   "at": 1798067800151,
+   "shipped": {
+    "sha": "CHANGEL",
+    "subject": "Phone Home: the Show all label under Needs you sits in the middle of its button"
+   }
+  },
+  {
+   "id": "14b456b8",
+   "text": "Release Ship's merge from copied files (from To-do 399, worktree to-do-399-ship-merge-a-worktree-from-the-9926). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship, then check that main has extension/ask/copy-main.mjs and startTree in extension/src/hub/git.ts. Follow the memory note release-and-reload; ship it in the same version as any other waiting release (To-do 397, the 5 hour figure of To-do 398). CHANGELOG lines: \"- Ship: a worktree that copied main's uncommitted files in merges from those copies, so later edits to them in main no longer clash\" and \"- Kit: chats copy main into a worktree with ~/.claude/switchboard/ask/copy-main.mjs in place of rsync\". After the install, check that ~/.claude/switchboard/ask/copy-main.mjs exists, and only then run node kit/setup.mjs --rules-only in claude-mods, so the live rules name the script (claude-mods/kit/rules.md already does). Then drop \"unreleased until Ship merges it\" from the memory note worktree-chats, section rsynced-new-files-clash.",
+   "from": "0b6b1f77-f141-4915-9403-931a3ab2173e",
+   "name": "To-do 399: Ship: merge a worktree from the files it started with",
+   "short": "Release Ship's merge from copied files (from To-do 399,...",
+   "at": 1798067800151,
+   "shipped": {
+    "sha": "CHANGEL",
+    "subject": "Phone Home: the Show all label under Needs you sits in the middle of its button"
+   }
+  },
+  {
+   "id": "70f71c9b",
+   "text": "Release the 5 hour limit figure on the ended-loop card (from To-do 398; the change is uncommitted in main, installed 0.21.306 does not have it). Take the next free version, include To-do 397 if Ship has merged it. CHANGELOG line: \"Home: the card of an ended loop also says about how much of a 5 hour limit the run took\". After the install, end a short Goal loop in a live window and check that the figure shows on its card about 3 seconds later (none is right while the open 5 hour window is under 5% used). Details: .switchboard/changes/2026-12-23-to-do-398-loop-card-limit-share.md",
+   "from": "53305f68-09bd-41f2-9966-798391112eb8",
+   "name": "To-do 398: Usage figure on the ended-loop card",
+   "short": "Release the 5 hour limit figure on the ended-loop card...",
+   "at": 1798067800151,
+   "shipped": {
+    "sha": "CHANGEL",
+    "subject": "Phone Home: the Show all label under Needs you sits in the middle of its button"
+   }
+  },
   {
    "id": "33fba200",
    "text": "Agents board: the +, - and Fit zoom labels sit 6.5 px above the middle of their 44 px box at 390, and 4 to 4.5 px at 1280 (ui-check probe/off-center on /?view=coder#map-board). Cause: .board-zoom .hub-btn in web/components/switchboard/board.css:41 is inline-flex with no align-items; add align-items: center. From chat To-do 397.",
@@ -1086,50 +1112,6 @@
    "from": "e7d69c09-9037-451d-bd39-7f46bfe2193d",
    "name": "To-do 395: Installed kit skills lag claude-mods on this Mac",
    "short": "Release: unedited kit skill copies follow the..."
-  },
-  {
-   "id": "7e168293",
-   "text": "Test one hosted Nemotron chat on NVIDIA's servers. First check that an NVIDIA key is saved (ais in /hub/state lists an nvidia: model); if not, ask once and end with it under For you. Then start one chat with ai nemotron and a hosted model on a scratch question without private code, and check that it runs a command, its footer shows no Codex limits, and the token count is in the Usage breakdown. Start only when the worktree switchboard-ai-research-autopilot-00e7 is gone from trees in Ship's row of /hub/state?fields=ship; until then main lacks this code. From chat f6a3f850 (AI research autopilot).",
-   "at": 1798040338399,
-   "by": "73b626e0-0c51-46a2-ae32-4c8662a51d29",
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "short": "Test one hosted Nemotron chat on NVIDIA's servers.",
-   "run": 393,
-   "auto": true
-  },
-  {
-   "id": "9b8f98e7",
-   "text": "Installed kit skills lag claude-mods on this Mac: ~/.claude/skills copies of self-improve (69 differing lines, no load guard and no gain interval), deep-research (60), memory-fix (26) and improve-system (17) are older than claude-mods/kit/skills, found with diff -r on 2026-12-23. Learn runs the ~/.claude copy first (repos() in extension/src/hub/learn.ts), and the window-start refresh skips copies without the generic marker, which Kenneth's do not have. First check no installed copy holds an edit the kit lacks, back up with the aar snapshot script, copy the four folders over, run their tests, then decide how the copies stay current (claude-mods is the source on this Mac). From chat To-do 390 (97bfd96d).",
-   "at": 1798039952299,
-   "by": "e7d69c09-9037-451d-bd39-7f46bfe2193d",
-   "from": "97bfd96d-20ec-4e6f-86d9-42191fd602cc",
-   "name": "To-do 390: Learn: ignore gains that could be chance. betterOrNot",
-   "short": "Installed kit skills lag claude-mods on this Mac:",
-   "run": 395,
-   "auto": true
-  },
-  {
-   "id": "9b17d273",
-   "text": "Release: Learn ignores gains that could be chance. Start only when the worktree to-do-390-learn-ignore-gains-that-could-53ae is gone from trees in Ship's row of /hub/state?fields=ship (it waits for Kenneth to approve its chat), then check main's extension/src/hub/learn.ts holds gainOf. Follow the memory note release-and-reload; the chat \"Autopilot Duration Setup Fix\" plans 0.21.302 and to-do 2fba7963 is a kit release, so put this in the same version when one is still open. CHANGELOG bullets: \"- Learn: a tested kit edit is offered only when its gain on the held-out checks is more than chance (its 95% interval stays above zero). The rest go to the to-do with the interval in the text\" and \"- Learn: a result file whose rows do not pair up is refused\". Change note: .switchboard/changes/2026-12-23-to-do-390-learn-gain-gate.md. From chat To-do 390 (97bfd96d).",
-   "at": 1798038864052,
-   "by": "b313f53f-2add-4521-86a6-25c03454125c",
-   "from": "97bfd96d-20ec-4e6f-86d9-42191fd602cc",
-   "name": "To-do 390: Learn: ignore gains that could be chance. betterOrNot",
-   "short": "Release: Learn ignores gains that could be chance. Start...",
-   "run": 394,
-   "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "594ad760",
-   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
-   "at": 1798016752687,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "blocked",
-   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
   }
  ]
 }
