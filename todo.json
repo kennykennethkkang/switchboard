@@ -59,11 +59,11 @@
    "id": "7603baf7",
    "text": "Phone Home, Simple view: the label of the \"Show all N\" button under Needs you sits 15 px above the middle of its 44 px box (ui-check probe/off-center at 390 and 430; section.now-lane > button.hub-btn.sm). From chat To-do 391.",
    "at": 1798057524302,
+   "chat": "04798eb8-ac14-4548-8adc-6fdba90ebf47",
+   "host": "62903adf5e340f87",
    "from": "0d984f04-3083-4766-a05b-7983f35b7d8c",
    "name": "To-do 391: UI round: New chat says \"Started\" and points at the n",
    "short": "Phone Home, Simple view:",
-   "chat": "04798eb8-ac14-4548-8adc-6fdba90ebf47",
-   "host": "62903adf5e340f87",
    "run": 397,
    "auto": true
   },
@@ -98,6 +98,14 @@
    "from": "029794d8-1288-4eac-8cc4-0475976034eb",
    "name": "Resolve Switchboard worktree merge conflicts",
    "short": "Merge fix-up prompt (fixUpPrompt,..."
+  },
+  {
+   "id": "33fba200",
+   "text": "Agents board: the +, - and Fit zoom labels sit 6.5 px above the middle of their 44 px box at 390, and 4 to 4.5 px at 1280 (ui-check probe/off-center on /?view=coder#map-board). Cause: .board-zoom .hub-btn in web/components/switchboard/board.css:41 is inline-flex with no align-items; add align-items: center. From chat To-do 397.",
+   "at": 1798058229239,
+   "from": "04798eb8-ac14-4548-8adc-6fdba90ebf47",
+   "name": "To-do 397: Phone Home, Simple view",
+   "short": "Agents board:"
   }
  ],
  "removed": {
