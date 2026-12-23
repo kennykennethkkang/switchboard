@@ -64,18 +64,6 @@
    "short": "Autopilot: read a time or loop named in the terminal of..."
   },
   {
-   "id": "f8f86030",
-   "text": "Ship: merge a worktree from the files it started with, not from the last commit (from the To-do 391 merge clash chat, 2026-12-23). Problem: a to-do worktree gets main's uncommitted files by rsync (rule in kit/rules.md). mergeThreeWay and worktreePatch in extension/src/hub/git.ts take the merge-base commit as base, so those files count as the worktree's own edits. Each later edit in main to one of them then clashes. A file that is new on both sides clashes on any byte. It happened to To-do 390, 391 and autopilot-duration-setup-fix-3600 on one day, and each needed its own fix-up chat. Idea: when main's files are copied in, save that state as a git tree (temp index, write-tree, a ref in .git) and use it as base for the patch and the three-way merge. No saved tree: work as now. Start with a red test in extension/test/worktree.test.ts: main has uncommitted file A and untracked file B, the worktree copies both and edits only C, main then edits A and B. The merge must go through, keep main's A and B and add C. Memory: worktree-chats.md, section rsynced-new-files-clash.",
-   "at": 1798059279593,
-   "chat": "0b6b1f77-f141-4915-9403-931a3ab2173e",
-   "host": "62903adf5e340f87",
-   "from": "ed612e8b-37cc-4c51-8f1b-7f94999a4a62",
-   "name": "Resolve worktree merge conflicts",
-   "short": "Ship: merge a worktree from the files it started with,...",
-   "run": 399,
-   "auto": true
-  },
-  {
    "id": "4d999c66",
    "text": "Merge fix-up prompt (fixUpPrompt, extension/src/hub/git.ts:588): tell the chat to update the other worktrees after it writes to main. Today it names only main and its own worktree, so a sibling worktree that still holds main's old copy clashes next and uses up one of its 2 fix-up chats. Seen 2026-12-23: the To-do 391 fix-up wrote 16 files to main at 07:40 and the To-do 390 worktree clashed at 07:48. Add one line: for each file written to main, give the same bytes to every worktree under .claude/worktrees that still holds main's old copy; if a chat is live there, message it the file list instead. Update the test that asserts the prompt text. Recipe: memory worktree-chats, section rsynced-new-files-clash. From the chat \"To-do 390 merge clash\".",
    "at": 1798041856647,
@@ -991,7 +979,8 @@
   "d66c07b9": 1798057195488,
   "98bbe2f1": 1798057515357,
   "7603baf7": 1798058229938,
-  "30f8a32e": 1798059268956
+  "30f8a32e": 1798059268956,
+  "f8f86030": 1798065935079
  },
  "order": {
   "ids": [
@@ -1008,7 +997,29 @@
  },
  "seq": 399,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "594ad760",
+   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
+   "at": 1798016752687,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "blocked",
+   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
+  }
+ ],
  "ticked": [
+  {
+   "id": "f8f86030",
+   "text": "Ship: merge a worktree from the files it started with, not from the last commit (from the To-do 391 merge clash chat, 2026-12-23). Problem: a to-do worktree gets main's uncommitted files by rsync (rule in kit/rules.md). mergeThreeWay and worktreePatch in extension/src/hub/git.ts take the merge-base commit as base, so those files count as the worktree's own edits. Each later edit in main to one of them then clashes. A file that is new on both sides clashes on any byte. It happened to To-do 390, 391 and autopilot-duration-setup-fix-3600 on one day, and each needed its own fix-up chat. Idea: when main's files are copied in, save that state as a git tree (temp index, write-tree, a ref in .git) and use it as base for the patch and the three-way merge. No saved tree: work as now. Start with a red test in extension/test/worktree.test.ts: main has uncommitted file A and untracked file B, the worktree copies both and edits only C, main then edits A and B. The merge must go through, keep main's A and B and add C. Memory: worktree-chats.md, section rsynced-new-files-clash.",
+   "from": "ed612e8b-37cc-4c51-8f1b-7f94999a4a62",
+   "name": "Resolve worktree merge conflicts",
+   "short": "Ship: merge a worktree from the files it started with,...",
+   "run": 399,
+   "auto": true,
+   "at": 1798065935079,
+   "by": "0b6b1f77-f141-4915-9403-931a3ab2173e"
+  },
   {
    "id": "30f8a32e",
    "text": "Usage figure on the ended-loop card: say how much of the 5 hour limit a Goal or Autopilot run took (backlog row 57, web/components/switchboard/loop-end.tsx). Needs the card code from To-do 391 in main first.",
@@ -1104,28 +1115,6 @@
    "short": "UI round: New chat says \"Started\" and points at the new...",
    "run": 391,
    "auto": true
-  },
-  {
-   "id": "699e40c6",
-   "text": "Learn: ignore gains that could be chance. betterOrNot in extension/src/hub/learn.ts accepts any higher pass rate. Use the gain check with the 95% interval that the self-improve skill has (extension/kit/skills/self-improve/scripts/self-improve.mjs) before Learn changes a kit file. Backlog item 66 in .switchboard/autopilot/backlog.md. Start only when the worktree switchboard-ai-research-autopilot-00e7 is gone from trees in Ship's row of /hub/state?fields=ship; until then main lacks this code. From chat f6a3f850 (AI research autopilot).",
-   "at": 1798019828835,
-   "by": "97bfd96d-20ec-4e6f-86d9-42191fd602cc",
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "short": "Learn: ignore gains that could be chance. betterOrNot in...",
-   "run": 390,
-   "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "594ad760",
-   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
-   "at": 1798016752687,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "blocked",
-   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
   }
  ]
 }
