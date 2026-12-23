@@ -1035,5 +1035,49 @@
    "run": 379,
    "auto": true
   }
+ ],
+ "suggested": [
+  {
+   "id": "0b7b5d85",
+   "text": "Make Switchboard's Learn ignore gains that could be chance.",
+   "at": 1797999370750,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "later"
+  },
+  {
+   "id": "62a2078a",
+   "text": "Show \"Started\" after New chat.",
+   "at": 1797999370750,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "later"
+  },
+  {
+   "id": "c52f63da",
+   "text": "Add a summary card for when a loop ends, and fix the keyboard focus after Approve.",
+   "at": 1797999370750,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "later",
+   "short": "Add loop-end summary card and fix focus after Approve"
+  },
+  {
+   "id": "d3ebf50c",
+   "text": "Finish the per-model guide, and run new tests on every AI model.",
+   "at": 1797999370750,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "later",
+   "short": "Finish per-model guide and test all AI models"
+  },
+  {
+   "id": "50a85900",
+   "text": "Put the newest kit rules in the next release.",
+   "at": 1797999370750,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "later"
+  }
  ]
 }
