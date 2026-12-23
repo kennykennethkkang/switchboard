@@ -56,18 +56,6 @@
    "stopped": true
   },
   {
-   "id": "2fba7963",
-   "text": "Release: put the newest kit rules in the next Switchboard version. claude-mods/kit/rules.md, kit/skills/aar/SKILL.md and kit/skills/model-bench hold finished edits that 0.21.301 does not have (it was packaged with CLAUDE_MODS_KIT=/nonexistent). Follow the memory note release-and-reload. Start only when the worktree switchboard-ai-research-autopilot-00e7 is gone from trees in Ship's row of /hub/state?fields=ship; until then main lacks this code. From chat f6a3f850 (AI research autopilot).",
-   "at": 1798037180036,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "short": "Release: put the newest kit rules in the next...",
-   "chat": "01156a1e-db77-400e-9da0-19f020a1228c",
-   "host": "62903adf5e340f87",
-   "run": 392,
-   "auto": true
-  },
-  {
    "id": "7e168293",
    "text": "Test one hosted Nemotron chat on NVIDIA's servers. First check that an NVIDIA key is saved (ais in /hub/state lists an nvidia: model); if not, ask once and end with it under For you. Then start one chat with ai nemotron and a hosted model on a scratch question without private code, and check that it runs a command, its footer shows no Codex limits, and the token count is in the Usage breakdown. Start only when the worktree switchboard-ai-research-autopilot-00e7 is gone from trees in Ship's row of /hub/state?fields=ship; until then main lacks this code. From chat f6a3f850 (AI research autopilot).",
    "at": 1798016683238,
@@ -949,7 +937,8 @@
   "c52f63da": 1798016685272,
   "d3ebf50c": 1798016752687,
   "699e40c6": 1798019828835,
-  "ea426aef": 1798037168006
+  "ea426aef": 1798037168006,
+  "2fba7963": 1798037481444
  },
  "order": {
   "ids": [
@@ -966,7 +955,38 @@
  },
  "seq": 392,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "594ad760",
+   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
+   "at": 1798016752687,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "blocked",
+   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
+  },
+  {
+   "id": "55b3eebf",
+   "text": "Please make sure when i mention how long I want autopilot inside of switchboard chat that the system understands which autopilot time I want selected so it continually works. Please also make sure",
+   "at": 1798023177909,
+   "from": "3e465f1e-13a3-4de3-b43f-6b9b40e4468d",
+   "name": "Autopilot Duration Setup Fix",
+   "why": "missed",
+   "short": "Please make sure when i mention how long I want..."
+  }
+ ],
  "ticked": [
+  {
+   "id": "2fba7963",
+   "text": "Release: put the newest kit rules in the next Switchboard version. claude-mods/kit/rules.md, kit/skills/aar/SKILL.md and kit/skills/model-bench hold finished edits that 0.21.301 does not have (it was packaged with CLAUDE_MODS_KIT=/nonexistent). Follow the memory note release-and-reload. Start only when the worktree switchboard-ai-research-autopilot-00e7 is gone from trees in Ship's row of /hub/state?fields=ship; until then main lacks this code. From chat f6a3f850 (AI research autopilot).",
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "short": "Release: put the newest kit rules in the next...",
+   "run": 392,
+   "auto": true,
+   "at": 1798037481444,
+   "by": "01156a1e-db77-400e-9da0-19f020a1228c"
+  },
   {
    "id": "ea426aef",
    "text": "UI round: New chat says \"Started\" and points at the new card (backlog 60); one summary card on Home when a loop ends, with rounds, changes kept or taken back, checks and what waits for Kenneth (backlog 57); keyboard focus moves to the next card after Approve, an answer or Start chat (backlog 58, 65). Details in .switchboard/autopilot/backlog.md. Start only when the worktree switchboard-ai-research-autopilot-00e7 is gone from trees in Ship's row of /hub/state?fields=ship; until then main lacks this code. From chat f6a3f850 (AI research autopilot).",
@@ -1061,37 +1081,6 @@
    "short": "Approve before applying:",
    "run": 383,
    "auto": true
-  },
-  {
-   "id": "00a06703",
-   "text": "usage-meter: do not hand off a finished chat that only waits for the Approve answer. In settle (claude-mods/usage-meter/hooks/feed.ts, 0.6.25) the skip needs closedOut(answer), a commit message block, which comes only after Approve. So when the Approve question closes at its 2 h limit and context is near full, a v2 chat opens whose only work is to ask Approve again. Seen twice on 2026-12-22: 95bb0477 (To-do 376) and f70dd21c (To-do 379). Proposed: also skip when no task is open, no agent or shell runs, and the chat's last AskUserQuestion was the unanswered 'Approve this chat as finished?'. Test: that case sends no pause; an open task or a Send back answer still does. Follow-up of To-do 380 (5718a883).",
-   "at": 1797957551627,
-   "by": "bd28eaf2-81ef-4dcd-b9dc-58a42d9f0536",
-   "from": "cb31973c-598d-4dfb-9f1d-c7857c1fa96a",
-   "name": "To-do 379: Check on a live window whether /clear or /new v2",
-   "short": "usage-meter:",
-   "run": 382,
-   "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "594ad760",
-   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
-   "at": 1798016752687,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "blocked",
-   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
-  },
-  {
-   "id": "55b3eebf",
-   "text": "Please make sure when i mention how long I want autopilot inside of switchboard chat that the system understands which autopilot time I want selected so it continually works. Please also make sure",
-   "at": 1798023177909,
-   "from": "3e465f1e-13a3-4de3-b43f-6b9b40e4468d",
-   "name": "Autopilot Duration Setup Fix",
-   "why": "missed",
-   "short": "Please make sure when i mention how long I want..."
   }
  ]
 }
