@@ -106,6 +106,14 @@
    "from": "0ec63acd-eb15-4116-be4c-2aadd722d226",
    "name": "To-do 396: Release 0.21.303 with usage-meter 0.6.29 (or the next",
    "short": "Loop card comes back once if Got it is pressed within 3..."
+  },
+  {
+   "id": "70f71c9b",
+   "text": "Release the 5 hour limit figure on the ended-loop card (from To-do 398; the change is uncommitted in main, installed 0.21.306 does not have it). Take the next free version, include To-do 397 if Ship has merged it. CHANGELOG line: \"Home: the card of an ended loop also says about how much of a 5 hour limit the run took\". After the install, end a short Goal loop in a live window and check that the figure shows on its card about 3 seconds later (none is right while the open 5 hour window is under 5% used). Details: .switchboard/changes/2026-12-23-to-do-398-loop-card-limit-share.md",
+   "at": 1798060966690,
+   "from": "53305f68-09bd-41f2-9966-798391112eb8",
+   "name": "To-do 398: Usage figure on the ended-loop card",
+   "short": "Release the 5 hour limit figure on the ended-loop card..."
   }
  ],
  "removed": {
