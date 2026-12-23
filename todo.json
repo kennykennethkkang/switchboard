@@ -58,12 +58,10 @@
   {
    "id": "7e168293",
    "text": "Test one hosted Nemotron chat on NVIDIA's servers. First check that an NVIDIA key is saved (ais in /hub/state lists an nvidia: model); if not, ask once and end with it under For you. Then start one chat with ai nemotron and a hosted model on a scratch question without private code, and check that it runs a command, its footer shows no Codex limits, and the token count is in the Usage breakdown. Start only when the worktree switchboard-ai-research-autopilot-00e7 is gone from trees in Ship's row of /hub/state?fields=ship; until then main lacks this code. From chat f6a3f850 (AI research autopilot).",
-   "at": 1798037495240,
+   "at": 1798038379578,
    "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
    "name": "Switchboard AI Research Autopilot",
    "short": "Test one hosted Nemotron chat on NVIDIA's servers.",
-   "chat": "73b626e0-0c51-46a2-ae32-4c8662a51d29",
-   "host": "62903adf5e340f87",
    "run": 393,
    "auto": true
   },
