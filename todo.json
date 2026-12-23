@@ -56,18 +56,6 @@
    "stopped": true
   },
   {
-   "id": "34bd2d7c",
-   "text": "Release the next Switchboard version (0.21.296 or later) once Ship has merged worktree to-do-380-handoff-after-approve-loses-th-77eb (from chat 54564e07, To-do 380). The gate holds when that worktree is gone from Ship's trees; check extension/src/hub/chains.ts recordArchive reads the earlier row inside writeArchive. Bump, package, install, put the vsix in claude-mods/kit. The package bundles the newest usage-meter (0.6.26 from To-do 382). CHANGELOG lines: \"Approve: a chat you approved keeps its approval when its context fills, and no fresh chat opens for it. It used to open a v2 with nothing to do that held the worktree. Claude chats get it with usage-meter 0.6.26\" and \"Codex: a full chat you approved is not handed to a fresh chat\". usage-meter 0.6.26 was not installed on this Mac at filing time (0.6.25 was): run claude plugin update usage-meter@kenneth-mods if it still is not. Details: .switchboard/changes/2026-12-22-to-do-380-handoff-after-approve.md",
-   "at": 1797987484949,
-   "from": "54564e07-2468-4b06-9b94-482131333fba",
-   "name": "To-do 380: Handoff after Approve loses the approval",
-   "short": "Release the next Switchboard version (0.21.296 or later)...",
-   "chat": "897a9c00-2562-4c0e-a86c-a289a88c51d1",
-   "host": "62903adf5e340f87",
-   "run": 385,
-   "auto": true
-  },
-  {
    "id": "df72840d",
    "text": "Approve before applying: ship the committed kit rules in the next Switchboard release. Releases package with CLAUDE_MODS_KIT=/nonexistent, so extension/kit still has rulesVersion 2026-12-16T00:42:48Z and lacks later committed text from claude-mods/kit: rules.md (Ship gate \"fields=ship\", \"check resolvedModel in the launch JSON\", \"treat it as To-do later\"), agents/engineer.md (\"Token habits\"), agents/designer.md and qa.md (ui-check lines) and skills/model-bench. People who install the vsix get the older rules; Kenneth's own copy is not affected. Check first: grep those phrases in extension/kit; if present, this is done. Plan: (1) ask Kenneth whether to ship them, and whether the ui-check skill should ship too (it is not in extension/kit/setup.json, so its lines in designer.md and qa.md point at a missing script; else keep those two files out). (2) With no unfinished claude-mods/kit edits from other chats, run one vsce package from extension/ without CLAUDE_MODS_KIT, using the real claude-mods folder (an archive gives a wrong rulesVersion). (3) diff -rq the unzipped vsix against the last one, put back only what Kenneth keeps out, with its bundle.json history keys, and add a Kit line to extension/CHANGELOG.md. From the Learn review of chat cd87885c (To-do 381); see memory release-and-reload.",
    "at": 1797986606003,
@@ -920,7 +908,8 @@
   "00a06703": 1797957551627,
   "542f09fd": 1797986248821,
   "3b8c2534": 1797986253822,
-  "3cec06de": 1797987484425
+  "3cec06de": 1797987484425,
+  "34bd2d7c": 1797988249243
  },
  "order": {
   "ids": [
@@ -938,6 +927,17 @@
  "seq": 385,
  "streak": 130,
  "ticked": [
+  {
+   "id": "34bd2d7c",
+   "text": "Release the next Switchboard version (0.21.296 or later) once Ship has merged worktree to-do-380-handoff-after-approve-loses-th-77eb (from chat 54564e07, To-do 380). The gate holds when that worktree is gone from Ship's trees; check extension/src/hub/chains.ts recordArchive reads the earlier row inside writeArchive. Bump, package, install, put the vsix in claude-mods/kit. The package bundles the newest usage-meter (0.6.26 from To-do 382). CHANGELOG lines: \"Approve: a chat you approved keeps its approval when its context fills, and no fresh chat opens for it. It used to open a v2 with nothing to do that held the worktree. Claude chats get it with usage-meter 0.6.26\" and \"Codex: a full chat you approved is not handed to a fresh chat\". usage-meter 0.6.26 was not installed on this Mac at filing time (0.6.25 was): run claude plugin update usage-meter@kenneth-mods if it still is not. Details: .switchboard/changes/2026-12-22-to-do-380-handoff-after-approve.md",
+   "from": "54564e07-2468-4b06-9b94-482131333fba",
+   "name": "To-do 380: Handoff after Approve loses the approval",
+   "short": "Release the next Switchboard version (0.21.296 or later)...",
+   "run": 385,
+   "auto": true,
+   "at": 1797988249243,
+   "by": "897a9c00-2562-4c0e-a86c-a289a88c51d1"
+  },
   {
    "id": "3cec06de",
    "text": "A closed Codex chat keeps its progress row for up to 24 h (Codex has no SessionEnd hook), so sweepChats in extension/src/hub/git.ts counts it as running and its empty worktree is removed late. Drop the row when refreshChats archives an ended Codex chat (hub-panel-codex.ts, the endedCodex loop), and keep a pending usage-limit retry for that chat (hub-service.ts retries). From chat To-do 378 (43b925a8).",
@@ -1034,17 +1034,6 @@
    "run": 377,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "94983c5c",
-   "text": "Codex: let to-do runs start on Codex when Codex is picked (runInNewChat in extension/src/hub/hub-panel-codex.ts always starts Claude). From chat \"Switchboard Codex Parity Autopilot\" (3abb5df9). First check that main is on 0.21.293 or later: that code sits in worktree switchboard-codex-parity-autopilot-3980 until Kenneth merges it on Ship.",
-   "at": 1797933354901,
-   "by": "95bb0477-b171-450b-a832-7c7da9a9bf88",
-   "from": "3abb5df9-5d90-455b-a164-bc2cf421c1ec",
-   "name": "Switchboard Codex Parity Autopilot",
-   "short": "Codex: let to-do runs start on Codex when Codex is...",
-   "run": 376,
-   "auto": true
   }
  ]
 }
