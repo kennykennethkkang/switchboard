@@ -122,6 +122,14 @@
    "from": "9e7f8c6f-2a58-4ed7-a4ea-fa9be904e61a",
    "name": "To-do 401: Agents board",
    "short": "Release the Agents board zoom label fix (from To-do 401,..."
+  },
+  {
+   "id": "e2040e00",
+   "text": "Map page at 390 and 430: the Agents, Code, Memory switch is taller than its header bar, so its top border is cut off by the screen edge and its bottom border runs over the board header (ui-check layout-guards/unreachableOverflow on /?view=coder&demo=1#map-board: .map-modes starts at y -4 and is 52 px high). Likely cause, not tested: the 3 px padding and border from ion.css:187 around 44 px buttons; nav.css:87 sets padding 0 on touch but the :root rule in ion.css outranks it. Check the Code and Memory tabs too. From chat To-do 401.",
+   "at": 1798067104335,
+   "from": "9e7f8c6f-2a58-4ed7-a4ea-fa9be904e61a",
+   "name": "To-do 401: Agents board",
+   "short": "Map page at 390 and 430:"
   }
  ],
  "removed": {
