@@ -59,11 +59,11 @@
    "id": "699e40c6",
    "text": "Learn: ignore gains that could be chance. betterOrNot in extension/src/hub/learn.ts accepts any higher pass rate. Use the gain check with the 95% interval that the self-improve skill has (extension/kit/skills/self-improve/scripts/self-improve.mjs) before Learn changes a kit file. Backlog item 66 in .switchboard/autopilot/backlog.md. Start only when the worktree switchboard-ai-research-autopilot-00e7 is gone from trees in Ship's row of /hub/state?fields=ship; until then main lacks this code. From chat f6a3f850 (AI research autopilot).",
    "at": 1798016693095,
+   "chat": "97bfd96d-20ec-4e6f-86d9-42191fd602cc",
+   "host": "62903adf5e340f87",
    "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
    "name": "Switchboard AI Research Autopilot",
    "short": "Learn: ignore gains that could be chance. betterOrNot in...",
-   "chat": "97bfd96d-20ec-4e6f-86d9-42191fd602cc",
-   "host": "62903adf5e340f87",
    "run": 390,
    "auto": true
   },
@@ -946,7 +946,8 @@
   "60ab782b": 1798003702786,
   "0b7b5d85": 1798016685272,
   "50a85900": 1798016685272,
-  "c52f63da": 1798016685272
+  "c52f63da": 1798016685272,
+  "d3ebf50c": 1798016752687
  },
  "order": {
   "ids": [
@@ -1071,13 +1072,13 @@
  ],
  "suggested": [
   {
-   "id": "d3ebf50c",
-   "text": "Finish the per-model guide, and run new tests on every AI model.",
-   "at": 1797999370750,
+   "id": "594ad760",
+   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
+   "at": 1798016752687,
    "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
    "name": "Switchboard AI Research Autopilot",
-   "why": "later",
-   "short": "Finish per-model guide and test all AI models"
+   "why": "blocked",
+   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
   }
  ]
 }
