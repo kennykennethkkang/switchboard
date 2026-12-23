@@ -67,11 +67,11 @@
    "id": "30f8a32e",
    "text": "Usage figure on the ended-loop card: say how much of the 5 hour limit a Goal or Autopilot run took (backlog row 57, web/components/switchboard/loop-end.tsx). Needs the card code from To-do 391 in main first.",
    "at": 1798058230432,
+   "chat": "53305f68-09bd-41f2-9966-798391112eb8",
+   "host": "62903adf5e340f87",
    "from": "0d984f04-3083-4766-a05b-7983f35b7d8c",
    "name": "To-do 391: UI round: New chat says \"Started\" and points at the n",
    "short": "Usage figure on the ended-loop card:",
-   "chat": "53305f68-09bd-41f2-9966-798391112eb8",
-   "host": "62903adf5e340f87",
    "run": 398,
    "auto": true
   },
@@ -98,6 +98,14 @@
    "from": "04798eb8-ac14-4548-8adc-6fdba90ebf47",
    "name": "To-do 397: Phone Home, Simple view",
    "short": "Agents board:"
+  },
+  {
+   "id": "0c042fbd",
+   "text": "Release after To-do 397 merges: CHANGELOG line \"- Phone Home: the Show all label under Needs you sits in the middle of its button\". Start only when the worktree to-do-397-phone-home-simple-view-17cd is gone from trees in Ship's row of /hub/state?fields=ship (it waits for Kenneth to approve its chat), then check that main's simple-home.css has align-items: center on .sh-needs-toggle. Follow the memory note release-and-reload and ship it in the same version as any other open release.",
+   "at": 1798058258537,
+   "from": "04798eb8-ac14-4548-8adc-6fdba90ebf47",
+   "name": "To-do 397: Phone Home, Simple view",
+   "short": "Release after To-do 397 merges:"
   }
  ],
  "removed": {
