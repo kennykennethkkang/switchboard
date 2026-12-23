@@ -72,14 +72,6 @@
    "short": "Loop card comes back once if Got it is pressed within 3..."
   },
   {
-   "id": "58fb5bfb",
-   "text": "Release the Agents board zoom label fix (from To-do 401, worktree to-do-401-agents-board-99dd). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship, then check that main's web/components/switchboard/board.css has align-items: center on .board-zoom .hub-btn. Follow the memory note release-and-reload; ship it in the same version as any other waiting release (0c042fbd, 70f71c9b, 14b456b8, 8f30738b). CHANGELOG line: \"- Agents board: the +, - and Fit labels sit in the middle of their buttons\"",
-   "at": 1798067104185,
-   "from": "9e7f8c6f-2a58-4ed7-a4ea-fa9be904e61a",
-   "name": "To-do 401: Agents board",
-   "short": "Release the Agents board zoom label fix (from To-do 401,..."
-  },
-  {
    "id": "e2040e00",
    "text": "Map page at 390 and 430: the Agents, Code, Memory switch is taller than its header bar, so its top border is cut off by the screen edge and its bottom border runs over the board header (ui-check layout-guards/unreachableOverflow on /?view=coder&demo=1#map-board: .map-modes starts at y -4 and is 52 px high). Likely cause, not tested: the 3 px padding and border from ion.css:187 around 44 px buttons; nav.css:87 sets padding 0 on touch but the :root rule in ion.css outranks it. Check the Code and Memory tabs too. From chat To-do 401.",
    "at": 1798067104335,
@@ -963,7 +955,8 @@
   "70f71c9b": 1798067800151,
   "14b456b8": 1798067800151,
   "8f30738b": 1798067800151,
-  "0c042fbd": 1798068110932
+  "0c042fbd": 1798068110932,
+  "58fb5bfb": 1798068112248
  },
  "order": {
   "ids": [
@@ -993,15 +986,24 @@
  ],
  "ticked": [
   {
+   "id": "58fb5bfb",
+   "text": "Release the Agents board zoom label fix (from To-do 401, worktree to-do-401-agents-board-99dd). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship, then check that main's web/components/switchboard/board.css has align-items: center on .board-zoom .hub-btn. Follow the memory note release-and-reload; ship it in the same version as any other waiting release (0c042fbd, 70f71c9b, 14b456b8, 8f30738b). CHANGELOG line: \"- Agents board: the +, - and Fit labels sit in the middle of their buttons\"",
+   "from": "9e7f8c6f-2a58-4ed7-a4ea-fa9be904e61a",
+   "name": "To-do 401: Agents board",
+   "short": "Release the Agents board zoom label fix (from To-do 401,...",
+   "at": 1798068112248,
+   "by": "8057413d-1178-4090-b544-e23d293d183c"
+  },
+  {
    "id": "0c042fbd",
    "text": "Release after To-do 397 merges: CHANGELOG line \"- Phone Home: the Show all label under Needs you sits in the middle of its button\". Start only when the worktree to-do-397-phone-home-simple-view-17cd is gone from trees in Ship's row of /hub/state?fields=ship (it waits for Kenneth to approve its chat), then check that main's simple-home.css has align-items: center on .sh-needs-toggle. Follow the memory note release-and-reload and ship it in the same version as any other open release.",
+   "at": 1798068110932,
+   "by": "8057413d-1178-4090-b544-e23d293d183c",
    "from": "04798eb8-ac14-4548-8adc-6fdba90ebf47",
    "name": "To-do 397: Phone Home, Simple view",
    "short": "Release after To-do 397 merges:",
    "run": 402,
-   "auto": true,
-   "at": 1798068110932,
-   "by": "8057413d-1178-4090-b544-e23d293d183c"
+   "auto": true
   },
   {
    "id": "8f30738b",
@@ -1080,17 +1082,6 @@
    "name": "To-do 391: UI round: New chat says \"Started\" and points at the n",
    "short": "Phone Home, Simple view:",
    "run": 397,
-   "auto": true
-  },
-  {
-   "id": "98bbe2f1",
-   "text": "Release 0.21.303 with usage-meter 0.6.29 (or the next free numbers: compare the installed version with main first, 0.21.302 and 0.6.28 were built from the worktree autopilot-duration-setup-fix-3600). Start only when the worktree to-do-391-ui-round-new-chat-says-started-47b6 is gone from trees in Ship's row of /hub/state?fields=ship. Mod and extension must ship together: the mod compares the wrap-up text word for word, and a test in extension/test/indefinite.test.ts checks it. 1. In claude-mods/usage-meter/hooks/indefinite.ts, wrapRound: copy the new sentence from extension/src/hub/indefinite.ts (it starts \"Write the same to .switchboard/autopilot/last-run.json\" and sits after \"and what is in for-you.md.\"). Edit by line, not by file; run claude plugin test ./usage-meter; bump plugin.json. 2. CHANGELOG lines: \"Home: a card shows when a Goal or Autopilot loop ends, with the time, each change kept or taken back and its check, and what waits for you. Autopilot also shows its rounds. Got it takes it away\" / \"New chat: a note says Started once the chat is in the list, and Show it jumps to its card\" / \"Keyboard: focus moves to the next card after Approve, an answer or Got it, and into a chat you pick from the list\". 3. Package, install, check the card on the live hub. From chat To-do 391.",
-   "at": 1798057515357,
-   "by": "0ec63acd-eb15-4116-be4c-2aadd722d226",
-   "from": "0d984f04-3083-4766-a05b-7983f35b7d8c",
-   "name": "To-do 391: UI round: New chat says \"Started\" and points at the n",
-   "short": "Release 0.21.303 with usage-meter 0.6.29 (or the next...",
-   "run": 396,
    "auto": true
   }
  ]
