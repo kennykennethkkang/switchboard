@@ -56,24 +56,14 @@
    "stopped": true
   },
   {
-   "id": "7e168293",
-   "text": "Test one hosted Nemotron chat on NVIDIA's servers. First check that an NVIDIA key is saved (ais in /hub/state lists an nvidia: model); if not, ask once and end with it under For you. Then start one chat with ai nemotron and a hosted model on a scratch question without private code, and check that it runs a command, its footer shows no Codex limits, and the token count is in the Usage breakdown. Start only when the worktree switchboard-ai-research-autopilot-00e7 is gone from trees in Ship's row of /hub/state?fields=ship; until then main lacks this code. From chat f6a3f850 (AI research autopilot).",
-   "at": 1798038379578,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "short": "Test one hosted Nemotron chat on NVIDIA's servers.",
-   "run": 393,
-   "auto": true
-  },
-  {
    "id": "98bbe2f1",
    "text": "Release 0.21.303 with usage-meter 0.6.29 (or the next free numbers: compare the installed version with main first, 0.21.302 and 0.6.28 were built from the worktree autopilot-duration-setup-fix-3600). Start only when the worktree to-do-391-ui-round-new-chat-says-started-47b6 is gone from trees in Ship's row of /hub/state?fields=ship. Mod and extension must ship together: the mod compares the wrap-up text word for word, and a test in extension/test/indefinite.test.ts checks it. 1. In claude-mods/usage-meter/hooks/indefinite.ts, wrapRound: copy the new sentence from extension/src/hub/indefinite.ts (it starts \"Write the same to .switchboard/autopilot/last-run.json\" and sits after \"and what is in for-you.md.\"). Edit by line, not by file; run claude plugin test ./usage-meter; bump plugin.json. 2. CHANGELOG lines: \"Home: a card shows when a Goal or Autopilot loop ends, with the time, each change kept or taken back and its check, and what waits for you. Autopilot also shows its rounds. Got it takes it away\" / \"New chat: a note says Started once the chat is in the list, and Show it jumps to its card\" / \"Keyboard: focus moves to the next card after Approve, an answer or Got it, and into a chat you pick from the list\". 3. Package, install, check the card on the live hub. From chat To-do 391.",
    "at": 1798039957279,
+   "chat": "0ec63acd-eb15-4116-be4c-2aadd722d226",
+   "host": "62903adf5e340f87",
    "from": "0d984f04-3083-4766-a05b-7983f35b7d8c",
    "name": "To-do 391: UI round: New chat says \"Started\" and points at the n",
    "short": "Release 0.21.303 with usage-meter 0.6.29 (or the next...",
-   "chat": "0ec63acd-eb15-4116-be4c-2aadd722d226",
-   "host": "62903adf5e340f87",
    "run": 396,
    "auto": true
   },
@@ -963,7 +953,8 @@
   "2fba7963": 1798037481444,
   "9b17d273": 1798038864052,
   "55b3eebf": 1798039156013,
-  "9b8f98e7": 1798039952299
+  "9b8f98e7": 1798039952299,
+  "7e168293": 1798040338399
  },
  "order": {
   "ids": [
@@ -980,7 +971,29 @@
  },
  "seq": 396,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "594ad760",
+   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
+   "at": 1798016752687,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "blocked",
+   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
+  }
+ ],
  "ticked": [
+  {
+   "id": "7e168293",
+   "text": "Test one hosted Nemotron chat on NVIDIA's servers. First check that an NVIDIA key is saved (ais in /hub/state lists an nvidia: model); if not, ask once and end with it under For you. Then start one chat with ai nemotron and a hosted model on a scratch question without private code, and check that it runs a command, its footer shows no Codex limits, and the token count is in the Usage breakdown. Start only when the worktree switchboard-ai-research-autopilot-00e7 is gone from trees in Ship's row of /hub/state?fields=ship; until then main lacks this code. From chat f6a3f850 (AI research autopilot).",
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "short": "Test one hosted Nemotron chat on NVIDIA's servers.",
+   "run": 393,
+   "auto": true,
+   "at": 1798040338399,
+   "by": "73b626e0-0c51-46a2-ae32-4c8662a51d29"
+  },
   {
    "id": "9b8f98e7",
    "text": "Installed kit skills lag claude-mods on this Mac: ~/.claude/skills copies of self-improve (69 differing lines, no load guard and no gain interval), deep-research (60), memory-fix (26) and improve-system (17) are older than claude-mods/kit/skills, found with diff -r on 2026-12-23. Learn runs the ~/.claude copy first (repos() in extension/src/hub/learn.ts), and the window-start refresh skips copies without the generic marker, which Kenneth's do not have. First check no installed copy holds an edit the kit lacks, back up with the aar snapshot script, copy the four folders over, run their tests, then decide how the copies stay current (claude-mods is the source on this Mac). From chat To-do 390 (97bfd96d).",
@@ -1076,28 +1089,6 @@
    "short": "Approve before applying:",
    "run": 386,
    "auto": true
-  },
-  {
-   "id": "34bd2d7c",
-   "text": "Release the next Switchboard version (0.21.296 or later) once Ship has merged worktree to-do-380-handoff-after-approve-loses-th-77eb (from chat 54564e07, To-do 380). The gate holds when that worktree is gone from Ship's trees; check extension/src/hub/chains.ts recordArchive reads the earlier row inside writeArchive. Bump, package, install, put the vsix in claude-mods/kit. The package bundles the newest usage-meter (0.6.26 from To-do 382). CHANGELOG lines: \"Approve: a chat you approved keeps its approval when its context fills, and no fresh chat opens for it. It used to open a v2 with nothing to do that held the worktree. Claude chats get it with usage-meter 0.6.26\" and \"Codex: a full chat you approved is not handed to a fresh chat\". usage-meter 0.6.26 was not installed on this Mac at filing time (0.6.25 was): run claude plugin update usage-meter@kenneth-mods if it still is not. Details: .switchboard/changes/2026-12-22-to-do-380-handoff-after-approve.md",
-   "at": 1797988249243,
-   "by": "897a9c00-2562-4c0e-a86c-a289a88c51d1",
-   "from": "54564e07-2468-4b06-9b94-482131333fba",
-   "name": "To-do 380: Handoff after Approve loses the approval",
-   "short": "Release the next Switchboard version (0.21.296 or later)...",
-   "run": 385,
-   "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "594ad760",
-   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
-   "at": 1798016752687,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "blocked",
-   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
   }
  ]
 }
