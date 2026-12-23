@@ -67,11 +67,11 @@
    "id": "4d999c66",
    "text": "Merge fix-up prompt (fixUpPrompt, extension/src/hub/git.ts:588): tell the chat to update the other worktrees after it writes to main. Today it names only main and its own worktree, so a sibling worktree that still holds main's old copy clashes next and uses up one of its 2 fix-up chats. Seen 2026-12-23: the To-do 391 fix-up wrote 16 files to main at 07:40 and the To-do 390 worktree clashed at 07:48. Add one line: for each file written to main, give the same bytes to every worktree under .claude/worktrees that still holds main's old copy; if a chat is live there, message it the file list instead. Update the test that asserts the prompt text. Recipe: memory worktree-chats, section rsynced-new-files-clash. From the chat \"To-do 390 merge clash\".",
    "at": 1798065941241,
+   "chat": "93ae052d-c764-4ed7-aaa0-e638ae9b32ca",
+   "host": "62903adf5e340f87",
    "from": "029794d8-1288-4eac-8cc4-0475976034eb",
    "name": "Resolve Switchboard worktree merge conflicts",
    "short": "Merge fix-up prompt (fixUpPrompt,...",
-   "chat": "93ae052d-c764-4ed7-aaa0-e638ae9b32ca",
-   "host": "62903adf5e340f87",
    "run": 400,
    "auto": true
   },
@@ -984,7 +984,8 @@
   "98bbe2f1": 1798057515357,
   "7603baf7": 1798058229938,
   "30f8a32e": 1798059268956,
-  "f8f86030": 1798065935079
+  "f8f86030": 1798065935079,
+  "a6a1a2b8": 1798066201601
  },
  "order": {
   "ids": [
@@ -1120,5 +1121,6 @@
    "why": "blocked",
    "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
   }
- ]
+ ],
+ "cleared": 1
 }
