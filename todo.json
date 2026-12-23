@@ -67,11 +67,11 @@
    "id": "f8f86030",
    "text": "Ship: merge a worktree from the files it started with, not from the last commit (from the To-do 391 merge clash chat, 2026-12-23). Problem: a to-do worktree gets main's uncommitted files by rsync (rule in kit/rules.md). mergeThreeWay and worktreePatch in extension/src/hub/git.ts take the merge-base commit as base, so those files count as the worktree's own edits. Each later edit in main to one of them then clashes. A file that is new on both sides clashes on any byte. It happened to To-do 390, 391 and autopilot-duration-setup-fix-3600 on one day, and each needed its own fix-up chat. Idea: when main's files are copied in, save that state as a git tree (temp index, write-tree, a ref in .git) and use it as base for the patch and the three-way merge. No saved tree: work as now. Start with a red test in extension/test/worktree.test.ts: main has uncommitted file A and untracked file B, the worktree copies both and edits only C, main then edits A and B. The merge must go through, keep main's A and B and add C. Memory: worktree-chats.md, section rsynced-new-files-clash.",
    "at": 1798059279593,
+   "chat": "0b6b1f77-f141-4915-9403-931a3ab2173e",
+   "host": "62903adf5e340f87",
    "from": "ed612e8b-37cc-4c51-8f1b-7f94999a4a62",
    "name": "Resolve worktree merge conflicts",
    "short": "Ship: merge a worktree from the files it started with,...",
-   "chat": "0b6b1f77-f141-4915-9403-931a3ab2173e",
-   "host": "62903adf5e340f87",
    "run": 399,
    "auto": true
   },
@@ -98,6 +98,14 @@
    "from": "04798eb8-ac14-4548-8adc-6fdba90ebf47",
    "name": "To-do 397: Phone Home, Simple view",
    "short": "Release after To-do 397 merges:"
+  },
+  {
+   "id": "212b1aa1",
+   "text": "Loop card comes back once if Got it is pressed within 3 seconds of a run ending (from chat To-do 396, 0ec63acd; found in the To-do 391 merge review). Cause: noteLoopEnd in extension/src/hub/actions.ts saves the card, then setTimeout(save, LAST_WORD_MS) saves it again after 3 s, and saveLoopEnd in extension/src/hub/loop-ends.ts adds it back although dropLoopEnd removed it. Fix idea: the second save only updates a card that is still in loop-ends.json. Start with a red test: end a loop, dropLoopEnd, let 3 s pass on a mocked timer, and the list must stay empty; without the drop the second save must still update the card. To-do 398 works on the same card, so check its worktree first. Then release with the next free version.",
+   "at": 1798060964895,
+   "from": "0ec63acd-eb15-4116-be4c-2aadd722d226",
+   "name": "To-do 396: Release 0.21.303 with usage-meter 0.6.29 (or the next",
+   "short": "Loop card comes back once if Got it is pressed within 3..."
   }
  ],
  "removed": {
