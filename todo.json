@@ -67,10 +67,10 @@
    "id": "d914c5bf",
    "text": "Approve before applying: model-bench stop can miss a child process (from the Learn review of To-do 386, chat 4b75cca7). Cause read from the code, not reproduced, so reproduce first. File: claude-mods/kit/skills/model-bench/scripts/bench.mjs, killTree (line 85). It reads `ps` once, then runs a slow `lsof`, then kills, so a child started after the `ps` read survives. Evidence: at load 70 to 97 the test \"a hung agent run is stopped at its timeout, children too\" failed 5 of 18 at the check that all children are gone, 10 s after the stop. To-do 386 raised the test's limit from 1.5 s to 6 s, which avoids the moment and does not test it. Step 1: in a /tmp copy, add a test whose stand-in keeps starting children while the stop lands, and confirm one survives. Step 2, only if it does: make killTree repeat its lookup and kill until a pass finds no new pid, at most 5 passes; keep the rule that only children under the run or with parent 1 and a cwd in the run folder are killed. If it does not reproduce, change nothing and correct the note full-suite-under-parallel-edits.",
    "at": 1797999617841,
-   "from": "a1da7287-dc04-4651-b32a-9f2cac018b43",
-   "short": "Approve before applying:",
    "chat": "f7f7eab0-63cf-4b11-8bd8-ad245c26eb7a",
    "host": "62903adf5e340f87",
+   "from": "a1da7287-dc04-4651-b32a-9f2cac018b43",
+   "short": "Approve before applying:",
    "run": 388,
    "auto": true
   }
@@ -923,7 +923,8 @@
   "3cec06de": 1797987484425,
   "34bd2d7c": 1797988249243,
   "df72840d": 1797990945418,
-  "6956c384": 1797994289396
+  "6956c384": 1797994289396,
+  "62a2078a": 1797999618077
  },
  "order": {
   "ids": [
@@ -1057,14 +1058,6 @@
    "why": "later"
   },
   {
-   "id": "62a2078a",
-   "text": "Show \"Started\" after New chat.",
-   "at": 1797999370750,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "later"
-  },
-  {
    "id": "c52f63da",
    "text": "Add a summary card for when a loop ends, and fix the keyboard focus after Approve.",
    "at": 1797999370750,
@@ -1090,5 +1083,6 @@
    "name": "Switchboard AI Research Autopilot",
    "why": "later"
   }
- ]
+ ],
+ "cleared": 1
 }
