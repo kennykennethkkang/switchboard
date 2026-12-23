@@ -64,18 +64,6 @@
    "short": "Autopilot: read a time or loop named in the terminal of..."
   },
   {
-   "id": "4d999c66",
-   "text": "Merge fix-up prompt (fixUpPrompt, extension/src/hub/git.ts:588): tell the chat to update the other worktrees after it writes to main. Today it names only main and its own worktree, so a sibling worktree that still holds main's old copy clashes next and uses up one of its 2 fix-up chats. Seen 2026-12-23: the To-do 391 fix-up wrote 16 files to main at 07:40 and the To-do 390 worktree clashed at 07:48. Add one line: for each file written to main, give the same bytes to every worktree under .claude/worktrees that still holds main's old copy; if a chat is live there, message it the file list instead. Update the test that asserts the prompt text. Recipe: memory worktree-chats, section rsynced-new-files-clash. From the chat \"To-do 390 merge clash\".",
-   "at": 1798065941241,
-   "chat": "93ae052d-c764-4ed7-aaa0-e638ae9b32ca",
-   "host": "62903adf5e340f87",
-   "from": "029794d8-1288-4eac-8cc4-0475976034eb",
-   "name": "Resolve Switchboard worktree merge conflicts",
-   "short": "Merge fix-up prompt (fixUpPrompt,...",
-   "run": 400,
-   "auto": true
-  },
-  {
    "id": "33fba200",
    "text": "Agents board: the +, - and Fit zoom labels sit 6.5 px above the middle of their 44 px box at 390, and 4 to 4.5 px at 1280 (ui-check probe/off-center on /?view=coder#map-board). Cause: .board-zoom .hub-btn in web/components/switchboard/board.css:41 is inline-flex with no align-items; add align-items: center. From chat To-do 397.",
    "at": 1798058229239,
@@ -993,7 +981,8 @@
   "7603baf7": 1798058229938,
   "30f8a32e": 1798059268956,
   "f8f86030": 1798065935079,
-  "a6a1a2b8": 1798066201601
+  "a6a1a2b8": 1798066201601,
+  "4d999c66": 1798066346206
  },
  "order": {
   "ids": [
@@ -1010,7 +999,29 @@
  },
  "seq": 400,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "594ad760",
+   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
+   "at": 1798016752687,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "blocked",
+   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
+  }
+ ],
  "ticked": [
+  {
+   "id": "4d999c66",
+   "text": "Merge fix-up prompt (fixUpPrompt, extension/src/hub/git.ts:588): tell the chat to update the other worktrees after it writes to main. Today it names only main and its own worktree, so a sibling worktree that still holds main's old copy clashes next and uses up one of its 2 fix-up chats. Seen 2026-12-23: the To-do 391 fix-up wrote 16 files to main at 07:40 and the To-do 390 worktree clashed at 07:48. Add one line: for each file written to main, give the same bytes to every worktree under .claude/worktrees that still holds main's old copy; if a chat is live there, message it the file list instead. Update the test that asserts the prompt text. Recipe: memory worktree-chats, section rsynced-new-files-clash. From the chat \"To-do 390 merge clash\".",
+   "from": "029794d8-1288-4eac-8cc4-0475976034eb",
+   "name": "Resolve Switchboard worktree merge conflicts",
+   "short": "Merge fix-up prompt (fixUpPrompt,...",
+   "run": 400,
+   "auto": true,
+   "at": 1798066346206,
+   "by": "93ae052d-c764-4ed7-aaa0-e638ae9b32ca"
+  },
   {
    "id": "f8f86030",
    "text": "Ship: merge a worktree from the files it started with, not from the last commit (from the To-do 391 merge clash chat, 2026-12-23). Problem: a to-do worktree gets main's uncommitted files by rsync (rule in kit/rules.md). mergeThreeWay and worktreePatch in extension/src/hub/git.ts take the merge-base commit as base, so those files count as the worktree's own edits. Each later edit in main to one of them then clashes. A file that is new on both sides clashes on any byte. It happened to To-do 390, 391 and autopilot-duration-setup-fix-3600 on one day, and each needed its own fix-up chat. Idea: when main's files are copied in, save that state as a git tree (temp index, write-tree, a ref in .git) and use it as base for the patch and the three-way merge. No saved tree: work as now. Start with a red test in extension/test/worktree.test.ts: main has uncommitted file A and untracked file B, the worktree copies both and edits only C, main then edits A and B. The merge must go through, keep main's A and B and add C. Memory: worktree-chats.md, section rsynced-new-files-clash.",
@@ -1106,28 +1117,6 @@
    "short": "Release: put the newest kit rules in the next...",
    "run": 392,
    "auto": true
-  },
-  {
-   "id": "ea426aef",
-   "text": "UI round: New chat says \"Started\" and points at the new card (backlog 60); one summary card on Home when a loop ends, with rounds, changes kept or taken back, checks and what waits for Kenneth (backlog 57); keyboard focus moves to the next card after Approve, an answer or Start chat (backlog 58, 65). Details in .switchboard/autopilot/backlog.md. Start only when the worktree switchboard-ai-research-autopilot-00e7 is gone from trees in Ship's row of /hub/state?fields=ship; until then main lacks this code. From chat f6a3f850 (AI research autopilot).",
-   "at": 1798037168006,
-   "by": "0d984f04-3083-4766-a05b-7983f35b7d8c",
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "short": "UI round: New chat says \"Started\" and points at the new...",
-   "run": 391,
-   "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "594ad760",
-   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
-   "at": 1798016752687,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "blocked",
-   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
   }
  ]
 }
