@@ -66,18 +66,6 @@
    "auto": true
   },
   {
-   "id": "9b17d273",
-   "text": "Release: Learn ignores gains that could be chance. Start only when the worktree to-do-390-learn-ignore-gains-that-could-53ae is gone from trees in Ship's row of /hub/state?fields=ship (it waits for Kenneth to approve its chat), then check main's extension/src/hub/learn.ts holds gainOf. Follow the memory note release-and-reload; the chat \"Autopilot Duration Setup Fix\" plans 0.21.302 and to-do 2fba7963 is a kit release, so put this in the same version when one is still open. CHANGELOG bullets: \"- Learn: a tested kit edit is offered only when its gain on the held-out checks is more than chance (its 95% interval stays above zero). The rest go to the to-do with the interval in the text\" and \"- Learn: a result file whose rows do not pair up is refused\". Change note: .switchboard/changes/2026-12-23-to-do-390-learn-gain-gate.md. From chat To-do 390 (97bfd96d).",
-   "at": 1798038380326,
-   "chat": "b313f53f-2add-4521-86a6-25c03454125c",
-   "host": "62903adf5e340f87",
-   "from": "97bfd96d-20ec-4e6f-86d9-42191fd602cc",
-   "name": "To-do 390: Learn: ignore gains that could be chance. betterOrNot",
-   "short": "Release: Learn ignores gains that could be chance. Start...",
-   "run": 394,
-   "auto": true
-  },
-  {
    "id": "9b8f98e7",
    "text": "Installed kit skills lag claude-mods on this Mac: ~/.claude/skills copies of self-improve (69 differing lines, no load guard and no gain interval), deep-research (60), memory-fix (26) and improve-system (17) are older than claude-mods/kit/skills, found with diff -r on 2026-12-23. Learn runs the ~/.claude copy first (repos() in extension/src/hub/learn.ts), and the window-start refresh skips copies without the generic marker, which Kenneth's do not have. First check no installed copy holds an edit the kit lacks, back up with the aar snapshot script, copy the four folders over, run their tests, then decide how the copies stay current (claude-mods is the source on this Mac). From chat To-do 390 (97bfd96d).",
    "at": 1798019829913,
@@ -976,7 +964,8 @@
   "d3ebf50c": 1798016752687,
   "699e40c6": 1798019828835,
   "ea426aef": 1798037168006,
-  "2fba7963": 1798037481444
+  "2fba7963": 1798037481444,
+  "9b17d273": 1798038864052
  },
  "order": {
   "ids": [
@@ -993,7 +982,38 @@
  },
  "seq": 394,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "594ad760",
+   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
+   "at": 1798016752687,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "blocked",
+   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
+  },
+  {
+   "id": "55b3eebf",
+   "text": "Please make sure when i mention how long I want autopilot inside of switchboard chat that the system understands which autopilot time I want selected so it continually works. Please also make sure",
+   "at": 1798023177909,
+   "from": "3e465f1e-13a3-4de3-b43f-6b9b40e4468d",
+   "name": "Autopilot Duration Setup Fix",
+   "why": "missed",
+   "short": "Please make sure when i mention how long I want..."
+  }
+ ],
  "ticked": [
+  {
+   "id": "9b17d273",
+   "text": "Release: Learn ignores gains that could be chance. Start only when the worktree to-do-390-learn-ignore-gains-that-could-53ae is gone from trees in Ship's row of /hub/state?fields=ship (it waits for Kenneth to approve its chat), then check main's extension/src/hub/learn.ts holds gainOf. Follow the memory note release-and-reload; the chat \"Autopilot Duration Setup Fix\" plans 0.21.302 and to-do 2fba7963 is a kit release, so put this in the same version when one is still open. CHANGELOG bullets: \"- Learn: a tested kit edit is offered only when its gain on the held-out checks is more than chance (its 95% interval stays above zero). The rest go to the to-do with the interval in the text\" and \"- Learn: a result file whose rows do not pair up is refused\". Change note: .switchboard/changes/2026-12-23-to-do-390-learn-gain-gate.md. From chat To-do 390 (97bfd96d).",
+   "from": "97bfd96d-20ec-4e6f-86d9-42191fd602cc",
+   "name": "To-do 390: Learn: ignore gains that could be chance. betterOrNot",
+   "short": "Release: Learn ignores gains that could be chance. Start...",
+   "run": 394,
+   "auto": true,
+   "at": 1798038864052,
+   "by": "b313f53f-2add-4521-86a6-25c03454125c"
+  },
   {
    "id": "2fba7963",
    "text": "Release: put the newest kit rules in the next Switchboard version. claude-mods/kit/rules.md, kit/skills/aar/SKILL.md and kit/skills/model-bench hold finished edits that 0.21.301 does not have (it was packaged with CLAUDE_MODS_KIT=/nonexistent). Follow the memory note release-and-reload. Start only when the worktree switchboard-ai-research-autopilot-00e7 is gone from trees in Ship's row of /hub/state?fields=ship; until then main lacks this code. From chat f6a3f850 (AI research autopilot).",
@@ -1089,36 +1109,6 @@
    "short": "A closed Codex chat keeps its progress row for up to 24...",
    "run": 384,
    "auto": true
-  },
-  {
-   "id": "542f09fd",
-   "text": "Approve before applying: kit rule from Learn AAR (Switchboard chat 54564e07, 2026-12-22, To-do 380). An unanswered Left question keeps Approve from ever being asked: that chat was green at 12:01 UTC, asked Left twice, each closed at 2 h, and it ended unapproved at 16:21 with its worktree still held. Same pattern: Switchboard 688c7548 (2026-11-27) and 39f7e999 (To-do 139), a clearcard chat with two unanswered Left rounds, zellizard-tracker To-do 32 (three across two chats). Target: claude-mods/kit/rules.md, the \"Left question:\" bullet under Finishing. Replace its last sentence \"Skip when both are empty.\" with: \"Skip when both are empty. If it closes unanswered, do not ask it again: treat it as To-do later (its lines are already under Left in the standup) and ask Approve next.\" Then install with `node kit/setup.mjs --rules-only`. Show Kenneth the diff and ask before applying.",
-   "at": 1797986248821,
-   "by": "9137dcbf-94bc-4025-bd34-3063da240041",
-   "from": "2119a6f8-196d-4f57-acbb-15bff7ec139b",
-   "short": "Approve before applying:",
-   "run": 383,
-   "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "594ad760",
-   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
-   "at": 1798016752687,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "blocked",
-   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
-  },
-  {
-   "id": "55b3eebf",
-   "text": "Please make sure when i mention how long I want autopilot inside of switchboard chat that the system understands which autopilot time I want selected so it continually works. Please also make sure",
-   "at": 1798023177909,
-   "from": "3e465f1e-13a3-4de3-b43f-6b9b40e4468d",
-   "name": "Autopilot Duration Setup Fix",
-   "why": "missed",
-   "short": "Please make sure when i mention how long I want..."
   }
  ]
 }
