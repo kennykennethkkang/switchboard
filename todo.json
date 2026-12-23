@@ -62,17 +62,6 @@
    "from": "e63af2a1-3e99-42a7-bee0-e5503182146f",
    "name": "To-do 387: Stuck job check stops idle Vite demo servers started ",
    "short": "Release the Vite stuck-check fix from To-do 387 (chat..."
-  },
-  {
-   "id": "d914c5bf",
-   "text": "Approve before applying: model-bench stop can miss a child process (from the Learn review of To-do 386, chat 4b75cca7). Cause read from the code, not reproduced, so reproduce first. File: claude-mods/kit/skills/model-bench/scripts/bench.mjs, killTree (line 85). It reads `ps` once, then runs a slow `lsof`, then kills, so a child started after the `ps` read survives. Evidence: at load 70 to 97 the test \"a hung agent run is stopped at its timeout, children too\" failed 5 of 18 at the check that all children are gone, 10 s after the stop. To-do 386 raised the test's limit from 1.5 s to 6 s, which avoids the moment and does not test it. Step 1: in a /tmp copy, add a test whose stand-in keeps starting children while the stop lands, and confirm one survives. Step 2, only if it does: make killTree repeat its lookup and kill until a pass finds no new pid, at most 5 passes; keep the rule that only children under the run or with parent 1 and a cwd in the run folder are killed. If it does not reproduce, change nothing and correct the note full-suite-under-parallel-edits.",
-   "at": 1797999617841,
-   "chat": "f7f7eab0-63cf-4b11-8bd8-ad245c26eb7a",
-   "host": "62903adf5e340f87",
-   "from": "a1da7287-dc04-4651-b32a-9f2cac018b43",
-   "short": "Approve before applying:",
-   "run": 388,
-   "auto": true
   }
  ],
  "removed": {
@@ -924,7 +913,8 @@
   "34bd2d7c": 1797988249243,
   "df72840d": 1797990945418,
   "6956c384": 1797994289396,
-  "62a2078a": 1797999618077
+  "62a2078a": 1797999618077,
+  "d914c5bf": 1798003033629
  },
  "order": {
   "ids": [
@@ -941,7 +931,53 @@
  },
  "seq": 388,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "0b7b5d85",
+   "text": "Make Switchboard's Learn ignore gains that could be chance.",
+   "at": 1797999370750,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "later"
+  },
+  {
+   "id": "c52f63da",
+   "text": "Add a summary card for when a loop ends, and fix the keyboard focus after Approve.",
+   "at": 1797999370750,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "later",
+   "short": "Add loop-end summary card and fix focus after Approve"
+  },
+  {
+   "id": "d3ebf50c",
+   "text": "Finish the per-model guide, and run new tests on every AI model.",
+   "at": 1797999370750,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "later",
+   "short": "Finish per-model guide and test all AI models"
+  },
+  {
+   "id": "50a85900",
+   "text": "Put the newest kit rules in the next release.",
+   "at": 1797999370750,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "later"
+  }
+ ],
  "ticked": [
+  {
+   "id": "d914c5bf",
+   "text": "Approve before applying: model-bench stop can miss a child process (from the Learn review of To-do 386, chat 4b75cca7). Cause read from the code, not reproduced, so reproduce first. File: claude-mods/kit/skills/model-bench/scripts/bench.mjs, killTree (line 85). It reads `ps` once, then runs a slow `lsof`, then kills, so a child started after the `ps` read survives. Evidence: at load 70 to 97 the test \"a hung agent run is stopped at its timeout, children too\" failed 5 of 18 at the check that all children are gone, 10 s after the stop. To-do 386 raised the test's limit from 1.5 s to 6 s, which avoids the moment and does not test it. Step 1: in a /tmp copy, add a test whose stand-in keeps starting children while the stop lands, and confirm one survives. Step 2, only if it does: make killTree repeat its lookup and kill until a pass finds no new pid, at most 5 passes; keep the rule that only children under the run or with parent 1 and a cwd in the run folder are killed. If it does not reproduce, change nothing and correct the note full-suite-under-parallel-edits.",
+   "from": "a1da7287-dc04-4651-b32a-9f2cac018b43",
+   "short": "Approve before applying:",
+   "run": 388,
+   "auto": true,
+   "at": 1798003033629,
+   "by": "f7f7eab0-63cf-4b11-8bd8-ad245c26eb7a"
+  },
   {
    "id": "6956c384",
    "text": "Stuck job check stops idle Vite demo servers started as `node node_modules/vite/bin/vite.js --port N`. Seen in Clearcard chat 3d763058 on 2026-12-22: the \"before\" server was stopped with \"no new output for 30 min\". Cause: SERVER in extension/src/hub/stuck.ts:23 needs a space right after the tool name, so \"vite.js --port\" does not match. Proposed edit for Kenneth to approve: after the group `(next|vite|nuxt|astro|remix|webpack(-dev-server)?|nodemon|uvicorn|gunicorn|flask)` add `(\\.m?js)?` before the space. Test first: in extension/test/stuck.test.ts, the \"a dev server is quiet by design\" test, add 'node node_modules/vite/bin/vite.js --port 5631 --strictPort' to the quiet list, and check that 'node node_modules/vite/bin/vite.js build' is still flagged.",
@@ -1035,54 +1071,6 @@
    "short": "Handoff after Approve loses the approval:",
    "run": 380,
    "auto": true
-  },
-  {
-   "id": "33ad7231",
-   "text": "Check on a live window whether /clear or /new in Codex sends the next Switchboard message to the wrong session, then fix the terminal tie (backlog row 39, recipe in vault raw/codex-live-test/live-window.mjs). Follow-up of chat 3abb5df9, base 0.21.293.",
-   "at": 1797937476353,
-   "by": "f70dd21c-416a-4afc-a4c4-c374a013bd4e",
-   "from": "3abb5df9-5d90-455b-a164-bc2cf421c1ec",
-   "name": "Switchboard Codex Parity Autopilot",
-   "short": "Check on a live window whether /clear or /new in Codex...",
-   "run": 379,
-   "auto": true
   }
- ],
- "suggested": [
-  {
-   "id": "0b7b5d85",
-   "text": "Make Switchboard's Learn ignore gains that could be chance.",
-   "at": 1797999370750,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "later"
-  },
-  {
-   "id": "c52f63da",
-   "text": "Add a summary card for when a loop ends, and fix the keyboard focus after Approve.",
-   "at": 1797999370750,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "later",
-   "short": "Add loop-end summary card and fix focus after Approve"
-  },
-  {
-   "id": "d3ebf50c",
-   "text": "Finish the per-model guide, and run new tests on every AI model.",
-   "at": 1797999370750,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "later",
-   "short": "Finish per-model guide and test all AI models"
-  },
-  {
-   "id": "50a85900",
-   "text": "Put the newest kit rules in the next release.",
-   "at": 1797999370750,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "later"
-  }
- ],
- "cleared": 1
+ ]
 }
