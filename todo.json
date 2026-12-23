@@ -56,18 +56,6 @@
    "stopped": true
   },
   {
-   "id": "7603baf7",
-   "text": "Phone Home, Simple view: the label of the \"Show all N\" button under Needs you sits 15 px above the middle of its 44 px box (ui-check probe/off-center at 390 and 430; section.now-lane > button.hub-btn.sm). From chat To-do 391.",
-   "at": 1798057524302,
-   "chat": "04798eb8-ac14-4548-8adc-6fdba90ebf47",
-   "host": "62903adf5e340f87",
-   "from": "0d984f04-3083-4766-a05b-7983f35b7d8c",
-   "name": "To-do 391: UI round: New chat says \"Started\" and points at the n",
-   "short": "Phone Home, Simple view:",
-   "run": 397,
-   "auto": true
-  },
-  {
    "id": "03a208c6",
    "text": "Autopilot: read a time or loop named in the terminal of a running Claude chat (from chat 'Autopilot Duration Setup Fix', 3e465f1e). Today only the message box calls namedPick (extension/src/hub/loop.ts, web/components/switchboard/message-box.tsx); in the terminal the usage-meter mod reads only \"stop\" (noteWrap, hooks/indefinite.ts). \"2 more hours\" or \"run autopilot for 5 hours\" typed there should set the same time. Limits: hub-loop is PANEL_ONLY, so an agent must not be able to change a loop this way (only a prompt Kenneth typed counts), and a message sent from the box must not count twice (\"2 more hours\" would add 4). Start after Ship has merged worktree autopilot-duration-setup-fix-3600, since main does not have the parser yet. Tests: extension/test/loop.test.ts, claude plugin test ./usage-meter, live run with vault raw/claude-live-test.",
    "at": 1798038550252,
@@ -973,7 +961,8 @@
   "7e168293": 1798040338399,
   "da3061d1": 1798042219520,
   "d66c07b9": 1798057195488,
-  "98bbe2f1": 1798057515357
+  "98bbe2f1": 1798057515357,
+  "7603baf7": 1798058229938
  },
  "order": {
   "ids": [
@@ -990,7 +979,29 @@
  },
  "seq": 397,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "594ad760",
+   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
+   "at": 1798016752687,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "blocked",
+   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
+  }
+ ],
  "ticked": [
+  {
+   "id": "7603baf7",
+   "text": "Phone Home, Simple view: the label of the \"Show all N\" button under Needs you sits 15 px above the middle of its 44 px box (ui-check probe/off-center at 390 and 430; section.now-lane > button.hub-btn.sm). From chat To-do 391.",
+   "from": "0d984f04-3083-4766-a05b-7983f35b7d8c",
+   "name": "To-do 391: UI round: New chat says \"Started\" and points at the n",
+   "short": "Phone Home, Simple view:",
+   "run": 397,
+   "auto": true,
+   "at": 1798058229938,
+   "by": "04798eb8-ac14-4548-8adc-6fdba90ebf47"
+  },
   {
    "id": "98bbe2f1",
    "text": "Release 0.21.303 with usage-meter 0.6.29 (or the next free numbers: compare the installed version with main first, 0.21.302 and 0.6.28 were built from the worktree autopilot-duration-setup-fix-3600). Start only when the worktree to-do-391-ui-round-new-chat-says-started-47b6 is gone from trees in Ship's row of /hub/state?fields=ship. Mod and extension must ship together: the mod compares the wrap-up text word for word, and a test in extension/test/indefinite.test.ts checks it. 1. In claude-mods/usage-meter/hooks/indefinite.ts, wrapRound: copy the new sentence from extension/src/hub/indefinite.ts (it starts \"Write the same to .switchboard/autopilot/last-run.json\" and sits after \"and what is in for-you.md.\"). Edit by line, not by file; run claude plugin test ./usage-meter; bump plugin.json. 2. CHANGELOG lines: \"Home: a card shows when a Goal or Autopilot loop ends, with the time, each change kept or taken back and its check, and what waits for you. Autopilot also shows its rounds. Got it takes it away\" / \"New chat: a note says Started once the chat is in the list, and Show it jumps to its card\" / \"Keyboard: focus moves to the next card after Approve, an answer or Got it, and into a chat you pick from the list\". 3. Package, install, check the card on the live hub. From chat To-do 391.",
@@ -1086,27 +1097,6 @@
    "short": "Release the Vite stuck-check fix from To-do 387 (chat...",
    "run": 389,
    "auto": true
-  },
-  {
-   "id": "d914c5bf",
-   "text": "Approve before applying: model-bench stop can miss a child process (from the Learn review of To-do 386, chat 4b75cca7). Cause read from the code, not reproduced, so reproduce first. File: claude-mods/kit/skills/model-bench/scripts/bench.mjs, killTree (line 85). It reads `ps` once, then runs a slow `lsof`, then kills, so a child started after the `ps` read survives. Evidence: at load 70 to 97 the test \"a hung agent run is stopped at its timeout, children too\" failed 5 of 18 at the check that all children are gone, 10 s after the stop. To-do 386 raised the test's limit from 1.5 s to 6 s, which avoids the moment and does not test it. Step 1: in a /tmp copy, add a test whose stand-in keeps starting children while the stop lands, and confirm one survives. Step 2, only if it does: make killTree repeat its lookup and kill until a pass finds no new pid, at most 5 passes; keep the rule that only children under the run or with parent 1 and a cwd in the run folder are killed. If it does not reproduce, change nothing and correct the note full-suite-under-parallel-edits.",
-   "at": 1798003033629,
-   "by": "f7f7eab0-63cf-4b11-8bd8-ad245c26eb7a",
-   "from": "a1da7287-dc04-4651-b32a-9f2cac018b43",
-   "short": "Approve before applying:",
-   "run": 388,
-   "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "594ad760",
-   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
-   "at": 1798016752687,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "blocked",
-   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
   }
  ]
 }
