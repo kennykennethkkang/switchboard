@@ -58,10 +58,14 @@
   {
    "id": "3cec06de",
    "text": "A closed Codex chat keeps its progress row for up to 24 h (Codex has no SessionEnd hook), so sweepChats in extension/src/hub/git.ts counts it as running and its empty worktree is removed late. Drop the row when refreshChats archives an ended Codex chat (hub-panel-codex.ts, the endedCodex loop), and keep a pending usage-limit retry for that chat (hub-service.ts retries). From chat To-do 378 (43b925a8).",
-   "at": 1797986220657,
+   "at": 1797986253756,
    "from": "43b925a8-e783-491a-b1eb-3f2049e4bb67",
    "name": "To-do 378: A closed Codex terminal leaves its chat marked runnin",
-   "short": "A closed Codex chat keeps its progress row for up to 24..."
+   "short": "A closed Codex chat keeps its progress row for up to 24...",
+   "chat": "554b62af-2a7a-4147-b900-1d576e1ca4f5",
+   "host": "62903adf5e340f87",
+   "run": 384,
+   "auto": true
   },
   {
    "id": "34bd2d7c",
@@ -929,29 +933,18 @@
   ],
   "at": 1795682858753
  },
- "seq": 383,
+ "seq": 384,
  "streak": 130,
- "suggested": [
-  {
-   "id": "3b8c2534",
-   "text": "Release Switchboard 0.21.296 or later after this worktree merges, with usage-meter 0.6.25 in the package. The History and Codex fixes start working with that release.",
-   "at": 1797956613978,
-   "from": "54564e07-2468-4b06-9b94-482131333fba",
-   "name": "To-do 380: Handoff after Approve loses the approval",
-   "why": "later",
-   "short": "Release Switchboard 0.21.296+ with usage-meter 0.6.25"
-  }
- ],
  "ticked": [
   {
    "id": "542f09fd",
    "text": "Approve before applying: kit rule from Learn AAR (Switchboard chat 54564e07, 2026-12-22, To-do 380). An unanswered Left question keeps Approve from ever being asked: that chat was green at 12:01 UTC, asked Left twice, each closed at 2 h, and it ended unapproved at 16:21 with its worktree still held. Same pattern: Switchboard 688c7548 (2026-11-27) and 39f7e999 (To-do 139), a clearcard chat with two unanswered Left rounds, zellizard-tracker To-do 32 (three across two chats). Target: claude-mods/kit/rules.md, the \"Left question:\" bullet under Finishing. Replace its last sentence \"Skip when both are empty.\" with: \"Skip when both are empty. If it closes unanswered, do not ask it again: treat it as To-do later (its lines are already under Left in the standup) and ask Approve next.\" Then install with `node kit/setup.mjs --rules-only`. Show Kenneth the diff and ask before applying.",
+   "at": 1797986248821,
+   "by": "9137dcbf-94bc-4025-bd34-3063da240041",
    "from": "2119a6f8-196d-4f57-acbb-15bff7ec139b",
    "short": "Approve before applying:",
    "run": 383,
-   "auto": true,
-   "at": 1797986248821,
-   "by": "9137dcbf-94bc-4025-bd34-3063da240041"
+   "auto": true
   },
   {
    "id": "00a06703",
@@ -1050,6 +1043,17 @@
    "short": "CI failed: Release workflow at \"Run pnpm --dir extension...",
    "run": 375,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "3b8c2534",
+   "text": "Release Switchboard 0.21.296 or later after this worktree merges, with usage-meter 0.6.25 in the package. The History and Codex fixes start working with that release.",
+   "at": 1797956613978,
+   "from": "54564e07-2468-4b06-9b94-482131333fba",
+   "name": "To-do 380: Handoff after Approve loses the approval",
+   "why": "later",
+   "short": "Release Switchboard 0.21.296+ with usage-meter 0.6.25"
   }
  ]
 }
