@@ -58,10 +58,14 @@
   {
    "id": "60ab782b",
    "text": "Release the Vite stuck-check fix from To-do 387 (chat e63af2a1) once Ship has merged worktree to-do-387-stuck-job-check-stops-idle-vit-f9a7 into main. Gate: a folder .git/switchboard-merged/to-do-387-* exists in main, or the worktree is gone from Ship's row in /hub/state. Then: extension/CHANGELOG.md has the line under \"## Unreleased\"; bump to the next patch, run typecheck and test, package with CLAUDE_MODS_KIT=/nonexistent, install, and move the vsix into claude-mods/kit (memory note release-and-reload). After the install, correct the clearcard memory note code-mode-repl.md: \"node node_modules/vite/bin/vite.js --port N\" is no longer stopped as a stuck job from that version on. Change note: .switchboard/changes/2026-12-22-to-do-387-vite-stuck-check.md",
-   "at": 1797996765043,
+   "at": 1798003264050,
    "from": "e63af2a1-3e99-42a7-bee0-e5503182146f",
    "name": "To-do 387: Stuck job check stops idle Vite demo servers started ",
-   "short": "Release the Vite stuck-check fix from To-do 387 (chat..."
+   "short": "Release the Vite stuck-check fix from To-do 387 (chat...",
+   "chat": "cb808d6e-56cd-4f37-9f96-f08fa3de5570",
+   "host": "62903adf5e340f87",
+   "run": 389,
+   "auto": true
   }
  ],
  "removed": {
@@ -929,54 +933,18 @@
   ],
   "at": 1795682858753
  },
- "seq": 388,
+ "seq": 389,
  "streak": 130,
- "suggested": [
-  {
-   "id": "0b7b5d85",
-   "text": "Make Switchboard's Learn ignore gains that could be chance.",
-   "at": 1797999370750,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "later"
-  },
-  {
-   "id": "c52f63da",
-   "text": "Add a summary card for when a loop ends, and fix the keyboard focus after Approve.",
-   "at": 1797999370750,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "later",
-   "short": "Add loop-end summary card and fix focus after Approve"
-  },
-  {
-   "id": "d3ebf50c",
-   "text": "Finish the per-model guide, and run new tests on every AI model.",
-   "at": 1797999370750,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "later",
-   "short": "Finish per-model guide and test all AI models"
-  },
-  {
-   "id": "50a85900",
-   "text": "Put the newest kit rules in the next release.",
-   "at": 1797999370750,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "later"
-  }
- ],
  "ticked": [
   {
    "id": "d914c5bf",
    "text": "Approve before applying: model-bench stop can miss a child process (from the Learn review of To-do 386, chat 4b75cca7). Cause read from the code, not reproduced, so reproduce first. File: claude-mods/kit/skills/model-bench/scripts/bench.mjs, killTree (line 85). It reads `ps` once, then runs a slow `lsof`, then kills, so a child started after the `ps` read survives. Evidence: at load 70 to 97 the test \"a hung agent run is stopped at its timeout, children too\" failed 5 of 18 at the check that all children are gone, 10 s after the stop. To-do 386 raised the test's limit from 1.5 s to 6 s, which avoids the moment and does not test it. Step 1: in a /tmp copy, add a test whose stand-in keeps starting children while the stop lands, and confirm one survives. Step 2, only if it does: make killTree repeat its lookup and kill until a pass finds no new pid, at most 5 passes; keep the rule that only children under the run or with parent 1 and a cwd in the run folder are killed. If it does not reproduce, change nothing and correct the note full-suite-under-parallel-edits.",
+   "at": 1798003033629,
+   "by": "f7f7eab0-63cf-4b11-8bd8-ad245c26eb7a",
    "from": "a1da7287-dc04-4651-b32a-9f2cac018b43",
    "short": "Approve before applying:",
    "run": 388,
-   "auto": true,
-   "at": 1798003033629,
-   "by": "f7f7eab0-63cf-4b11-8bd8-ad245c26eb7a"
+   "auto": true
   },
   {
    "id": "6956c384",
@@ -1071,6 +1039,42 @@
    "short": "Handoff after Approve loses the approval:",
    "run": 380,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "0b7b5d85",
+   "text": "Make Switchboard's Learn ignore gains that could be chance.",
+   "at": 1797999370750,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "later"
+  },
+  {
+   "id": "c52f63da",
+   "text": "Add a summary card for when a loop ends, and fix the keyboard focus after Approve.",
+   "at": 1797999370750,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "later",
+   "short": "Add loop-end summary card and fix focus after Approve"
+  },
+  {
+   "id": "d3ebf50c",
+   "text": "Finish the per-model guide, and run new tests on every AI model.",
+   "at": 1797999370750,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "later",
+   "short": "Finish per-model guide and test all AI models"
+  },
+  {
+   "id": "50a85900",
+   "text": "Put the newest kit rules in the next release.",
+   "at": 1797999370750,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "later"
   }
  ]
 }
