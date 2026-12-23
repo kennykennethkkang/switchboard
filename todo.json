@@ -92,14 +92,6 @@
    "short": "Usage figure on the ended-loop card:"
   },
   {
-   "id": "d66c07b9",
-   "text": "Release: unedited kit skill copies follow the claude-mods clone (from chat To-do 395, e7d69c09). Start only when the worktree to-do-395-installed-kit-skills-lag-claud-fdcc is gone from trees in Ship's row of /hub/state?fields=ship (it waits for Kenneth to approve its chat), then check that main's extension/kit/setup-run.mjs has followClone. Next free version number: compare the installed version with main first (0.21.305 was installed while main said 0.21.304). CHANGELOG line: \"Kit: on a machine set up from a claude-mods clone, the skills in ~/.claude/skills are brought up to the clone's last commit when a window starts. A skill you edited stays as it is\". After the install, reload one window, wait a minute and check that ~/.claude/switchboard/own-skills.json has .claude/skills/ entries.",
-   "at": 1798041831912,
-   "from": "e7d69c09-9037-451d-bd39-7f46bfe2193d",
-   "name": "To-do 395: Installed kit skills lag claude-mods on this Mac",
-   "short": "Release: unedited kit skill copies follow the..."
-  },
-  {
    "id": "f8f86030",
    "text": "Ship: merge a worktree from the files it started with, not from the last commit (from the To-do 391 merge clash chat, 2026-12-23). Problem: a to-do worktree gets main's uncommitted files by rsync (rule in kit/rules.md). mergeThreeWay and worktreePatch in extension/src/hub/git.ts take the merge-base commit as base, so those files count as the worktree's own edits. Each later edit in main to one of them then clashes. A file that is new on both sides clashes on any byte. It happened to To-do 390, 391 and autopilot-duration-setup-fix-3600 on one day, and each needed its own fix-up chat. Idea: when main's files are copied in, save that state as a git tree (temp index, write-tree, a ref in .git) and use it as base for the patch and the three-way merge. No saved tree: work as now. Start with a red test in extension/test/worktree.test.ts: main has uncommitted file A and untracked file B, the worktree copies both and edits only C, main then edits A and B. The merge must go through, keep main's A and B and add C. Memory: worktree-chats.md, section rsynced-new-files-clash.",
    "at": 1798041850570,
@@ -979,7 +971,8 @@
   "55b3eebf": 1798039156013,
   "9b8f98e7": 1798039952299,
   "7e168293": 1798040338399,
-  "da3061d1": 1798042219520
+  "da3061d1": 1798042219520,
+  "d66c07b9": 1798057195488
  },
  "order": {
   "ids": [
@@ -996,7 +989,30 @@
  },
  "seq": 396,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "594ad760",
+   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
+   "at": 1798016752687,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "blocked",
+   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
+  }
+ ],
  "ticked": [
+  {
+   "id": "d66c07b9",
+   "text": "Release: unedited kit skill copies follow the claude-mods clone (from chat To-do 395, e7d69c09). Start only when the worktree to-do-395-installed-kit-skills-lag-claud-fdcc is gone from trees in Ship's row of /hub/state?fields=ship (it waits for Kenneth to approve its chat), then check that main's extension/kit/setup-run.mjs has followClone. Next free version number: compare the installed version with main first (0.21.305 was installed while main said 0.21.304). CHANGELOG line: \"Kit: on a machine set up from a claude-mods clone, the skills in ~/.claude/skills are brought up to the clone's last commit when a window starts. A skill you edited stays as it is\". After the install, reload one window, wait a minute and check that ~/.claude/switchboard/own-skills.json has .claude/skills/ entries.",
+   "from": "e7d69c09-9037-451d-bd39-7f46bfe2193d",
+   "name": "To-do 395: Installed kit skills lag claude-mods on this Mac",
+   "short": "Release: unedited kit skill copies follow the...",
+   "at": 1798057195488,
+   "shipped": {
+    "sha": "CHANGEL",
+    "subject": "Kit: on a machine set up from a claude-mods clone, the skills in ~/.claude/skills are brought up to the clone's last commit when a window starts. A skill you edited stays as it is"
+   }
+  },
   {
    "id": "7e168293",
    "text": "Test one hosted Nemotron chat on NVIDIA's servers. First check that an NVIDIA key is saved (ais in /hub/state lists an nvidia: model); if not, ask once and end with it under For you. Then start one chat with ai nemotron and a hosted model on a scratch question without private code, and check that it runs a command, its footer shows no Codex limits, and the token count is in the Usage breakdown. Start only when the worktree switchboard-ai-research-autopilot-00e7 is gone from trees in Ship's row of /hub/state?fields=ship; until then main lacks this code. From chat f6a3f850 (AI research autopilot).",
@@ -1093,28 +1109,6 @@
    "short": "Stuck job check stops idle Vite demo servers started as...",
    "run": 387,
    "auto": true
-  },
-  {
-   "id": "df72840d",
-   "text": "Approve before applying: ship the committed kit rules in the next Switchboard release. Releases package with CLAUDE_MODS_KIT=/nonexistent, so extension/kit still has rulesVersion 2026-12-16T00:42:48Z and lacks later committed text from claude-mods/kit: rules.md (Ship gate \"fields=ship\", \"check resolvedModel in the launch JSON\", \"treat it as To-do later\"), agents/engineer.md (\"Token habits\"), agents/designer.md and qa.md (ui-check lines) and skills/model-bench. People who install the vsix get the older rules; Kenneth's own copy is not affected. Check first: grep those phrases in extension/kit; if present, this is done. Plan: (1) ask Kenneth whether to ship them, and whether the ui-check skill should ship too (it is not in extension/kit/setup.json, so its lines in designer.md and qa.md point at a missing script; else keep those two files out). (2) With no unfinished claude-mods/kit edits from other chats, run one vsce package from extension/ without CLAUDE_MODS_KIT, using the real claude-mods folder (an archive gives a wrong rulesVersion). (3) diff -rq the unzipped vsix against the last one, put back only what Kenneth keeps out, with its bundle.json history keys, and add a Kit line to extension/CHANGELOG.md. From the Learn review of chat cd87885c (To-do 381); see memory release-and-reload.",
-   "at": 1797990945418,
-   "by": "4b75cca7-1c4d-45f5-89b4-0389883c620c",
-   "from": "de1cb76d-cbe4-4dfb-9b0d-cbf11cd8d580",
-   "short": "Approve before applying:",
-   "run": 386,
-   "auto": true
   }
- ],
- "suggested": [
-  {
-   "id": "594ad760",
-   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
-   "at": 1798016752687,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "blocked",
-   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
-  }
- ],
- "cleared": 1
+ ]
 }
