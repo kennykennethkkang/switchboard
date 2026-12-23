@@ -108,6 +108,14 @@
    "from": "3e465f1e-13a3-4de3-b43f-6b9b40e4468d",
    "name": "Autopilot Duration Setup Fix",
    "short": "Autopilot: read a time or loop named in the terminal of..."
+  },
+  {
+   "id": "30f8a32e",
+   "text": "Usage figure on the ended-loop card: say how much of the 5 hour limit a Goal or Autopilot run took (backlog row 57, web/components/switchboard/loop-end.tsx). Needs the card code from To-do 391 in main first.",
+   "at": 1798038551549,
+   "from": "0d984f04-3083-4766-a05b-7983f35b7d8c",
+   "name": "To-do 391: UI round: New chat says \"Started\" and points at the n",
+   "short": "Usage figure on the ended-loop card:"
   }
  ],
  "removed": {
