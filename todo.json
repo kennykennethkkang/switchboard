@@ -54,6 +54,13 @@
    "run": 338,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "6956c384",
+   "text": "Stuck job check stops idle Vite demo servers started as `node node_modules/vite/bin/vite.js --port N`. Seen in Clearcard chat 3d763058 on 2026-12-22: the \"before\" server was stopped with \"no new output for 30 min\". Cause: SERVER in extension/src/hub/stuck.ts:23 needs a space right after the tool name, so \"vite.js --port\" does not match. Proposed edit for Kenneth to approve: after the group `(next|vite|nuxt|astro|remix|webpack(-dev-server)?|nodemon|uvicorn|gunicorn|flask)` add `(\\.m?js)?` before the space. Test first: in extension/test/stuck.test.ts, the \"a dev server is quiet by design\" test, add 'node node_modules/vite/bin/vite.js --port 5631 --strictPort' to the quiet list, and check that 'node node_modules/vite/bin/vite.js build' is still flagged.",
+   "at": 1797993838201,
+   "from": "b0587cbd-21b0-4c7a-b4e7-3a8067882cd5",
+   "short": "Stuck job check stops idle Vite demo servers started as..."
   }
  ],
  "removed": {
@@ -924,12 +931,12 @@
   {
    "id": "df72840d",
    "text": "Approve before applying: ship the committed kit rules in the next Switchboard release. Releases package with CLAUDE_MODS_KIT=/nonexistent, so extension/kit still has rulesVersion 2026-12-16T00:42:48Z and lacks later committed text from claude-mods/kit: rules.md (Ship gate \"fields=ship\", \"check resolvedModel in the launch JSON\", \"treat it as To-do later\"), agents/engineer.md (\"Token habits\"), agents/designer.md and qa.md (ui-check lines) and skills/model-bench. People who install the vsix get the older rules; Kenneth's own copy is not affected. Check first: grep those phrases in extension/kit; if present, this is done. Plan: (1) ask Kenneth whether to ship them, and whether the ui-check skill should ship too (it is not in extension/kit/setup.json, so its lines in designer.md and qa.md point at a missing script; else keep those two files out). (2) With no unfinished claude-mods/kit edits from other chats, run one vsce package from extension/ without CLAUDE_MODS_KIT, using the real claude-mods folder (an archive gives a wrong rulesVersion). (3) diff -rq the unzipped vsix against the last one, put back only what Kenneth keeps out, with its bundle.json history keys, and add a Kit line to extension/CHANGELOG.md. From the Learn review of chat cd87885c (To-do 381); see memory release-and-reload.",
+   "at": 1797990945418,
+   "by": "4b75cca7-1c4d-45f5-89b4-0389883c620c",
    "from": "de1cb76d-cbe4-4dfb-9b0d-cbf11cd8d580",
    "short": "Approve before applying:",
    "run": 386,
-   "auto": true,
-   "at": 1797990945418,
-   "by": "4b75cca7-1c4d-45f5-89b4-0389883c620c"
+   "auto": true
   },
   {
    "id": "34bd2d7c",
