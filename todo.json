@@ -54,6 +54,14 @@
    "run": 338,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "699e40c6",
+   "text": "Learn: ignore gains that could be chance. betterOrNot in extension/src/hub/learn.ts accepts any higher pass rate. Use the gain check with the 95% interval that the self-improve skill has (extension/kit/skills/self-improve/scripts/self-improve.mjs) before Learn changes a kit file. Backlog item 66 in .switchboard/autopilot/backlog.md. Start only when the worktree switchboard-ai-research-autopilot-00e7 is gone from trees in Ship's row of /hub/state?fields=ship; until then main lacks this code. From chat f6a3f850 (AI research autopilot).",
+   "at": 1798016682601,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "short": "Learn: ignore gains that could be chance. betterOrNot in..."
   }
  ],
  "removed": {
@@ -924,53 +932,17 @@
  },
  "seq": 389,
  "streak": 130,
- "suggested": [
-  {
-   "id": "0b7b5d85",
-   "text": "Make Switchboard's Learn ignore gains that could be chance.",
-   "at": 1797999370750,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "later"
-  },
-  {
-   "id": "c52f63da",
-   "text": "Add a summary card for when a loop ends, and fix the keyboard focus after Approve.",
-   "at": 1797999370750,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "later",
-   "short": "Add loop-end summary card and fix focus after Approve"
-  },
-  {
-   "id": "d3ebf50c",
-   "text": "Finish the per-model guide, and run new tests on every AI model.",
-   "at": 1797999370750,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "later",
-   "short": "Finish per-model guide and test all AI models"
-  },
-  {
-   "id": "50a85900",
-   "text": "Put the newest kit rules in the next release.",
-   "at": 1797999370750,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "later"
-  }
- ],
  "ticked": [
   {
    "id": "60ab782b",
    "text": "Release the Vite stuck-check fix from To-do 387 (chat e63af2a1) once Ship has merged worktree to-do-387-stuck-job-check-stops-idle-vit-f9a7 into main. Gate: a folder .git/switchboard-merged/to-do-387-* exists in main, or the worktree is gone from Ship's row in /hub/state. Then: extension/CHANGELOG.md has the line under \"## Unreleased\"; bump to the next patch, run typecheck and test, package with CLAUDE_MODS_KIT=/nonexistent, install, and move the vsix into claude-mods/kit (memory note release-and-reload). After the install, correct the clearcard memory note code-mode-repl.md: \"node node_modules/vite/bin/vite.js --port N\" is no longer stopped as a stuck job from that version on. Change note: .switchboard/changes/2026-12-22-to-do-387-vite-stuck-check.md",
+   "at": 1798003702786,
+   "by": "cb808d6e-56cd-4f37-9f96-f08fa3de5570",
    "from": "e63af2a1-3e99-42a7-bee0-e5503182146f",
    "name": "To-do 387: Stuck job check stops idle Vite demo servers started ",
    "short": "Release the Vite stuck-check fix from To-do 387 (chat...",
    "run": 389,
-   "auto": true,
-   "at": 1798003702786,
-   "by": "cb808d6e-56cd-4f37-9f96-f08fa3de5570"
+   "auto": true
   },
   {
    "id": "d914c5bf",
@@ -1064,6 +1036,42 @@
    "short": "Release 0.21.295 after Ship merges...",
    "run": 381,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "0b7b5d85",
+   "text": "Make Switchboard's Learn ignore gains that could be chance.",
+   "at": 1797999370750,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "later"
+  },
+  {
+   "id": "c52f63da",
+   "text": "Add a summary card for when a loop ends, and fix the keyboard focus after Approve.",
+   "at": 1797999370750,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "later",
+   "short": "Add loop-end summary card and fix focus after Approve"
+  },
+  {
+   "id": "d3ebf50c",
+   "text": "Finish the per-model guide, and run new tests on every AI model.",
+   "at": 1797999370750,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "later",
+   "short": "Finish per-model guide and test all AI models"
+  },
+  {
+   "id": "50a85900",
+   "text": "Put the newest kit rules in the next release.",
+   "at": 1797999370750,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "later"
   }
  ]
 }
