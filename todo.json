@@ -67,11 +67,11 @@
    "id": "33fba200",
    "text": "Agents board: the +, - and Fit zoom labels sit 6.5 px above the middle of their 44 px box at 390, and 4 to 4.5 px at 1280 (ui-check probe/off-center on /?view=coder#map-board). Cause: .board-zoom .hub-btn in web/components/switchboard/board.css:41 is inline-flex with no align-items; add align-items: center. From chat To-do 397.",
    "at": 1798066347022,
+   "chat": "9e7f8c6f-2a58-4ed7-a4ea-fa9be904e61a",
+   "host": "62903adf5e340f87",
    "from": "04798eb8-ac14-4548-8adc-6fdba90ebf47",
    "name": "To-do 397: Phone Home, Simple view",
    "short": "Agents board:",
-   "chat": "9e7f8c6f-2a58-4ed7-a4ea-fa9be904e61a",
-   "host": "62903adf5e340f87",
    "run": 401,
    "auto": true
   },
@@ -114,6 +114,14 @@
    "from": "93ae052d-c764-4ed7-aaa0-e638ae9b32ca",
    "name": "To-do 400: Merge fix-up prompt (fixUpPrompt,...",
    "short": "Release the merge fix-up prompt line (from To-do 400,..."
+  },
+  {
+   "id": "58fb5bfb",
+   "text": "Release the Agents board zoom label fix (from To-do 401, worktree to-do-401-agents-board-99dd). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship, then check that main's web/components/switchboard/board.css has align-items: center on .board-zoom .hub-btn. Follow the memory note release-and-reload; ship it in the same version as any other waiting release (0c042fbd, 70f71c9b, 14b456b8, 8f30738b). CHANGELOG line: \"- Agents board: the +, - and Fit labels sit in the middle of their buttons\"",
+   "at": 1798067104185,
+   "from": "9e7f8c6f-2a58-4ed7-a4ea-fa9be904e61a",
+   "name": "To-do 401: Agents board",
+   "short": "Release the Agents board zoom label fix (from To-do 401,..."
   }
  ],
  "removed": {
