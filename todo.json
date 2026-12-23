@@ -69,11 +69,11 @@
    "id": "9b17d273",
    "text": "Release: Learn ignores gains that could be chance. Start only when the worktree to-do-390-learn-ignore-gains-that-could-53ae is gone from trees in Ship's row of /hub/state?fields=ship (it waits for Kenneth to approve its chat), then check main's extension/src/hub/learn.ts holds gainOf. Follow the memory note release-and-reload; the chat \"Autopilot Duration Setup Fix\" plans 0.21.302 and to-do 2fba7963 is a kit release, so put this in the same version when one is still open. CHANGELOG bullets: \"- Learn: a tested kit edit is offered only when its gain on the held-out checks is more than chance (its 95% interval stays above zero). The rest go to the to-do with the interval in the text\" and \"- Learn: a result file whose rows do not pair up is refused\". Change note: .switchboard/changes/2026-12-23-to-do-390-learn-gain-gate.md. From chat To-do 390 (97bfd96d).",
    "at": 1798038380326,
+   "chat": "b313f53f-2add-4521-86a6-25c03454125c",
+   "host": "62903adf5e340f87",
    "from": "97bfd96d-20ec-4e6f-86d9-42191fd602cc",
    "name": "To-do 390: Learn: ignore gains that could be chance. betterOrNot",
    "short": "Release: Learn ignores gains that could be chance. Start...",
-   "chat": "b313f53f-2add-4521-86a6-25c03454125c",
-   "host": "62903adf5e340f87",
    "run": 394,
    "auto": true
   },
@@ -84,6 +84,14 @@
    "from": "97bfd96d-20ec-4e6f-86d9-42191fd602cc",
    "name": "To-do 390: Learn: ignore gains that could be chance. betterOrNot",
    "short": "Installed kit skills lag claude-mods on this Mac:"
+  },
+  {
+   "id": "98bbe2f1",
+   "text": "Release 0.21.303 with usage-meter 0.6.29 (or the next free numbers: compare the installed version with main first, 0.21.302 and 0.6.28 were built from the worktree autopilot-duration-setup-fix-3600). Start only when the worktree to-do-391-ui-round-new-chat-says-started-47b6 is gone from trees in Ship's row of /hub/state?fields=ship. Mod and extension must ship together: the mod compares the wrap-up text word for word, and a test in extension/test/indefinite.test.ts checks it. 1. In claude-mods/usage-meter/hooks/indefinite.ts, wrapRound: copy the new sentence from extension/src/hub/indefinite.ts (it starts \"Write the same to .switchboard/autopilot/last-run.json\" and sits after \"and what is in for-you.md.\"). Edit by line, not by file; run claude plugin test ./usage-meter; bump plugin.json. 2. CHANGELOG lines: \"Home: a card shows when a Goal or Autopilot loop ends, with the time, each change kept or taken back and its check, and what waits for you. Autopilot also shows its rounds. Got it takes it away\" / \"New chat: a note says Started once the chat is in the list, and Show it jumps to its card\" / \"Keyboard: focus moves to the next card after Approve, an answer or Got it, and into a chat you pick from the list\". 3. Package, install, check the card on the live hub. From chat To-do 391.",
+   "at": 1798038472724,
+   "from": "0d984f04-3083-4766-a05b-7983f35b7d8c",
+   "name": "To-do 391: UI round: New chat says \"Started\" and points at the n",
+   "short": "Release 0.21.303 with usage-meter 0.6.29 (or the next..."
   }
  ],
  "removed": {
