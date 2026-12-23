@@ -90,6 +90,14 @@
    "from": "97bfd96d-20ec-4e6f-86d9-42191fd602cc",
    "name": "To-do 390: Learn: ignore gains that could be chance. betterOrNot",
    "short": "Release: Learn ignores gains that could be chance. Start..."
+  },
+  {
+   "id": "9b8f98e7",
+   "text": "Installed kit skills lag claude-mods on this Mac: ~/.claude/skills copies of self-improve (69 differing lines, no load guard and no gain interval), deep-research (60), memory-fix (26) and improve-system (17) are older than claude-mods/kit/skills, found with diff -r on 2026-12-23. Learn runs the ~/.claude copy first (repos() in extension/src/hub/learn.ts), and the window-start refresh skips copies without the generic marker, which Kenneth's do not have. First check no installed copy holds an edit the kit lacks, back up with the aar snapshot script, copy the four folders over, run their tests, then decide how the copies stay current (claude-mods is the source on this Mac). From chat To-do 390 (97bfd96d).",
+   "at": 1798019829913,
+   "from": "97bfd96d-20ec-4e6f-86d9-42191fd602cc",
+   "name": "To-do 390: Learn: ignore gains that could be chance. betterOrNot",
+   "short": "Installed kit skills lag claude-mods on this Mac:"
   }
  ],
  "removed": {
