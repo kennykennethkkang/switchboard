@@ -66,10 +66,14 @@
   {
    "id": "33fba200",
    "text": "Agents board: the +, - and Fit zoom labels sit 6.5 px above the middle of their 44 px box at 390, and 4 to 4.5 px at 1280 (ui-check probe/off-center on /?view=coder#map-board). Cause: .board-zoom .hub-btn in web/components/switchboard/board.css:41 is inline-flex with no align-items; add align-items: center. From chat To-do 397.",
-   "at": 1798058229239,
+   "at": 1798066347022,
    "from": "04798eb8-ac14-4548-8adc-6fdba90ebf47",
    "name": "To-do 397: Phone Home, Simple view",
-   "short": "Agents board:"
+   "short": "Agents board:",
+   "chat": "9e7f8c6f-2a58-4ed7-a4ea-fa9be904e61a",
+   "host": "62903adf5e340f87",
+   "run": 401,
+   "auto": true
   },
   {
    "id": "0c042fbd",
@@ -997,30 +1001,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 400,
+ "seq": 401,
  "streak": 130,
- "suggested": [
-  {
-   "id": "594ad760",
-   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
-   "at": 1798016752687,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "blocked",
-   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
-  }
- ],
  "ticked": [
   {
    "id": "4d999c66",
    "text": "Merge fix-up prompt (fixUpPrompt, extension/src/hub/git.ts:588): tell the chat to update the other worktrees after it writes to main. Today it names only main and its own worktree, so a sibling worktree that still holds main's old copy clashes next and uses up one of its 2 fix-up chats. Seen 2026-12-23: the To-do 391 fix-up wrote 16 files to main at 07:40 and the To-do 390 worktree clashed at 07:48. Add one line: for each file written to main, give the same bytes to every worktree under .claude/worktrees that still holds main's old copy; if a chat is live there, message it the file list instead. Update the test that asserts the prompt text. Recipe: memory worktree-chats, section rsynced-new-files-clash. From the chat \"To-do 390 merge clash\".",
+   "at": 1798066346206,
+   "by": "93ae052d-c764-4ed7-aaa0-e638ae9b32ca",
    "from": "029794d8-1288-4eac-8cc4-0475976034eb",
    "name": "Resolve Switchboard worktree merge conflicts",
    "short": "Merge fix-up prompt (fixUpPrompt,...",
    "run": 400,
-   "auto": true,
-   "at": 1798066346206,
-   "by": "93ae052d-c764-4ed7-aaa0-e638ae9b32ca"
+   "auto": true
   },
   {
    "id": "f8f86030",
@@ -1117,6 +1110,17 @@
    "short": "Release: put the newest kit rules in the next...",
    "run": 392,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "594ad760",
+   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
+   "at": 1798016752687,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "blocked",
+   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
   }
  ]
 }
