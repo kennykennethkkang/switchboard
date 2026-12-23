@@ -58,10 +58,14 @@
   {
    "id": "7603baf7",
    "text": "Phone Home, Simple view: the label of the \"Show all N\" button under Needs you sits 15 px above the middle of its 44 px box (ui-check probe/off-center at 390 and 430; section.now-lane > button.hub-btn.sm). From chat To-do 391.",
-   "at": 1798038473461,
+   "at": 1798057524302,
    "from": "0d984f04-3083-4766-a05b-7983f35b7d8c",
    "name": "To-do 391: UI round: New chat says \"Started\" and points at the n",
-   "short": "Phone Home, Simple view:"
+   "short": "Phone Home, Simple view:",
+   "chat": "04798eb8-ac14-4548-8adc-6fdba90ebf47",
+   "host": "62903adf5e340f87",
+   "run": 397,
+   "auto": true
   },
   {
    "id": "03a208c6",
@@ -976,30 +980,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 396,
+ "seq": 397,
  "streak": 130,
- "suggested": [
-  {
-   "id": "594ad760",
-   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
-   "at": 1798016752687,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "blocked",
-   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
-  }
- ],
  "ticked": [
   {
    "id": "98bbe2f1",
    "text": "Release 0.21.303 with usage-meter 0.6.29 (or the next free numbers: compare the installed version with main first, 0.21.302 and 0.6.28 were built from the worktree autopilot-duration-setup-fix-3600). Start only when the worktree to-do-391-ui-round-new-chat-says-started-47b6 is gone from trees in Ship's row of /hub/state?fields=ship. Mod and extension must ship together: the mod compares the wrap-up text word for word, and a test in extension/test/indefinite.test.ts checks it. 1. In claude-mods/usage-meter/hooks/indefinite.ts, wrapRound: copy the new sentence from extension/src/hub/indefinite.ts (it starts \"Write the same to .switchboard/autopilot/last-run.json\" and sits after \"and what is in for-you.md.\"). Edit by line, not by file; run claude plugin test ./usage-meter; bump plugin.json. 2. CHANGELOG lines: \"Home: a card shows when a Goal or Autopilot loop ends, with the time, each change kept or taken back and its check, and what waits for you. Autopilot also shows its rounds. Got it takes it away\" / \"New chat: a note says Started once the chat is in the list, and Show it jumps to its card\" / \"Keyboard: focus moves to the next card after Approve, an answer or Got it, and into a chat you pick from the list\". 3. Package, install, check the card on the live hub. From chat To-do 391.",
+   "at": 1798057515357,
+   "by": "0ec63acd-eb15-4116-be4c-2aadd722d226",
    "from": "0d984f04-3083-4766-a05b-7983f35b7d8c",
    "name": "To-do 391: UI round: New chat says \"Started\" and points at the n",
    "short": "Release 0.21.303 with usage-meter 0.6.29 (or the next...",
    "run": 396,
-   "auto": true,
-   "at": 1798057515357,
-   "by": "0ec63acd-eb15-4116-be4c-2aadd722d226"
+   "auto": true
   },
   {
    "id": "d66c07b9",
@@ -1095,6 +1088,17 @@
    "short": "Approve before applying:",
    "run": 388,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "594ad760",
+   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
+   "at": 1798016752687,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "blocked",
+   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
   }
  ]
 }
