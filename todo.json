@@ -62,6 +62,13 @@
    "from": "e63af2a1-3e99-42a7-bee0-e5503182146f",
    "name": "To-do 387: Stuck job check stops idle Vite demo servers started ",
    "short": "Release the Vite stuck-check fix from To-do 387 (chat..."
+  },
+  {
+   "id": "d914c5bf",
+   "text": "Approve before applying: model-bench stop can miss a child process (from the Learn review of To-do 386, chat 4b75cca7). Cause read from the code, not reproduced, so reproduce first. File: claude-mods/kit/skills/model-bench/scripts/bench.mjs, killTree (line 85). It reads `ps` once, then runs a slow `lsof`, then kills, so a child started after the `ps` read survives. Evidence: at load 70 to 97 the test \"a hung agent run is stopped at its timeout, children too\" failed 5 of 18 at the check that all children are gone, 10 s after the stop. To-do 386 raised the test's limit from 1.5 s to 6 s, which avoids the moment and does not test it. Step 1: in a /tmp copy, add a test whose stand-in keeps starting children while the stop lands, and confirm one survives. Step 2, only if it does: make killTree repeat its lookup and kill until a pass finds no new pid, at most 5 passes; keep the rule that only children under the run or with parent 1 and a cwd in the run folder are killed. If it does not reproduce, change nothing and correct the note full-suite-under-parallel-edits.",
+   "at": 1797999615104,
+   "from": "a1da7287-dc04-4651-b32a-9f2cac018b43",
+   "short": "Approve before applying:"
   }
  ],
  "removed": {
