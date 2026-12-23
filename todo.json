@@ -62,6 +62,14 @@
    "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
    "name": "Switchboard AI Research Autopilot",
    "short": "Learn: ignore gains that could be chance. betterOrNot in..."
+  },
+  {
+   "id": "ea426aef",
+   "text": "UI round: New chat says \"Started\" and points at the new card (backlog 60); one summary card on Home when a loop ends, with rounds, changes kept or taken back, checks and what waits for Kenneth (backlog 57); keyboard focus moves to the next card after Approve, an answer or Start chat (backlog 58, 65). Details in .switchboard/autopilot/backlog.md. Start only when the worktree switchboard-ai-research-autopilot-00e7 is gone from trees in Ship's row of /hub/state?fields=ship; until then main lacks this code. From chat f6a3f850 (AI research autopilot).",
+   "at": 1798016682849,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "short": "UI round: New chat says \"Started\" and points at the new..."
   }
  ],
  "removed": {
