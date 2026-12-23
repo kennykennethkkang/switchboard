@@ -58,10 +58,14 @@
   {
    "id": "34bd2d7c",
    "text": "Release the next Switchboard version (0.21.296 or later) once Ship has merged worktree to-do-380-handoff-after-approve-loses-th-77eb (from chat 54564e07, To-do 380). The gate holds when that worktree is gone from Ship's trees; check extension/src/hub/chains.ts recordArchive reads the earlier row inside writeArchive. Bump, package, install, put the vsix in claude-mods/kit. The package bundles the newest usage-meter (0.6.26 from To-do 382). CHANGELOG lines: \"Approve: a chat you approved keeps its approval when its context fills, and no fresh chat opens for it. It used to open a v2 with nothing to do that held the worktree. Claude chats get it with usage-meter 0.6.26\" and \"Codex: a full chat you approved is not handed to a fresh chat\". usage-meter 0.6.26 was not installed on this Mac at filing time (0.6.25 was): run claude plugin update usage-meter@kenneth-mods if it still is not. Details: .switchboard/changes/2026-12-22-to-do-380-handoff-after-approve.md",
-   "at": 1797986247586,
+   "at": 1797987484949,
    "from": "54564e07-2468-4b06-9b94-482131333fba",
    "name": "To-do 380: Handoff after Approve loses the approval",
-   "short": "Release the next Switchboard version (0.21.296 or later)..."
+   "short": "Release the next Switchboard version (0.21.296 or later)...",
+   "chat": "897a9c00-2562-4c0e-a86c-a289a88c51d1",
+   "host": "62903adf5e340f87",
+   "run": 385,
+   "auto": true
   },
   {
    "id": "df72840d",
@@ -931,19 +935,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 384,
+ "seq": 385,
  "streak": 130,
  "ticked": [
   {
    "id": "3cec06de",
    "text": "A closed Codex chat keeps its progress row for up to 24 h (Codex has no SessionEnd hook), so sweepChats in extension/src/hub/git.ts counts it as running and its empty worktree is removed late. Drop the row when refreshChats archives an ended Codex chat (hub-panel-codex.ts, the endedCodex loop), and keep a pending usage-limit retry for that chat (hub-service.ts retries). From chat To-do 378 (43b925a8).",
+   "at": 1797987484425,
+   "by": "554b62af-2a7a-4147-b900-1d576e1ca4f5",
    "from": "43b925a8-e783-491a-b1eb-3f2049e4bb67",
    "name": "To-do 378: A closed Codex terminal leaves its chat marked runnin",
    "short": "A closed Codex chat keeps its progress row for up to 24...",
    "run": 384,
-   "auto": true,
-   "at": 1797987484425,
-   "by": "554b62af-2a7a-4147-b900-1d576e1ca4f5"
+   "auto": true
   },
   {
    "id": "542f09fd",
