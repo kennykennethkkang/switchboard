@@ -54,6 +54,14 @@
    "run": 338,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "60ab782b",
+   "text": "Release the Vite stuck-check fix from To-do 387 (chat e63af2a1) once Ship has merged worktree to-do-387-stuck-job-check-stops-idle-vit-f9a7 into main. Gate: a folder .git/switchboard-merged/to-do-387-* exists in main, or the worktree is gone from Ship's row in /hub/state. Then: extension/CHANGELOG.md has the line under \"## Unreleased\"; bump to the next patch, run typecheck and test, package with CLAUDE_MODS_KIT=/nonexistent, install, and move the vsix into claude-mods/kit (memory note release-and-reload). After the install, correct the clearcard memory note code-mode-repl.md: \"node node_modules/vite/bin/vite.js --port N\" is no longer stopped as a stuck job from that version on. Change note: .switchboard/changes/2026-12-22-to-do-387-vite-stuck-check.md",
+   "at": 1797996765043,
+   "from": "e63af2a1-3e99-42a7-bee0-e5503182146f",
+   "name": "To-do 387: Stuck job check stops idle Vite demo servers started ",
+   "short": "Release the Vite stuck-check fix from To-do 387 (chat..."
   }
  ],
  "removed": {
@@ -925,12 +933,12 @@
   {
    "id": "6956c384",
    "text": "Stuck job check stops idle Vite demo servers started as `node node_modules/vite/bin/vite.js --port N`. Seen in Clearcard chat 3d763058 on 2026-12-22: the \"before\" server was stopped with \"no new output for 30 min\". Cause: SERVER in extension/src/hub/stuck.ts:23 needs a space right after the tool name, so \"vite.js --port\" does not match. Proposed edit for Kenneth to approve: after the group `(next|vite|nuxt|astro|remix|webpack(-dev-server)?|nodemon|uvicorn|gunicorn|flask)` add `(\\.m?js)?` before the space. Test first: in extension/test/stuck.test.ts, the \"a dev server is quiet by design\" test, add 'node node_modules/vite/bin/vite.js --port 5631 --strictPort' to the quiet list, and check that 'node node_modules/vite/bin/vite.js build' is still flagged.",
+   "at": 1797994289396,
+   "by": "e63af2a1-3e99-42a7-bee0-e5503182146f",
    "from": "b0587cbd-21b0-4c7a-b4e7-3a8067882cd5",
    "short": "Stuck job check stops idle Vite demo servers started as...",
    "run": 387,
-   "auto": true,
-   "at": 1797994289396,
-   "by": "e63af2a1-3e99-42a7-bee0-e5503182146f"
+   "auto": true
   },
   {
    "id": "df72840d",
