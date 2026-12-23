@@ -989,25 +989,14 @@
  },
  "seq": 396,
  "streak": 130,
- "suggested": [
-  {
-   "id": "594ad760",
-   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
-   "at": 1798016752687,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "blocked",
-   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
-  }
- ],
  "ticked": [
   {
    "id": "d66c07b9",
    "text": "Release: unedited kit skill copies follow the claude-mods clone (from chat To-do 395, e7d69c09). Start only when the worktree to-do-395-installed-kit-skills-lag-claud-fdcc is gone from trees in Ship's row of /hub/state?fields=ship (it waits for Kenneth to approve its chat), then check that main's extension/kit/setup-run.mjs has followClone. Next free version number: compare the installed version with main first (0.21.305 was installed while main said 0.21.304). CHANGELOG line: \"Kit: on a machine set up from a claude-mods clone, the skills in ~/.claude/skills are brought up to the clone's last commit when a window starts. A skill you edited stays as it is\". After the install, reload one window, wait a minute and check that ~/.claude/switchboard/own-skills.json has .claude/skills/ entries.",
+   "at": 1798057195488,
    "from": "e7d69c09-9037-451d-bd39-7f46bfe2193d",
    "name": "To-do 395: Installed kit skills lag claude-mods on this Mac",
    "short": "Release: unedited kit skill copies follow the...",
-   "at": 1798057195488,
    "shipped": {
     "sha": "CHANGEL",
     "subject": "Kit: on a machine set up from a claude-mods clone, the skills in ~/.claude/skills are brought up to the clone's last commit when a window starts. A skill you edited stays as it is"
@@ -1109,6 +1098,17 @@
    "short": "Stuck job check stops idle Vite demo servers started as...",
    "run": 387,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "594ad760",
+   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
+   "at": 1798016752687,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "blocked",
+   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
   }
  ]
 }
