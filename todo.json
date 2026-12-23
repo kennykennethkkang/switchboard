@@ -56,18 +56,6 @@
    "stopped": true
   },
   {
-   "id": "3cec06de",
-   "text": "A closed Codex chat keeps its progress row for up to 24 h (Codex has no SessionEnd hook), so sweepChats in extension/src/hub/git.ts counts it as running and its empty worktree is removed late. Drop the row when refreshChats archives an ended Codex chat (hub-panel-codex.ts, the endedCodex loop), and keep a pending usage-limit retry for that chat (hub-service.ts retries). From chat To-do 378 (43b925a8).",
-   "at": 1797986253756,
-   "chat": "554b62af-2a7a-4147-b900-1d576e1ca4f5",
-   "host": "62903adf5e340f87",
-   "from": "43b925a8-e783-491a-b1eb-3f2049e4bb67",
-   "name": "To-do 378: A closed Codex terminal leaves its chat marked runnin",
-   "short": "A closed Codex chat keeps its progress row for up to 24...",
-   "run": 384,
-   "auto": true
-  },
-  {
    "id": "34bd2d7c",
    "text": "Release the next Switchboard version (0.21.296 or later) once Ship has merged worktree to-do-380-handoff-after-approve-loses-th-77eb (from chat 54564e07, To-do 380). The gate holds when that worktree is gone from Ship's trees; check extension/src/hub/chains.ts recordArchive reads the earlier row inside writeArchive. Bump, package, install, put the vsix in claude-mods/kit. The package bundles the newest usage-meter (0.6.26 from To-do 382). CHANGELOG lines: \"Approve: a chat you approved keeps its approval when its context fills, and no fresh chat opens for it. It used to open a v2 with nothing to do that held the worktree. Claude chats get it with usage-meter 0.6.26\" and \"Codex: a full chat you approved is not handed to a fresh chat\". usage-meter 0.6.26 was not installed on this Mac at filing time (0.6.25 was): run claude plugin update usage-meter@kenneth-mods if it still is not. Details: .switchboard/changes/2026-12-22-to-do-380-handoff-after-approve.md",
    "at": 1797986247586,
@@ -927,7 +915,8 @@
   "59d1dc6c": 1797943474871,
   "00a06703": 1797957551627,
   "542f09fd": 1797986248821,
-  "3b8c2534": 1797986253822
+  "3b8c2534": 1797986253822,
+  "3cec06de": 1797987484425
  },
  "order": {
   "ids": [
@@ -945,6 +934,17 @@
  "seq": 384,
  "streak": 130,
  "ticked": [
+  {
+   "id": "3cec06de",
+   "text": "A closed Codex chat keeps its progress row for up to 24 h (Codex has no SessionEnd hook), so sweepChats in extension/src/hub/git.ts counts it as running and its empty worktree is removed late. Drop the row when refreshChats archives an ended Codex chat (hub-panel-codex.ts, the endedCodex loop), and keep a pending usage-limit retry for that chat (hub-service.ts retries). From chat To-do 378 (43b925a8).",
+   "from": "43b925a8-e783-491a-b1eb-3f2049e4bb67",
+   "name": "To-do 378: A closed Codex terminal leaves its chat marked runnin",
+   "short": "A closed Codex chat keeps its progress row for up to 24...",
+   "run": 384,
+   "auto": true,
+   "at": 1797987484425,
+   "by": "554b62af-2a7a-4147-b900-1d576e1ca4f5"
+  },
   {
    "id": "542f09fd",
    "text": "Approve before applying: kit rule from Learn AAR (Switchboard chat 54564e07, 2026-12-22, To-do 380). An unanswered Left question keeps Approve from ever being asked: that chat was green at 12:01 UTC, asked Left twice, each closed at 2 h, and it ended unapproved at 16:21 with its worktree still held. Same pattern: Switchboard 688c7548 (2026-11-27) and 39f7e999 (To-do 139), a clearcard chat with two unanswered Left rounds, zellizard-tracker To-do 32 (three across two chats). Target: claude-mods/kit/rules.md, the \"Left question:\" bullet under Finishing. Replace its last sentence \"Skip when both are empty.\" with: \"Skip when both are empty. If it closes unanswered, do not ask it again: treat it as To-do later (its lines are already under Left in the standup) and ask Approve next.\" Then install with `node kit/setup.mjs --rules-only`. Show Kenneth the diff and ask before applying.",
@@ -1040,17 +1040,6 @@
    "name": "Switchboard Codex Parity Autopilot",
    "short": "Codex: let to-do runs start on Codex when Codex is...",
    "run": 376,
-   "auto": true
-  },
-  {
-   "id": "31edbca4",
-   "text": "CI failed: Release workflow at \"Run pnpm --dir extension test\" (https://github.com/kennykennethkkang/switchboard/actions/runs/50536126154). Find the cause and fix it. (From chat \"To-do 374: Memory consolidation\", dd87e71c.)",
-   "at": 1797891228609,
-   "by": "f9818d9f-c83b-4d42-b079-6b608ff19470",
-   "from": "dd87e71c-49f8-4616-b156-90e45ee2ddb0",
-   "name": "To-do 374: Memory consolidation",
-   "short": "CI failed: Release workflow at \"Run pnpm --dir extension...",
-   "run": 375,
    "auto": true
   }
  ]
