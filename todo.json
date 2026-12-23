@@ -59,11 +59,11 @@
    "id": "3cec06de",
    "text": "A closed Codex chat keeps its progress row for up to 24 h (Codex has no SessionEnd hook), so sweepChats in extension/src/hub/git.ts counts it as running and its empty worktree is removed late. Drop the row when refreshChats archives an ended Codex chat (hub-panel-codex.ts, the endedCodex loop), and keep a pending usage-limit retry for that chat (hub-service.ts retries). From chat To-do 378 (43b925a8).",
    "at": 1797986253756,
+   "chat": "554b62af-2a7a-4147-b900-1d576e1ca4f5",
+   "host": "62903adf5e340f87",
    "from": "43b925a8-e783-491a-b1eb-3f2049e4bb67",
    "name": "To-do 378: A closed Codex terminal leaves its chat marked runnin",
    "short": "A closed Codex chat keeps its progress row for up to 24...",
-   "chat": "554b62af-2a7a-4147-b900-1d576e1ca4f5",
-   "host": "62903adf5e340f87",
    "run": 384,
    "auto": true
   },
@@ -918,7 +918,8 @@
   "846b9113": 1797943353377,
   "59d1dc6c": 1797943474871,
   "00a06703": 1797957551627,
-  "542f09fd": 1797986248821
+  "542f09fd": 1797986248821,
+  "3b8c2534": 1797986253822
  },
  "order": {
   "ids": [
@@ -1045,15 +1046,5 @@
    "auto": true
   }
  ],
- "suggested": [
-  {
-   "id": "3b8c2534",
-   "text": "Release Switchboard 0.21.296 or later after this worktree merges, with usage-meter 0.6.25 in the package. The History and Codex fixes start working with that release.",
-   "at": 1797956613978,
-   "from": "54564e07-2468-4b06-9b94-482131333fba",
-   "name": "To-do 380: Handoff after Approve loses the approval",
-   "why": "later",
-   "short": "Release Switchboard 0.21.296+ with usage-meter 0.6.25"
-  }
- ]
+ "cleared": 1
 }
