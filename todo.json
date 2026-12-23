@@ -64,18 +64,6 @@
    "short": "Autopilot: read a time or loop named in the terminal of..."
   },
   {
-   "id": "33fba200",
-   "text": "Agents board: the +, - and Fit zoom labels sit 6.5 px above the middle of their 44 px box at 390, and 4 to 4.5 px at 1280 (ui-check probe/off-center on /?view=coder#map-board). Cause: .board-zoom .hub-btn in web/components/switchboard/board.css:41 is inline-flex with no align-items; add align-items: center. From chat To-do 397.",
-   "at": 1798066347022,
-   "chat": "9e7f8c6f-2a58-4ed7-a4ea-fa9be904e61a",
-   "host": "62903adf5e340f87",
-   "from": "04798eb8-ac14-4548-8adc-6fdba90ebf47",
-   "name": "To-do 397: Phone Home, Simple view",
-   "short": "Agents board:",
-   "run": 401,
-   "auto": true
-  },
-  {
    "id": "0c042fbd",
    "text": "Release after To-do 397 merges: CHANGELOG line \"- Phone Home: the Show all label under Needs you sits in the middle of its button\". Start only when the worktree to-do-397-phone-home-simple-view-17cd is gone from trees in Ship's row of /hub/state?fields=ship (it waits for Kenneth to approve its chat), then check that main's simple-home.css has align-items: center on .sh-needs-toggle. Follow the memory note release-and-reload and ship it in the same version as any other open release.",
    "at": 1798058258537,
@@ -1002,7 +990,8 @@
   "30f8a32e": 1798059268956,
   "f8f86030": 1798065935079,
   "a6a1a2b8": 1798066201601,
-  "4d999c66": 1798066346206
+  "4d999c66": 1798066346206,
+  "33fba200": 1798067104517
  },
  "order": {
   "ids": [
@@ -1019,7 +1008,29 @@
  },
  "seq": 401,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "594ad760",
+   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
+   "at": 1798016752687,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "blocked",
+   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
+  }
+ ],
  "ticked": [
+  {
+   "id": "33fba200",
+   "text": "Agents board: the +, - and Fit zoom labels sit 6.5 px above the middle of their 44 px box at 390, and 4 to 4.5 px at 1280 (ui-check probe/off-center on /?view=coder#map-board). Cause: .board-zoom .hub-btn in web/components/switchboard/board.css:41 is inline-flex with no align-items; add align-items: center. From chat To-do 397.",
+   "from": "04798eb8-ac14-4548-8adc-6fdba90ebf47",
+   "name": "To-do 397: Phone Home, Simple view",
+   "short": "Agents board:",
+   "run": 401,
+   "auto": true,
+   "at": 1798067104517,
+   "by": "9e7f8c6f-2a58-4ed7-a4ea-fa9be904e61a"
+  },
   {
    "id": "4d999c66",
    "text": "Merge fix-up prompt (fixUpPrompt, extension/src/hub/git.ts:588): tell the chat to update the other worktrees after it writes to main. Today it names only main and its own worktree, so a sibling worktree that still holds main's old copy clashes next and uses up one of its 2 fix-up chats. Seen 2026-12-23: the To-do 391 fix-up wrote 16 files to main at 07:40 and the To-do 390 worktree clashed at 07:48. Add one line: for each file written to main, give the same bytes to every worktree under .claude/worktrees that still holds main's old copy; if a chat is live there, message it the file list instead. Update the test that asserts the prompt text. Recipe: memory worktree-chats, section rsynced-new-files-clash. From the chat \"To-do 390 merge clash\".",
@@ -1115,28 +1126,6 @@
    "short": "Release: Learn ignores gains that could be chance. Start...",
    "run": 394,
    "auto": true
-  },
-  {
-   "id": "2fba7963",
-   "text": "Release: put the newest kit rules in the next Switchboard version. claude-mods/kit/rules.md, kit/skills/aar/SKILL.md and kit/skills/model-bench hold finished edits that 0.21.301 does not have (it was packaged with CLAUDE_MODS_KIT=/nonexistent). Follow the memory note release-and-reload. Start only when the worktree switchboard-ai-research-autopilot-00e7 is gone from trees in Ship's row of /hub/state?fields=ship; until then main lacks this code. From chat f6a3f850 (AI research autopilot).",
-   "at": 1798037481444,
-   "by": "01156a1e-db77-400e-9da0-19f020a1228c",
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "short": "Release: put the newest kit rules in the next...",
-   "run": 392,
-   "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "594ad760",
-   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
-   "at": 1798016752687,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "blocked",
-   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
   }
  ]
 }
