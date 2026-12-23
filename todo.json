@@ -68,10 +68,14 @@
   {
    "id": "98bbe2f1",
    "text": "Release 0.21.303 with usage-meter 0.6.29 (or the next free numbers: compare the installed version with main first, 0.21.302 and 0.6.28 were built from the worktree autopilot-duration-setup-fix-3600). Start only when the worktree to-do-391-ui-round-new-chat-says-started-47b6 is gone from trees in Ship's row of /hub/state?fields=ship. Mod and extension must ship together: the mod compares the wrap-up text word for word, and a test in extension/test/indefinite.test.ts checks it. 1. In claude-mods/usage-meter/hooks/indefinite.ts, wrapRound: copy the new sentence from extension/src/hub/indefinite.ts (it starts \"Write the same to .switchboard/autopilot/last-run.json\" and sits after \"and what is in for-you.md.\"). Edit by line, not by file; run claude plugin test ./usage-meter; bump plugin.json. 2. CHANGELOG lines: \"Home: a card shows when a Goal or Autopilot loop ends, with the time, each change kept or taken back and its check, and what waits for you. Autopilot also shows its rounds. Got it takes it away\" / \"New chat: a note says Started once the chat is in the list, and Show it jumps to its card\" / \"Keyboard: focus moves to the next card after Approve, an answer or Got it, and into a chat you pick from the list\". 3. Package, install, check the card on the live hub. From chat To-do 391.",
-   "at": 1798038472724,
+   "at": 1798039957279,
    "from": "0d984f04-3083-4766-a05b-7983f35b7d8c",
    "name": "To-do 391: UI round: New chat says \"Started\" and points at the n",
-   "short": "Release 0.21.303 with usage-meter 0.6.29 (or the next..."
+   "short": "Release 0.21.303 with usage-meter 0.6.29 (or the next...",
+   "chat": "0ec63acd-eb15-4116-be4c-2aadd722d226",
+   "host": "62903adf5e340f87",
+   "run": 396,
+   "auto": true
   },
   {
    "id": "7603baf7",
@@ -974,30 +978,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 395,
+ "seq": 396,
  "streak": 130,
- "suggested": [
-  {
-   "id": "594ad760",
-   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
-   "at": 1798016752687,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "blocked",
-   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
-  }
- ],
  "ticked": [
   {
    "id": "9b8f98e7",
    "text": "Installed kit skills lag claude-mods on this Mac: ~/.claude/skills copies of self-improve (69 differing lines, no load guard and no gain interval), deep-research (60), memory-fix (26) and improve-system (17) are older than claude-mods/kit/skills, found with diff -r on 2026-12-23. Learn runs the ~/.claude copy first (repos() in extension/src/hub/learn.ts), and the window-start refresh skips copies without the generic marker, which Kenneth's do not have. First check no installed copy holds an edit the kit lacks, back up with the aar snapshot script, copy the four folders over, run their tests, then decide how the copies stay current (claude-mods is the source on this Mac). From chat To-do 390 (97bfd96d).",
+   "at": 1798039952299,
+   "by": "e7d69c09-9037-451d-bd39-7f46bfe2193d",
    "from": "97bfd96d-20ec-4e6f-86d9-42191fd602cc",
    "name": "To-do 390: Learn: ignore gains that could be chance. betterOrNot",
    "short": "Installed kit skills lag claude-mods on this Mac:",
    "run": 395,
-   "auto": true,
-   "at": 1798039952299,
-   "by": "e7d69c09-9037-451d-bd39-7f46bfe2193d"
+   "auto": true
   },
   {
    "id": "9b17d273",
@@ -1094,6 +1087,17 @@
    "short": "Release the next Switchboard version (0.21.296 or later)...",
    "run": 385,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "594ad760",
+   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
+   "at": 1798016752687,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "blocked",
+   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
   }
  ]
 }
