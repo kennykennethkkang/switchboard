@@ -978,7 +978,8 @@
   "9b17d273": 1798038864052,
   "55b3eebf": 1798039156013,
   "9b8f98e7": 1798039952299,
-  "7e168293": 1798040338399
+  "7e168293": 1798040338399,
+  "da3061d1": 1798042219520
  },
  "order": {
   "ids": [
@@ -1114,5 +1115,6 @@
    "why": "blocked",
    "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
   }
- ]
+ ],
+ "cleared": 1
 }
