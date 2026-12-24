@@ -181,6 +181,15 @@
    "name": "To-do 407: Release after Ship merges worktree...",
    "why": "later",
    "short": "Bundle newer kit in later Switchboard release"
+  },
+  {
+   "id": "c0a92ffc-ok",
+   "text": "Give one of two usage-meter changes a new number at that release: the worktree one-thing-to-make-sure-fa73 also calls its version 0.6.31.",
+   "at": 1798104144002,
+   "from": "d6feee9c-12f1-4d34-9ede-41cb363b55ab",
+   "name": "To-do 407: Release after Ship merges worktree...",
+   "why": "later",
+   "short": "Renumber one usage-meter 0.6.31 change at release"
   }
  ],
  "removed": {
@@ -1083,7 +1092,8 @@
   "0a6942f8": 1798103531296,
   "2bdbb498": 1798104085545,
   "594ad760": 1798104135590,
-  "b0b53bb6": 1798104141717
+  "b0b53bb6": 1798104141717,
+  "c0a92ffc": 1798104144002
  },
  "order": {
   "ids": [
@@ -1204,17 +1214,6 @@
    "from": "dba37ccb-96fa-4645-9fc9-32fd3dad1d7a",
    "name": "Check the Claude models",
    "short": "Opus 5.6 price in extension/src/hub/runs.ts."
-  }
- ],
- "suggested": [
-  {
-   "id": "c0a92ffc",
-   "text": "Give one of two usage-meter changes a new number at that release: the worktree one-thing-to-make-sure-fa73 also calls its version 0.6.31.",
-   "at": 1798101082880,
-   "from": "d6feee9c-12f1-4d34-9ede-41cb363b55ab",
-   "name": "To-do 407: Release after Ship merges worktree...",
-   "why": "later",
-   "short": "Renumber one usage-meter 0.6.31 change at release"
   }
  ]
 }
