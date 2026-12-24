@@ -1034,33 +1034,14 @@
  },
  "seq": 411,
  "streak": 130,
- "suggested": [
-  {
-   "id": "594ad760",
-   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
-   "at": 1798016752687,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "blocked",
-   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
-  },
-  {
-   "id": "f793ce2f",
-   "text": "`58fb5bfb`: release this fix after the merge.",
-   "at": 1798068126591,
-   "from": "9e7f8c6f-2a58-4ed7-a4ea-fa9be904e61a",
-   "name": "To-do 401: Agents board",
-   "why": "later"
-  }
- ],
  "ticked": [
   {
    "id": "3f578e27",
    "text": "Ship To-do 406 in a new version: todo_done matches by id only, and bundle.json keeps rulesSha. Gate: Ship no longer lists worktree to-do-406-two-small-bugs-found-in-the-re-5aa4, and rulesSha is in extension/esbuild.js on main. Join 02ba5c6c, 497bbf81 and 2b6b0885 if they still wait. Steps: memory note release-and-reload. Afterwards extension/kit/bundle.json must hold rulesSha. CHANGELOG: \"- To-do: marking an item done by its id never closes another item that names that id\"; \"- Set up: other computers get changed working rules every time, also after Ship merged them\"",
+   "at": 1798097016624,
    "from": "de178498-f904-4144-93de-5246c7e02b4c",
    "name": "To-do 406: Two small bugs found in the release of 0.21.307 (chat",
    "short": "Ship To-do 406 in a new version:",
-   "at": 1798097016624,
    "shipped": {
     "sha": "CHANGEL",
     "subject": "A chat restarted during a usage pause carries on after the reset"
@@ -1069,13 +1050,13 @@
   {
    "id": "497bbf81",
    "text": "Release loops typed in a chat's terminal (from To-do 404, worktree to-do-404-autopilot-read-a-time-or-loop-380e). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship, then check that main has extension/src/hub/typed-loop.ts. Take the next free version; put any other release that waits on a finished merge in the same one. CHANGELOG line: \"- Autopilot: a time or loop you type in a Claude chat's own terminal (\\\"2 more hours\\\", \\\"run autopilot for 5 hours\\\") now counts, the same as in the message box\". After the install, type \"2 more hours\" in no real chat; vault raw/hub-live-test proves it instead.",
+   "at": 1798097016624,
    "from": "8de020ee-a606-4772-b2b0-68040d85bfcd",
    "name": "To-do 404: Autopilot: read a time or loop named in the terminal ",
    "short": "Release loops typed in a chat's terminal (from To-do...",
    "run": 409,
    "auto": true,
    "stopped": true,
-   "at": 1798097016624,
    "shipped": {
     "sha": "CHANGEL",
     "subject": "A chat restarted during a usage pause carries on after the reset"
@@ -1084,13 +1065,13 @@
   {
    "id": "02ba5c6c",
    "text": "Release after Ship merges worktree autopause-and-unpause-sometimes-unpause-1607: next free version (0.21.310 or later), CHANGELOG lines \"A chat restarted during a usage pause carries on after the reset\", \"Resume now ends only the pauses that are on\", \"The 5-hour limit pauses earlier when many agents run, by their models\", \"Run costs use the right prices for Opus 5.6 and Sonnet 5.6\". Check that extension/kit/mods/usage-meter is 0.6.30 or later and matches claude-mods/usage-meter, then package and install. From chat \"Autopause and unpause sometimes unpause\".",
+   "at": 1798097016624,
    "from": "2b450737-e31d-4730-8d73-c0701313a4d6",
    "name": "Autopause and unpause sometimes unpause",
    "short": "Release after Ship merges worktree...",
    "run": 408,
    "auto": true,
    "stopped": true,
-   "at": 1798097016624,
    "shipped": {
     "sha": "CHANGEL",
     "subject": "A chat restarted during a usage pause carries on after the reset"
@@ -1169,6 +1150,25 @@
    "run": 403,
    "auto": true,
    "stopped": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "594ad760",
+   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
+   "at": 1798016752687,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "blocked",
+   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
+  },
+  {
+   "id": "f793ce2f",
+   "text": "`58fb5bfb`: release this fix after the merge.",
+   "at": 1798068126591,
+   "from": "9e7f8c6f-2a58-4ed7-a4ea-fa9be904e61a",
+   "name": "To-do 401: Agents board",
+   "why": "later"
   }
  ]
 }
