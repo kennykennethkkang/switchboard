@@ -1076,7 +1076,8 @@
   "497bbf81": 1798097016624,
   "3f578e27": 1798097016624,
   "2b6b0885": 1798097388814,
-  "908ae16f": 1798099746052
+  "908ae16f": 1798099746052,
+  "f793ce2f": 1798103529378
  },
  "order": {
   "ids": [
@@ -1210,14 +1211,6 @@
    "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
   },
   {
-   "id": "f793ce2f",
-   "text": "`58fb5bfb`: release this fix after the merge.",
-   "at": 1798068126591,
-   "from": "9e7f8c6f-2a58-4ed7-a4ea-fa9be904e61a",
-   "name": "To-do 401: Agents board",
-   "why": "later"
-  },
-  {
    "id": "b0b53bb6",
    "text": "Bundle the newer kit in a later Switchboard release, after the To-do 35 merge: usage-meter 0.6.31, designer model, qa and designer spawn rule, bench progress lines.",
    "at": 1798101082880,
@@ -1235,5 +1228,6 @@
    "why": "later",
    "short": "Renumber one usage-meter 0.6.31 change at release"
   }
- ]
+ ],
+ "cleared": 1
 }
