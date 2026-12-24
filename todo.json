@@ -167,11 +167,15 @@
   {
    "id": "50e5cbc4-ok",
    "text": "Make the Find a note results scroll on the Memory map. At 667x375, 2 of 8 are off screen.",
-   "at": 1798152587538,
+   "at": 1798154377593,
    "from": "51dea89b-f3cd-42bf-a1cd-73db4d6a201b",
    "name": "To-do 422: Memory map on small screens, demo...",
    "why": "later",
-   "short": "Make Find a note results scroll on the Memory map"
+   "short": "Make Find a note results scroll on the Memory map",
+   "chat": "ebc69ccf-bcb2-4732-bc13-d804e3bacada",
+   "host": "62903adf5e340f87",
+   "run": 439,
+   "auto": true
   },
   {
    "id": "04f970aa",
@@ -1129,7 +1133,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 438,
+ "seq": 439,
  "streak": 130,
  "ticked": [
   {
