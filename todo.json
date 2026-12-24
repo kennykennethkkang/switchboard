@@ -152,14 +152,13 @@
   {
    "id": "6a4bff78",
    "text": "New chat opened over the Memory map (key n with focus off the fields): Escape in its text box closes New chat and also the open note, or leaves Memory when no note is open. The form's onKeyDown at web/components/switchboard/new-chat.tsx:243 calls cancel() without e.preventDefault(), unlike line 212, so the same press reaches the dialog below. Seen by the To-do 423 review in Chromium and WebKit; older than that change. Try e.preventDefault() there and check it with a note open and with none.",
-   "at": 1798128184189,
+   "at": 1798128304585,
    "from": "9870414c-8660-4f14-9dca-ed2cfa45f397",
    "name": "To-do 423: Memory map: after a second search, Escape can close t",
    "short": "New chat opened over the Memory map (key n with focus...",
-   "chat": "5ac1dbf9-8859-416d-9937-2b6f4144f745",
-   "host": "62903adf5e340f87",
    "run": 431,
-   "auto": true
+   "auto": true,
+   "stopped": true
   },
   {
    "id": "1953fa0d",
