@@ -178,12 +178,18 @@
    "id": "2ad5aaa1",
    "text": "Approve before applying: scratch files should not reset the Approve gate (from improve-system, 2026-12-24). In extension/src/hub/approve.ts, closingGate denies \"Approve this chat as finished?\" with \"Run the aar skill and print the standup\" when any Edit or Write came after the last aar, /tmp files included. Measured 2026-12-17 to 12-24: 33 denials, 20 of them (16 chats) had an aar and only /tmp writes after it, mostly the script that collects commit messages (/tmp/cm.mjs). Change NOTE_PATH from /\\/\\.claude\\/projects\\/[^/]+\\/memory\\/|\\/Documents\\/vault\\/|\\/\\.switchboard\\/changes\\// to /^(\\/private)?\\/tmp\\/|\\/\\.claude\\/projects\\/[^/]+\\/memory\\/|\\/Documents\\/vault\\/|\\/\\.switchboard\\/changes\\// and the comment above it to \"Close-out writes after the aar (memory notes, vault, change note, scratch files) are not work edits.\" Tests first in extension/test/closing-gate.test.ts: a /tmp and a /private/tmp Write after the aar let Approve through; a repo Write after the aar still denies; a repo path that only contains /tmp/ further in (/Users/x/repo/tmp/a.ts) still denies; no aar at all still denies. approve.ts has uncommitted changes in main: copy them in before editing.",
    "at": 1798144916443,
-   "from": "2c57941c-f9f6-4537-b5d1-03db1fb7ea57",
-   "short": "Approve before applying:",
    "chat": "fa84d04f-83a4-45fb-b61d-aa39488100d6",
    "host": "62903adf5e340f87",
+   "from": "2c57941c-f9f6-4537-b5d1-03db1fb7ea57",
+   "short": "Approve before applying:",
    "run": 434,
    "auto": true
+  },
+  {
+   "id": "3c840cbb",
+   "text": "Memory consolidation: 5 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-24-3412de4a.md. Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
+   "at": 1798145141634,
+   "short": "Memory consolidation:"
   }
  ],
  "removed": {
