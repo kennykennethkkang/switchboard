@@ -163,14 +163,13 @@
   {
    "id": "1953fa0d",
    "text": "Release the Memory map Escape fix (from To-do 423, worktree to-do-423-memory-map-after-a-second-sear-c455) once Ship has merged it; ship it in one version with To-do 422's Memory map fixes if those are merged too. Rerun the extension tests first: on 2026-12-24 four failed because the Mac's user lookup and file events were down. CHANGELOG line: \"Memory map: Escape closes only the open note, every time; before, after two or three searches it could close the whole view.\"",
-   "at": 1798128321554,
+   "at": 1798128452801,
    "from": "9870414c-8660-4f14-9dca-ed2cfa45f397",
    "name": "To-do 423: Memory map: after a second search, Escape can close t",
    "short": "Release the Memory map Escape fix (from To-do 423,...",
-   "chat": "6942ed65-170d-4c3c-86ea-c35d744a4e13",
-   "host": "62903adf5e340f87",
    "run": 432,
-   "auto": true
+   "auto": true,
+   "stopped": true
   }
  ],
  "removed": {
