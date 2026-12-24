@@ -1222,6 +1222,24 @@
    "from": "b2a3b316-611c-4279-b249-85722cd00191",
    "name": "Switchboard could not merge this",
    "why": "later"
+  },
+  {
+   "id": "2c34b5db",
+   "text": "Keep the Memory map edges clear of the notch on a phone held sideways.",
+   "at": 1798144382610,
+   "from": "51dea89b-f3cd-42bf-a1cd-73db4d6a201b",
+   "name": "To-do 422: Memory map on small screens, demo...",
+   "why": "later",
+   "short": "Keep Memory map edges clear of notch on sideways phones"
+  },
+  {
+   "id": "50e5cbc4",
+   "text": "Make the Find a note results scroll on the Memory map. At 667x375, 2 of 8 are off screen.",
+   "at": 1798144382610,
+   "from": "51dea89b-f3cd-42bf-a1cd-73db4d6a201b",
+   "name": "To-do 422: Memory map on small screens, demo...",
+   "why": "later",
+   "short": "Make Find a note results scroll on the Memory map"
   }
  ]
 }
