@@ -56,18 +56,6 @@
    "stopped": true
   },
   {
-   "id": "8550015c",
-   "text": "Code tab: .fm-bar in web/components/switchboard/flow-map.css is fixed at left 300px and ignores safe-area-inset-left, but .map-bar shifts by it, so on a phone on its side with a side notch the title \"Code\" overlaps the Memory button. Seen at 844x390 touch with left and right insets of 59 px (CDP Emulation.setSafeAreaInsetsOverride) on demo /?view=coder&demo=1#map-flow. (from To-do 412, worktree to-do-412-map-tabs-older-layout-faults-f-68f2; build on its merged files, so check Ship merged it or run copy-main.mjs first)",
-   "at": 1798122978429,
-   "chat": "2af1771a-3f82-4dcd-a132-2cda1cc5e28f",
-   "host": "62903adf5e340f87",
-   "from": "4b081a92-a715-4fc2-a1f2-a08c4143e9b2",
-   "name": "To-do 412: Map tabs, older layout faults found in To-do 405 (dem",
-   "short": "Code tab: .fm-bar in web/components/switchboard/flow-map....",
-   "run": 421,
-   "auto": true
-  },
-  {
    "id": "b638762f",
    "text": "Memory map on small screens, demo /?view=coder&demo=1#map-memory: (a) on its side under 760 px wide the two-row header leaves the map 86 px high at 667x375 and 71 px at 740x360, and an open note card (.mm-panel max-height 58%) is a thin strip that covers zoom and the Legend; (b) at 844 wide with a note card open, the open Legend covers 18 px of Zoom in; (c) at 390x844 with the panels open, Zoom in is cut at the top. Files memory-maps.css, memory-brain.css. (from To-do 412, worktree to-do-412-map-tabs-older-layout-faults-f-68f2; build on its merged files, so check Ship merged it or run copy-main.mjs first)",
    "at": 1798101035808,
@@ -1058,7 +1046,8 @@
   "0c3e4fb8": 1798122600839,
   "ccbc2b1c": 1798122600839,
   "59df981e": 1798122976233,
-  "df3d7c4a": 1798122977011
+  "df3d7c4a": 1798122977011,
+  "8550015c": 1798123819993
  },
  "order": {
   "ids": [
@@ -1076,6 +1065,17 @@
  "seq": 421,
  "streak": 130,
  "ticked": [
+  {
+   "id": "8550015c",
+   "text": "Code tab: .fm-bar in web/components/switchboard/flow-map.css is fixed at left 300px and ignores safe-area-inset-left, but .map-bar shifts by it, so on a phone on its side with a side notch the title \"Code\" overlaps the Memory button. Seen at 844x390 touch with left and right insets of 59 px (CDP Emulation.setSafeAreaInsetsOverride) on demo /?view=coder&demo=1#map-flow. (from To-do 412, worktree to-do-412-map-tabs-older-layout-faults-f-68f2; build on its merged files, so check Ship merged it or run copy-main.mjs first)",
+   "from": "4b081a92-a715-4fc2-a1f2-a08c4143e9b2",
+   "name": "To-do 412: Map tabs, older layout faults found in To-do 405 (dem",
+   "short": "Code tab: .fm-bar in web/components/switchboard/flow-map....",
+   "run": 421,
+   "auto": true,
+   "at": 1798123819993,
+   "by": "2af1771a-3f82-4dcd-a132-2cda1cc5e28f"
+  },
   {
    "id": "df3d7c4a",
    "text": "Release the Ship false clash fix (from To-do 416, worktree to-do-416-ship-reports-a-false-clash-whe-f365). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship; then check that main's extension/ask/copy-main.mjs has switchboard-copied. Join bf44de37, 59df981e, 3fef14ed or 84242236 if one of them releases first; if a release already carries it, only do step 2. 1. Bump, package and install. CHANGELOG lines: \"Ship: a worktree that edited lines main had changed merges when main left those lines alone since the copy\" / \"Ship: two version bumps of a mod's plugin.json no longer clash\". 2. After the install, check that ~/.claude/switchboard/ask/copy-main.mjs has switchboard-copied, then run it once inside each worktree still in git worktree list, so copies not edited yet get their note. Tell a live chat there first.",
@@ -1157,16 +1157,6 @@
    "from": "3e6c907b-99ba-4c5f-8ab4-5f74420de490",
    "name": "Resolve Worktree Merge Conflicts",
    "short": "Release the Autopilot wrap-up change (from chat..."
-  },
-  {
-   "id": "e77bf8e2",
-   "text": "To-do 413 now clashes with main in `indefinite.ts`, `register.ts` and `loop.ts`. I did not touch those files. Switchboard has logged a fix-up chat for it.",
-   "at": 1798121143617,
-   "by": "b2a3b316-611c-4279-b249-85722cd00191",
-   "from": "cec635f7-4d2f-423a-a45e-e5a72bf432c8",
-   "name": "Resolve risk-assess merge conflicts",
-   "why": "later",
-   "short": "Resolve To-do 413 clashes with main"
   }
  ]
 }
