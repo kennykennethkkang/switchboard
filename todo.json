@@ -69,10 +69,14 @@
   {
    "id": "84242236",
    "text": "Release the Map tabs layout fixes (from To-do 412, worktree to-do-412-map-tabs-older-layout-faults-f-68f2; build on its merged files, so check Ship merged it or run copy-main.mjs first). Wait until Ship merged that worktree, then bump, package and install. CHANGELOG lines: \"Memory map: on a phone, the Legend and note labels sit in the middle of their boxes\"; \"Memory map: on a phone on its side the map shows, and the panels open over it\"; \"Memory map: picking a search result shuts the panels on small screens\"; \"Agents board: the yellow counts are whole and in line with their words\"; \"Code map: the title and Find line up with the switch under a top inset\".",
-   "at": 1798101032173,
+   "at": 1798117816977,
    "from": "4b081a92-a715-4fc2-a1f2-a08c4143e9b2",
    "name": "To-do 412: Map tabs, older layout faults found in To-do 405 (dem",
-   "short": "Release the Map tabs layout fixes (from To-do 412,..."
+   "short": "Release the Map tabs layout fixes (from To-do 412,...",
+   "chat": "1c0e2cb4-6b50-40ee-8dc5-79fafa497be6",
+   "host": "62903adf5e340f87",
+   "run": 420,
+   "auto": true
   },
   {
    "id": "8550015c",
@@ -1104,19 +1108,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 419,
+ "seq": 420,
  "streak": 130,
  "ticked": [
   {
    "id": "afec15a1",
    "text": "(from To-do 410) Release: after Ship merges worktree to-do-410-from-to-do-404-aar-proposal-ne-b13a, ship the risk-assess skill change in the next Switchboard version (CHANGELOG line: \"Kit: risk-assess says to score in a clean clone when a worktree also holds main's uncommitted files\"). If another release already carries it, only check the installed skill has the paragraph.",
+   "at": 1798117809500,
+   "by": "d7b856a0-5622-49ec-bf85-e1b66078c65b",
    "from": "51238359-c6ba-44b7-8438-a83a70e1399a",
    "name": "To-do 410: (from To-do 404, aar proposal, needs Kenneth's approv",
    "short": "(from To-do 410) Release:",
    "run": 419,
-   "auto": true,
-   "at": 1798117809500,
-   "by": "d7b856a0-5622-49ec-bf85-e1b66078c65b"
+   "auto": true
   },
   {
    "id": "297fc9f0",
