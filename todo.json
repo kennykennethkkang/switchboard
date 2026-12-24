@@ -58,10 +58,14 @@
   {
    "id": "8550015c",
    "text": "Code tab: .fm-bar in web/components/switchboard/flow-map.css is fixed at left 300px and ignores safe-area-inset-left, but .map-bar shifts by it, so on a phone on its side with a side notch the title \"Code\" overlaps the Memory button. Seen at 844x390 touch with left and right insets of 59 px (CDP Emulation.setSafeAreaInsetsOverride) on demo /?view=coder&demo=1#map-flow. (from To-do 412, worktree to-do-412-map-tabs-older-layout-faults-f-68f2; build on its merged files, so check Ship merged it or run copy-main.mjs first)",
-   "at": 1798101034009,
+   "at": 1798122978429,
    "from": "4b081a92-a715-4fc2-a1f2-a08c4143e9b2",
    "name": "To-do 412: Map tabs, older layout faults found in To-do 405 (dem",
-   "short": "Code tab: .fm-bar in web/components/switchboard/flow-map...."
+   "short": "Code tab: .fm-bar in web/components/switchboard/flow-map....",
+   "chat": "2af1771a-3f82-4dcd-a132-2cda1cc5e28f",
+   "host": "62903adf5e340f87",
+   "run": 421,
+   "auto": true
   },
   {
    "id": "b638762f",
@@ -1045,17 +1049,17 @@
   ],
   "at": 1795682858753
  },
- "seq": 420,
+ "seq": 421,
  "streak": 130,
  "ticked": [
   {
    "id": "df3d7c4a",
    "text": "Release the Ship false clash fix (from To-do 416, worktree to-do-416-ship-reports-a-false-clash-whe-f365). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship; then check that main's extension/ask/copy-main.mjs has switchboard-copied. Join bf44de37, 59df981e, 3fef14ed or 84242236 if one of them releases first; if a release already carries it, only do step 2. 1. Bump, package and install. CHANGELOG lines: \"Ship: a worktree that edited lines main had changed merges when main left those lines alone since the copy\" / \"Ship: two version bumps of a mod's plugin.json no longer clash\". 2. After the install, check that ~/.claude/switchboard/ask/copy-main.mjs has switchboard-copied, then run it once inside each worktree still in git worktree list, so copies not edited yet get their note. Tell a live chat there first.",
+   "at": 1798122977011,
+   "by": "1c0e2cb4-6b50-40ee-8dc5-79fafa497be6",
    "from": "da11be74-f954-48fe-a1b4-235730b94178",
    "name": "To-do 416: Ship reports a false clash when main has not changed ",
-   "short": "Release the Ship false clash fix (from To-do 416,...",
-   "at": 1798122977011,
-   "by": "1c0e2cb4-6b50-40ee-8dc5-79fafa497be6"
+   "short": "Release the Ship false clash fix (from To-do 416,..."
   },
   {
    "id": "59df981e",
