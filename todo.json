@@ -56,17 +56,6 @@
    "stopped": true
   },
   {
-   "id": "59df981e",
-   "text": "Release after Ship merges worktree one-thing-to-make-sure-fa73 (gate: gone from trees in GET /hub/state?fields=ship): Autopilot finishes its item before it stops, and Auto reads what a message asks for. 1. Bump, package and install; join another waiting release if one is open. CHANGELOG lines: \"Autopilot: switched off, or out of time, it finishes the item it is on and what belongs to it, then stops. End now stops it at once\" / \"Goal loop: switched off mid-item, the chat finishes that item\" / \"New chat and Home: Auto reads what you ask for, so writing about autopilot does not start it. Turn mode always wins\" / \"New chat: a loop picked, or Cancel pressed, while Start waits on Tidy now counts\". 2. Copy the usage-meter change (hooks/indefinite.ts, handoff.ts, state.ts, plugin.json 0.6.31) from extension/kit/mods into ~/Documents/GitHub/claude-mods/usage-meter, keeping that copy's own wording (\"Kenneth\" for \"the user\"). In its tests/usage-meter.test.ts, test \"stop typed in the terminal wraps autopilot up once\", change the second answer 'wrapped' to 'Autopilot: stopped'; claude plugin test then gives 172 pass. 3. Live check: write a New chat message about the autopilot feature (Auto must say Turn), then switch a running Autopilot off mid-item, once in a Claude chat and once in a Codex chat (neither the Codex path nor two windows was tested live). 4. Then drop the status line in memory note loop-word-reading-tests and index it.",
-   "at": 1798116448192,
-   "from": "bb85260c-1181-49c4-aaa7-ed9633650fd6",
-   "name": "One thing to make sure",
-   "short": "Release after Ship merges worktree...",
-   "run": 418,
-   "auto": true,
-   "stopped": true
-  },
-  {
    "id": "8550015c",
    "text": "Code tab: .fm-bar in web/components/switchboard/flow-map.css is fixed at left 300px and ignores safe-area-inset-left, but .map-bar shifts by it, so on a phone on its side with a side notch the title \"Code\" overlaps the Memory button. Seen at 844x390 touch with left and right insets of 59 px (CDP Emulation.setSafeAreaInsetsOverride) on demo /?view=coder&demo=1#map-flow. (from To-do 412, worktree to-do-412-map-tabs-older-layout-faults-f-68f2; build on its merged files, so check Ship merged it or run copy-main.mjs first)",
    "at": 1798101034009,
@@ -1047,7 +1036,8 @@
   "b0b53bb6-ok": 1798122600839,
   "c0a92ffc-ok": 1798122600839,
   "0c3e4fb8": 1798122600839,
-  "ccbc2b1c": 1798122600839
+  "ccbc2b1c": 1798122600839,
+  "59df981e": 1798122976233
  },
  "order": {
   "ids": [
@@ -1066,15 +1056,27 @@
  "streak": 130,
  "ticked": [
   {
+   "id": "59df981e",
+   "text": "Release after Ship merges worktree one-thing-to-make-sure-fa73 (gate: gone from trees in GET /hub/state?fields=ship): Autopilot finishes its item before it stops, and Auto reads what a message asks for. 1. Bump, package and install; join another waiting release if one is open. CHANGELOG lines: \"Autopilot: switched off, or out of time, it finishes the item it is on and what belongs to it, then stops. End now stops it at once\" / \"Goal loop: switched off mid-item, the chat finishes that item\" / \"New chat and Home: Auto reads what you ask for, so writing about autopilot does not start it. Turn mode always wins\" / \"New chat: a loop picked, or Cancel pressed, while Start waits on Tidy now counts\". 2. Copy the usage-meter change (hooks/indefinite.ts, handoff.ts, state.ts, plugin.json 0.6.31) from extension/kit/mods into ~/Documents/GitHub/claude-mods/usage-meter, keeping that copy's own wording (\"Kenneth\" for \"the user\"). In its tests/usage-meter.test.ts, test \"stop typed in the terminal wraps autopilot up once\", change the second answer 'wrapped' to 'Autopilot: stopped'; claude plugin test then gives 172 pass. 3. Live check: write a New chat message about the autopilot feature (Auto must say Turn), then switch a running Autopilot off mid-item, once in a Claude chat and once in a Codex chat (neither the Codex path nor two windows was tested live). 4. Then drop the status line in memory note loop-word-reading-tests and index it.",
+   "from": "bb85260c-1181-49c4-aaa7-ed9633650fd6",
+   "name": "One thing to make sure",
+   "short": "Release after Ship merges worktree...",
+   "run": 418,
+   "auto": true,
+   "stopped": true,
+   "at": 1798122976233,
+   "by": "1c0e2cb4-6b50-40ee-8dc5-79fafa497be6"
+  },
+  {
    "id": "84242236",
    "text": "Release the Map tabs layout fixes (from To-do 412, worktree to-do-412-map-tabs-older-layout-faults-f-68f2; build on its merged files, so check Ship merged it or run copy-main.mjs first). Wait until Ship merged that worktree, then bump, package and install. CHANGELOG lines: \"Memory map: on a phone, the Legend and note labels sit in the middle of their boxes\"; \"Memory map: on a phone on its side the map shows, and the panels open over it\"; \"Memory map: picking a search result shuts the panels on small screens\"; \"Agents board: the yellow counts are whole and in line with their words\"; \"Code map: the title and Find line up with the switch under a top inset\".",
+   "at": 1798122975666,
+   "by": "1c0e2cb4-6b50-40ee-8dc5-79fafa497be6",
    "from": "4b081a92-a715-4fc2-a1f2-a08c4143e9b2",
    "name": "To-do 412: Map tabs, older layout faults found in To-do 405 (dem",
    "short": "Release the Map tabs layout fixes (from To-do 412,...",
    "run": 420,
-   "auto": true,
-   "at": 1798122975666,
-   "by": "1c0e2cb4-6b50-40ee-8dc5-79fafa497be6"
+   "auto": true
   },
   {
    "id": "ccbc2b1c",
@@ -1144,18 +1146,6 @@
    "from": "51238359-c6ba-44b7-8438-a83a70e1399a",
    "name": "To-do 410: (from To-do 404, aar proposal, needs Kenneth's approv",
    "short": "(from To-do 410) Release:",
-   "run": 419,
-   "auto": true
-  },
-  {
-   "id": "297fc9f0",
-   "text": "(from To-do 410) risk-assess: in extension/kit/skills/risk-assess/scripts/risk-analyze.cjs add --exclude-dir=node_modules, .claude, .next and dist to its three grep calls (the 'import(' grep, the per-pattern grep in blast radius, the deep mode basename grep). They walk '.' with no exclusion: one grep in main took 76 s, 4 s with the folders excluded. Main has uncommitted edits in this file, so build on main's copy. Test first in extension/test/risk-assess.test.ts. Then shorten \"takes 10 to 20 minutes\" in SKILL.md if it is no longer true, and see memory note risk-assess-greps-node-modules (it also has a way to score a worktree with no clone).",
-   "at": 1798117809266,
-   "by": "d7b856a0-5622-49ec-bf85-e1b66078c65b",
-   "from": "51238359-c6ba-44b7-8438-a83a70e1399a",
-   "before": "afec15a1",
-   "name": "To-do 410: (from To-do 404, aar proposal, needs Kenneth's approv",
-   "short": "(from To-do 410) risk-assess:",
    "run": 419,
    "auto": true
   }
