@@ -89,14 +89,13 @@
   {
    "id": "44047ffb",
    "text": "Autopilot: a start prompt that names a later stop in its own sentence ends the run after its first turn (found by the cold review in the To-do 413 merge clash chat; minor). Input: a new Claude Autopilot chat with maxHours 3 and the prompt \"Improve the app for 3 hours. Then stop autopilot.\" The first Stop returns the wrap-up instead of a round. The one-sentence form (\"for 3 hours, then stop autopilot\") is read right. Cause: the TIMED check before \"then stop\" looks only inside one sentence, in saysStop (usage-meter hooks/indefinite.ts) and in stopped() (extension/src/hub/loop.ts), so the message box reads it the same wrong way; the start prompt also counts as typed (origin composer) in hooks/register.ts, while typed-loop.ts skips a chat's first prompt. Fix both readers together, since the test \"the mod reads a stop typed in the terminal the way the message box does\" in extension/test/typed-loop.test.ts holds them equal: let a \"Then stop\" sentence see a time in the sentence before it, and add the phrase to that test. claude-mods/usage-meter is the source of the hooks. Start after Ship merged worktree to-do-413-autopilot-read-more-ways-to-sa-37af and To-do 420 released.",
-   "at": 1798130185818,
+   "at": 1798130316379,
    "from": "b2a3b316-611c-4279-b249-85722cd00191",
    "name": "Switchboard could not merge this",
    "short": "Autopilot: a start prompt that names a later stop in its...",
-   "chat": "4603231d-ee5d-48b0-b9a1-4689d8598ea5",
-   "host": "62903adf5e340f87",
    "run": 433,
-   "auto": true
+   "auto": true,
+   "stopped": true
   },
   {
    "id": "933b7a42",
