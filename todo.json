@@ -67,10 +67,14 @@
   {
    "id": "77956e5e",
    "text": "A message-box prompt to a Claude chat that waits on another chat may sit until the wait ends (from To-do 415; read in the code, not reproduced). chat-wait's classic.Stop handler (claude-mods/chat-wait/hooks/register.tsx, stopReason) blocks up to 45 stops while its link is open, about 3 h of chats_wait steps, and Claude Code hands a mod's $.prompt.submit over only when a turn ends. usage-meter had the same fault in Autopilot rounds and fixed it with a flag (st.boxed), but mods share no state, so chat-wait needs its own sign that a prompt waits (for example from the hub). Reproduce it first, starting from vault raw/hub-live-box-test, then fix it so the wait goes on after the prompt.",
-   "at": 1798106274501,
+   "at": 1798127268401,
    "from": "72341bcd-c1d2-4ec8-8611-8a9225ef4c05",
    "name": "To-do 415: A message-box prompt to a Claude chat in Autopilot or",
-   "short": "A message-box prompt to a Claude chat that waits on..."
+   "short": "A message-box prompt to a Claude chat that waits on...",
+   "chat": "e3cc05fe-18ec-4202-a37b-dc7cd4b77035",
+   "host": "62903adf5e340f87",
+   "run": 424,
+   "auto": true
   },
   {
    "id": "8ed6abee",
@@ -1080,19 +1084,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 423,
+ "seq": 424,
  "streak": 130,
  "ticked": [
   {
    "id": "0a2851ca",
    "text": "Memory map: after a second search, Escape can close the whole Memory view, not only the note. At 1280x800: search \"dash\", Enter, click the search box, Escape closes the note; repeat, and the second Escape closes the dialog with the note still open. Chromium and WebKit. Cause not known, not confirmed on a build from before To-do 412. Start at onCancel and onEsc in Shell (memory kit) and memory-c1.tsx. (from To-do 412, worktree to-do-412-map-tabs-older-layout-faults-f-68f2; build on its merged files, so check Ship merged it or run copy-main.mjs first)",
+   "at": 1798127258557,
+   "by": "9870414c-8660-4f14-9dca-ed2cfa45f397",
    "from": "4b081a92-a715-4fc2-a1f2-a08c4143e9b2",
    "name": "To-do 412: Map tabs, older layout faults found in To-do 405 (dem",
    "short": "Memory map: after a second search, Escape can close the...",
    "run": 423,
-   "auto": true,
-   "at": 1798127258557,
-   "by": "9870414c-8660-4f14-9dca-ed2cfa45f397"
+   "auto": true
   },
   {
    "id": "b638762f",
