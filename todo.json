@@ -70,24 +70,11 @@
    "id": "afec15a1",
    "text": "(from To-do 410) Release: after Ship merges worktree to-do-410-from-to-do-404-aar-proposal-ne-b13a, ship the risk-assess skill change in the next Switchboard version (CHANGELOG line: \"Kit: risk-assess says to score in a clean clone when a worktree also holds main's uncommitted files\"). If another release already carries it, only check the installed skill has the paragraph.",
    "at": 1798116450626,
+   "chat": "d7b856a0-5622-49ec-bf85-e1b66078c65b",
+   "host": "62903adf5e340f87",
    "from": "51238359-c6ba-44b7-8438-a83a70e1399a",
    "name": "To-do 410: (from To-do 404, aar proposal, needs Kenneth's approv",
    "short": "(from To-do 410) Release:",
-   "chat": "d7b856a0-5622-49ec-bf85-e1b66078c65b",
-   "host": "62903adf5e340f87",
-   "run": 419,
-   "auto": true
-  },
-  {
-   "id": "297fc9f0",
-   "text": "(from To-do 410) risk-assess: in extension/kit/skills/risk-assess/scripts/risk-analyze.cjs add --exclude-dir=node_modules, .claude, .next and dist to its three grep calls (the 'import(' grep, the per-pattern grep in blast radius, the deep mode basename grep). They walk '.' with no exclusion: one grep in main took 76 s, 4 s with the folders excluded. Main has uncommitted edits in this file, so build on main's copy. Test first in extension/test/risk-assess.test.ts. Then shorten \"takes 10 to 20 minutes\" in SKILL.md if it is no longer true, and see memory note risk-assess-greps-node-modules (it also has a way to score a worktree with no clone).",
-   "at": 1798116450626,
-   "from": "51238359-c6ba-44b7-8438-a83a70e1399a",
-   "before": "afec15a1",
-   "name": "To-do 410: (from To-do 404, aar proposal, needs Kenneth's approv",
-   "short": "(from To-do 410) risk-assess:",
-   "chat": "d7b856a0-5622-49ec-bf85-e1b66078c65b",
-   "host": "62903adf5e340f87",
    "run": 419,
    "auto": true
   },
@@ -1112,7 +1099,8 @@
   "7f71a16c": 1798106275163,
   "b708b819": 1798115467954,
   "1e042bf8": 1798115468892,
-  "1c951e24": 1798116320104
+  "1c951e24": 1798116320104,
+  "297fc9f0": 1798117809266
  },
  "order": {
   "ids": [
@@ -1130,6 +1118,18 @@
  "seq": 419,
  "streak": 130,
  "ticked": [
+  {
+   "id": "297fc9f0",
+   "text": "(from To-do 410) risk-assess: in extension/kit/skills/risk-assess/scripts/risk-analyze.cjs add --exclude-dir=node_modules, .claude, .next and dist to its three grep calls (the 'import(' grep, the per-pattern grep in blast radius, the deep mode basename grep). They walk '.' with no exclusion: one grep in main took 76 s, 4 s with the folders excluded. Main has uncommitted edits in this file, so build on main's copy. Test first in extension/test/risk-assess.test.ts. Then shorten \"takes 10 to 20 minutes\" in SKILL.md if it is no longer true, and see memory note risk-assess-greps-node-modules (it also has a way to score a worktree with no clone).",
+   "from": "51238359-c6ba-44b7-8438-a83a70e1399a",
+   "before": "afec15a1",
+   "name": "To-do 410: (from To-do 404, aar proposal, needs Kenneth's approv",
+   "short": "(from To-do 410) risk-assess:",
+   "run": 419,
+   "auto": true,
+   "at": 1798117809266,
+   "by": "d7b856a0-5622-49ec-bf85-e1b66078c65b"
+  },
   {
    "id": "1c951e24",
    "text": "Autopilot starts a second chat on a to-do whose chat only waits out a usage pause. Seen 2026-12-24 UTC on item 02ba5c6c: To-do 407 (d6feee9c) held it from 03:01, the item lost its chat field at 04:08 while 407 was paused (todo commit a46930a, no stopped mark), and autopilot started To-do 408 (128f3d93) on it at 05:11 (e5ac7ba) while 407 resumed. The code path is not traced: start at afterEnd and clearGoneChats in extension/src/hub (todo.ts, autopilot). First check if the pause fixes from worktree autopause-and-unpause-sometimes-unpause-1607 already cover it. Expected: a paused chat keeps its item. From To-do 408.",
@@ -1223,17 +1223,6 @@
    "from": "de178498-f904-4144-93de-5246c7e02b4c",
    "name": "To-do 406: Two small bugs found in the release of 0.21.307 (chat",
    "short": "Ship To-do 406 in a new version:"
-  },
-  {
-   "id": "497bbf81",
-   "text": "Release loops typed in a chat's terminal (from To-do 404, worktree to-do-404-autopilot-read-a-time-or-loop-380e). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship, then check that main has extension/src/hub/typed-loop.ts. Take the next free version; put any other release that waits on a finished merge in the same one. CHANGELOG line: \"- Autopilot: a time or loop you type in a Claude chat's own terminal (\\\"2 more hours\\\", \\\"run autopilot for 5 hours\\\") now counts, the same as in the message box\". After the install, type \"2 more hours\" in no real chat; vault raw/hub-live-test proves it instead.",
-   "at": 1798097016624,
-   "from": "8de020ee-a606-4772-b2b0-68040d85bfcd",
-   "name": "To-do 404: Autopilot: read a time or loop named in the terminal ",
-   "short": "Release loops typed in a chat's terminal (from To-do...",
-   "run": 409,
-   "auto": true,
-   "stopped": true
   }
  ]
 }
