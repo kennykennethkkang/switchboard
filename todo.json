@@ -123,6 +123,14 @@
    "from": "1c0e2cb4-6b50-40ee-8dc5-79fafa497be6",
    "name": "To-do 420: Release the Map tabs layout fixes (from To-do 412,...",
    "short": "Live check of the Autopilot wrap-up released in 0.21.312..."
+  },
+  {
+   "id": "45ed91c1",
+   "text": "An approved chat can stay alive after its last turn, and Ship then never merges its worktree. Seen 2026-12-24: chat ec244064 (worktree to-do-412) approved 11:59 UTC, last message 12:00:31, process still there at 13:28; TerminalTags.closeEnded (extension/src/hub/terminal-tags.ts) closes a Claude terminal only once the chat is not live, and the Switchboard window reloaded at 12:45, after which its terminal was missing from /hub/state terminals. EndConversation from Code Mode answered \"ended\": false four times. Find why the close after Approve did not fire (closeApproved, closeAtStop, the reload), then close an approved chat that has been idle for a while with no jobs or subJobs. The cause is not reproduced yet.",
+   "at": 1798122979410,
+   "from": "1c0e2cb4-6b50-40ee-8dc5-79fafa497be6",
+   "name": "To-do 420: Release the Map tabs layout fixes (from To-do 412,...",
+   "short": "An approved chat can stay alive after its last turn, and..."
   }
  ],
  "removed": {
