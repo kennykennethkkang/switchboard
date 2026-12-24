@@ -106,6 +106,14 @@
    "from": "de178498-f904-4144-93de-5246c7e02b4c",
    "name": "To-do 406: Two small bugs found in the release of 0.21.307 (chat",
    "short": "Ship To-do 406 in a new version:"
+  },
+  {
+   "id": "19811cb0",
+   "text": "Opus 5.6 price in extension/src/hub/runs.ts. PRICES has /opus-5-5/ at 4/20/0.2, so claude-opus-5-6 falls to /opus/ at 5/25/0.5 and its cost shows too high. /sonnet-5/ has cached 0.2 there, while pricing.ts has 0.1 for sonnet-5-5. The chat \"Autopause and unpause sometimes unpause\" adds 5-6 to pricing.ts in its worktree and was asked to take runs.ts too: check that worktree and main first. Confirm the prices on Anthropic's pricing page, and add a test for each current id. From chat dba37ccb (Check the Claude models).",
+   "at": 1798081682938,
+   "from": "dba37ccb-96fa-4645-9fc9-32fd3dad1d7a",
+   "name": "Check the Claude models",
+   "short": "Opus 5.6 price in extension/src/hub/runs.ts."
   }
  ],
  "removed": {
