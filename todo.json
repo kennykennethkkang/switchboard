@@ -56,18 +56,6 @@
    "stopped": true
   },
   {
-   "id": "b708b819",
-   "text": "Ship reports a false clash when main has not changed a file since copy-main.mjs copied it in (from the autopause merge clash chat, worktree autopause-and-unpause-sometimes-unpause-1607). Cause: startTree in extension/src/hub/git.ts drops the saved copy as merge base when the worktree edited lines that main's uncommitted change also touched (whole() is false), and falls back to the fork commit, so mergeThreeWay sees both sides changed. On 2026-12-23 usage-meter plugin.json, register.ts and hub-service.ts clashed this way while main's blobs equalled refs/worktree/switchboard-base. Fix idea: when main's file equals the saved copy and the worktree's file still holds main's change, take the worktree's copy. Keep the guard for a file put back to the fork and edited again: that one must not take main's change out. Red test first, in extension/test/merge-back.test.ts or worktree.test.ts.",
-   "at": 1798106281465,
-   "from": "5173b833-4642-47eb-a3e8-febe2362b33d",
-   "name": "Switchboard could not merge this",
-   "short": "Ship reports a false clash when main has not changed a...",
-   "chat": "da11be74-f954-48fe-a1b4-235730b94178",
-   "host": "62903adf5e340f87",
-   "run": 416,
-   "auto": true
-  },
-  {
    "id": "1c951e24",
    "text": "Autopilot starts a second chat on a to-do whose chat only waits out a usage pause. Seen 2026-12-24 UTC on item 02ba5c6c: To-do 407 (d6feee9c) held it from 03:01, the item lost its chat field at 04:08 while 407 was paused (todo commit a46930a, no stopped mark), and autopilot started To-do 408 (128f3d93) on it at 05:11 (e5ac7ba) while 407 resumed. The code path is not traced: start at afterEnd and clearGoneChats in extension/src/hub (todo.ts, autopilot). First check if the pause fixes from worktree autopause-and-unpause-sometimes-unpause-1607 already cover it. Expected: a paused chat keeps its item. From To-do 408.",
    "at": 1798090896434,
@@ -1102,7 +1090,8 @@
   "594ad760": 1798104135590,
   "b0b53bb6": 1798104141717,
   "c0a92ffc": 1798104144002,
-  "7f71a16c": 1798106275163
+  "7f71a16c": 1798106275163,
+  "b708b819": 1798115467954
  },
  "order": {
   "ids": [
@@ -1120,6 +1109,17 @@
  "seq": 416,
  "streak": 130,
  "ticked": [
+  {
+   "id": "b708b819",
+   "text": "Ship reports a false clash when main has not changed a file since copy-main.mjs copied it in (from the autopause merge clash chat, worktree autopause-and-unpause-sometimes-unpause-1607). Cause: startTree in extension/src/hub/git.ts drops the saved copy as merge base when the worktree edited lines that main's uncommitted change also touched (whole() is false), and falls back to the fork commit, so mergeThreeWay sees both sides changed. On 2026-12-23 usage-meter plugin.json, register.ts and hub-service.ts clashed this way while main's blobs equalled refs/worktree/switchboard-base. Fix idea: when main's file equals the saved copy and the worktree's file still holds main's change, take the worktree's copy. Keep the guard for a file put back to the fork and edited again: that one must not take main's change out. Red test first, in extension/test/merge-back.test.ts or worktree.test.ts.",
+   "from": "5173b833-4642-47eb-a3e8-febe2362b33d",
+   "name": "Switchboard could not merge this",
+   "short": "Ship reports a false clash when main has not changed a...",
+   "run": 416,
+   "auto": true,
+   "at": 1798115467954,
+   "by": "da11be74-f954-48fe-a1b4-235730b94178"
+  },
   {
    "id": "7f71a16c",
    "text": "A message-box prompt to a Claude chat in Autopilot or Goal rounds waits until the run ends or rests (from To-do 404, worktree to-do-404-autopilot-read-a-time-or-loop-380e). Cause, read in the code: deliver() in usage-meter hooks/feed.ts uses $.prompt.submit, which Claude Code holds until the turn ends, and indefiniteStop in hooks/indefinite.ts blocks each Stop, so all rounds are one turn. Seen in a live run on 2026-12-23 with 8 s rounds: sent 44:55, a round started 44:59, delivered 45:07 when the short-round rest let the turn end. Real rounds are longer and get no such rest, so it can take hours; prove that first with rounds over 20 s in vault raw/hub-live-test. A prompt typed in the terminal arrives at the next tool call. The box prompt should reach the chat by the end of its current round and the run should go on after it. usage-meter lives in claude-mods/usage-meter; worktree autopause-and-unpause-sometimes-unpause-1607 holds 0.6.30 of it, so check that it is merged and take 0.6.31 or later.",
@@ -1215,16 +1215,6 @@
    "short": "(from To-do 404, aar proposal, needs Kenneth's approval)...",
    "run": 410,
    "auto": true
-  },
-  {
-   "id": "c52cb82f",
-   "text": "Run the checks in the main checkout itself. So far they ran only in the scratch copy.",
-   "at": 1798089614561,
-   "by": "f4ec77f1-6b5d-4b36-b1a9-cdba4841fa2e",
-   "from": "f4ec77f1-6b5d-4b36-b1a9-cdba4841fa2e",
-   "name": "Resolve worktree merge conflicts",
-   "why": "later",
-   "short": "Run the checks in the main checkout"
   }
  ]
 }
