@@ -58,10 +58,14 @@
   {
    "id": "908ae16f",
    "text": "Map tabs, older layout faults found in To-do 405 (demo: /?view=coder&demo=1). 1. #map-memory at 390 and 430: the Legend label sits 13 px above the middle of its 44 px box, and the note rows' labels 8.5 px (ui-check probe/off-center). 2. #map-board at 390 and 430: the yellow counts in .board-meta are cut 2 px at the top by its overflow hidden and sit above their words. 3. flow-map.css .fm-bar is fixed at top 0 and ignores safe-area-inset-top, so on a touch screen wider than 760 px with a top inset the Code title and Find sit higher than the switch (seen with a simulated 24 px inset). 4. #map-memory at 844x390 touch (landscape phone): the map area has zero height.",
-   "at": 1798078775619,
+   "at": 1798097397796,
    "from": "ea92ed74-f61d-4f65-ac57-2fc8cfd41eb5",
    "name": "To-do 405: Map page at 390 and 430",
-   "short": "Map tabs, older layout faults found in To-do 405 (demo:"
+   "short": "Map tabs, older layout faults found in To-do 405 (demo:",
+   "chat": "4b081a92-a715-4fc2-a1f2-a08c4143e9b2",
+   "host": "62903adf5e340f87",
+   "run": 412,
+   "auto": true
   },
   {
    "id": "0a6942f8",
@@ -1021,38 +1025,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 411,
+ "seq": 412,
  "streak": 130,
- "suggested": [
-  {
-   "id": "594ad760",
-   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
-   "at": 1798016752687,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "blocked",
-   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
-  },
-  {
-   "id": "f793ce2f",
-   "text": "`58fb5bfb`: release this fix after the merge.",
-   "at": 1798068126591,
-   "from": "9e7f8c6f-2a58-4ed7-a4ea-fa9be904e61a",
-   "name": "To-do 401: Agents board",
-   "why": "later"
-  }
- ],
  "ticked": [
   {
    "id": "2b6b0885",
    "text": "Release the Map switch fix (from To-do 405, worktree to-do-405-map-page-at-390-and-430-4941). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship, then check that main's web/components/switchboard/nav.css has \"--map-bar: 60px\". Follow the memory note release-and-reload; ship it in the same version as any other waiting release (02ba5c6c, 497bbf81). CHANGELOG line: \"- Map: on a phone or tablet, the Agents, Code, Memory switch fits inside its bar\"",
+   "at": 1798097388814,
+   "by": "d6feee9c-12f1-4d34-9ede-41cb363b55ab",
    "from": "ea92ed74-f61d-4f65-ac57-2fc8cfd41eb5",
    "name": "To-do 405: Map page at 390 and 430",
    "short": "Release the Map switch fix (from To-do 405, worktree...",
    "run": 411,
-   "auto": true,
-   "at": 1798097388814,
-   "by": "d6feee9c-12f1-4d34-9ede-41cb363b55ab"
+   "auto": true
   },
   {
    "id": "3f578e27",
@@ -1146,6 +1131,25 @@
    "short": "Autopilot: read a time or loop named in the terminal of...",
    "run": 404,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "594ad760",
+   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
+   "at": 1798016752687,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "blocked",
+   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
+  },
+  {
+   "id": "f793ce2f",
+   "text": "`58fb5bfb`: release this fix after the merge.",
+   "at": 1798068126591,
+   "from": "9e7f8c6f-2a58-4ed7-a4ea-fa9be904e61a",
+   "name": "To-do 401: Agents board",
+   "why": "later"
   }
  ]
 }
