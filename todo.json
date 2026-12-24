@@ -67,18 +67,6 @@
    "stopped": true
   },
   {
-   "id": "afec15a1",
-   "text": "(from To-do 410) Release: after Ship merges worktree to-do-410-from-to-do-404-aar-proposal-ne-b13a, ship the risk-assess skill change in the next Switchboard version (CHANGELOG line: \"Kit: risk-assess says to score in a clean clone when a worktree also holds main's uncommitted files\"). If another release already carries it, only check the installed skill has the paragraph.",
-   "at": 1798116450626,
-   "chat": "d7b856a0-5622-49ec-bf85-e1b66078c65b",
-   "host": "62903adf5e340f87",
-   "from": "51238359-c6ba-44b7-8438-a83a70e1399a",
-   "name": "To-do 410: (from To-do 404, aar proposal, needs Kenneth's approv",
-   "short": "(from To-do 410) Release:",
-   "run": 419,
-   "auto": true
-  },
-  {
    "id": "84242236",
    "text": "Release the Map tabs layout fixes (from To-do 412, worktree to-do-412-map-tabs-older-layout-faults-f-68f2; build on its merged files, so check Ship merged it or run copy-main.mjs first). Wait until Ship merged that worktree, then bump, package and install. CHANGELOG lines: \"Memory map: on a phone, the Legend and note labels sit in the middle of their boxes\"; \"Memory map: on a phone on its side the map shows, and the panels open over it\"; \"Memory map: picking a search result shuts the panels on small screens\"; \"Agents board: the yellow counts are whole and in line with their words\"; \"Code map: the title and Find line up with the switch under a top inset\".",
    "at": 1798101032173,
@@ -1100,7 +1088,8 @@
   "b708b819": 1798115467954,
   "1e042bf8": 1798115468892,
   "1c951e24": 1798116320104,
-  "297fc9f0": 1798117809266
+  "297fc9f0": 1798117809266,
+  "afec15a1": 1798117809500
  },
  "order": {
   "ids": [
@@ -1119,16 +1108,27 @@
  "streak": 130,
  "ticked": [
   {
+   "id": "afec15a1",
+   "text": "(from To-do 410) Release: after Ship merges worktree to-do-410-from-to-do-404-aar-proposal-ne-b13a, ship the risk-assess skill change in the next Switchboard version (CHANGELOG line: \"Kit: risk-assess says to score in a clean clone when a worktree also holds main's uncommitted files\"). If another release already carries it, only check the installed skill has the paragraph.",
+   "from": "51238359-c6ba-44b7-8438-a83a70e1399a",
+   "name": "To-do 410: (from To-do 404, aar proposal, needs Kenneth's approv",
+   "short": "(from To-do 410) Release:",
+   "run": 419,
+   "auto": true,
+   "at": 1798117809500,
+   "by": "d7b856a0-5622-49ec-bf85-e1b66078c65b"
+  },
+  {
    "id": "297fc9f0",
    "text": "(from To-do 410) risk-assess: in extension/kit/skills/risk-assess/scripts/risk-analyze.cjs add --exclude-dir=node_modules, .claude, .next and dist to its three grep calls (the 'import(' grep, the per-pattern grep in blast radius, the deep mode basename grep). They walk '.' with no exclusion: one grep in main took 76 s, 4 s with the folders excluded. Main has uncommitted edits in this file, so build on main's copy. Test first in extension/test/risk-assess.test.ts. Then shorten \"takes 10 to 20 minutes\" in SKILL.md if it is no longer true, and see memory note risk-assess-greps-node-modules (it also has a way to score a worktree with no clone).",
+   "at": 1798117809266,
+   "by": "d7b856a0-5622-49ec-bf85-e1b66078c65b",
    "from": "51238359-c6ba-44b7-8438-a83a70e1399a",
    "before": "afec15a1",
    "name": "To-do 410: (from To-do 404, aar proposal, needs Kenneth's approv",
    "short": "(from To-do 410) risk-assess:",
    "run": 419,
-   "auto": true,
-   "at": 1798117809266,
-   "by": "d7b856a0-5622-49ec-bf85-e1b66078c65b"
+   "auto": true
   },
   {
    "id": "1c951e24",
@@ -1215,14 +1215,6 @@
    "short": "Release the Map switch fix (from To-do 405, worktree...",
    "run": 411,
    "auto": true
-  },
-  {
-   "id": "3f578e27",
-   "text": "Ship To-do 406 in a new version: todo_done matches by id only, and bundle.json keeps rulesSha. Gate: Ship no longer lists worktree to-do-406-two-small-bugs-found-in-the-re-5aa4, and rulesSha is in extension/esbuild.js on main. Join 02ba5c6c, 497bbf81 and 2b6b0885 if they still wait. Steps: memory note release-and-reload. Afterwards extension/kit/bundle.json must hold rulesSha. CHANGELOG: \"- To-do: marking an item done by its id never closes another item that names that id\"; \"- Set up: other computers get changed working rules every time, also after Ship merged them\"",
-   "at": 1798097016624,
-   "from": "de178498-f904-4144-93de-5246c7e02b4c",
-   "name": "To-do 406: Two small bugs found in the release of 0.21.307 (chat",
-   "short": "Ship To-do 406 in a new version:"
   }
  ]
 }
