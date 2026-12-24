@@ -58,10 +58,14 @@
   {
    "id": "0a6942f8",
    "text": "Autopilot: read more ways to say stop in a Claude chat's terminal (from To-do 404, worktree to-do-404-autopilot-read-a-time-or-loop-380e). \"cancel autopilot\", \"stop autopilot and fix the header\" and \"stop autopilot, then run the tests\" typed there do nothing, while the message box stops for all three. Cause: STOP_ASK in usage-meter hooks/indefinite.ts needs the whole message to be the stop, and extension/src/hub/typed-loop.ts leaves every typed Autopilot stop to the mod. Match STOP and STOP_AND in extension/src/hub/loop.ts, keep \"keep going\" taking a stop back (GO_ON), and add the lookalikes that must not match (\"stop autopilot when the tests pass\"). usage-meter lives in claude-mods/usage-meter; worktree autopause-and-unpause-sometimes-unpause-1607 holds 0.6.30 of it, so check that it is merged and take 0.6.31 or later. Tests: claude plugin test ./usage-meter, live run with vault raw/hub-live-test.",
-   "at": 1798081683451,
+   "at": 1798099754807,
    "from": "8de020ee-a606-4772-b2b0-68040d85bfcd",
    "name": "To-do 404: Autopilot: read a time or loop named in the terminal ",
-   "short": "Autopilot: read more ways to say stop in a Claude chat's..."
+   "short": "Autopilot: read more ways to say stop in a Claude chat's...",
+   "chat": "04721555-a800-4623-a9fb-5369ba3822a2",
+   "host": "62903adf5e340f87",
+   "run": 413,
+   "auto": true
   },
   {
    "id": "2bdbb498",
@@ -1031,38 +1035,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 412,
+ "seq": 413,
  "streak": 130,
- "suggested": [
-  {
-   "id": "594ad760",
-   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
-   "at": 1798016752687,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "blocked",
-   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
-  },
-  {
-   "id": "f793ce2f",
-   "text": "`58fb5bfb`: release this fix after the merge.",
-   "at": 1798068126591,
-   "from": "9e7f8c6f-2a58-4ed7-a4ea-fa9be904e61a",
-   "name": "To-do 401: Agents board",
-   "why": "later"
-  }
- ],
  "ticked": [
   {
    "id": "908ae16f",
    "text": "Map tabs, older layout faults found in To-do 405 (demo: /?view=coder&demo=1). 1. #map-memory at 390 and 430: the Legend label sits 13 px above the middle of its 44 px box, and the note rows' labels 8.5 px (ui-check probe/off-center). 2. #map-board at 390 and 430: the yellow counts in .board-meta are cut 2 px at the top by its overflow hidden and sit above their words. 3. flow-map.css .fm-bar is fixed at top 0 and ignores safe-area-inset-top, so on a touch screen wider than 760 px with a top inset the Code title and Find sit higher than the switch (seen with a simulated 24 px inset). 4. #map-memory at 844x390 touch (landscape phone): the map area has zero height.",
+   "at": 1798099746052,
+   "by": "4b081a92-a715-4fc2-a1f2-a08c4143e9b2",
    "from": "ea92ed74-f61d-4f65-ac57-2fc8cfd41eb5",
    "name": "To-do 405: Map page at 390 and 430",
    "short": "Map tabs, older layout faults found in To-do 405 (demo:",
    "run": 412,
-   "auto": true,
-   "at": 1798099746052,
-   "by": "4b081a92-a715-4fc2-a1f2-a08c4143e9b2"
+   "auto": true
   },
   {
    "id": "2b6b0885",
@@ -1156,6 +1141,25 @@
    "short": "Map page at 390 and 430:",
    "run": 405,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "594ad760",
+   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
+   "at": 1798016752687,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "blocked",
+   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
+  },
+  {
+   "id": "f793ce2f",
+   "text": "`58fb5bfb`: release this fix after the merge.",
+   "at": 1798068126591,
+   "from": "9e7f8c6f-2a58-4ed7-a4ea-fa9be904e61a",
+   "name": "To-do 401: Agents board",
+   "why": "later"
   }
  ]
 }
