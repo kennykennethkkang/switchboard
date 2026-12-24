@@ -1200,6 +1200,24 @@
    "from": "9e7f8c6f-2a58-4ed7-a4ea-fa9be904e61a",
    "name": "To-do 401: Agents board",
    "why": "later"
+  },
+  {
+   "id": "b0b53bb6",
+   "text": "Bundle the newer kit in a later Switchboard release, after the To-do 35 merge: usage-meter 0.6.31, designer model, qa and designer spawn rule, bench progress lines.",
+   "at": 1798101082880,
+   "from": "d6feee9c-12f1-4d34-9ede-41cb363b55ab",
+   "name": "To-do 407: Release after Ship merges worktree...",
+   "why": "later",
+   "short": "Bundle newer kit in later Switchboard release"
+  },
+  {
+   "id": "c0a92ffc",
+   "text": "Give one of two usage-meter changes a new number at that release: the worktree one-thing-to-make-sure-fa73 also calls its version 0.6.31.",
+   "at": 1798101082880,
+   "from": "d6feee9c-12f1-4d34-9ede-41cb363b55ab",
+   "name": "To-do 407: Release after Ship merges worktree...",
+   "why": "later",
+   "short": "Renumber one usage-meter 0.6.31 change at release"
   }
  ]
 }
