@@ -122,6 +122,15 @@
    "from": "51238359-c6ba-44b7-8438-a83a70e1399a",
    "name": "To-do 410: (from To-do 404, aar proposal, needs Kenneth's approv",
    "short": "(from To-do 410) Release:"
+  },
+  {
+   "id": "297fc9f0",
+   "text": "(from To-do 410) risk-assess: in extension/kit/skills/risk-assess/scripts/risk-analyze.cjs add --exclude-dir=node_modules, .claude, .next and dist to its three grep calls (the 'import(' grep, the per-pattern grep in blast radius, the deep mode basename grep). They walk '.' with no exclusion: one grep in main took 76 s, 4 s with the folders excluded. Main has uncommitted edits in this file, so build on main's copy. Test first in extension/test/risk-assess.test.ts. Then shorten \"takes 10 to 20 minutes\" in SKILL.md if it is no longer true, and see memory note risk-assess-greps-node-modules (it also has a way to score a worktree with no clone).",
+   "at": 1798098422873,
+   "before": "afec15a1",
+   "from": "51238359-c6ba-44b7-8438-a83a70e1399a",
+   "name": "To-do 410: (from To-do 404, aar proposal, needs Kenneth's approv",
+   "short": "(from To-do 410) risk-assess:"
   }
  ],
  "removed": {
