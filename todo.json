@@ -56,18 +56,6 @@
    "stopped": true
   },
   {
-   "id": "0a2851ca",
-   "text": "Memory map: after a second search, Escape can close the whole Memory view, not only the note. At 1280x800: search \"dash\", Enter, click the search box, Escape closes the note; repeat, and the second Escape closes the dialog with the note still open. Chromium and WebKit. Cause not known, not confirmed on a build from before To-do 412. Start at onCancel and onEsc in Shell (memory kit) and memory-c1.tsx. (from To-do 412, worktree to-do-412-map-tabs-older-layout-faults-f-68f2; build on its merged files, so check Ship merged it or run copy-main.mjs first)",
-   "at": 1798125363859,
-   "chat": "9870414c-8660-4f14-9dca-ed2cfa45f397",
-   "host": "62903adf5e340f87",
-   "from": "4b081a92-a715-4fc2-a1f2-a08c4143e9b2",
-   "name": "To-do 412: Map tabs, older layout faults found in To-do 405 (dem",
-   "short": "Memory map: after a second search, Escape can close the...",
-   "run": 423,
-   "auto": true
-  },
-  {
    "id": "594ad760-ok",
    "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
    "at": 1798104135590,
@@ -1076,7 +1064,8 @@
   "59df981e": 1798122976233,
   "df3d7c4a": 1798122977011,
   "8550015c": 1798123819993,
-  "b638762f": 1798125352790
+  "b638762f": 1798125352790,
+  "0a2851ca": 1798127258557
  },
  "order": {
   "ids": [
@@ -1094,6 +1083,17 @@
  "seq": 423,
  "streak": 130,
  "ticked": [
+  {
+   "id": "0a2851ca",
+   "text": "Memory map: after a second search, Escape can close the whole Memory view, not only the note. At 1280x800: search \"dash\", Enter, click the search box, Escape closes the note; repeat, and the second Escape closes the dialog with the note still open. Chromium and WebKit. Cause not known, not confirmed on a build from before To-do 412. Start at onCancel and onEsc in Shell (memory kit) and memory-c1.tsx. (from To-do 412, worktree to-do-412-map-tabs-older-layout-faults-f-68f2; build on its merged files, so check Ship merged it or run copy-main.mjs first)",
+   "from": "4b081a92-a715-4fc2-a1f2-a08c4143e9b2",
+   "name": "To-do 412: Map tabs, older layout faults found in To-do 405 (dem",
+   "short": "Memory map: after a second search, Escape can close the...",
+   "run": 423,
+   "auto": true,
+   "at": 1798127258557,
+   "by": "9870414c-8660-4f14-9dca-ed2cfa45f397"
+  },
   {
    "id": "b638762f",
    "text": "Memory map on small screens, demo /?view=coder&demo=1#map-memory: (a) on its side under 760 px wide the two-row header leaves the map 86 px high at 667x375 and 71 px at 740x360, and an open note card (.mm-panel max-height 58%) is a thin strip that covers zoom and the Legend; (b) at 844 wide with a note card open, the open Legend covers 18 px of Zoom in; (c) at 390x844 with the panels open, Zoom in is cut at the top. Files memory-maps.css, memory-brain.css. (from To-do 412, worktree to-do-412-map-tabs-older-layout-faults-f-68f2; build on its merged files, so check Ship merged it or run copy-main.mjs first)",
@@ -1181,14 +1181,6 @@
    "name": "To-do 407: Release after Ship merges worktree...",
    "why": "later",
    "short": "Bundle newer kit in later Switchboard release"
-  },
-  {
-   "id": "3fef14ed",
-   "text": "Release more ways to say stop in a Claude chat's terminal (from To-do 413, worktree to-do-413-autopilot-read-more-ways-to-sa-37af). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship, then check that main's extension/kit/mods/usage-meter/hooks/indefinite.ts has saysStop. Ship it with bf44de37 and 59df981e: it is built on their merged files. claude-mods/usage-meter main already holds this change (hooks/indefinite.ts, hooks/register.ts, tests/usage-meter.test.ts), so step 2 of 59df981e (\"Copy the usage-meter change\") must be a merge, or it takes this change out. After that merge \"claude plugin test ./usage-meter\" gives 174 pass, once the test line 59df981e names is changed. CHANGELOG line: \"- Autopilot: \\\"cancel autopilot\\\" or \\\"stop autopilot and fix the header\\\" typed in a Claude chat's own terminal now stops it, the same as in the message box\".",
-   "at": 1798122600839,
-   "from": "04721555-a800-4623-a9fb-5369ba3822a2",
-   "name": "To-do 413: Autopilot: read more ways to say stop in a Claude cha",
-   "short": "Release more ways to say stop in a Claude chat's..."
   }
  ]
 }
