@@ -56,18 +56,6 @@
    "stopped": true
   },
   {
-   "id": "2b6b0885",
-   "text": "Release the Map switch fix (from To-do 405, worktree to-do-405-map-page-at-390-and-430-4941). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship, then check that main's web/components/switchboard/nav.css has \"--map-bar: 60px\". Follow the memory note release-and-reload; ship it in the same version as any other waiting release (02ba5c6c, 497bbf81). CHANGELOG line: \"- Map: on a phone or tablet, the Agents, Code, Memory switch fits inside its bar\"",
-   "at": 1798095198300,
-   "chat": "e19677f2-c0bc-4990-8215-2849fbe5d406",
-   "host": "62903adf5e340f87",
-   "from": "ea92ed74-f61d-4f65-ac57-2fc8cfd41eb5",
-   "name": "To-do 405: Map page at 390 and 430",
-   "short": "Release the Map switch fix (from To-do 405, worktree...",
-   "run": 411,
-   "auto": true
-  },
-  {
    "id": "908ae16f",
    "text": "Map tabs, older layout faults found in To-do 405 (demo: /?view=coder&demo=1). 1. #map-memory at 390 and 430: the Legend label sits 13 px above the middle of its 44 px box, and the note rows' labels 8.5 px (ui-check probe/off-center). 2. #map-board at 390 and 430: the yellow counts in .board-meta are cut 2 px at the top by its overflow hidden and sit above their words. 3. flow-map.css .fm-bar is fixed at top 0 and ignores safe-area-inset-top, so on a touch screen wider than 760 px with a top inset the Code title and Find sit higher than the switch (seen with a simulated 24 px inset). 4. #map-memory at 844x390 touch (landscape phone): the map area has zero height.",
    "at": 1798078775619,
@@ -1017,7 +1005,8 @@
   "1047d584": 1798095191771,
   "02ba5c6c": 1798097016624,
   "497bbf81": 1798097016624,
-  "3f578e27": 1798097016624
+  "3f578e27": 1798097016624,
+  "2b6b0885": 1798097388814
  },
  "order": {
   "ids": [
@@ -1034,18 +1023,44 @@
  },
  "seq": 411,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "594ad760",
+   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
+   "at": 1798016752687,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "blocked",
+   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
+  },
+  {
+   "id": "f793ce2f",
+   "text": "`58fb5bfb`: release this fix after the merge.",
+   "at": 1798068126591,
+   "from": "9e7f8c6f-2a58-4ed7-a4ea-fa9be904e61a",
+   "name": "To-do 401: Agents board",
+   "why": "later"
+  }
+ ],
  "ticked": [
+  {
+   "id": "2b6b0885",
+   "text": "Release the Map switch fix (from To-do 405, worktree to-do-405-map-page-at-390-and-430-4941). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship, then check that main's web/components/switchboard/nav.css has \"--map-bar: 60px\". Follow the memory note release-and-reload; ship it in the same version as any other waiting release (02ba5c6c, 497bbf81). CHANGELOG line: \"- Map: on a phone or tablet, the Agents, Code, Memory switch fits inside its bar\"",
+   "from": "ea92ed74-f61d-4f65-ac57-2fc8cfd41eb5",
+   "name": "To-do 405: Map page at 390 and 430",
+   "short": "Release the Map switch fix (from To-do 405, worktree...",
+   "run": 411,
+   "auto": true,
+   "at": 1798097388814,
+   "by": "d6feee9c-12f1-4d34-9ede-41cb363b55ab"
+  },
   {
    "id": "3f578e27",
    "text": "Ship To-do 406 in a new version: todo_done matches by id only, and bundle.json keeps rulesSha. Gate: Ship no longer lists worktree to-do-406-two-small-bugs-found-in-the-re-5aa4, and rulesSha is in extension/esbuild.js on main. Join 02ba5c6c, 497bbf81 and 2b6b0885 if they still wait. Steps: memory note release-and-reload. Afterwards extension/kit/bundle.json must hold rulesSha. CHANGELOG: \"- To-do: marking an item done by its id never closes another item that names that id\"; \"- Set up: other computers get changed working rules every time, also after Ship merged them\"",
    "at": 1798097016624,
    "from": "de178498-f904-4144-93de-5246c7e02b4c",
    "name": "To-do 406: Two small bugs found in the release of 0.21.307 (chat",
-   "short": "Ship To-do 406 in a new version:",
-   "shipped": {
-    "sha": "CHANGEL",
-    "subject": "A chat restarted during a usage pause carries on after the reset"
-   }
+   "short": "Ship To-do 406 in a new version:"
   },
   {
    "id": "497bbf81",
@@ -1056,11 +1071,7 @@
    "short": "Release loops typed in a chat's terminal (from To-do...",
    "run": 409,
    "auto": true,
-   "stopped": true,
-   "shipped": {
-    "sha": "CHANGEL",
-    "subject": "A chat restarted during a usage pause carries on after the reset"
-   }
+   "stopped": true
   },
   {
    "id": "02ba5c6c",
@@ -1071,11 +1082,7 @@
    "short": "Release after Ship merges worktree...",
    "run": 408,
    "auto": true,
-   "stopped": true,
-   "shipped": {
-    "sha": "CHANGEL",
-    "subject": "A chat restarted during a usage pause carries on after the reset"
-   }
+   "stopped": true
   },
   {
    "id": "1047d584",
@@ -1139,36 +1146,6 @@
    "short": "Autopilot: read a time or loop named in the terminal of...",
    "run": 404,
    "auto": true
-  },
-  {
-   "id": "212b1aa1",
-   "text": "Loop card comes back once if Got it is pressed within 3 seconds of a run ending (from chat To-do 396, 0ec63acd; found in the To-do 391 merge review). Cause: noteLoopEnd in extension/src/hub/actions.ts saves the card, then setTimeout(save, LAST_WORD_MS) saves it again after 3 s, and saveLoopEnd in extension/src/hub/loop-ends.ts adds it back although dropLoopEnd removed it. Fix idea: the second save only updates a card that is still in loop-ends.json. Start with a red test: end a loop, dropLoopEnd, let 3 s pass on a mocked timer, and the list must stay empty; without the drop the second save must still update the card. To-do 398 works on the same card, so check its worktree first. Then release with the next free version.",
-   "at": 1798071124728,
-   "from": "0ec63acd-eb15-4116-be4c-2aadd722d226",
-   "name": "To-do 396: Release 0.21.303 with usage-meter 0.6.29 (or the next",
-   "short": "Loop card comes back once if Got it is pressed within 3...",
-   "run": 403,
-   "auto": true,
-   "stopped": true
-  }
- ],
- "suggested": [
-  {
-   "id": "594ad760",
-   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
-   "at": 1798016752687,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "blocked",
-   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
-  },
-  {
-   "id": "f793ce2f",
-   "text": "`58fb5bfb`: release this fix after the merge.",
-   "at": 1798068126591,
-   "from": "9e7f8c6f-2a58-4ed7-a4ea-fa9be904e61a",
-   "name": "To-do 401: Agents board",
-   "why": "later"
   }
  ]
 }
