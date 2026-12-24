@@ -141,14 +141,13 @@
   {
    "id": "41ea2736",
    "text": "Test runs leave their temp folders behind: 659,067 entries sat in the Mac's temp folder on 2026-12-24, most from our tests (sb-web 45,107, sb-sweep 38,492, mirofish 34,181, sb-tabs 33,472, chat-view 30,075, sb-pid 28,323, approve-log 20,214). The disk ran full that morning (268 MB free, swap at 18.9 GB was a large part) and a test run failed with ENOSPC. Find the tests in extension/test that call mkdtemp without removing the folder and make them clean up; ask Kenneth before deleting the old folders.",
-   "at": 1798128049003,
+   "at": 1798128169090,
    "from": "9870414c-8660-4f14-9dca-ed2cfa45f397",
    "name": "To-do 423: Memory map: after a second search, Escape can close t",
    "short": "Test runs leave their temp folders behind:",
-   "chat": "7c842d35-f217-4283-93c1-29a20e945f00",
-   "host": "62903adf5e340f87",
    "run": 430,
-   "auto": true
+   "auto": true,
+   "stopped": true
   },
   {
    "id": "6a4bff78",
