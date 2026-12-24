@@ -1079,10 +1079,10 @@
   {
    "id": "ccbc2b1c",
    "text": "Publish vsix with the To-do 417 bugfix. First confirm Ship merged folder to-do-417-*-3218 (its row vanished from trees). Write under a fresh heading: \"Autopilot: a chat that waits out a usage pause keeps its to-do item, so no second chat starts on it\". Bump number, run both suites, bundle, install extension, verify the built dist contains \"payload.paused\", reload quiet windows. Combine with other pending publishes.",
+   "at": 1798122600839,
    "from": "bccaa1c2-6e9a-451b-bc89-6496b8507658",
    "name": "To-do 417: Autopilot starts a second chat on a to-do whose chat.",
    "short": "Publish vsix with the To-do 417 bugfix.",
-   "at": 1798122600839,
    "shipped": {
     "sha": "CHANGEL",
     "subject": "Memory map: on a phone, the Legend and note labels sit in the middle of their boxes"
@@ -1091,10 +1091,10 @@
   {
    "id": "0c3e4fb8",
    "text": "Release box prompts that arrive between rounds (from To-do 415). Do it together with bf44de37, 59df981e and 3fef14ed, under their gates: worktrees one-thing-to-make-sure-fa73 and to-do-413-autopilot-read-more-ways-to-sa-37af gone from trees in Ship's row of /hub/state?fields=ship. The change is already in claude-mods/usage-meter 0.6.32 (hooks/state.ts boxed, hooks/feed.ts deliver, two st.boxed checks in indefiniteStop in hooks/indefinite.ts, two tests). When the wrapMore code from extension/kit/mods/usage-meter is merged into claude-mods, keep both st.boxed checks: one on the \"feed.pausing\" line, which must stay before \"if (end)\", and one right after the gate block. Use 0.6.33 or later. Then claude plugin test ./usage-meter. That merged shape was already run live. CHANGELOG line: \"- Autopilot and Goal: a message you send from Switchboard reaches the chat when its current round ends, and the run goes on after it\".",
+   "at": 1798122600839,
    "from": "72341bcd-c1d2-4ec8-8611-8a9225ef4c05",
    "name": "To-do 415: A message-box prompt to a Claude chat in Autopilot or",
    "short": "Release box prompts that arrive between rounds (from...",
-   "at": 1798122600839,
    "shipped": {
     "sha": "CHANGEL",
     "subject": "Memory map: on a phone, the Legend and note labels sit in the middle of their boxes"
@@ -1103,11 +1103,11 @@
   {
    "id": "c0a92ffc-ok",
    "text": "Give one of two usage-meter changes a new number at that release: the worktree one-thing-to-make-sure-fa73 also calls its version 0.6.31.",
+   "at": 1798122600839,
    "from": "d6feee9c-12f1-4d34-9ede-41cb363b55ab",
    "name": "To-do 407: Release after Ship merges worktree...",
    "why": "later",
    "short": "Renumber one usage-meter 0.6.31 change at release",
-   "at": 1798122600839,
    "shipped": {
     "sha": "CHANGEL",
     "subject": "Memory map: on a phone, the Legend and note labels sit in the middle of their boxes"
@@ -1116,11 +1116,11 @@
   {
    "id": "b0b53bb6-ok",
    "text": "Bundle the newer kit in a later Switchboard release, after the To-do 35 merge: usage-meter 0.6.31, designer model, qa and designer spawn rule, bench progress lines.",
+   "at": 1798122600839,
    "from": "d6feee9c-12f1-4d34-9ede-41cb363b55ab",
    "name": "To-do 407: Release after Ship merges worktree...",
    "why": "later",
    "short": "Bundle newer kit in later Switchboard release",
-   "at": 1798122600839,
    "shipped": {
     "sha": "CHANGEL",
     "subject": "Memory map: on a phone, the Legend and note labels sit in the middle of their boxes"
@@ -1129,10 +1129,10 @@
   {
    "id": "3fef14ed",
    "text": "Release more ways to say stop in a Claude chat's terminal (from To-do 413, worktree to-do-413-autopilot-read-more-ways-to-sa-37af). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship, then check that main's extension/kit/mods/usage-meter/hooks/indefinite.ts has saysStop. Ship it with bf44de37 and 59df981e: it is built on their merged files. claude-mods/usage-meter main already holds this change (hooks/indefinite.ts, hooks/register.ts, tests/usage-meter.test.ts), so step 2 of 59df981e (\"Copy the usage-meter change\") must be a merge, or it takes this change out. After that merge \"claude plugin test ./usage-meter\" gives 174 pass, once the test line 59df981e names is changed. CHANGELOG line: \"- Autopilot: \\\"cancel autopilot\\\" or \\\"stop autopilot and fix the header\\\" typed in a Claude chat's own terminal now stops it, the same as in the message box\".",
+   "at": 1798122600839,
    "from": "04721555-a800-4623-a9fb-5369ba3822a2",
    "name": "To-do 413: Autopilot: read more ways to say stop in a Claude cha",
    "short": "Release more ways to say stop in a Claude chat's...",
-   "at": 1798122600839,
    "shipped": {
     "sha": "CHANGEL",
     "subject": "Memory map: on a phone, the Legend and note labels sit in the middle of their boxes"
@@ -1141,10 +1141,10 @@
   {
    "id": "bf44de37",
    "text": "Release the Autopilot wrap-up change (from chat 3e6c907b, merge clash for one-thing-to-make-sure-fa73). Gate: Ship has merged worktree one-thing-to-make-sure-fa73, so it is gone from ship trees in /hub/state?fields=ship; never poll main. 1. Merge its usage-meter change (hooks handoff.ts, indefinite.ts, state.ts and the plugin version, now in extension/kit/mods/usage-meter) into claude-mods/usage-meter. Merge, do not copy over: To-do 413 has uncommitted edits there in hooks/indefinite.ts, hooks/register.ts and tests/usage-meter.test.ts, and both sides are at 0.6.31, so use a higher version. The test \"stop typed in the terminal wraps autopilot up once, then ends it\" changes on purpose. If To-do 413 or 412 is about to merge, release them together. 2. Run claude plugin test ./usage-meter, dry-run the kit bundle in a scratch folder and read the diff. 3. Bump, changelog, package, install. Change note: .switchboard/changes/2026-12-24-one-thing-to-make-sure-fa73.md.",
+   "at": 1798122600839,
    "from": "3e6c907b-99ba-4c5f-8ab4-5f74420de490",
    "name": "Resolve Worktree Merge Conflicts",
    "short": "Release the Autopilot wrap-up change (from chat...",
-   "at": 1798122600839,
    "shipped": {
     "sha": "CHANGEL",
     "subject": "Memory map: on a phone, the Legend and note labels sit in the middle of their boxes"
