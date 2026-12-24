@@ -69,14 +69,13 @@
   {
    "id": "497bbf81",
    "text": "Release loops typed in a chat's terminal (from To-do 404, worktree to-do-404-autopilot-read-a-time-or-loop-380e). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship, then check that main has extension/src/hub/typed-loop.ts. Take the next free version; put any other release that waits on a finished merge in the same one. CHANGELOG line: \"- Autopilot: a time or loop you type in a Claude chat's own terminal (\\\"2 more hours\\\", \\\"run autopilot for 5 hours\\\") now counts, the same as in the message box\". After the install, type \"2 more hours\" in no real chat; vault raw/hub-live-test proves it instead.",
-   "at": 1798089154059,
-   "chat": "63dca28d-5415-418f-9769-2b57cf8610a1",
-   "host": "62903adf5e340f87",
+   "at": 1798094298877,
    "from": "8de020ee-a606-4772-b2b0-68040d85bfcd",
    "name": "To-do 404: Autopilot: read a time or loop named in the terminal ",
    "short": "Release loops typed in a chat's terminal (from To-do...",
    "run": 409,
-   "auto": true
+   "auto": true,
+   "stopped": true
   },
   {
    "id": "1047d584",
