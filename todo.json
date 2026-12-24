@@ -122,6 +122,14 @@
    "from": "8de020ee-a606-4772-b2b0-68040d85bfcd",
    "name": "To-do 404: Autopilot: read a time or loop named in the terminal ",
    "short": "Autopilot: read more ways to say stop in a Claude chat's..."
+  },
+  {
+   "id": "2bdbb498",
+   "text": "Codex hooks print Failed. \"codex exec --skip-git-repo-check --sandbox read-only\" with the prompt \"Reply with only OK\", run in an empty /tmp folder, prints SessionStart Failed twice, UserPromptSubmit Failed once and Stop Failed once, on 0.177.1 and 0.180.0 alike; the answer still comes. ~/.claude/switchboard/hook.js and ~/.codex/switchboard-guard/codex-hooks.mjs exit 0 when run by hand with a UserPromptSubmit payload. Not checked: whether the read-only sandbox or hook trust causes it, and the hooks of the enabled Codex plugins (superpowers, bland, i-have-adhd, claude-seo). Find which hooks fail and fix them, or say why it is harmless. From chat dba37ccb (Check the Claude models).",
+   "at": 1798081684436,
+   "from": "dba37ccb-96fa-4645-9fc9-32fd3dad1d7a",
+   "name": "Check the Claude models",
+   "short": "Codex hooks print Failed."
   }
  ],
  "removed": {
