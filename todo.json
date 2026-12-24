@@ -131,6 +131,14 @@
    "from": "4b081a92-a715-4fc2-a1f2-a08c4143e9b2",
    "name": "To-do 412: Map tabs, older layout faults found in To-do 405 (dem",
    "short": "Release the Map tabs layout fixes (from To-do 412,..."
+  },
+  {
+   "id": "8550015c",
+   "text": "Code tab: .fm-bar in web/components/switchboard/flow-map.css is fixed at left 300px and ignores safe-area-inset-left, but .map-bar shifts by it, so on a phone on its side with a side notch the title \"Code\" overlaps the Memory button. Seen at 844x390 touch with left and right insets of 59 px (CDP Emulation.setSafeAreaInsetsOverride) on demo /?view=coder&demo=1#map-flow. (from To-do 412, worktree to-do-412-map-tabs-older-layout-faults-f-68f2; build on its merged files, so check Ship merged it or run copy-main.mjs first)",
+   "at": 1798101034009,
+   "from": "4b081a92-a715-4fc2-a1f2-a08c4143e9b2",
+   "name": "To-do 412: Map tabs, older layout faults found in To-do 405 (dem",
+   "short": "Code tab: .fm-bar in web/components/switchboard/flow-map...."
   }
  ],
  "removed": {
