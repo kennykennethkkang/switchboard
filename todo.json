@@ -153,17 +153,6 @@
    "stopped": true
   },
   {
-   "id": "1953fa0d",
-   "text": "Release the Memory map Escape fix (from To-do 423, worktree to-do-423-memory-map-after-a-second-sear-c455) once Ship has merged it; ship it in one version with To-do 422's Memory map fixes if those are merged too. Rerun the extension tests first: on 2026-12-24 four failed because the Mac's user lookup and file events were down. CHANGELOG line: \"Memory map: Escape closes only the open note, every time; before, after two or three searches it could close the whole view.\"",
-   "at": 1798128452801,
-   "from": "9870414c-8660-4f14-9dca-ed2cfa45f397",
-   "name": "To-do 423: Memory map: after a second search, Escape can close t",
-   "short": "Release the Memory map Escape fix (from To-do 423,...",
-   "run": 432,
-   "auto": true,
-   "stopped": true
-  },
-  {
    "id": "2ad5aaa1",
    "text": "Approve before applying: scratch files should not reset the Approve gate (from improve-system, 2026-12-24). In extension/src/hub/approve.ts, closingGate denies \"Approve this chat as finished?\" with \"Run the aar skill and print the standup\" when any Edit or Write came after the last aar, /tmp files included. Measured 2026-12-17 to 12-24: 33 denials, 20 of them (16 chats) had an aar and only /tmp writes after it, mostly the script that collects commit messages (/tmp/cm.mjs). Change NOTE_PATH from /\\/\\.claude\\/projects\\/[^/]+\\/memory\\/|\\/Documents\\/vault\\/|\\/\\.switchboard\\/changes\\// to /^(\\/private)?\\/tmp\\/|\\/\\.claude\\/projects\\/[^/]+\\/memory\\/|\\/Documents\\/vault\\/|\\/\\.switchboard\\/changes\\// and the comment above it to \"Close-out writes after the aar (memory notes, vault, change note, scratch files) are not work edits.\" Tests first in extension/test/closing-gate.test.ts: a /tmp and a /private/tmp Write after the aar let Approve through; a repo Write after the aar still denies; a repo path that only contains /tmp/ further in (/Users/x/repo/tmp/a.ts) still denies; no aar at all still denies. approve.ts has uncommitted changes in main: copy them in before editing.",
    "at": 1798144916443,
@@ -1111,7 +1100,8 @@
   "b638762f": 1798125352790,
   "0a2851ca": 1798127258557,
   "da380105": 1798144369548,
-  "9f3bc8a0": 1798147467494
+  "9f3bc8a0": 1798147467494,
+  "1953fa0d": 1798147467654
  },
  "order": {
   "ids": [
@@ -1158,16 +1148,28 @@
  ],
  "ticked": [
   {
+   "id": "1953fa0d",
+   "text": "Release the Memory map Escape fix (from To-do 423, worktree to-do-423-memory-map-after-a-second-sear-c455) once Ship has merged it; ship it in one version with To-do 422's Memory map fixes if those are merged too. Rerun the extension tests first: on 2026-12-24 four failed because the Mac's user lookup and file events were down. CHANGELOG line: \"Memory map: Escape closes only the open note, every time; before, after two or three searches it could close the whole view.\"",
+   "from": "9870414c-8660-4f14-9dca-ed2cfa45f397",
+   "name": "To-do 423: Memory map: after a second search, Escape can close t",
+   "short": "Release the Memory map Escape fix (from To-do 423,...",
+   "run": 432,
+   "auto": true,
+   "stopped": true,
+   "at": 1798147467654,
+   "by": "8987d91f-5cda-4bfe-8c7e-c26a144cfaa3"
+  },
+  {
    "id": "9f3bc8a0",
    "text": "Release the Code tab side notch fix (from To-do 421, worktree to-do-421-code-tab-fm-bar-in-web-compone-deb5). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship, then check that main's web/components/switchboard/flow-map.css has \"288px + max(12px\". Join another waiting release if one is open. Bump, package and install. CHANGELOG lines: \"Code map: on a phone on its side, the title and Find stay clear of the side notches and the Memory button\"; \"Code map: a long project name no longer runs under Find\"",
+   "at": 1798147467494,
+   "by": "8987d91f-5cda-4bfe-8c7e-c26a144cfaa3",
    "from": "2af1771a-3f82-4dcd-a132-2cda1cc5e28f",
    "name": "To-do 421: Code tab: .fm-bar in web/components/switchboard/flow-",
    "short": "Release the Code tab side notch fix (from To-do 421,...",
    "run": 428,
    "auto": true,
-   "stopped": true,
-   "at": 1798147467494,
-   "by": "8987d91f-5cda-4bfe-8c7e-c26a144cfaa3"
+   "stopped": true
   },
   {
    "id": "0a2851ca",
@@ -1249,15 +1251,6 @@
    "from": "72341bcd-c1d2-4ec8-8611-8a9225ef4c05",
    "name": "To-do 415: A message-box prompt to a Claude chat in Autopilot or",
    "short": "Release box prompts that arrive between rounds (from..."
-  },
-  {
-   "id": "c0a92ffc-ok",
-   "text": "Give one of two usage-meter changes a new number at that release: the worktree one-thing-to-make-sure-fa73 also calls its version 0.6.31.",
-   "at": 1798122600839,
-   "from": "d6feee9c-12f1-4d34-9ede-41cb363b55ab",
-   "name": "To-do 407: Release after Ship merges worktree...",
-   "why": "later",
-   "short": "Renumber one usage-meter 0.6.31 change at release"
   }
  ]
 }
