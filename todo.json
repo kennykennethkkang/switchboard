@@ -130,6 +130,14 @@
    "from": "dba37ccb-96fa-4645-9fc9-32fd3dad1d7a",
    "name": "Check the Claude models",
    "short": "Codex hooks print Failed."
+  },
+  {
+   "id": "7f71a16c",
+   "text": "A message-box prompt to a Claude chat in Autopilot or Goal rounds waits until the run ends or rests (from To-do 404, worktree to-do-404-autopilot-read-a-time-or-loop-380e). Cause, read in the code: deliver() in usage-meter hooks/feed.ts uses $.prompt.submit, which Claude Code holds until the turn ends, and indefiniteStop in hooks/indefinite.ts blocks each Stop, so all rounds are one turn. Seen in a live run on 2026-12-23 with 8 s rounds: sent 44:55, a round started 44:59, delivered 45:07 when the short-round rest let the turn end. Real rounds are longer and get no such rest, so it can take hours; prove that first with rounds over 20 s in vault raw/hub-live-test. A prompt typed in the terminal arrives at the next tool call. The box prompt should reach the chat by the end of its current round and the run should go on after it. usage-meter lives in claude-mods/usage-meter; worktree autopause-and-unpause-sometimes-unpause-1607 holds 0.6.30 of it, so check that it is merged and take 0.6.31 or later.",
+   "at": 1798081684971,
+   "from": "8de020ee-a606-4772-b2b0-68040d85bfcd",
+   "name": "To-do 404: Autopilot: read a time or loop named in the terminal ",
+   "short": "A message-box prompt to a Claude chat in Autopilot or..."
   }
  ],
  "removed": {
