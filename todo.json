@@ -171,6 +171,14 @@
    "from": "fa84d04f-83a4-45fb-b61d-aa39488100d6",
    "name": "To-do 434: Approve before applying",
    "short": "Release the Approve gate scratch file fix (from To-do..."
+  },
+  {
+   "id": "5e2f333b-ok",
+   "text": "To-do 420 finishes the 0.21.312 release after this merge.",
+   "at": 1798152583878,
+   "from": "b2a3b316-611c-4279-b249-85722cd00191",
+   "name": "Switchboard could not merge this",
+   "why": "later"
   }
  ],
  "removed": {
@@ -1099,7 +1107,8 @@
   "1953fa0d": 1798147467654,
   "2ad5aaa1": 1798152185311,
   "3c840cbb": 1798152361922,
-  "66f9e5a9": 1798152508804
+  "66f9e5a9": 1798152508804,
+  "5e2f333b": 1798152583878
  },
  "order": {
   "ids": [
@@ -1228,14 +1237,6 @@
  ],
  "suggested": [
   {
-   "id": "5e2f333b",
-   "text": "To-do 420 finishes the 0.21.312 release after this merge.",
-   "at": 1798144369548,
-   "from": "b2a3b316-611c-4279-b249-85722cd00191",
-   "name": "Switchboard could not merge this",
-   "why": "later"
-  },
-  {
    "id": "2c34b5db",
    "text": "Keep the Memory map edges clear of the notch on a phone held sideways.",
    "at": 1798144382610,
@@ -1253,6 +1254,5 @@
    "why": "later",
    "short": "Make Find a note results scroll on the Memory map"
   }
- ],
- "cleared": 1
+ ]
 }
