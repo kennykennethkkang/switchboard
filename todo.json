@@ -56,28 +56,6 @@
    "stopped": true
   },
   {
-   "id": "02ba5c6c",
-   "text": "Release after Ship merges worktree autopause-and-unpause-sometimes-unpause-1607: next free version (0.21.310 or later), CHANGELOG lines \"A chat restarted during a usage pause carries on after the reset\", \"Resume now ends only the pauses that are on\", \"The 5-hour limit pauses earlier when many agents run, by their models\", \"Run costs use the right prices for Opus 5.6 and Sonnet 5.6\". Check that extension/kit/mods/usage-meter is 0.6.30 or later and matches claude-mods/usage-meter, then package and install. From chat \"Autopause and unpause sometimes unpause\".",
-   "at": 1798089139198,
-   "from": "2b450737-e31d-4730-8d73-c0701313a4d6",
-   "name": "Autopause and unpause sometimes unpause",
-   "short": "Release after Ship merges worktree...",
-   "run": 408,
-   "auto": true,
-   "stopped": true
-  },
-  {
-   "id": "497bbf81",
-   "text": "Release loops typed in a chat's terminal (from To-do 404, worktree to-do-404-autopilot-read-a-time-or-loop-380e). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship, then check that main has extension/src/hub/typed-loop.ts. Take the next free version; put any other release that waits on a finished merge in the same one. CHANGELOG line: \"- Autopilot: a time or loop you type in a Claude chat's own terminal (\\\"2 more hours\\\", \\\"run autopilot for 5 hours\\\") now counts, the same as in the message box\". After the install, type \"2 more hours\" in no real chat; vault raw/hub-live-test proves it instead.",
-   "at": 1798094298877,
-   "from": "8de020ee-a606-4772-b2b0-68040d85bfcd",
-   "name": "To-do 404: Autopilot: read a time or loop named in the terminal ",
-   "short": "Release loops typed in a chat's terminal (from To-do...",
-   "run": 409,
-   "auto": true,
-   "stopped": true
-  },
-  {
    "id": "2b6b0885",
    "text": "Release the Map switch fix (from To-do 405, worktree to-do-405-map-page-at-390-and-430-4941). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship, then check that main's web/components/switchboard/nav.css has \"--map-bar: 60px\". Follow the memory note release-and-reload; ship it in the same version as any other waiting release (02ba5c6c, 497bbf81). CHANGELOG line: \"- Map: on a phone or tablet, the Agents, Code, Memory switch fits inside its bar\"",
    "at": 1798095198300,
@@ -96,14 +74,6 @@
    "from": "ea92ed74-f61d-4f65-ac57-2fc8cfd41eb5",
    "name": "To-do 405: Map page at 390 and 430",
    "short": "Map tabs, older layout faults found in To-do 405 (demo:"
-  },
-  {
-   "id": "3f578e27",
-   "text": "Ship To-do 406 in a new version: todo_done matches by id only, and bundle.json keeps rulesSha. Gate: Ship no longer lists worktree to-do-406-two-small-bugs-found-in-the-re-5aa4, and rulesSha is in extension/esbuild.js on main. Join 02ba5c6c, 497bbf81 and 2b6b0885 if they still wait. Steps: memory note release-and-reload. Afterwards extension/kit/bundle.json must hold rulesSha. CHANGELOG: \"- To-do: marking an item done by its id never closes another item that names that id\"; \"- Set up: other computers get changed working rules every time, also after Ship merged them\"",
-   "at": 1798081315319,
-   "from": "de178498-f904-4144-93de-5246c7e02b4c",
-   "name": "To-do 406: Two small bugs found in the release of 0.21.307 (chat",
-   "short": "Ship To-do 406 in a new version:"
   },
   {
    "id": "0a6942f8",
@@ -1044,7 +1014,10 @@
   "c52cb82f": 1798089614561,
   "fff66d1d": 1798089614561,
   "c2f659f9": 1798089614561,
-  "1047d584": 1798095191771
+  "1047d584": 1798095191771,
+  "02ba5c6c": 1798097016624,
+  "497bbf81": 1798097016624,
+  "3f578e27": 1798097016624
  },
  "order": {
   "ids": [
@@ -1061,7 +1034,68 @@
  },
  "seq": 411,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "594ad760",
+   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
+   "at": 1798016752687,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "blocked",
+   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
+  },
+  {
+   "id": "f793ce2f",
+   "text": "`58fb5bfb`: release this fix after the merge.",
+   "at": 1798068126591,
+   "from": "9e7f8c6f-2a58-4ed7-a4ea-fa9be904e61a",
+   "name": "To-do 401: Agents board",
+   "why": "later"
+  }
+ ],
  "ticked": [
+  {
+   "id": "3f578e27",
+   "text": "Ship To-do 406 in a new version: todo_done matches by id only, and bundle.json keeps rulesSha. Gate: Ship no longer lists worktree to-do-406-two-small-bugs-found-in-the-re-5aa4, and rulesSha is in extension/esbuild.js on main. Join 02ba5c6c, 497bbf81 and 2b6b0885 if they still wait. Steps: memory note release-and-reload. Afterwards extension/kit/bundle.json must hold rulesSha. CHANGELOG: \"- To-do: marking an item done by its id never closes another item that names that id\"; \"- Set up: other computers get changed working rules every time, also after Ship merged them\"",
+   "from": "de178498-f904-4144-93de-5246c7e02b4c",
+   "name": "To-do 406: Two small bugs found in the release of 0.21.307 (chat",
+   "short": "Ship To-do 406 in a new version:",
+   "at": 1798097016624,
+   "shipped": {
+    "sha": "CHANGEL",
+    "subject": "A chat restarted during a usage pause carries on after the reset"
+   }
+  },
+  {
+   "id": "497bbf81",
+   "text": "Release loops typed in a chat's terminal (from To-do 404, worktree to-do-404-autopilot-read-a-time-or-loop-380e). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship, then check that main has extension/src/hub/typed-loop.ts. Take the next free version; put any other release that waits on a finished merge in the same one. CHANGELOG line: \"- Autopilot: a time or loop you type in a Claude chat's own terminal (\\\"2 more hours\\\", \\\"run autopilot for 5 hours\\\") now counts, the same as in the message box\". After the install, type \"2 more hours\" in no real chat; vault raw/hub-live-test proves it instead.",
+   "from": "8de020ee-a606-4772-b2b0-68040d85bfcd",
+   "name": "To-do 404: Autopilot: read a time or loop named in the terminal ",
+   "short": "Release loops typed in a chat's terminal (from To-do...",
+   "run": 409,
+   "auto": true,
+   "stopped": true,
+   "at": 1798097016624,
+   "shipped": {
+    "sha": "CHANGEL",
+    "subject": "A chat restarted during a usage pause carries on after the reset"
+   }
+  },
+  {
+   "id": "02ba5c6c",
+   "text": "Release after Ship merges worktree autopause-and-unpause-sometimes-unpause-1607: next free version (0.21.310 or later), CHANGELOG lines \"A chat restarted during a usage pause carries on after the reset\", \"Resume now ends only the pauses that are on\", \"The 5-hour limit pauses earlier when many agents run, by their models\", \"Run costs use the right prices for Opus 5.6 and Sonnet 5.6\". Check that extension/kit/mods/usage-meter is 0.6.30 or later and matches claude-mods/usage-meter, then package and install. From chat \"Autopause and unpause sometimes unpause\".",
+   "from": "2b450737-e31d-4730-8d73-c0701313a4d6",
+   "name": "Autopause and unpause sometimes unpause",
+   "short": "Release after Ship merges worktree...",
+   "run": 408,
+   "auto": true,
+   "stopped": true,
+   "at": 1798097016624,
+   "shipped": {
+    "sha": "CHANGEL",
+    "subject": "A chat restarted during a usage pause carries on after the reset"
+   }
+  },
   {
    "id": "1047d584",
    "text": "(from To-do 404, aar proposal, needs Kenneth's approval) risk-assess skill: add one paragraph under \"## Run\" in extension/kit/skills/risk-assess/SKILL.md (its only source; claude-mods/kit has none): \"In a worktree that also holds main's uncommitted files, run it in a clean clone: `git clone -q <main> /tmp/<name>`, copy only your changed files over it, run the script there with `< /dev/null`. No commit is needed. In the worktree it scores every copied file and takes 10 to 20 minutes.\" Seen in two chats: the Autopilot Duration release (0.21.302, 20 minutes against 6 s, vault wiki/autopilot-loop.md) and To-do 404 (2026-12-23: 8 minutes with no result, 22 s in the clone).",
@@ -1135,53 +1169,6 @@
    "run": 403,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "58fb5bfb",
-   "text": "Release the Agents board zoom label fix (from To-do 401, worktree to-do-401-agents-board-99dd). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship, then check that main's web/components/switchboard/board.css has align-items: center on .board-zoom .hub-btn. Follow the memory note release-and-reload; ship it in the same version as any other waiting release (0c042fbd, 70f71c9b, 14b456b8, 8f30738b). CHANGELOG line: \"- Agents board: the +, - and Fit labels sit in the middle of their buttons\"",
-   "at": 1798068112248,
-   "by": "8057413d-1178-4090-b544-e23d293d183c",
-   "from": "9e7f8c6f-2a58-4ed7-a4ea-fa9be904e61a",
-   "name": "To-do 401: Agents board",
-   "short": "Release the Agents board zoom label fix (from To-do 401,..."
-  },
-  {
-   "id": "0c042fbd",
-   "text": "Release after To-do 397 merges: CHANGELOG line \"- Phone Home: the Show all label under Needs you sits in the middle of its button\". Start only when the worktree to-do-397-phone-home-simple-view-17cd is gone from trees in Ship's row of /hub/state?fields=ship (it waits for Kenneth to approve its chat), then check that main's simple-home.css has align-items: center on .sh-needs-toggle. Follow the memory note release-and-reload and ship it in the same version as any other open release.",
-   "at": 1798068110932,
-   "by": "8057413d-1178-4090-b544-e23d293d183c",
-   "from": "04798eb8-ac14-4548-8adc-6fdba90ebf47",
-   "name": "To-do 397: Phone Home, Simple view",
-   "short": "Release after To-do 397 merges:",
-   "run": 402,
-   "auto": true
-  },
-  {
-   "id": "8f30738b",
-   "text": "Release the merge fix-up prompt line (from To-do 400, worktree to-do-400-merge-fix-up-prompt-fixuppromp-e432). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship, then check that main's extension/src/hub/git.ts fixUpPrompt has \"every other worktree in\". Follow the memory note release-and-reload; ship it in the same version as any other waiting release (14b456b8, 70f71c9b, 0c042fbd). CHANGELOG line: \"- Ship: a merge fix-up chat also updates the other worktrees that hold main's old copy of a file it changed, so they no longer clash next\"",
-   "at": 1798067800151,
-   "from": "93ae052d-c764-4ed7-aaa0-e638ae9b32ca",
-   "name": "To-do 400: Merge fix-up prompt (fixUpPrompt,...",
-   "short": "Release the merge fix-up prompt line (from To-do 400,..."
-  }
- ],
- "suggested": [
-  {
-   "id": "594ad760",
-   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
-   "at": 1798016752687,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "blocked",
-   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
-  },
-  {
-   "id": "f793ce2f",
-   "text": "`58fb5bfb`: release this fix after the merge.",
-   "at": 1798068126591,
-   "from": "9e7f8c6f-2a58-4ed7-a4ea-fa9be904e61a",
-   "name": "To-do 401: Agents board",
-   "why": "later"
   }
  ]
 }
