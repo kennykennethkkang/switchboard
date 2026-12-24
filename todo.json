@@ -121,14 +121,6 @@
    "short": "Memory map: after a second search, Escape can close the..."
   },
   {
-   "id": "1e042bf8",
-   "text": "(from the merge clash chat for claude-mods To-do 35) Ship merge: a mod's .claude-plugin/plugin.json clashes each time main and a worktree both bump its version. In extension/src/hub/git.ts, mergeThreeWay calls higherVersion only when the file name is package.json; let it cover plugin.json too, with a test next to the package.json one.",
-   "at": 1798101060025,
-   "from": "6bd5e256-df30-4a73-9f68-e36ed6cda713",
-   "name": "Switchboard could not merge this",
-   "short": "(from the merge clash chat for claude-mods To-do 35)..."
-  },
-  {
    "id": "bf44de37",
    "text": "Release the Autopilot wrap-up change (from chat 3e6c907b, merge clash for one-thing-to-make-sure-fa73). Gate: Ship has merged worktree one-thing-to-make-sure-fa73, so it is gone from ship trees in /hub/state?fields=ship; never poll main. 1. Merge its usage-meter change (hooks handoff.ts, indefinite.ts, state.ts and the plugin version, now in extension/kit/mods/usage-meter) into claude-mods/usage-meter. Merge, do not copy over: To-do 413 has uncommitted edits there in hooks/indefinite.ts, hooks/register.ts and tests/usage-meter.test.ts, and both sides are at 0.6.31, so use a higher version. The test \"stop typed in the terminal wraps autopilot up once, then ends it\" changes on purpose. If To-do 413 or 412 is about to merge, release them together. 2. Run claude plugin test ./usage-meter, dry-run the kit bundle in a scratch folder and read the diff. 3. Bump, changelog, package, install. Change note: .switchboard/changes/2026-12-24-one-thing-to-make-sure-fa73.md.",
    "at": 1798103149531,
@@ -1091,7 +1083,8 @@
   "b0b53bb6": 1798104141717,
   "c0a92ffc": 1798104144002,
   "7f71a16c": 1798106275163,
-  "b708b819": 1798115467954
+  "b708b819": 1798115467954,
+  "1e042bf8": 1798115468892
  },
  "order": {
   "ids": [
@@ -1110,15 +1103,24 @@
  "streak": 130,
  "ticked": [
   {
+   "id": "1e042bf8",
+   "text": "(from the merge clash chat for claude-mods To-do 35) Ship merge: a mod's .claude-plugin/plugin.json clashes each time main and a worktree both bump its version. In extension/src/hub/git.ts, mergeThreeWay calls higherVersion only when the file name is package.json; let it cover plugin.json too, with a test next to the package.json one.",
+   "from": "6bd5e256-df30-4a73-9f68-e36ed6cda713",
+   "name": "Switchboard could not merge this",
+   "short": "(from the merge clash chat for claude-mods To-do 35)...",
+   "at": 1798115468892,
+   "by": "da11be74-f954-48fe-a1b4-235730b94178"
+  },
+  {
    "id": "b708b819",
    "text": "Ship reports a false clash when main has not changed a file since copy-main.mjs copied it in (from the autopause merge clash chat, worktree autopause-and-unpause-sometimes-unpause-1607). Cause: startTree in extension/src/hub/git.ts drops the saved copy as merge base when the worktree edited lines that main's uncommitted change also touched (whole() is false), and falls back to the fork commit, so mergeThreeWay sees both sides changed. On 2026-12-23 usage-meter plugin.json, register.ts and hub-service.ts clashed this way while main's blobs equalled refs/worktree/switchboard-base. Fix idea: when main's file equals the saved copy and the worktree's file still holds main's change, take the worktree's copy. Keep the guard for a file put back to the fork and edited again: that one must not take main's change out. Red test first, in extension/test/merge-back.test.ts or worktree.test.ts.",
+   "at": 1798115467954,
+   "by": "da11be74-f954-48fe-a1b4-235730b94178",
    "from": "5173b833-4642-47eb-a3e8-febe2362b33d",
    "name": "Switchboard could not merge this",
    "short": "Ship reports a false clash when main has not changed a...",
    "run": 416,
-   "auto": true,
-   "at": 1798115467954,
-   "by": "da11be74-f954-48fe-a1b4-235730b94178"
+   "auto": true
   },
   {
    "id": "7f71a16c",
@@ -1204,17 +1206,6 @@
    "run": 408,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "1047d584",
-   "text": "(from To-do 404, aar proposal, needs Kenneth's approval) risk-assess skill: add one paragraph under \"## Run\" in extension/kit/skills/risk-assess/SKILL.md (its only source; claude-mods/kit has none): \"In a worktree that also holds main's uncommitted files, run it in a clean clone: `git clone -q <main> /tmp/<name>`, copy only your changed files over it, run the script there with `< /dev/null`. No commit is needed. In the worktree it scores every copied file and takes 10 to 20 minutes.\" Seen in two chats: the Autopilot Duration release (0.21.302, 20 minutes against 6 s, vault wiki/autopilot-loop.md) and To-do 404 (2026-12-23: 8 minutes with no result, 22 s in the clone).",
-   "at": 1798095191771,
-   "by": "51238359-c6ba-44b7-8438-a83a70e1399a",
-   "from": "8de020ee-a606-4772-b2b0-68040d85bfcd",
-   "name": "To-do 404: Autopilot: read a time or loop named in the terminal ",
-   "short": "(from To-do 404, aar proposal, needs Kenneth's approval)...",
-   "run": 410,
-   "auto": true
   }
  ]
 }
