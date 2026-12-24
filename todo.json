@@ -172,6 +172,15 @@
    "name": "Switchboard AI Research Autopilot",
    "why": "blocked",
    "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
+  },
+  {
+   "id": "b0b53bb6-ok",
+   "text": "Bundle the newer kit in a later Switchboard release, after the To-do 35 merge: usage-meter 0.6.31, designer model, qa and designer spawn rule, bench progress lines.",
+   "at": 1798104141717,
+   "from": "d6feee9c-12f1-4d34-9ede-41cb363b55ab",
+   "name": "To-do 407: Release after Ship merges worktree...",
+   "why": "later",
+   "short": "Bundle newer kit in later Switchboard release"
   }
  ],
  "removed": {
@@ -1073,7 +1082,8 @@
   "f793ce2f": 1798103529378,
   "0a6942f8": 1798103531296,
   "2bdbb498": 1798104085545,
-  "594ad760": 1798104135590
+  "594ad760": 1798104135590,
+  "b0b53bb6": 1798104141717
  },
  "order": {
   "ids": [
@@ -1197,15 +1207,6 @@
   }
  ],
  "suggested": [
-  {
-   "id": "b0b53bb6",
-   "text": "Bundle the newer kit in a later Switchboard release, after the To-do 35 merge: usage-meter 0.6.31, designer model, qa and designer spawn rule, bench progress lines.",
-   "at": 1798101082880,
-   "from": "d6feee9c-12f1-4d34-9ede-41cb363b55ab",
-   "name": "To-do 407: Release after Ship merges worktree...",
-   "why": "later",
-   "short": "Bundle newer kit in later Switchboard release"
-  },
   {
    "id": "c0a92ffc",
    "text": "Give one of two usage-meter changes a new number at that release: the worktree one-thing-to-make-sure-fa73 also calls its version 0.6.31.",
