@@ -58,10 +58,14 @@
   {
    "id": "02ba5c6c",
    "text": "Release after Ship merges worktree autopause-and-unpause-sometimes-unpause-1607: next free version (0.21.310 or later), CHANGELOG lines \"A chat restarted during a usage pause carries on after the reset\", \"Resume now ends only the pauses that are on\", \"The 5-hour limit pauses earlier when many agents run, by their models\", \"Run costs use the right prices for Opus 5.6 and Sonnet 5.6\". Check that extension/kit/mods/usage-meter is 0.6.30 or later and matches claude-mods/usage-meter, then package and install. From chat \"Autopause and unpause sometimes unpause\".",
-   "at": 1798076389643,
+   "at": 1798081304246,
    "from": "2b450737-e31d-4730-8d73-c0701313a4d6",
    "name": "Autopause and unpause sometimes unpause",
-   "short": "Release after Ship merges worktree..."
+   "short": "Release after Ship merges worktree...",
+   "chat": "d6feee9c-12f1-4d34-9ede-41cb363b55ab",
+   "host": "62903adf5e340f87",
+   "run": 407,
+   "auto": true
   },
   {
    "id": "497bbf81",
@@ -991,38 +995,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 406,
+ "seq": 407,
  "streak": 130,
- "suggested": [
-  {
-   "id": "594ad760",
-   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
-   "at": 1798016752687,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "blocked",
-   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
-  },
-  {
-   "id": "f793ce2f",
-   "text": "`58fb5bfb`: release this fix after the merge.",
-   "at": 1798068126591,
-   "from": "9e7f8c6f-2a58-4ed7-a4ea-fa9be904e61a",
-   "name": "To-do 401: Agents board",
-   "why": "later"
-  }
- ],
  "ticked": [
   {
    "id": "d1f702d9",
    "text": "Two small bugs found in the release of 0.21.307 (chat To-do 402). 1. todo_done with an id that is no longer open closes another item whose text names that id: findItem in extension/src/hub/todo.ts falls back to text.includes(key). On 2026-12-23 todo_done 70f71c9b closed 58fb5bfb this way. Fix: when toolStep gets c.id, match by id only, in todo and in suggested; say \"already done\" when the id is in ticked. Keep the text search for c.text. 2. bundleKit in extension/esbuild.js keeps the old rulesVersion when extension/kit/rules.md already has the new text, which is so whenever Ship merges a worktree that edited both copies of rules.md; copies installed elsewhere then never get the new rules (decideRules in extension/src/hub/rules.ts takes the version). Fix idea: keep a hash of the bundled rules in bundle.json and compare with that. Red test first for each.",
+   "at": 1798081302989,
+   "by": "de178498-f904-4144-93de-5246c7e02b4c",
    "from": "8057413d-1178-4090-b544-e23d293d183c",
    "name": "To-do 402: Release after To-do 397 merges",
    "short": "Two small bugs found in the release of 0.21.307 (chat...",
    "run": 406,
-   "auto": true,
-   "at": 1798081302989,
-   "by": "de178498-f904-4144-93de-5246c7e02b4c"
+   "auto": true
   },
   {
    "id": "e2040e00",
@@ -1111,6 +1096,25 @@
    "short": "Agents board:",
    "run": 401,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "594ad760",
+   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
+   "at": 1798016752687,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "blocked",
+   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
+  },
+  {
+   "id": "f793ce2f",
+   "text": "`58fb5bfb`: release this fix after the merge.",
+   "at": 1798068126591,
+   "from": "9e7f8c6f-2a58-4ed7-a4ea-fa9be904e61a",
+   "name": "To-do 401: Agents board",
+   "why": "later"
   }
  ]
 }
