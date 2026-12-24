@@ -58,10 +58,14 @@
   {
    "id": "03a208c6",
    "text": "Autopilot: read a time or loop named in the terminal of a running Claude chat (from chat 'Autopilot Duration Setup Fix', 3e465f1e). Today only the message box calls namedPick (extension/src/hub/loop.ts, web/components/switchboard/message-box.tsx); in the terminal the usage-meter mod reads only \"stop\" (noteWrap, hooks/indefinite.ts). \"2 more hours\" or \"run autopilot for 5 hours\" typed there should set the same time. Limits: hub-loop is PANEL_ONLY, so an agent must not be able to change a loop this way (only a prompt Kenneth typed counts), and a message sent from the box must not count twice (\"2 more hours\" would add 4). Start after Ship has merged worktree autopilot-duration-setup-fix-3600, since main does not have the parser yet. Tests: extension/test/loop.test.ts, claude plugin test ./usage-meter, live run with vault raw/claude-live-test.",
-   "at": 1798038550252,
+   "at": 1798071062685,
    "from": "3e465f1e-13a3-4de3-b43f-6b9b40e4468d",
    "name": "Autopilot Duration Setup Fix",
-   "short": "Autopilot: read a time or loop named in the terminal of..."
+   "short": "Autopilot: read a time or loop named in the terminal of...",
+   "chat": "8de020ee-a606-4772-b2b0-68040d85bfcd",
+   "host": "62903adf5e340f87",
+   "run": 404,
+   "auto": true
   },
   {
    "id": "212b1aa1",
@@ -974,7 +978,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 403,
+ "seq": 404,
  "streak": 130,
  "ticked": [
   {
