@@ -153,18 +153,6 @@
    "stopped": true
   },
   {
-   "id": "4ce87b79",
-   "text": "Release the Approve gate scratch file fix (from To-do 434, worktree to-do-434-approve-before-applying-151c). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship, then check that main's extension/src/hub/approve.ts NOTE_PATH starts with ^(\\/private)?\\/tmp\\/. Ship it in one version with any other merged fix that waits for a release (9f3bc8a0, 1953fa0d). In the same release correct claude-mods/kit/skills/aar/SKILL.md line 45: drop \"; a scratch file written after the aar, /tmp included, counts as a work edit and the Approve question is refused\", since /tmp and /private/tmp files no longer count (a plain mktemp file under /var/folders and a repo edit still do). CHANGELOG line: \"Approve: a scratch file in /tmp written after the aar no longer blocks the Approve question\". After the install, update the How often paragraph of the memory note standup-before-approve, which still says to write scratch scripts before the aar.",
-   "at": 1798153856568,
-   "from": "fa84d04f-83a4-45fb-b61d-aa39488100d6",
-   "name": "To-do 434: Approve before applying",
-   "short": "Release the Approve gate scratch file fix (from To-do...",
-   "chat": "a531d0ba-58a4-47b0-85d4-486f9e9c5c0a",
-   "host": "62903adf5e340f87",
-   "run": 437,
-   "auto": true
-  },
-  {
    "id": "5e2f333b-ok",
    "text": "To-do 420 finishes the 0.21.312 release after this merge.",
    "at": 1798152583878,
@@ -1129,7 +1117,8 @@
   "5e2f333b": 1798152583878,
   "2c34b5db": 1798152585432,
   "50e5cbc4": 1798152587538,
-  "7337b788": 1798153846926
+  "7337b788": 1798153846926,
+  "4ce87b79": 1798154231745
  },
  "order": {
   "ids": [
@@ -1147,6 +1136,17 @@
  "seq": 437,
  "streak": 130,
  "ticked": [
+  {
+   "id": "4ce87b79",
+   "text": "Release the Approve gate scratch file fix (from To-do 434, worktree to-do-434-approve-before-applying-151c). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship, then check that main's extension/src/hub/approve.ts NOTE_PATH starts with ^(\\/private)?\\/tmp\\/. Ship it in one version with any other merged fix that waits for a release (9f3bc8a0, 1953fa0d). In the same release correct claude-mods/kit/skills/aar/SKILL.md line 45: drop \"; a scratch file written after the aar, /tmp included, counts as a work edit and the Approve question is refused\", since /tmp and /private/tmp files no longer count (a plain mktemp file under /var/folders and a repo edit still do). CHANGELOG line: \"Approve: a scratch file in /tmp written after the aar no longer blocks the Approve question\". After the install, update the How often paragraph of the memory note standup-before-approve, which still says to write scratch scripts before the aar.",
+   "from": "fa84d04f-83a4-45fb-b61d-aa39488100d6",
+   "name": "To-do 434: Approve before applying",
+   "short": "Release the Approve gate scratch file fix (from To-do...",
+   "run": 437,
+   "auto": true,
+   "at": 1798154231745,
+   "by": "a531d0ba-58a4-47b0-85d4-486f9e9c5c0a"
+  },
   {
    "id": "7337b788",
    "text": "Left lines of a chat that pauses for the usage limit become to-dos, and nothing closes them when that chat resumes and does them itself. Seen 2026-12-24: chat af2623f1 (Clear Card UI UX overhaul, clearcard) paused 2026-12-23 23:45 UTC with six Left lines, resumed about 25 minutes later and finished them. The saved lines then started To-do 123 (93762a04-ok), 124 (83fd980e-ok) and 125 (5015f15f-ok), and each found its work already done; 125 closed the last two, d34063cf-ok and 66db3c0c-ok, by hand. Wanted: while the source chat is paused for a limit and will resume, do not start a chat on its Left lines, and drop or recheck them once it resumes. Cause not read in the code yet: find where Left lines are saved with why \"later\" and a from chat id. Test: a paused chat with Left lines that resumes leaves no open to-do from that pause.",
@@ -1242,18 +1242,6 @@
    "from": "da11be74-f954-48fe-a1b4-235730b94178",
    "name": "To-do 416: Ship reports a false clash when main has not changed ",
    "short": "Release the Ship false clash fix (from To-do 416,..."
-  },
-  {
-   "id": "59df981e",
-   "text": "Release after Ship merges worktree one-thing-to-make-sure-fa73 (gate: gone from trees in GET /hub/state?fields=ship): Autopilot finishes its item before it stops, and Auto reads what a message asks for. 1. Bump, package and install; join another waiting release if one is open. CHANGELOG lines: \"Autopilot: switched off, or out of time, it finishes the item it is on and what belongs to it, then stops. End now stops it at once\" / \"Goal loop: switched off mid-item, the chat finishes that item\" / \"New chat and Home: Auto reads what you ask for, so writing about autopilot does not start it. Turn mode always wins\" / \"New chat: a loop picked, or Cancel pressed, while Start waits on Tidy now counts\". 2. Copy the usage-meter change (hooks/indefinite.ts, handoff.ts, state.ts, plugin.json 0.6.31) from extension/kit/mods into ~/Documents/GitHub/claude-mods/usage-meter, keeping that copy's own wording (\"Kenneth\" for \"the user\"). In its tests/usage-meter.test.ts, test \"stop typed in the terminal wraps autopilot up once\", change the second answer 'wrapped' to 'Autopilot: stopped'; claude plugin test then gives 172 pass. 3. Live check: write a New chat message about the autopilot feature (Auto must say Turn), then switch a running Autopilot off mid-item, once in a Claude chat and once in a Codex chat (neither the Codex path nor two windows was tested live). 4. Then drop the status line in memory note loop-word-reading-tests and index it.",
-   "at": 1798122976233,
-   "by": "1c0e2cb4-6b50-40ee-8dc5-79fafa497be6",
-   "from": "bb85260c-1181-49c4-aaa7-ed9633650fd6",
-   "name": "One thing to make sure",
-   "short": "Release after Ship merges worktree...",
-   "run": 418,
-   "auto": true,
-   "stopped": true
   }
  ]
 }
