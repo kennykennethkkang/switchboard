@@ -130,10 +130,14 @@
   {
    "id": "297f416d",
    "text": "Agents map, Code map and the old ?mem=3d memory graph: Escape can close the whole map instead of only the open card, and the page stays on the map address with no map. Same cause as To-do 423: Chromium and WebKit send a dialog cancel with cancelable false after a couple were stopped. Measured on the demo at 1280x800: Code (flow-map.tsx) pick a part, focus the Code button in the map bar, Escape, repeat: the 3rd closes it in Chromium; ?mem=3d (memory.tsx) the 3rd in Chromium and WebKit. Agents (board.tsx) has the same code but was not run. Their React onKeyDown misses presses while focus is on the map bar (portaled in) or on the page body. Fix as Shell in web/components/switchboard/memory-kit.tsx does: a document keydown listener that acts only while its dialog is the only modal one.",
-   "at": 1798127140686,
+   "at": 1798127928642,
    "from": "9870414c-8660-4f14-9dca-ed2cfa45f397",
    "name": "To-do 423: Memory map: after a second search, Escape can close t",
-   "short": "Agents map, Code map and the old ?mem=3d memory graph:"
+   "short": "Agents map, Code map and the old ?mem=3d memory graph:",
+   "chat": "06e9a855-5405-40ff-bd12-a5540679bc90",
+   "host": "62903adf5e340f87",
+   "run": 429,
+   "auto": true
   },
   {
    "id": "41ea2736",
@@ -1095,7 +1099,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 428,
+ "seq": 429,
  "streak": 130,
  "ticked": [
   {
