@@ -155,15 +155,14 @@
   {
    "id": "2c34b5db-ok",
    "text": "Keep the Memory map edges clear of the notch on a phone held sideways.",
-   "at": 1798154246438,
+   "at": 1798154366439,
    "from": "51dea89b-f3cd-42bf-a1cd-73db4d6a201b",
    "name": "To-do 422: Memory map on small screens, demo...",
    "why": "later",
    "short": "Keep Memory map edges clear of notch on sideways phones",
-   "chat": "1b087272-bf8e-4919-9af3-344f51a2226f",
-   "host": "62903adf5e340f87",
    "run": 438,
-   "auto": true
+   "auto": true,
+   "stopped": true
   },
   {
    "id": "50e5cbc4-ok",
