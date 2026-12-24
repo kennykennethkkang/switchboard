@@ -120,17 +120,6 @@
    "stopped": true
   },
   {
-   "id": "9f3bc8a0",
-   "text": "Release the Code tab side notch fix (from To-do 421, worktree to-do-421-code-tab-fm-bar-in-web-compone-deb5). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship, then check that main's web/components/switchboard/flow-map.css has \"288px + max(12px\". Join another waiting release if one is open. Bump, package and install. CHANGELOG lines: \"Code map: on a phone on its side, the title and Find stay clear of the side notches and the Memory button\"; \"Code map: a long project name no longer runs under Find\"",
-   "at": 1798127913876,
-   "from": "2af1771a-3f82-4dcd-a132-2cda1cc5e28f",
-   "name": "To-do 421: Code tab: .fm-bar in web/components/switchboard/flow-",
-   "short": "Release the Code tab side notch fix (from To-do 421,...",
-   "run": 428,
-   "auto": true,
-   "stopped": true
-  },
-  {
    "id": "297f416d",
    "text": "Agents map, Code map and the old ?mem=3d memory graph: Escape can close the whole map instead of only the open card, and the page stays on the map address with no map. Same cause as To-do 423: Chromium and WebKit send a dialog cancel with cancelable false after a couple were stopped. Measured on the demo at 1280x800: Code (flow-map.tsx) pick a part, focus the Code button in the map bar, Escape, repeat: the 3rd closes it in Chromium; ?mem=3d (memory.tsx) the 3rd in Chromium and WebKit. Agents (board.tsx) has the same code but was not run. Their React onKeyDown misses presses while focus is on the map bar (portaled in) or on the page body. Fix as Shell in web/components/switchboard/memory-kit.tsx does: a document keydown listener that acts only while its dialog is the only modal one.",
    "at": 1798128048734,
@@ -1121,7 +1110,8 @@
   "8550015c": 1798123819993,
   "b638762f": 1798125352790,
   "0a2851ca": 1798127258557,
-  "da380105": 1798144369548
+  "da380105": 1798144369548,
+  "9f3bc8a0": 1798147467494
  },
  "order": {
   "ids": [
@@ -1138,7 +1128,47 @@
  },
  "seq": 434,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "5e2f333b",
+   "text": "To-do 420 finishes the 0.21.312 release after this merge.",
+   "at": 1798144369548,
+   "from": "b2a3b316-611c-4279-b249-85722cd00191",
+   "name": "Switchboard could not merge this",
+   "why": "later"
+  },
+  {
+   "id": "2c34b5db",
+   "text": "Keep the Memory map edges clear of the notch on a phone held sideways.",
+   "at": 1798144382610,
+   "from": "51dea89b-f3cd-42bf-a1cd-73db4d6a201b",
+   "name": "To-do 422: Memory map on small screens, demo...",
+   "why": "later",
+   "short": "Keep Memory map edges clear of notch on sideways phones"
+  },
+  {
+   "id": "50e5cbc4",
+   "text": "Make the Find a note results scroll on the Memory map. At 667x375, 2 of 8 are off screen.",
+   "at": 1798144382610,
+   "from": "51dea89b-f3cd-42bf-a1cd-73db4d6a201b",
+   "name": "To-do 422: Memory map on small screens, demo...",
+   "why": "later",
+   "short": "Make Find a note results scroll on the Memory map"
+  }
+ ],
  "ticked": [
+  {
+   "id": "9f3bc8a0",
+   "text": "Release the Code tab side notch fix (from To-do 421, worktree to-do-421-code-tab-fm-bar-in-web-compone-deb5). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship, then check that main's web/components/switchboard/flow-map.css has \"288px + max(12px\". Join another waiting release if one is open. Bump, package and install. CHANGELOG lines: \"Code map: on a phone on its side, the title and Find stay clear of the side notches and the Memory button\"; \"Code map: a long project name no longer runs under Find\"",
+   "from": "2af1771a-3f82-4dcd-a132-2cda1cc5e28f",
+   "name": "To-do 421: Code tab: .fm-bar in web/components/switchboard/flow-",
+   "short": "Release the Code tab side notch fix (from To-do 421,...",
+   "run": 428,
+   "auto": true,
+   "stopped": true,
+   "at": 1798147467494,
+   "by": "8987d91f-5cda-4bfe-8c7e-c26a144cfaa3"
+  },
   {
    "id": "0a2851ca",
    "text": "Memory map: after a second search, Escape can close the whole Memory view, not only the note. At 1280x800: search \"dash\", Enter, click the search box, Escape closes the note; repeat, and the second Escape closes the dialog with the note still open. Chromium and WebKit. Cause not known, not confirmed on a build from before To-do 412. Start at onCancel and onEsc in Shell (memory kit) and memory-c1.tsx. (from To-do 412, worktree to-do-412-map-tabs-older-layout-faults-f-68f2; build on its merged files, so check Ship merged it or run copy-main.mjs first)",
@@ -1228,43 +1258,6 @@
    "name": "To-do 407: Release after Ship merges worktree...",
    "why": "later",
    "short": "Renumber one usage-meter 0.6.31 change at release"
-  },
-  {
-   "id": "b0b53bb6-ok",
-   "text": "Bundle the newer kit in a later Switchboard release, after the To-do 35 merge: usage-meter 0.6.31, designer model, qa and designer spawn rule, bench progress lines.",
-   "at": 1798122600839,
-   "from": "d6feee9c-12f1-4d34-9ede-41cb363b55ab",
-   "name": "To-do 407: Release after Ship merges worktree...",
-   "why": "later",
-   "short": "Bundle newer kit in later Switchboard release"
-  }
- ],
- "suggested": [
-  {
-   "id": "5e2f333b",
-   "text": "To-do 420 finishes the 0.21.312 release after this merge.",
-   "at": 1798144369548,
-   "from": "b2a3b316-611c-4279-b249-85722cd00191",
-   "name": "Switchboard could not merge this",
-   "why": "later"
-  },
-  {
-   "id": "2c34b5db",
-   "text": "Keep the Memory map edges clear of the notch on a phone held sideways.",
-   "at": 1798144382610,
-   "from": "51dea89b-f3cd-42bf-a1cd-73db4d6a201b",
-   "name": "To-do 422: Memory map on small screens, demo...",
-   "why": "later",
-   "short": "Keep Memory map edges clear of notch on sideways phones"
-  },
-  {
-   "id": "50e5cbc4",
-   "text": "Make the Find a note results scroll on the Memory map. At 667x375, 2 of 8 are off screen.",
-   "at": 1798144382610,
-   "from": "51dea89b-f3cd-42bf-a1cd-73db4d6a201b",
-   "name": "To-do 422: Memory map on small screens, demo...",
-   "why": "later",
-   "short": "Make Find a note results scroll on the Memory map"
   }
  ]
 }
