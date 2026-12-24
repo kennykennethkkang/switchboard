@@ -58,10 +58,14 @@
   {
    "id": "b708b819",
    "text": "Ship reports a false clash when main has not changed a file since copy-main.mjs copied it in (from the autopause merge clash chat, worktree autopause-and-unpause-sometimes-unpause-1607). Cause: startTree in extension/src/hub/git.ts drops the saved copy as merge base when the worktree edited lines that main's uncommitted change also touched (whole() is false), and falls back to the fork commit, so mergeThreeWay sees both sides changed. On 2026-12-23 usage-meter plugin.json, register.ts and hub-service.ts clashed this way while main's blobs equalled refs/worktree/switchboard-base. Fix idea: when main's file equals the saved copy and the worktree's file still holds main's change, take the worktree's copy. Keep the guard for a file put back to the fork and edited again: that one must not take main's change out. Red test first, in extension/test/merge-back.test.ts or worktree.test.ts.",
-   "at": 1798090534370,
+   "at": 1798106281465,
    "from": "5173b833-4642-47eb-a3e8-febe2362b33d",
    "name": "Switchboard could not merge this",
-   "short": "Ship reports a false clash when main has not changed a..."
+   "short": "Ship reports a false clash when main has not changed a...",
+   "chat": "da11be74-f954-48fe-a1b4-235730b94178",
+   "host": "62903adf5e340f87",
+   "run": 416,
+   "auto": true
   },
   {
    "id": "1c951e24",
@@ -1113,19 +1117,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 415,
+ "seq": 416,
  "streak": 130,
  "ticked": [
   {
    "id": "7f71a16c",
    "text": "A message-box prompt to a Claude chat in Autopilot or Goal rounds waits until the run ends or rests (from To-do 404, worktree to-do-404-autopilot-read-a-time-or-loop-380e). Cause, read in the code: deliver() in usage-meter hooks/feed.ts uses $.prompt.submit, which Claude Code holds until the turn ends, and indefiniteStop in hooks/indefinite.ts blocks each Stop, so all rounds are one turn. Seen in a live run on 2026-12-23 with 8 s rounds: sent 44:55, a round started 44:59, delivered 45:07 when the short-round rest let the turn end. Real rounds are longer and get no such rest, so it can take hours; prove that first with rounds over 20 s in vault raw/hub-live-test. A prompt typed in the terminal arrives at the next tool call. The box prompt should reach the chat by the end of its current round and the run should go on after it. usage-meter lives in claude-mods/usage-meter; worktree autopause-and-unpause-sometimes-unpause-1607 holds 0.6.30 of it, so check that it is merged and take 0.6.31 or later.",
+   "at": 1798106275163,
+   "by": "72341bcd-c1d2-4ec8-8611-8a9225ef4c05",
    "from": "8de020ee-a606-4772-b2b0-68040d85bfcd",
    "name": "To-do 404: Autopilot: read a time or loop named in the terminal ",
    "short": "A message-box prompt to a Claude chat in Autopilot or...",
    "run": 415,
-   "auto": true,
-   "at": 1798106275163,
-   "by": "72341bcd-c1d2-4ec8-8611-8a9225ef4c05"
+   "auto": true
   },
   {
    "id": "2bdbb498",
