@@ -59,11 +59,11 @@
    "id": "7f71a16c",
    "text": "A message-box prompt to a Claude chat in Autopilot or Goal rounds waits until the run ends or rests (from To-do 404, worktree to-do-404-autopilot-read-a-time-or-loop-380e). Cause, read in the code: deliver() in usage-meter hooks/feed.ts uses $.prompt.submit, which Claude Code holds until the turn ends, and indefiniteStop in hooks/indefinite.ts blocks each Stop, so all rounds are one turn. Seen in a live run on 2026-12-23 with 8 s rounds: sent 44:55, a round started 44:59, delivered 45:07 when the short-round rest let the turn end. Real rounds are longer and get no such rest, so it can take hours; prove that first with rounds over 20 s in vault raw/hub-live-test. A prompt typed in the terminal arrives at the next tool call. The box prompt should reach the chat by the end of its current round and the run should go on after it. usage-meter lives in claude-mods/usage-meter; worktree autopause-and-unpause-sometimes-unpause-1607 holds 0.6.30 of it, so check that it is merged and take 0.6.31 or later.",
    "at": 1798104090726,
+   "chat": "72341bcd-c1d2-4ec8-8611-8a9225ef4c05",
+   "host": "62903adf5e340f87",
    "from": "8de020ee-a606-4772-b2b0-68040d85bfcd",
    "name": "To-do 404: Autopilot: read a time or loop named in the terminal ",
    "short": "A message-box prompt to a Claude chat in Autopilot or...",
-   "chat": "72341bcd-c1d2-4ec8-8611-8a9225ef4c05",
-   "host": "62903adf5e340f87",
    "run": 415,
    "auto": true
   },
@@ -163,6 +163,15 @@
    "from": "04721555-a800-4623-a9fb-5369ba3822a2",
    "name": "To-do 413: Autopilot: read more ways to say stop in a Claude cha",
    "short": "Release more ways to say stop in a Claude chat's..."
+  },
+  {
+   "id": "594ad760-ok",
+   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
+   "at": 1798104135590,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "blocked",
+   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
   }
  ],
  "removed": {
@@ -1063,7 +1072,8 @@
   "908ae16f": 1798099746052,
   "f793ce2f": 1798103529378,
   "0a6942f8": 1798103531296,
-  "2bdbb498": 1798104085545
+  "2bdbb498": 1798104085545,
+  "594ad760": 1798104135590
  },
  "order": {
   "ids": [
@@ -1187,15 +1197,6 @@
   }
  ],
  "suggested": [
-  {
-   "id": "594ad760",
-   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
-   "at": 1798016752687,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "blocked",
-   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
-  },
   {
    "id": "b0b53bb6",
    "text": "Bundle the newer kit in a later Switchboard release, after the To-do 35 merge: usage-meter 0.6.31, designer model, qa and designer spawn rule, bench progress lines.",
