@@ -82,6 +82,14 @@
    "from": "8057413d-1178-4090-b544-e23d293d183c",
    "name": "To-do 402: Release after To-do 397 merges",
    "short": "Two small bugs found in the release of 0.21.307 (chat..."
+  },
+  {
+   "id": "02ba5c6c",
+   "text": "Release after Ship merges worktree autopause-and-unpause-sometimes-unpause-1607: next free version (0.21.310 or later), CHANGELOG lines \"A chat restarted during a usage pause carries on after the reset\", \"Resume now ends only the pauses that are on\", \"The 5-hour limit pauses earlier when many agents run, by their models\", \"Run costs use the right prices for Opus 5.6 and Sonnet 5.6\". Check that extension/kit/mods/usage-meter is 0.6.30 or later and matches claude-mods/usage-meter, then package and install. From chat \"Autopause and unpause sometimes unpause\".",
+   "at": 1798076389643,
+   "from": "2b450737-e31d-4730-8d73-c0701313a4d6",
+   "name": "Autopause and unpause sometimes unpause",
+   "short": "Release after Ship merges worktree..."
   }
  ],
  "removed": {
