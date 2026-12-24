@@ -106,6 +106,14 @@
    "from": "ea92ed74-f61d-4f65-ac57-2fc8cfd41eb5",
    "name": "To-do 405: Map page at 390 and 430",
    "short": "Release the Map switch fix (from To-do 405, worktree..."
+  },
+  {
+   "id": "908ae16f",
+   "text": "Map tabs, older layout faults found in To-do 405 (demo: /?view=coder&demo=1). 1. #map-memory at 390 and 430: the Legend label sits 13 px above the middle of its 44 px box, and the note rows' labels 8.5 px (ui-check probe/off-center). 2. #map-board at 390 and 430: the yellow counts in .board-meta are cut 2 px at the top by its overflow hidden and sit above their words. 3. flow-map.css .fm-bar is fixed at top 0 and ignores safe-area-inset-top, so on a touch screen wider than 760 px with a top inset the Code title and Find sit higher than the switch (seen with a simulated 24 px inset). 4. #map-memory at 844x390 touch (landscape phone): the map area has zero height.",
+   "at": 1798078775619,
+   "from": "ea92ed74-f61d-4f65-ac57-2fc8cfd41eb5",
+   "name": "To-do 405: Map page at 390 and 430",
+   "short": "Map tabs, older layout faults found in To-do 405 (demo:"
   }
  ],
  "removed": {
