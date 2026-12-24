@@ -155,6 +155,14 @@
    "from": "4b081a92-a715-4fc2-a1f2-a08c4143e9b2",
    "name": "To-do 412: Map tabs, older layout faults found in To-do 405 (dem",
    "short": "Memory map: after a second search, Escape can close the..."
+  },
+  {
+   "id": "1e042bf8",
+   "text": "(from the merge clash chat for claude-mods To-do 35) Ship merge: a mod's .claude-plugin/plugin.json clashes each time main and a worktree both bump its version. In extension/src/hub/git.ts, mergeThreeWay calls higherVersion only when the file name is package.json; let it cover plugin.json too, with a test next to the package.json one.",
+   "at": 1798101060025,
+   "from": "6bd5e256-df30-4a73-9f68-e36ed6cda713",
+   "name": "Switchboard could not merge this",
+   "short": "(from the merge clash chat for claude-mods To-do 35)..."
   }
  ],
  "removed": {
