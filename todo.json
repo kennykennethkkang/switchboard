@@ -153,14 +153,6 @@
    "stopped": true
   },
   {
-   "id": "5e2f333b-ok",
-   "text": "To-do 420 finishes the 0.21.312 release after this merge.",
-   "at": 1798152583878,
-   "from": "b2a3b316-611c-4279-b249-85722cd00191",
-   "name": "Switchboard could not merge this",
-   "why": "later"
-  },
-  {
    "id": "2c34b5db-ok",
    "text": "Keep the Memory map edges clear of the notch on a phone held sideways.",
    "at": 1798152585432,
@@ -1118,7 +1110,8 @@
   "2c34b5db": 1798152585432,
   "50e5cbc4": 1798152587538,
   "7337b788": 1798153846926,
-  "4ce87b79": 1798154231745
+  "4ce87b79": 1798154231745,
+  "5e2f333b-ok": 1798154231947
  },
  "order": {
   "ids": [
@@ -1137,15 +1130,24 @@
  "streak": 130,
  "ticked": [
   {
+   "id": "5e2f333b-ok",
+   "text": "To-do 420 finishes the 0.21.312 release after this merge.",
+   "from": "b2a3b316-611c-4279-b249-85722cd00191",
+   "name": "Switchboard could not merge this",
+   "why": "later",
+   "at": 1798154231947,
+   "by": "a531d0ba-58a4-47b0-85d4-486f9e9c5c0a"
+  },
+  {
    "id": "4ce87b79",
    "text": "Release the Approve gate scratch file fix (from To-do 434, worktree to-do-434-approve-before-applying-151c). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship, then check that main's extension/src/hub/approve.ts NOTE_PATH starts with ^(\\/private)?\\/tmp\\/. Ship it in one version with any other merged fix that waits for a release (9f3bc8a0, 1953fa0d). In the same release correct claude-mods/kit/skills/aar/SKILL.md line 45: drop \"; a scratch file written after the aar, /tmp included, counts as a work edit and the Approve question is refused\", since /tmp and /private/tmp files no longer count (a plain mktemp file under /var/folders and a repo edit still do). CHANGELOG line: \"Approve: a scratch file in /tmp written after the aar no longer blocks the Approve question\". After the install, update the How often paragraph of the memory note standup-before-approve, which still says to write scratch scripts before the aar.",
+   "at": 1798154231745,
+   "by": "a531d0ba-58a4-47b0-85d4-486f9e9c5c0a",
    "from": "fa84d04f-83a4-45fb-b61d-aa39488100d6",
    "name": "To-do 434: Approve before applying",
    "short": "Release the Approve gate scratch file fix (from To-do...",
    "run": 437,
-   "auto": true,
-   "at": 1798154231745,
-   "by": "a531d0ba-58a4-47b0-85d4-486f9e9c5c0a"
+   "auto": true
   },
   {
    "id": "7337b788",
@@ -1233,15 +1235,6 @@
    "short": "Code tab: .fm-bar in web/components/switchboard/flow-map....",
    "run": 421,
    "auto": true
-  },
-  {
-   "id": "df3d7c4a",
-   "text": "Release the Ship false clash fix (from To-do 416, worktree to-do-416-ship-reports-a-false-clash-whe-f365). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship; then check that main's extension/ask/copy-main.mjs has switchboard-copied. Join bf44de37, 59df981e, 3fef14ed or 84242236 if one of them releases first; if a release already carries it, only do step 2. 1. Bump, package and install. CHANGELOG lines: \"Ship: a worktree that edited lines main had changed merges when main left those lines alone since the copy\" / \"Ship: two version bumps of a mod's plugin.json no longer clash\". 2. After the install, check that ~/.claude/switchboard/ask/copy-main.mjs has switchboard-copied, then run it once inside each worktree still in git worktree list, so copies not edited yet get their note. Tell a live chat there first.",
-   "at": 1798122977011,
-   "by": "1c0e2cb4-6b50-40ee-8dc5-79fafa497be6",
-   "from": "da11be74-f954-48fe-a1b4-235730b94178",
-   "name": "To-do 416: Ship reports a false clash when main has not changed ",
-   "short": "Release the Ship false clash fix (from To-do 416,..."
   }
  ]
 }
