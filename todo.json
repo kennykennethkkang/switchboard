@@ -67,18 +67,6 @@
    "stopped": true
   },
   {
-   "id": "84242236",
-   "text": "Release the Map tabs layout fixes (from To-do 412, worktree to-do-412-map-tabs-older-layout-faults-f-68f2; build on its merged files, so check Ship merged it or run copy-main.mjs first). Wait until Ship merged that worktree, then bump, package and install. CHANGELOG lines: \"Memory map: on a phone, the Legend and note labels sit in the middle of their boxes\"; \"Memory map: on a phone on its side the map shows, and the panels open over it\"; \"Memory map: picking a search result shuts the panels on small screens\"; \"Agents board: the yellow counts are whole and in line with their words\"; \"Code map: the title and Find line up with the switch under a top inset\".",
-   "at": 1798117816977,
-   "chat": "1c0e2cb4-6b50-40ee-8dc5-79fafa497be6",
-   "host": "62903adf5e340f87",
-   "from": "4b081a92-a715-4fc2-a1f2-a08c4143e9b2",
-   "name": "To-do 412: Map tabs, older layout faults found in To-do 405 (dem",
-   "short": "Release the Map tabs layout fixes (from To-do 412,...",
-   "run": 420,
-   "auto": true
-  },
-  {
    "id": "8550015c",
    "text": "Code tab: .fm-bar in web/components/switchboard/flow-map.css is fixed at left 300px and ignores safe-area-inset-left, but .map-bar shifts by it, so on a phone on its side with a side notch the title \"Code\" overlaps the Memory button. Seen at 844x390 touch with left and right insets of 59 px (CDP Emulation.setSafeAreaInsetsOverride) on demo /?view=coder&demo=1#map-flow. (from To-do 412, worktree to-do-412-map-tabs-older-layout-faults-f-68f2; build on its merged files, so check Ship merged it or run copy-main.mjs first)",
    "at": 1798101034009,
@@ -159,6 +147,7 @@
   "60191406": 1793870136284,
   "62887498": 1795950375806,
   "77023770": 1797986485366,
+  "84242236": 1798122975666,
   "88264666": 1793822810406,
   "4323189c": 1793339057827,
   "2af925c8": 1793349145205,
@@ -1077,16 +1066,23 @@
  "streak": 130,
  "ticked": [
   {
+   "id": "84242236",
+   "text": "Release the Map tabs layout fixes (from To-do 412, worktree to-do-412-map-tabs-older-layout-faults-f-68f2; build on its merged files, so check Ship merged it or run copy-main.mjs first). Wait until Ship merged that worktree, then bump, package and install. CHANGELOG lines: \"Memory map: on a phone, the Legend and note labels sit in the middle of their boxes\"; \"Memory map: on a phone on its side the map shows, and the panels open over it\"; \"Memory map: picking a search result shuts the panels on small screens\"; \"Agents board: the yellow counts are whole and in line with their words\"; \"Code map: the title and Find line up with the switch under a top inset\".",
+   "from": "4b081a92-a715-4fc2-a1f2-a08c4143e9b2",
+   "name": "To-do 412: Map tabs, older layout faults found in To-do 405 (dem",
+   "short": "Release the Map tabs layout fixes (from To-do 412,...",
+   "run": 420,
+   "auto": true,
+   "at": 1798122975666,
+   "by": "1c0e2cb4-6b50-40ee-8dc5-79fafa497be6"
+  },
+  {
    "id": "ccbc2b1c",
    "text": "Publish vsix with the To-do 417 bugfix. First confirm Ship merged folder to-do-417-*-3218 (its row vanished from trees). Write under a fresh heading: \"Autopilot: a chat that waits out a usage pause keeps its to-do item, so no second chat starts on it\". Bump number, run both suites, bundle, install extension, verify the built dist contains \"payload.paused\", reload quiet windows. Combine with other pending publishes.",
    "at": 1798122600839,
    "from": "bccaa1c2-6e9a-451b-bc89-6496b8507658",
    "name": "To-do 417: Autopilot starts a second chat on a to-do whose chat.",
-   "short": "Publish vsix with the To-do 417 bugfix.",
-   "shipped": {
-    "sha": "CHANGEL",
-    "subject": "Memory map: on a phone, the Legend and note labels sit in the middle of their boxes"
-   }
+   "short": "Publish vsix with the To-do 417 bugfix."
   },
   {
    "id": "0c3e4fb8",
@@ -1094,11 +1090,7 @@
    "at": 1798122600839,
    "from": "72341bcd-c1d2-4ec8-8611-8a9225ef4c05",
    "name": "To-do 415: A message-box prompt to a Claude chat in Autopilot or",
-   "short": "Release box prompts that arrive between rounds (from...",
-   "shipped": {
-    "sha": "CHANGEL",
-    "subject": "Memory map: on a phone, the Legend and note labels sit in the middle of their boxes"
-   }
+   "short": "Release box prompts that arrive between rounds (from..."
   },
   {
    "id": "c0a92ffc-ok",
@@ -1107,11 +1099,7 @@
    "from": "d6feee9c-12f1-4d34-9ede-41cb363b55ab",
    "name": "To-do 407: Release after Ship merges worktree...",
    "why": "later",
-   "short": "Renumber one usage-meter 0.6.31 change at release",
-   "shipped": {
-    "sha": "CHANGEL",
-    "subject": "Memory map: on a phone, the Legend and note labels sit in the middle of their boxes"
-   }
+   "short": "Renumber one usage-meter 0.6.31 change at release"
   },
   {
    "id": "b0b53bb6-ok",
@@ -1120,11 +1108,7 @@
    "from": "d6feee9c-12f1-4d34-9ede-41cb363b55ab",
    "name": "To-do 407: Release after Ship merges worktree...",
    "why": "later",
-   "short": "Bundle newer kit in later Switchboard release",
-   "shipped": {
-    "sha": "CHANGEL",
-    "subject": "Memory map: on a phone, the Legend and note labels sit in the middle of their boxes"
-   }
+   "short": "Bundle newer kit in later Switchboard release"
   },
   {
    "id": "3fef14ed",
@@ -1132,11 +1116,7 @@
    "at": 1798122600839,
    "from": "04721555-a800-4623-a9fb-5369ba3822a2",
    "name": "To-do 413: Autopilot: read more ways to say stop in a Claude cha",
-   "short": "Release more ways to say stop in a Claude chat's...",
-   "shipped": {
-    "sha": "CHANGEL",
-    "subject": "Memory map: on a phone, the Legend and note labels sit in the middle of their boxes"
-   }
+   "short": "Release more ways to say stop in a Claude chat's..."
   },
   {
    "id": "bf44de37",
@@ -1144,11 +1124,7 @@
    "at": 1798122600839,
    "from": "3e6c907b-99ba-4c5f-8ab4-5f74420de490",
    "name": "Resolve Worktree Merge Conflicts",
-   "short": "Release the Autopilot wrap-up change (from chat...",
-   "shipped": {
-    "sha": "CHANGEL",
-    "subject": "Memory map: on a phone, the Legend and note labels sit in the middle of their boxes"
-   }
+   "short": "Release the Autopilot wrap-up change (from chat..."
   },
   {
    "id": "e77bf8e2",
@@ -1181,17 +1157,6 @@
    "name": "To-do 410: (from To-do 404, aar proposal, needs Kenneth's approv",
    "short": "(from To-do 410) risk-assess:",
    "run": 419,
-   "auto": true
-  },
-  {
-   "id": "1c951e24",
-   "text": "Autopilot starts a second chat on a to-do whose chat only waits out a usage pause. Seen 2026-12-24 UTC on item 02ba5c6c: To-do 407 (d6feee9c) held it from 03:01, the item lost its chat field at 04:08 while 407 was paused (todo commit a46930a, no stopped mark), and autopilot started To-do 408 (128f3d93) on it at 05:11 (e5ac7ba) while 407 resumed. The code path is not traced: start at afterEnd and clearGoneChats in extension/src/hub (todo.ts, autopilot). First check if the pause fixes from worktree autopause-and-unpause-sometimes-unpause-1607 already cover it. Expected: a paused chat keeps its item. From To-do 408.",
-   "at": 1798116320104,
-   "by": "bccaa1c2-6e9a-451b-bc89-6496b8507658",
-   "from": "128f3d93-4690-4825-901c-d60651682c5c",
-   "name": "To-do 408: Release after Ship merges worktree...",
-   "short": "Autopilot starts a second chat on a to-do whose chat...",
-   "run": 417,
    "auto": true
   }
  ]
