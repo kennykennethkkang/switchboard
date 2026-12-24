@@ -133,6 +133,14 @@
    "from": "8de020ee-a606-4772-b2b0-68040d85bfcd",
    "name": "To-do 404: Autopilot: read a time or loop named in the terminal ",
    "short": "A message-box prompt to a Claude chat in Autopilot or..."
+  },
+  {
+   "id": "b708b819",
+   "text": "Ship reports a false clash when main has not changed a file since copy-main.mjs copied it in (from the autopause merge clash chat, worktree autopause-and-unpause-sometimes-unpause-1607). Cause: startTree in extension/src/hub/git.ts drops the saved copy as merge base when the worktree edited lines that main's uncommitted change also touched (whole() is false), and falls back to the fork commit, so mergeThreeWay sees both sides changed. On 2026-12-23 usage-meter plugin.json, register.ts and hub-service.ts clashed this way while main's blobs equalled refs/worktree/switchboard-base. Fix idea: when main's file equals the saved copy and the worktree's file still holds main's change, take the worktree's copy. Keep the guard for a file put back to the fork and edited again: that one must not take main's change out. Red test first, in extension/test/merge-back.test.ts or worktree.test.ts.",
+   "at": 1798090534370,
+   "from": "5173b833-4642-47eb-a3e8-febe2362b33d",
+   "name": "Switchboard could not merge this",
+   "short": "Ship reports a false clash when main has not changed a..."
   }
  ],
  "removed": {
@@ -1045,12 +1053,12 @@
   {
    "id": "c52cb82f",
    "text": "Run the checks in the main checkout itself. So far they ran only in the scratch copy.",
+   "at": 1798089614561,
+   "by": "f4ec77f1-6b5d-4b36-b1a9-cdba4841fa2e",
    "from": "f4ec77f1-6b5d-4b36-b1a9-cdba4841fa2e",
    "name": "Resolve worktree merge conflicts",
    "why": "later",
-   "short": "Run the checks in the main checkout",
-   "at": 1798089614561,
-   "by": "f4ec77f1-6b5d-4b36-b1a9-cdba4841fa2e"
+   "short": "Run the checks in the main checkout"
   },
   {
    "id": "19811cb0",
