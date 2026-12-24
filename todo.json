@@ -119,10 +119,14 @@
   {
    "id": "9f3bc8a0",
    "text": "Release the Code tab side notch fix (from To-do 421, worktree to-do-421-code-tab-fm-bar-in-web-compone-deb5). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship, then check that main's web/components/switchboard/flow-map.css has \"288px + max(12px\". Join another waiting release if one is open. Bump, package and install. CHANGELOG lines: \"Code map: on a phone on its side, the title and Find stay clear of the side notches and the Memory button\"; \"Code map: a long project name no longer runs under Find\"",
-   "at": 1798123819811,
+   "at": 1798127793629,
    "from": "2af1771a-3f82-4dcd-a132-2cda1cc5e28f",
    "name": "To-do 421: Code tab: .fm-bar in web/components/switchboard/flow-",
-   "short": "Release the Code tab side notch fix (from To-do 421,..."
+   "short": "Release the Code tab side notch fix (from To-do 421,...",
+   "chat": "7f3e7ca4-e49d-44b3-8c56-27ed619f8360",
+   "host": "62903adf5e340f87",
+   "run": 428,
+   "auto": true
   },
   {
    "id": "297f416d",
@@ -1092,7 +1096,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 427,
+ "seq": 428,
  "streak": 130,
  "ticked": [
   {
