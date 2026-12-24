@@ -167,10 +167,14 @@
   {
    "id": "04f970aa",
    "text": "Ship held Left lines to users (from To-do 436, worktree to-do-436-left-lines-of-a-chat-that-paus-c5ad). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship, then use the next patch version, or hand this to a chat already releasing. CHANGELOG lines: \"- To-do: a chat stopped by a usage limit keeps its Left lines to itself until it resumes. They come back to Suggested only if its next Done still lists them, or if it never returns\" and \"- To-do: a finished chat you write to again takes its Left lines out of Suggested until it is done again\". Check the installed dist/extension.js.map holds \"allRetryIds\". No kit file changed.",
-   "at": 1798153846449,
+   "at": 1798155654110,
    "from": "a707f7db-d855-41d5-ab16-16f8a53f79ea",
    "name": "To-do 436: Left lines of a chat that pauses for the usage limit.",
-   "short": "Ship held Left lines to users (from To-do 436, worktree..."
+   "short": "Ship held Left lines to users (from To-do 436, worktree...",
+   "chat": "f8cb5cd7-4132-4ef0-8ec2-f76f0e236c21",
+   "host": "62903adf5e340f87",
+   "run": 440,
+   "auto": true
   }
  ],
  "removed": {
@@ -1121,20 +1125,20 @@
   ],
   "at": 1795682858753
  },
- "seq": 439,
+ "seq": 440,
  "streak": 130,
  "ticked": [
   {
    "id": "50e5cbc4-ok",
    "text": "Make the Find a note results scroll on the Memory map. At 667x375, 2 of 8 are off screen.",
+   "at": 1798155645729,
+   "by": "ebc69ccf-bcb2-4732-bc13-d804e3bacada",
    "from": "51dea89b-f3cd-42bf-a1cd-73db4d6a201b",
    "name": "To-do 422: Memory map on small screens, demo...",
    "why": "later",
    "short": "Make Find a note results scroll on the Memory map",
    "run": 439,
-   "auto": true,
-   "at": 1798155645729,
-   "by": "ebc69ccf-bcb2-4732-bc13-d804e3bacada"
+   "auto": true
   },
   {
    "id": "5e2f333b-ok",
