@@ -97,14 +97,6 @@
    "short": "A message-box prompt to a Claude chat that waits on..."
   },
   {
-   "id": "df3d7c4a",
-   "text": "Release the Ship false clash fix (from To-do 416, worktree to-do-416-ship-reports-a-false-clash-whe-f365). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship; then check that main's extension/ask/copy-main.mjs has switchboard-copied. Join bf44de37, 59df981e, 3fef14ed or 84242236 if one of them releases first; if a release already carries it, only do step 2. 1. Bump, package and install. CHANGELOG lines: \"Ship: a worktree that edited lines main had changed merges when main left those lines alone since the copy\" / \"Ship: two version bumps of a mod's plugin.json no longer clash\". 2. After the install, check that ~/.claude/switchboard/ask/copy-main.mjs has switchboard-copied, then run it once inside each worktree still in git worktree list, so copies not edited yet get their note. Tell a live chat there first.",
-   "at": 1798115469341,
-   "from": "da11be74-f954-48fe-a1b4-235730b94178",
-   "name": "To-do 416: Ship reports a false clash when main has not changed ",
-   "short": "Release the Ship false clash fix (from To-do 416,..."
-  },
-  {
    "id": "8ed6abee",
    "text": "A paused Codex chat loses its resume after a usage pause. hub-service.ts hook(): any hook of a chat that is not limited deletes its retries entry, and Codex posts PreToolUse and Stop hooks. A scratch run showed it: startCodexPause queues chat x, the next PreToolUse empties retryIds(), so goneDue never continues it. Its Stop with a Done list also reads as finished and gives its to-do item back. Expected: a Codex chat in codexPause keeps its retry until the reset and keeps its item. The Claude half is fixed in worktree to-do-417-autopilot-starts-a-second-chat-3218 (the paused flag passed to step()); add codexPause there once the resume holds. Not checked on a live Codex pause. From To-do 417.",
    "at": 1798115859499,
@@ -1037,7 +1029,8 @@
   "c0a92ffc-ok": 1798122600839,
   "0c3e4fb8": 1798122600839,
   "ccbc2b1c": 1798122600839,
-  "59df981e": 1798122976233
+  "59df981e": 1798122976233,
+  "df3d7c4a": 1798122977011
  },
  "order": {
   "ids": [
@@ -1056,16 +1049,25 @@
  "streak": 130,
  "ticked": [
   {
+   "id": "df3d7c4a",
+   "text": "Release the Ship false clash fix (from To-do 416, worktree to-do-416-ship-reports-a-false-clash-whe-f365). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship; then check that main's extension/ask/copy-main.mjs has switchboard-copied. Join bf44de37, 59df981e, 3fef14ed or 84242236 if one of them releases first; if a release already carries it, only do step 2. 1. Bump, package and install. CHANGELOG lines: \"Ship: a worktree that edited lines main had changed merges when main left those lines alone since the copy\" / \"Ship: two version bumps of a mod's plugin.json no longer clash\". 2. After the install, check that ~/.claude/switchboard/ask/copy-main.mjs has switchboard-copied, then run it once inside each worktree still in git worktree list, so copies not edited yet get their note. Tell a live chat there first.",
+   "from": "da11be74-f954-48fe-a1b4-235730b94178",
+   "name": "To-do 416: Ship reports a false clash when main has not changed ",
+   "short": "Release the Ship false clash fix (from To-do 416,...",
+   "at": 1798122977011,
+   "by": "1c0e2cb4-6b50-40ee-8dc5-79fafa497be6"
+  },
+  {
    "id": "59df981e",
    "text": "Release after Ship merges worktree one-thing-to-make-sure-fa73 (gate: gone from trees in GET /hub/state?fields=ship): Autopilot finishes its item before it stops, and Auto reads what a message asks for. 1. Bump, package and install; join another waiting release if one is open. CHANGELOG lines: \"Autopilot: switched off, or out of time, it finishes the item it is on and what belongs to it, then stops. End now stops it at once\" / \"Goal loop: switched off mid-item, the chat finishes that item\" / \"New chat and Home: Auto reads what you ask for, so writing about autopilot does not start it. Turn mode always wins\" / \"New chat: a loop picked, or Cancel pressed, while Start waits on Tidy now counts\". 2. Copy the usage-meter change (hooks/indefinite.ts, handoff.ts, state.ts, plugin.json 0.6.31) from extension/kit/mods into ~/Documents/GitHub/claude-mods/usage-meter, keeping that copy's own wording (\"Kenneth\" for \"the user\"). In its tests/usage-meter.test.ts, test \"stop typed in the terminal wraps autopilot up once\", change the second answer 'wrapped' to 'Autopilot: stopped'; claude plugin test then gives 172 pass. 3. Live check: write a New chat message about the autopilot feature (Auto must say Turn), then switch a running Autopilot off mid-item, once in a Claude chat and once in a Codex chat (neither the Codex path nor two windows was tested live). 4. Then drop the status line in memory note loop-word-reading-tests and index it.",
+   "at": 1798122976233,
+   "by": "1c0e2cb4-6b50-40ee-8dc5-79fafa497be6",
    "from": "bb85260c-1181-49c4-aaa7-ed9633650fd6",
    "name": "One thing to make sure",
    "short": "Release after Ship merges worktree...",
    "run": 418,
    "auto": true,
-   "stopped": true,
-   "at": 1798122976233,
-   "by": "1c0e2cb4-6b50-40ee-8dc5-79fafa497be6"
+   "stopped": true
   },
   {
    "id": "84242236",
@@ -1137,17 +1139,6 @@
    "name": "Resolve risk-assess merge conflicts",
    "why": "later",
    "short": "Resolve To-do 413 clashes with main"
-  },
-  {
-   "id": "afec15a1",
-   "text": "(from To-do 410) Release: after Ship merges worktree to-do-410-from-to-do-404-aar-proposal-ne-b13a, ship the risk-assess skill change in the next Switchboard version (CHANGELOG line: \"Kit: risk-assess says to score in a clean clone when a worktree also holds main's uncommitted files\"). If another release already carries it, only check the installed skill has the paragraph.",
-   "at": 1798117809500,
-   "by": "d7b856a0-5622-49ec-bf85-e1b66078c65b",
-   "from": "51238359-c6ba-44b7-8438-a83a70e1399a",
-   "name": "To-do 410: (from To-do 404, aar proposal, needs Kenneth's approv",
-   "short": "(from To-do 410) Release:",
-   "run": 419,
-   "auto": true
   }
  ]
 }
