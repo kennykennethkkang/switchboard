@@ -97,10 +97,14 @@
   {
    "id": "933b7a42",
    "text": "Live check of the Autopilot wrap-up released in 0.21.312 (steps 3 and 4 of the closed to-do 59df981e). 1. In New chat, write a message about the autopilot feature: Auto must say Turn. 2. Switch a running Autopilot off mid-item, once in a Claude chat and once in a Codex chat (Codex was at 91% of its week limit on 2026-12-24, reset about 63 hours later): the chat finishes the item, then ends on \"Autopilot: stopped\". The Codex path and two open windows were never tested live. 3. Then drop the status line in memory note loop-word-reading-tests and index it.",
-   "at": 1798122979069,
+   "at": 1798127523511,
    "from": "1c0e2cb4-6b50-40ee-8dc5-79fafa497be6",
    "name": "To-do 420: Release the Map tabs layout fixes (from To-do 412,...",
-   "short": "Live check of the Autopilot wrap-up released in 0.21.312..."
+   "short": "Live check of the Autopilot wrap-up released in 0.21.312...",
+   "chat": "f99a947e-9ce7-4dc9-8681-434231e92ecb",
+   "host": "62903adf5e340f87",
+   "run": 426,
+   "auto": true
   },
   {
    "id": "45ed91c1",
@@ -1086,7 +1090,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 425,
+ "seq": 426,
  "streak": 130,
  "ticked": [
   {
