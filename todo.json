@@ -114,6 +114,14 @@
    "from": "dba37ccb-96fa-4645-9fc9-32fd3dad1d7a",
    "name": "Check the Claude models",
    "short": "Opus 5.6 price in extension/src/hub/runs.ts."
+  },
+  {
+   "id": "0a6942f8",
+   "text": "Autopilot: read more ways to say stop in a Claude chat's terminal (from To-do 404, worktree to-do-404-autopilot-read-a-time-or-loop-380e). \"cancel autopilot\", \"stop autopilot and fix the header\" and \"stop autopilot, then run the tests\" typed there do nothing, while the message box stops for all three. Cause: STOP_ASK in usage-meter hooks/indefinite.ts needs the whole message to be the stop, and extension/src/hub/typed-loop.ts leaves every typed Autopilot stop to the mod. Match STOP and STOP_AND in extension/src/hub/loop.ts, keep \"keep going\" taking a stop back (GO_ON), and add the lookalikes that must not match (\"stop autopilot when the tests pass\"). usage-meter lives in claude-mods/usage-meter; worktree autopause-and-unpause-sometimes-unpause-1607 holds 0.6.30 of it, so check that it is merged and take 0.6.31 or later. Tests: claude plugin test ./usage-meter, live run with vault raw/hub-live-test.",
+   "at": 1798081683451,
+   "from": "8de020ee-a606-4772-b2b0-68040d85bfcd",
+   "name": "To-do 404: Autopilot: read a time or loop named in the terminal ",
+   "short": "Autopilot: read more ways to say stop in a Claude chat's..."
   }
  ],
  "removed": {
