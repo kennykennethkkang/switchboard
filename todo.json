@@ -56,18 +56,6 @@
    "stopped": true
   },
   {
-   "id": "1c951e24",
-   "text": "Autopilot starts a second chat on a to-do whose chat only waits out a usage pause. Seen 2026-12-24 UTC on item 02ba5c6c: To-do 407 (d6feee9c) held it from 03:01, the item lost its chat field at 04:08 while 407 was paused (todo commit a46930a, no stopped mark), and autopilot started To-do 408 (128f3d93) on it at 05:11 (e5ac7ba) while 407 resumed. The code path is not traced: start at afterEnd and clearGoneChats in extension/src/hub (todo.ts, autopilot). First check if the pause fixes from worktree autopause-and-unpause-sometimes-unpause-1607 already cover it. Expected: a paused chat keeps its item. From To-do 408.",
-   "at": 1798115482602,
-   "chat": "bccaa1c2-6e9a-451b-bc89-6496b8507658",
-   "host": "62903adf5e340f87",
-   "from": "128f3d93-4690-4825-901c-d60651682c5c",
-   "name": "To-do 408: Release after Ship merges worktree...",
-   "short": "Autopilot starts a second chat on a to-do whose chat...",
-   "run": 417,
-   "auto": true
-  },
-  {
    "id": "59df981e",
    "text": "Release after Ship merges worktree one-thing-to-make-sure-fa73 (gate: gone from trees in GET /hub/state?fields=ship): Autopilot finishes its item before it stops, and Auto reads what a message asks for. 1. Bump, package and install; join another waiting release if one is open. CHANGELOG lines: \"Autopilot: switched off, or out of time, it finishes the item it is on and what belongs to it, then stops. End now stops it at once\" / \"Goal loop: switched off mid-item, the chat finishes that item\" / \"New chat and Home: Auto reads what you ask for, so writing about autopilot does not start it. Turn mode always wins\" / \"New chat: a loop picked, or Cancel pressed, while Start waits on Tidy now counts\". 2. Copy the usage-meter change (hooks/indefinite.ts, handoff.ts, state.ts, plugin.json 0.6.31) from extension/kit/mods into ~/Documents/GitHub/claude-mods/usage-meter, keeping that copy's own wording (\"Kenneth\" for \"the user\"). In its tests/usage-meter.test.ts, test \"stop typed in the terminal wraps autopilot up once\", change the second answer 'wrapped' to 'Autopilot: stopped'; claude plugin test then gives 172 pass. 3. Live check: write a New chat message about the autopilot feature (Auto must say Turn), then switch a running Autopilot off mid-item, once in a Claude chat and once in a Codex chat (neither the Codex path nor two windows was tested live). 4. Then drop the status line in memory note loop-word-reading-tests and index it.",
    "at": 1798096004422,
@@ -1112,7 +1100,8 @@
   "c0a92ffc": 1798104144002,
   "7f71a16c": 1798106275163,
   "b708b819": 1798115467954,
-  "1e042bf8": 1798115468892
+  "1e042bf8": 1798115468892,
+  "1c951e24": 1798116320104
  },
  "order": {
   "ids": [
@@ -1130,6 +1119,17 @@
  "seq": 417,
  "streak": 130,
  "ticked": [
+  {
+   "id": "1c951e24",
+   "text": "Autopilot starts a second chat on a to-do whose chat only waits out a usage pause. Seen 2026-12-24 UTC on item 02ba5c6c: To-do 407 (d6feee9c) held it from 03:01, the item lost its chat field at 04:08 while 407 was paused (todo commit a46930a, no stopped mark), and autopilot started To-do 408 (128f3d93) on it at 05:11 (e5ac7ba) while 407 resumed. The code path is not traced: start at afterEnd and clearGoneChats in extension/src/hub (todo.ts, autopilot). First check if the pause fixes from worktree autopause-and-unpause-sometimes-unpause-1607 already cover it. Expected: a paused chat keeps its item. From To-do 408.",
+   "from": "128f3d93-4690-4825-901c-d60651682c5c",
+   "name": "To-do 408: Release after Ship merges worktree...",
+   "short": "Autopilot starts a second chat on a to-do whose chat...",
+   "run": 417,
+   "auto": true,
+   "at": 1798116320104,
+   "by": "bccaa1c2-6e9a-451b-bc89-6496b8507658"
+  },
   {
    "id": "1e042bf8",
    "text": "(from the merge clash chat for claude-mods To-do 35) Ship merge: a mod's .claude-plugin/plugin.json clashes each time main and a worktree both bump its version. In extension/src/hub/git.ts, mergeThreeWay calls higherVersion only when the file name is package.json; let it cover plugin.json too, with a test next to the package.json one.",
@@ -1221,17 +1221,6 @@
    "name": "To-do 404: Autopilot: read a time or loop named in the terminal ",
    "short": "Release loops typed in a chat's terminal (from To-do...",
    "run": 409,
-   "auto": true,
-   "stopped": true
-  },
-  {
-   "id": "02ba5c6c",
-   "text": "Release after Ship merges worktree autopause-and-unpause-sometimes-unpause-1607: next free version (0.21.310 or later), CHANGELOG lines \"A chat restarted during a usage pause carries on after the reset\", \"Resume now ends only the pauses that are on\", \"The 5-hour limit pauses earlier when many agents run, by their models\", \"Run costs use the right prices for Opus 5.6 and Sonnet 5.6\". Check that extension/kit/mods/usage-meter is 0.6.30 or later and matches claude-mods/usage-meter, then package and install. From chat \"Autopause and unpause sometimes unpause\".",
-   "at": 1798097016624,
-   "from": "2b450737-e31d-4730-8d73-c0701313a4d6",
-   "name": "Autopause and unpause sometimes unpause",
-   "short": "Release after Ship merges worktree...",
-   "run": 408,
    "auto": true,
    "stopped": true
   }
