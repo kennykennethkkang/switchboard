@@ -141,6 +141,14 @@
    "from": "5173b833-4642-47eb-a3e8-febe2362b33d",
    "name": "Switchboard could not merge this",
    "short": "Ship reports a false clash when main has not changed a..."
+  },
+  {
+   "id": "1c951e24",
+   "text": "Autopilot starts a second chat on a to-do whose chat only waits out a usage pause. Seen 2026-12-24 UTC on item 02ba5c6c: To-do 407 (d6feee9c) held it from 03:01, the item lost its chat field at 04:08 while 407 was paused (todo commit a46930a, no stopped mark), and autopilot started To-do 408 (128f3d93) on it at 05:11 (e5ac7ba) while 407 resumed. The code path is not traced: start at afterEnd and clearGoneChats in extension/src/hub (todo.ts, autopilot). First check if the pause fixes from worktree autopause-and-unpause-sometimes-unpause-1607 already cover it. Expected: a paused chat keeps its item. From To-do 408.",
+   "at": 1798090896434,
+   "from": "128f3d93-4690-4825-901c-d60651682c5c",
+   "name": "To-do 408: Release after Ship merges worktree...",
+   "short": "Autopilot starts a second chat on a to-do whose chat..."
   }
  ],
  "removed": {
