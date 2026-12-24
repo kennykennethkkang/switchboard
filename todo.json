@@ -178,6 +178,14 @@
    "from": "72341bcd-c1d2-4ec8-8611-8a9225ef4c05",
    "name": "To-do 415: A message-box prompt to a Claude chat in Autopilot or",
    "short": "A message-box prompt to a Claude chat that waits on..."
+  },
+  {
+   "id": "df3d7c4a",
+   "text": "Release the Ship false clash fix (from To-do 416, worktree to-do-416-ship-reports-a-false-clash-whe-f365). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship; then check that main's extension/ask/copy-main.mjs has switchboard-copied. Join bf44de37, 59df981e, 3fef14ed or 84242236 if one of them releases first; if a release already carries it, only do step 2. 1. Bump, package and install. CHANGELOG lines: \"Ship: a worktree that edited lines main had changed merges when main left those lines alone since the copy\" / \"Ship: two version bumps of a mod's plugin.json no longer clash\". 2. After the install, check that ~/.claude/switchboard/ask/copy-main.mjs has switchboard-copied, then run it once inside each worktree still in git worktree list, so copies not edited yet get their note. Tell a live chat there first.",
+   "at": 1798115469341,
+   "from": "da11be74-f954-48fe-a1b4-235730b94178",
+   "name": "To-do 416: Ship reports a false clash when main has not changed ",
+   "short": "Release the Ship false clash fix (from To-do 416,..."
   }
  ],
  "removed": {
@@ -1105,11 +1113,11 @@
   {
    "id": "1e042bf8",
    "text": "(from the merge clash chat for claude-mods To-do 35) Ship merge: a mod's .claude-plugin/plugin.json clashes each time main and a worktree both bump its version. In extension/src/hub/git.ts, mergeThreeWay calls higherVersion only when the file name is package.json; let it cover plugin.json too, with a test next to the package.json one.",
+   "at": 1798115468892,
+   "by": "da11be74-f954-48fe-a1b4-235730b94178",
    "from": "6bd5e256-df30-4a73-9f68-e36ed6cda713",
    "name": "Switchboard could not merge this",
-   "short": "(from the merge clash chat for claude-mods To-do 35)...",
-   "at": 1798115468892,
-   "by": "da11be74-f954-48fe-a1b4-235730b94178"
+   "short": "(from the merge clash chat for claude-mods To-do 35)..."
   },
   {
    "id": "b708b819",
