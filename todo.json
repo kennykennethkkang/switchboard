@@ -56,18 +56,6 @@
    "stopped": true
   },
   {
-   "id": "03a208c6",
-   "text": "Autopilot: read a time or loop named in the terminal of a running Claude chat (from chat 'Autopilot Duration Setup Fix', 3e465f1e). Today only the message box calls namedPick (extension/src/hub/loop.ts, web/components/switchboard/message-box.tsx); in the terminal the usage-meter mod reads only \"stop\" (noteWrap, hooks/indefinite.ts). \"2 more hours\" or \"run autopilot for 5 hours\" typed there should set the same time. Limits: hub-loop is PANEL_ONLY, so an agent must not be able to change a loop this way (only a prompt Kenneth typed counts), and a message sent from the box must not count twice (\"2 more hours\" would add 4). Start after Ship has merged worktree autopilot-duration-setup-fix-3600, since main does not have the parser yet. Tests: extension/test/loop.test.ts, claude plugin test ./usage-meter, live run with vault raw/claude-live-test.",
-   "at": 1798071062685,
-   "chat": "8de020ee-a606-4772-b2b0-68040d85bfcd",
-   "host": "62903adf5e340f87",
-   "from": "3e465f1e-13a3-4de3-b43f-6b9b40e4468d",
-   "name": "Autopilot Duration Setup Fix",
-   "short": "Autopilot: read a time or loop named in the terminal of...",
-   "run": 404,
-   "auto": true
-  },
-  {
    "id": "e2040e00",
    "text": "Map page at 390 and 430: the Agents, Code, Memory switch is taller than its header bar, so its top border is cut off by the screen edge and its bottom border runs over the board header (ui-check layout-guards/unreachableOverflow on /?view=coder&demo=1#map-board: .map-modes starts at y -4 and is 52 px high). Likely cause, not tested: the 3 px padding and border from ion.css:187 around 44 px buttons; nav.css:87 sets padding 0 on touch but the :root rule in ion.css outranks it. Check the Code and Memory tabs too. From chat To-do 401.",
    "at": 1798067104335,
@@ -985,7 +973,8 @@
   "8f30738b": 1798067800151,
   "0c042fbd": 1798068110932,
   "58fb5bfb": 1798068112248,
-  "212b1aa1": 1798071124728
+  "212b1aa1": 1798071124728,
+  "03a208c6": 1798077121620
  },
  "order": {
   "ids": [
@@ -1002,7 +991,37 @@
  },
  "seq": 404,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "594ad760",
+   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
+   "at": 1798016752687,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "blocked",
+   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
+  },
+  {
+   "id": "f793ce2f",
+   "text": "`58fb5bfb`: release this fix after the merge.",
+   "at": 1798068126591,
+   "from": "9e7f8c6f-2a58-4ed7-a4ea-fa9be904e61a",
+   "name": "To-do 401: Agents board",
+   "why": "later"
+  }
+ ],
  "ticked": [
+  {
+   "id": "03a208c6",
+   "text": "Autopilot: read a time or loop named in the terminal of a running Claude chat (from chat 'Autopilot Duration Setup Fix', 3e465f1e). Today only the message box calls namedPick (extension/src/hub/loop.ts, web/components/switchboard/message-box.tsx); in the terminal the usage-meter mod reads only \"stop\" (noteWrap, hooks/indefinite.ts). \"2 more hours\" or \"run autopilot for 5 hours\" typed there should set the same time. Limits: hub-loop is PANEL_ONLY, so an agent must not be able to change a loop this way (only a prompt Kenneth typed counts), and a message sent from the box must not count twice (\"2 more hours\" would add 4). Start after Ship has merged worktree autopilot-duration-setup-fix-3600, since main does not have the parser yet. Tests: extension/test/loop.test.ts, claude plugin test ./usage-meter, live run with vault raw/claude-live-test.",
+   "from": "3e465f1e-13a3-4de3-b43f-6b9b40e4468d",
+   "name": "Autopilot Duration Setup Fix",
+   "short": "Autopilot: read a time or loop named in the terminal of...",
+   "run": 404,
+   "auto": true,
+   "at": 1798077121620,
+   "by": "8de020ee-a606-4772-b2b0-68040d85bfcd"
+  },
   {
    "id": "212b1aa1",
    "text": "Loop card comes back once if Got it is pressed within 3 seconds of a run ending (from chat To-do 396, 0ec63acd; found in the To-do 391 merge review). Cause: noteLoopEnd in extension/src/hub/actions.ts saves the card, then setTimeout(save, LAST_WORD_MS) saves it again after 3 s, and saveLoopEnd in extension/src/hub/loop-ends.ts adds it back although dropLoopEnd removed it. Fix idea: the second save only updates a card that is still in loop-ends.json. Start with a red test: end a loop, dropLoopEnd, let 3 s pass on a mocked timer, and the list must stay empty; without the drop the second save must still update the card. To-do 398 works on the same card, so check its worktree first. Then release with the next free version.",
@@ -1090,36 +1109,6 @@
    "short": "Ship: merge a worktree from the files it started with,...",
    "run": 399,
    "auto": true
-  },
-  {
-   "id": "30f8a32e",
-   "text": "Usage figure on the ended-loop card: say how much of the 5 hour limit a Goal or Autopilot run took (backlog row 57, web/components/switchboard/loop-end.tsx). Needs the card code from To-do 391 in main first.",
-   "at": 1798059268956,
-   "by": "53305f68-09bd-41f2-9966-798391112eb8",
-   "from": "0d984f04-3083-4766-a05b-7983f35b7d8c",
-   "name": "To-do 391: UI round: New chat says \"Started\" and points at the n",
-   "short": "Usage figure on the ended-loop card:",
-   "run": 398,
-   "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "594ad760",
-   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
-   "at": 1798016752687,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "blocked",
-   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
-  },
-  {
-   "id": "f793ce2f",
-   "text": "`58fb5bfb`: release this fix after the merge.",
-   "at": 1798068126591,
-   "from": "9e7f8c6f-2a58-4ed7-a4ea-fa9be904e61a",
-   "name": "To-do 401: Agents board",
-   "why": "later"
   }
  ]
 }
