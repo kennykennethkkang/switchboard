@@ -70,11 +70,11 @@
    "id": "497bbf81",
    "text": "Release loops typed in a chat's terminal (from To-do 404, worktree to-do-404-autopilot-read-a-time-or-loop-380e). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship, then check that main has extension/src/hub/typed-loop.ts. Take the next free version; put any other release that waits on a finished merge in the same one. CHANGELOG line: \"- Autopilot: a time or loop you type in a Claude chat's own terminal (\\\"2 more hours\\\", \\\"run autopilot for 5 hours\\\") now counts, the same as in the message box\". After the install, type \"2 more hours\" in no real chat; vault raw/hub-live-test proves it instead.",
    "at": 1798089154059,
+   "chat": "63dca28d-5415-418f-9769-2b57cf8610a1",
+   "host": "62903adf5e340f87",
    "from": "8de020ee-a606-4772-b2b0-68040d85bfcd",
    "name": "To-do 404: Autopilot: read a time or loop named in the terminal ",
    "short": "Release loops typed in a chat's terminal (from To-do...",
-   "chat": "63dca28d-5415-418f-9769-2b57cf8610a1",
-   "host": "62903adf5e340f87",
    "run": 409,
    "auto": true
   },
@@ -1021,7 +1021,10 @@
   "c8d6a70f": 1798082067926,
   "24b890a3": 1798085287241,
   "4460b7ef": 1798088635254,
-  "4f75e940": 1798089139198
+  "4f75e940": 1798089139198,
+  "c52cb82f": 1798089614561,
+  "fff66d1d": 1798089614561,
+  "c2f659f9": 1798089614561
  },
  "order": {
   "ids": [
@@ -1039,6 +1042,16 @@
  "seq": 409,
  "streak": 130,
  "ticked": [
+  {
+   "id": "c52cb82f",
+   "text": "Run the checks in the main checkout itself. So far they ran only in the scratch copy.",
+   "from": "f4ec77f1-6b5d-4b36-b1a9-cdba4841fa2e",
+   "name": "Resolve worktree merge conflicts",
+   "why": "later",
+   "short": "Run the checks in the main checkout",
+   "at": 1798089614561,
+   "by": "f4ec77f1-6b5d-4b36-b1a9-cdba4841fa2e"
+  },
   {
    "id": "19811cb0",
    "text": "Opus 5.6 price in extension/src/hub/runs.ts. PRICES has /opus-5-5/ at 4/20/0.2, so claude-opus-5-6 falls to /opus/ at 5/25/0.5 and its cost shows too high. /sonnet-5/ has cached 0.2 there, while pricing.ts has 0.1 for sonnet-5-5. The chat \"Autopause and unpause sometimes unpause\" adds 5-6 to pricing.ts in its worktree and was asked to take runs.ts too: check that worktree and main first. Confirm the prices on Anthropic's pricing page, and add a test for each current id. From chat dba37ccb (Check the Claude models).",
@@ -1127,14 +1140,6 @@
    "from": "0b6b1f77-f141-4915-9403-931a3ab2173e",
    "name": "To-do 399: Ship: merge a worktree from the files it started with",
    "short": "Release Ship's merge from copied files (from To-do 399,..."
-  },
-  {
-   "id": "70f71c9b",
-   "text": "Release the 5 hour limit figure on the ended-loop card (from To-do 398; the change is uncommitted in main, installed 0.21.306 does not have it). Take the next free version, include To-do 397 if Ship has merged it. CHANGELOG line: \"Home: the card of an ended loop also says about how much of a 5 hour limit the run took\". After the install, end a short Goal loop in a live window and check that the figure shows on its card about 3 seconds later (none is right while the open 5 hour window is under 5% used). Details: .switchboard/changes/2026-12-23-to-do-398-loop-card-limit-share.md",
-   "at": 1798067800151,
-   "from": "53305f68-09bd-41f2-9966-798391112eb8",
-   "name": "To-do 398: Usage figure on the ended-loop card",
-   "short": "Release the 5 hour limit figure on the ended-loop card..."
   }
  ],
  "suggested": [
@@ -1154,32 +1159,6 @@
    "from": "9e7f8c6f-2a58-4ed7-a4ea-fa9be904e61a",
    "name": "To-do 401: Agents board",
    "why": "later"
-  },
-  {
-   "id": "c52cb82f",
-   "text": "Run the checks in the main checkout itself. So far they ran only in the scratch copy.",
-   "at": 1798083496935,
-   "from": "f4ec77f1-6b5d-4b36-b1a9-cdba4841fa2e",
-   "name": "Resolve worktree merge conflicts",
-   "why": "later",
-   "short": "Run the checks in the main checkout"
-  },
-  {
-   "id": "fff66d1d",
-   "text": "Delete the scratch copies in `/tmp`.",
-   "at": 1798083496935,
-   "from": "f4ec77f1-6b5d-4b36-b1a9-cdba4841fa2e",
-   "name": "Resolve worktree merge conflicts",
-   "why": "later"
-  },
-  {
-   "id": "c2f659f9",
-   "text": "Write the review note, the change note and the standup, then ask you to approve.",
-   "at": 1798083496935,
-   "from": "f4ec77f1-6b5d-4b36-b1a9-cdba4841fa2e",
-   "name": "Resolve worktree merge conflicts",
-   "why": "later",
-   "short": "Write review note, change note and standup for approval"
   }
  ]
 }
