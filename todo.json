@@ -1013,7 +1013,9 @@
   "03a208c6": 1798077121620,
   "e2040e00": 1798078780434,
   "d1f702d9": 1798081302989,
-  "19811cb0": 1798082064068
+  "19811cb0": 1798082064068,
+  "7257cfaf": 1798082067926,
+  "c8d6a70f": 1798082067926
  },
  "order": {
   "ids": [
@@ -1030,34 +1032,15 @@
  },
  "seq": 407,
  "streak": 130,
- "suggested": [
-  {
-   "id": "594ad760",
-   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
-   "at": 1798016752687,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "blocked",
-   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
-  },
-  {
-   "id": "f793ce2f",
-   "text": "`58fb5bfb`: release this fix after the merge.",
-   "at": 1798068126591,
-   "from": "9e7f8c6f-2a58-4ed7-a4ea-fa9be904e61a",
-   "name": "To-do 401: Agents board",
-   "why": "later"
-  }
- ],
  "ticked": [
   {
    "id": "19811cb0",
    "text": "Opus 5.6 price in extension/src/hub/runs.ts. PRICES has /opus-5-5/ at 4/20/0.2, so claude-opus-5-6 falls to /opus/ at 5/25/0.5 and its cost shows too high. /sonnet-5/ has cached 0.2 there, while pricing.ts has 0.1 for sonnet-5-5. The chat \"Autopause and unpause sometimes unpause\" adds 5-6 to pricing.ts in its worktree and was asked to take runs.ts too: check that worktree and main first. Confirm the prices on Anthropic's pricing page, and add a test for each current id. From chat dba37ccb (Check the Claude models).",
+   "at": 1798082064068,
+   "by": "2b450737-e31d-4730-8d73-c0701313a4d6",
    "from": "dba37ccb-96fa-4645-9fc9-32fd3dad1d7a",
    "name": "Check the Claude models",
-   "short": "Opus 5.6 price in extension/src/hub/runs.ts.",
-   "at": 1798082064068,
-   "by": "2b450737-e31d-4730-8d73-c0701313a4d6"
+   "short": "Opus 5.6 price in extension/src/hub/runs.ts."
   },
   {
    "id": "d1f702d9",
@@ -1147,5 +1130,25 @@
    "name": "To-do 398: Usage figure on the ended-loop card",
    "short": "Release the 5 hour limit figure on the ended-loop card..."
   }
- ]
+ ],
+ "suggested": [
+  {
+   "id": "594ad760",
+   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
+   "at": 1798016752687,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "blocked",
+   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
+  },
+  {
+   "id": "f793ce2f",
+   "text": "`58fb5bfb`: release this fix after the merge.",
+   "at": 1798068126591,
+   "from": "9e7f8c6f-2a58-4ed7-a4ea-fa9be904e61a",
+   "name": "To-do 401: Agents board",
+   "why": "later"
+  }
+ ],
+ "cleared": 2
 }
