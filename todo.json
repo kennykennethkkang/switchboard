@@ -56,18 +56,6 @@
    "stopped": true
   },
   {
-   "id": "0a6942f8",
-   "text": "Autopilot: read more ways to say stop in a Claude chat's terminal (from To-do 404, worktree to-do-404-autopilot-read-a-time-or-loop-380e). \"cancel autopilot\", \"stop autopilot and fix the header\" and \"stop autopilot, then run the tests\" typed there do nothing, while the message box stops for all three. Cause: STOP_ASK in usage-meter hooks/indefinite.ts needs the whole message to be the stop, and extension/src/hub/typed-loop.ts leaves every typed Autopilot stop to the mod. Match STOP and STOP_AND in extension/src/hub/loop.ts, keep \"keep going\" taking a stop back (GO_ON), and add the lookalikes that must not match (\"stop autopilot when the tests pass\"). usage-meter lives in claude-mods/usage-meter; worktree autopause-and-unpause-sometimes-unpause-1607 holds 0.6.30 of it, so check that it is merged and take 0.6.31 or later. Tests: claude plugin test ./usage-meter, live run with vault raw/hub-live-test.",
-   "at": 1798099754807,
-   "chat": "04721555-a800-4623-a9fb-5369ba3822a2",
-   "host": "62903adf5e340f87",
-   "from": "8de020ee-a606-4772-b2b0-68040d85bfcd",
-   "name": "To-do 404: Autopilot: read a time or loop named in the terminal ",
-   "short": "Autopilot: read more ways to say stop in a Claude chat's...",
-   "run": 413,
-   "auto": true
-  },
-  {
    "id": "2bdbb498",
    "text": "Codex hooks print Failed. \"codex exec --skip-git-repo-check --sandbox read-only\" with the prompt \"Reply with only OK\", run in an empty /tmp folder, prints SessionStart Failed twice, UserPromptSubmit Failed once and Stop Failed once, on 0.177.1 and 0.180.0 alike; the answer still comes. ~/.claude/switchboard/hook.js and ~/.codex/switchboard-guard/codex-hooks.mjs exit 0 when run by hand with a UserPromptSubmit payload. Not checked: whether the read-only sandbox or hook trust causes it, and the hooks of the enabled Codex plugins (superpowers, bland, i-have-adhd, claude-seo). Find which hooks fail and fix them, or say why it is harmless. From chat dba37ccb (Check the Claude models).",
    "at": 1798081684436,
@@ -1077,7 +1065,8 @@
   "3f578e27": 1798097016624,
   "2b6b0885": 1798097388814,
   "908ae16f": 1798099746052,
-  "f793ce2f": 1798103529378
+  "f793ce2f": 1798103529378,
+  "0a6942f8": 1798103531296
  },
  "order": {
   "ids": [
@@ -1094,7 +1083,47 @@
  },
  "seq": 413,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "594ad760",
+   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
+   "at": 1798016752687,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "blocked",
+   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
+  },
+  {
+   "id": "b0b53bb6",
+   "text": "Bundle the newer kit in a later Switchboard release, after the To-do 35 merge: usage-meter 0.6.31, designer model, qa and designer spawn rule, bench progress lines.",
+   "at": 1798101082880,
+   "from": "d6feee9c-12f1-4d34-9ede-41cb363b55ab",
+   "name": "To-do 407: Release after Ship merges worktree...",
+   "why": "later",
+   "short": "Bundle newer kit in later Switchboard release"
+  },
+  {
+   "id": "c0a92ffc",
+   "text": "Give one of two usage-meter changes a new number at that release: the worktree one-thing-to-make-sure-fa73 also calls its version 0.6.31.",
+   "at": 1798101082880,
+   "from": "d6feee9c-12f1-4d34-9ede-41cb363b55ab",
+   "name": "To-do 407: Release after Ship merges worktree...",
+   "why": "later",
+   "short": "Renumber one usage-meter 0.6.31 change at release"
+  }
+ ],
  "ticked": [
+  {
+   "id": "0a6942f8",
+   "text": "Autopilot: read more ways to say stop in a Claude chat's terminal (from To-do 404, worktree to-do-404-autopilot-read-a-time-or-loop-380e). \"cancel autopilot\", \"stop autopilot and fix the header\" and \"stop autopilot, then run the tests\" typed there do nothing, while the message box stops for all three. Cause: STOP_ASK in usage-meter hooks/indefinite.ts needs the whole message to be the stop, and extension/src/hub/typed-loop.ts leaves every typed Autopilot stop to the mod. Match STOP and STOP_AND in extension/src/hub/loop.ts, keep \"keep going\" taking a stop back (GO_ON), and add the lookalikes that must not match (\"stop autopilot when the tests pass\"). usage-meter lives in claude-mods/usage-meter; worktree autopause-and-unpause-sometimes-unpause-1607 holds 0.6.30 of it, so check that it is merged and take 0.6.31 or later. Tests: claude plugin test ./usage-meter, live run with vault raw/hub-live-test.",
+   "from": "8de020ee-a606-4772-b2b0-68040d85bfcd",
+   "name": "To-do 404: Autopilot: read a time or loop named in the terminal ",
+   "short": "Autopilot: read more ways to say stop in a Claude chat's...",
+   "run": 413,
+   "auto": true,
+   "at": 1798103531296,
+   "by": "04721555-a800-4623-a9fb-5369ba3822a2"
+  },
   {
    "id": "908ae16f",
    "text": "Map tabs, older layout faults found in To-do 405 (demo: /?view=coder&demo=1). 1. #map-memory at 390 and 430: the Legend label sits 13 px above the middle of its 44 px box, and the note rows' labels 8.5 px (ui-check probe/off-center). 2. #map-board at 390 and 430: the yellow counts in .board-meta are cut 2 px at the top by its overflow hidden and sit above their words. 3. flow-map.css .fm-bar is fixed at top 0 and ignores safe-area-inset-top, so on a touch screen wider than 760 px with a top inset the Code title and Find sit higher than the switch (seen with a simulated 24 px inset). 4. #map-memory at 844x390 touch (landscape phone): the map area has zero height.",
@@ -1187,47 +1216,6 @@
    "short": "Two small bugs found in the release of 0.21.307 (chat...",
    "run": 406,
    "auto": true
-  },
-  {
-   "id": "e2040e00",
-   "text": "Map page at 390 and 430: the Agents, Code, Memory switch is taller than its header bar, so its top border is cut off by the screen edge and its bottom border runs over the board header (ui-check layout-guards/unreachableOverflow on /?view=coder&demo=1#map-board: .map-modes starts at y -4 and is 52 px high). Likely cause, not tested: the 3 px padding and border from ion.css:187 around 44 px buttons; nav.css:87 sets padding 0 on touch but the :root rule in ion.css outranks it. Check the Code and Memory tabs too. From chat To-do 401.",
-   "at": 1798078780434,
-   "by": "ea92ed74-f61d-4f65-ac57-2fc8cfd41eb5",
-   "from": "9e7f8c6f-2a58-4ed7-a4ea-fa9be904e61a",
-   "name": "To-do 401: Agents board",
-   "short": "Map page at 390 and 430:",
-   "run": 405,
-   "auto": true
   }
- ],
- "suggested": [
-  {
-   "id": "594ad760",
-   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
-   "at": 1798016752687,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "blocked",
-   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
-  },
-  {
-   "id": "b0b53bb6",
-   "text": "Bundle the newer kit in a later Switchboard release, after the To-do 35 merge: usage-meter 0.6.31, designer model, qa and designer spawn rule, bench progress lines.",
-   "at": 1798101082880,
-   "from": "d6feee9c-12f1-4d34-9ede-41cb363b55ab",
-   "name": "To-do 407: Release after Ship merges worktree...",
-   "why": "later",
-   "short": "Bundle newer kit in later Switchboard release"
-  },
-  {
-   "id": "c0a92ffc",
-   "text": "Give one of two usage-meter changes a new number at that release: the worktree one-thing-to-make-sure-fa73 also calls its version 0.6.31.",
-   "at": 1798101082880,
-   "from": "d6feee9c-12f1-4d34-9ede-41cb363b55ab",
-   "name": "To-do 407: Release after Ship merges worktree...",
-   "why": "later",
-   "short": "Renumber one usage-meter 0.6.31 change at release"
-  }
- ],
- "cleared": 1
+ ]
 }
