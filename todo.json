@@ -98,6 +98,14 @@
    "from": "8de020ee-a606-4772-b2b0-68040d85bfcd",
    "name": "To-do 404: Autopilot: read a time or loop named in the terminal ",
    "short": "Release loops typed in a chat's terminal (from To-do..."
+  },
+  {
+   "id": "1047d584",
+   "text": "(from To-do 404, aar proposal, needs Kenneth's approval) risk-assess skill: add one paragraph under \"## Run\" in extension/kit/skills/risk-assess/SKILL.md (its only source; claude-mods/kit has none): \"In a worktree that also holds main's uncommitted files, run it in a clean clone: `git clone -q <main> /tmp/<name>`, copy only your changed files over it, run the script there with `< /dev/null`. No commit is needed. In the worktree it scores every copied file and takes 10 to 20 minutes.\" Seen in two chats: the Autopilot Duration release (0.21.302, 20 minutes against 6 s, vault wiki/autopilot-loop.md) and To-do 404 (2026-12-23: 8 minutes with no result, 22 s in the clone).",
+   "at": 1798077120956,
+   "from": "8de020ee-a606-4772-b2b0-68040d85bfcd",
+   "name": "To-do 404: Autopilot: read a time or loop named in the terminal ",
+   "short": "(from To-do 404, aar proposal, needs Kenneth's approval)..."
   }
  ],
  "removed": {
