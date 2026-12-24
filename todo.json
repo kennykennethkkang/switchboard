@@ -147,6 +147,14 @@
    "from": "4b081a92-a715-4fc2-a1f2-a08c4143e9b2",
    "name": "To-do 412: Map tabs, older layout faults found in To-do 405 (dem",
    "short": "Memory map on small screens, demo..."
+  },
+  {
+   "id": "0a2851ca",
+   "text": "Memory map: after a second search, Escape can close the whole Memory view, not only the note. At 1280x800: search \"dash\", Enter, click the search box, Escape closes the note; repeat, and the second Escape closes the dialog with the note still open. Chromium and WebKit. Cause not known, not confirmed on a build from before To-do 412. Start at onCancel and onEsc in Shell (memory kit) and memory-c1.tsx. (from To-do 412, worktree to-do-412-map-tabs-older-layout-faults-f-68f2; build on its merged files, so check Ship merged it or run copy-main.mjs first)",
+   "at": 1798101040421,
+   "from": "4b081a92-a715-4fc2-a1f2-a08c4143e9b2",
+   "name": "To-do 412: Map tabs, older layout faults found in To-do 405 (dem",
+   "short": "Memory map: after a second search, Escape can close the..."
   }
  ],
  "removed": {
