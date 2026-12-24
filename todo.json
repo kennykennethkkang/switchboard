@@ -67,14 +67,13 @@
   {
    "id": "77956e5e",
    "text": "A message-box prompt to a Claude chat that waits on another chat may sit until the wait ends (from To-do 415; read in the code, not reproduced). chat-wait's classic.Stop handler (claude-mods/chat-wait/hooks/register.tsx, stopReason) blocks up to 45 stops while its link is open, about 3 h of chats_wait steps, and Claude Code hands a mod's $.prompt.submit over only when a turn ends. usage-meter had the same fault in Autopilot rounds and fixed it with a flag (st.boxed), but mods share no state, so chat-wait needs its own sign that a prompt waits (for example from the hub). Reproduce it first, starting from vault raw/hub-live-box-test, then fix it so the wait goes on after the prompt.",
-   "at": 1798127268401,
+   "at": 1798127388414,
    "from": "72341bcd-c1d2-4ec8-8611-8a9225ef4c05",
    "name": "To-do 415: A message-box prompt to a Claude chat in Autopilot or",
    "short": "A message-box prompt to a Claude chat that waits on...",
-   "chat": "e3cc05fe-18ec-4202-a37b-dc7cd4b77035",
-   "host": "62903adf5e340f87",
    "run": 424,
-   "auto": true
+   "auto": true,
+   "stopped": true
   },
   {
    "id": "8ed6abee",
