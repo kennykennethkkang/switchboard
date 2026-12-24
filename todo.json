@@ -78,18 +78,6 @@
    "stopped": true
   },
   {
-   "id": "1047d584",
-   "text": "(from To-do 404, aar proposal, needs Kenneth's approval) risk-assess skill: add one paragraph under \"## Run\" in extension/kit/skills/risk-assess/SKILL.md (its only source; claude-mods/kit has none): \"In a worktree that also holds main's uncommitted files, run it in a clean clone: `git clone -q <main> /tmp/<name>`, copy only your changed files over it, run the script there with `< /dev/null`. No commit is needed. In the worktree it scores every copied file and takes 10 to 20 minutes.\" Seen in two chats: the Autopilot Duration release (0.21.302, 20 minutes against 6 s, vault wiki/autopilot-loop.md) and To-do 404 (2026-12-23: 8 minutes with no result, 22 s in the clone).",
-   "at": 1798094301230,
-   "from": "8de020ee-a606-4772-b2b0-68040d85bfcd",
-   "name": "To-do 404: Autopilot: read a time or loop named in the terminal ",
-   "short": "(from To-do 404, aar proposal, needs Kenneth's approval)...",
-   "chat": "51238359-c6ba-44b7-8438-a83a70e1399a",
-   "host": "62903adf5e340f87",
-   "run": 410,
-   "auto": true
-  },
-  {
    "id": "2b6b0885",
    "text": "Release the Map switch fix (from To-do 405, worktree to-do-405-map-page-at-390-and-430-4941). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship, then check that main's web/components/switchboard/nav.css has \"--map-bar: 60px\". Follow the memory note release-and-reload; ship it in the same version as any other waiting release (02ba5c6c, 497bbf81). CHANGELOG line: \"- Map: on a phone or tablet, the Agents, Code, Memory switch fits inside its bar\"",
    "at": 1798078771198,
@@ -1043,7 +1031,8 @@
   "4f75e940": 1798089139198,
   "c52cb82f": 1798089614561,
   "fff66d1d": 1798089614561,
-  "c2f659f9": 1798089614561
+  "c2f659f9": 1798089614561,
+  "1047d584": 1798095191771
  },
  "order": {
   "ids": [
@@ -1060,7 +1049,37 @@
  },
  "seq": 410,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "594ad760",
+   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
+   "at": 1798016752687,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "blocked",
+   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
+  },
+  {
+   "id": "f793ce2f",
+   "text": "`58fb5bfb`: release this fix after the merge.",
+   "at": 1798068126591,
+   "from": "9e7f8c6f-2a58-4ed7-a4ea-fa9be904e61a",
+   "name": "To-do 401: Agents board",
+   "why": "later"
+  }
+ ],
  "ticked": [
+  {
+   "id": "1047d584",
+   "text": "(from To-do 404, aar proposal, needs Kenneth's approval) risk-assess skill: add one paragraph under \"## Run\" in extension/kit/skills/risk-assess/SKILL.md (its only source; claude-mods/kit has none): \"In a worktree that also holds main's uncommitted files, run it in a clean clone: `git clone -q <main> /tmp/<name>`, copy only your changed files over it, run the script there with `< /dev/null`. No commit is needed. In the worktree it scores every copied file and takes 10 to 20 minutes.\" Seen in two chats: the Autopilot Duration release (0.21.302, 20 minutes against 6 s, vault wiki/autopilot-loop.md) and To-do 404 (2026-12-23: 8 minutes with no result, 22 s in the clone).",
+   "from": "8de020ee-a606-4772-b2b0-68040d85bfcd",
+   "name": "To-do 404: Autopilot: read a time or loop named in the terminal ",
+   "short": "(from To-do 404, aar proposal, needs Kenneth's approval)...",
+   "run": 410,
+   "auto": true,
+   "at": 1798095191771,
+   "by": "51238359-c6ba-44b7-8438-a83a70e1399a"
+  },
   {
    "id": "c52cb82f",
    "text": "Run the checks in the main checkout itself. So far they ran only in the scratch copy.",
@@ -1151,33 +1170,6 @@
    "from": "93ae052d-c764-4ed7-aaa0-e638ae9b32ca",
    "name": "To-do 400: Merge fix-up prompt (fixUpPrompt,...",
    "short": "Release the merge fix-up prompt line (from To-do 400,..."
-  },
-  {
-   "id": "14b456b8",
-   "text": "Release Ship's merge from copied files (from To-do 399, worktree to-do-399-ship-merge-a-worktree-from-the-9926). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship, then check that main has extension/ask/copy-main.mjs and startTree in extension/src/hub/git.ts. Follow the memory note release-and-reload; ship it in the same version as any other waiting release (To-do 397, the 5 hour figure of To-do 398). CHANGELOG lines: \"- Ship: a worktree that copied main's uncommitted files in merges from those copies, so later edits to them in main no longer clash\" and \"- Kit: chats copy main into a worktree with ~/.claude/switchboard/ask/copy-main.mjs in place of rsync\". After the install, check that ~/.claude/switchboard/ask/copy-main.mjs exists, and only then run node kit/setup.mjs --rules-only in claude-mods, so the live rules name the script (claude-mods/kit/rules.md already does). Then drop \"unreleased until Ship merges it\" from the memory note worktree-chats, section rsynced-new-files-clash.",
-   "at": 1798067800151,
-   "from": "0b6b1f77-f141-4915-9403-931a3ab2173e",
-   "name": "To-do 399: Ship: merge a worktree from the files it started with",
-   "short": "Release Ship's merge from copied files (from To-do 399,..."
-  }
- ],
- "suggested": [
-  {
-   "id": "594ad760",
-   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
-   "at": 1798016752687,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "blocked",
-   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
-  },
-  {
-   "id": "f793ce2f",
-   "text": "`58fb5bfb`: release this fix after the merge.",
-   "at": 1798068126591,
-   "from": "9e7f8c6f-2a58-4ed7-a4ea-fa9be904e61a",
-   "name": "To-do 401: Agents board",
-   "why": "later"
   }
  ]
 }
