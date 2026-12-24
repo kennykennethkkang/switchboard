@@ -155,11 +155,15 @@
   {
    "id": "2c34b5db-ok",
    "text": "Keep the Memory map edges clear of the notch on a phone held sideways.",
-   "at": 1798152585432,
+   "at": 1798154246438,
    "from": "51dea89b-f3cd-42bf-a1cd-73db4d6a201b",
    "name": "To-do 422: Memory map on small screens, demo...",
    "why": "later",
-   "short": "Keep Memory map edges clear of notch on sideways phones"
+   "short": "Keep Memory map edges clear of notch on sideways phones",
+   "chat": "1b087272-bf8e-4919-9af3-344f51a2226f",
+   "host": "62903adf5e340f87",
+   "run": 438,
+   "auto": true
   },
   {
    "id": "50e5cbc4-ok",
@@ -1126,17 +1130,17 @@
   ],
   "at": 1795682858753
  },
- "seq": 437,
+ "seq": 438,
  "streak": 130,
  "ticked": [
   {
    "id": "5e2f333b-ok",
    "text": "To-do 420 finishes the 0.21.312 release after this merge.",
+   "at": 1798154231947,
+   "by": "a531d0ba-58a4-47b0-85d4-486f9e9c5c0a",
    "from": "b2a3b316-611c-4279-b249-85722cd00191",
    "name": "Switchboard could not merge this",
-   "why": "later",
-   "at": 1798154231947,
-   "by": "a531d0ba-58a4-47b0-85d4-486f9e9c5c0a"
+   "why": "later"
   },
   {
    "id": "4ce87b79",
