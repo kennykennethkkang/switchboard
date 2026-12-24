@@ -69,19 +69,27 @@
   {
    "id": "afec15a1",
    "text": "(from To-do 410) Release: after Ship merges worktree to-do-410-from-to-do-404-aar-proposal-ne-b13a, ship the risk-assess skill change in the next Switchboard version (CHANGELOG line: \"Kit: risk-assess says to score in a clean clone when a worktree also holds main's uncommitted files\"). If another release already carries it, only check the installed skill has the paragraph.",
-   "at": 1798098421085,
+   "at": 1798116450626,
    "from": "51238359-c6ba-44b7-8438-a83a70e1399a",
    "name": "To-do 410: (from To-do 404, aar proposal, needs Kenneth's approv",
-   "short": "(from To-do 410) Release:"
+   "short": "(from To-do 410) Release:",
+   "chat": "d7b856a0-5622-49ec-bf85-e1b66078c65b",
+   "host": "62903adf5e340f87",
+   "run": 419,
+   "auto": true
   },
   {
    "id": "297fc9f0",
    "text": "(from To-do 410) risk-assess: in extension/kit/skills/risk-assess/scripts/risk-analyze.cjs add --exclude-dir=node_modules, .claude, .next and dist to its three grep calls (the 'import(' grep, the per-pattern grep in blast radius, the deep mode basename grep). They walk '.' with no exclusion: one grep in main took 76 s, 4 s with the folders excluded. Main has uncommitted edits in this file, so build on main's copy. Test first in extension/test/risk-assess.test.ts. Then shorten \"takes 10 to 20 minutes\" in SKILL.md if it is no longer true, and see memory note risk-assess-greps-node-modules (it also has a way to score a worktree with no clone).",
-   "at": 1798098422873,
+   "at": 1798116450626,
    "from": "51238359-c6ba-44b7-8438-a83a70e1399a",
    "before": "afec15a1",
    "name": "To-do 410: (from To-do 404, aar proposal, needs Kenneth's approv",
-   "short": "(from To-do 410) risk-assess:"
+   "short": "(from To-do 410) risk-assess:",
+   "chat": "d7b856a0-5622-49ec-bf85-e1b66078c65b",
+   "host": "62903adf5e340f87",
+   "run": 419,
+   "auto": true
   },
   {
    "id": "84242236",
@@ -1119,7 +1127,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 418,
+ "seq": 419,
  "streak": 130,
  "ticked": [
   {
