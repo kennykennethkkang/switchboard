@@ -1148,7 +1148,32 @@
    "from": "9e7f8c6f-2a58-4ed7-a4ea-fa9be904e61a",
    "name": "To-do 401: Agents board",
    "why": "later"
+  },
+  {
+   "id": "c52cb82f",
+   "text": "Run the checks in the main checkout itself. So far they ran only in the scratch copy.",
+   "at": 1798083496935,
+   "from": "f4ec77f1-6b5d-4b36-b1a9-cdba4841fa2e",
+   "name": "Resolve worktree merge conflicts",
+   "why": "later",
+   "short": "Run the checks in the main checkout"
+  },
+  {
+   "id": "fff66d1d",
+   "text": "Delete the scratch copies in `/tmp`.",
+   "at": 1798083496935,
+   "from": "f4ec77f1-6b5d-4b36-b1a9-cdba4841fa2e",
+   "name": "Resolve worktree merge conflicts",
+   "why": "later"
+  },
+  {
+   "id": "c2f659f9",
+   "text": "Write the review note, the change note and the standup, then ask you to approve.",
+   "at": 1798083496935,
+   "from": "f4ec77f1-6b5d-4b36-b1a9-cdba4841fa2e",
+   "name": "Resolve worktree merge conflicts",
+   "why": "later",
+   "short": "Write review note, change note and standup for approval"
   }
- ],
- "cleared": 2
+ ]
 }
