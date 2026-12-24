@@ -155,10 +155,14 @@
   {
    "id": "7337b788",
    "text": "Left lines of a chat that pauses for the usage limit become to-dos, and nothing closes them when that chat resumes and does them itself. Seen 2026-12-24: chat af2623f1 (Clear Card UI UX overhaul, clearcard) paused 2026-12-23 23:45 UTC with six Left lines, resumed about 25 minutes later and finished them. The saved lines then started To-do 123 (93762a04-ok), 124 (83fd980e-ok) and 125 (5015f15f-ok), and each found its work already done; 125 closed the last two, d34063cf-ok and 66db3c0c-ok, by hand. Wanted: while the source chat is paused for a limit and will resume, do not start a chat on its Left lines, and drop or recheck them once it resumes. Cause not read in the code yet: find where Left lines are saved with why \"later\" and a from chat id. Test: a paused chat with Left lines that resumes leaves no open to-do from that pause.",
-   "at": 1798146330897,
+   "at": 1798152400627,
    "from": "d3b5f759-e4ed-4355-8ccc-f438e5064394",
    "name": "To-do 125: Finish the notes on similar apps.",
-   "short": "Left lines of a chat that pauses for the usage limit..."
+   "short": "Left lines of a chat that pauses for the usage limit...",
+   "chat": "a707f7db-d855-41d5-ab16-16f8a53f79ea",
+   "host": "62903adf5e340f87",
+   "run": 436,
+   "auto": true
   },
   {
    "id": "4ce87b79",
@@ -1109,45 +1113,17 @@
   ],
   "at": 1795682858753
  },
- "seq": 435,
+ "seq": 436,
  "streak": 130,
- "suggested": [
-  {
-   "id": "5e2f333b",
-   "text": "To-do 420 finishes the 0.21.312 release after this merge.",
-   "at": 1798144369548,
-   "from": "b2a3b316-611c-4279-b249-85722cd00191",
-   "name": "Switchboard could not merge this",
-   "why": "later"
-  },
-  {
-   "id": "2c34b5db",
-   "text": "Keep the Memory map edges clear of the notch on a phone held sideways.",
-   "at": 1798144382610,
-   "from": "51dea89b-f3cd-42bf-a1cd-73db4d6a201b",
-   "name": "To-do 422: Memory map on small screens, demo...",
-   "why": "later",
-   "short": "Keep Memory map edges clear of notch on sideways phones"
-  },
-  {
-   "id": "50e5cbc4",
-   "text": "Make the Find a note results scroll on the Memory map. At 667x375, 2 of 8 are off screen.",
-   "at": 1798144382610,
-   "from": "51dea89b-f3cd-42bf-a1cd-73db4d6a201b",
-   "name": "To-do 422: Memory map on small screens, demo...",
-   "why": "later",
-   "short": "Make Find a note results scroll on the Memory map"
-  }
- ],
  "ticked": [
   {
    "id": "3c840cbb",
    "text": "Memory consolidation: 5 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-24-3412de4a.md. Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
+   "at": 1798152361922,
+   "by": "6aa6f099-2899-4d83-a941-8ad9b133d88a",
    "short": "Memory consolidation:",
    "run": 435,
-   "auto": true,
-   "at": 1798152361922,
-   "by": "6aa6f099-2899-4d83-a941-8ad9b133d88a"
+   "auto": true
   },
   {
    "id": "2ad5aaa1",
@@ -1247,6 +1223,34 @@
    "short": "Release the Map tabs layout fixes (from To-do 412,...",
    "run": 420,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "5e2f333b",
+   "text": "To-do 420 finishes the 0.21.312 release after this merge.",
+   "at": 1798144369548,
+   "from": "b2a3b316-611c-4279-b249-85722cd00191",
+   "name": "Switchboard could not merge this",
+   "why": "later"
+  },
+  {
+   "id": "2c34b5db",
+   "text": "Keep the Memory map edges clear of the notch on a phone held sideways.",
+   "at": 1798144382610,
+   "from": "51dea89b-f3cd-42bf-a1cd-73db4d6a201b",
+   "name": "To-do 422: Memory map on small screens, demo...",
+   "why": "later",
+   "short": "Keep Memory map edges clear of notch on sideways phones"
+  },
+  {
+   "id": "50e5cbc4",
+   "text": "Make the Find a note results scroll on the Memory map. At 667x375, 2 of 8 are off screen.",
+   "at": 1798144382610,
+   "from": "51dea89b-f3cd-42bf-a1cd-73db4d6a201b",
+   "name": "To-do 422: Memory map on small screens, demo...",
+   "why": "later",
+   "short": "Make Find a note results scroll on the Memory map"
   }
  ]
 }
