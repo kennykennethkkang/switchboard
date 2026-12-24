@@ -1209,5 +1209,15 @@
    "why": "later",
    "short": "Bundle newer kit in later Switchboard release"
   }
+ ],
+ "suggested": [
+  {
+   "id": "da380105",
+   "text": "To-do 420 packages 0.21.312 after Ship merges this worktree.",
+   "at": 1798129757398,
+   "from": "b2a3b316-611c-4279-b249-85722cd00191",
+   "name": "Switchboard could not merge this",
+   "why": "later"
+  }
  ]
 }
