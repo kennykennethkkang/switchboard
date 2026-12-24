@@ -165,6 +165,14 @@
    "from": "d3b5f759-e4ed-4355-8ccc-f438e5064394",
    "name": "To-do 125: Finish the notes on similar apps.",
    "short": "Left lines of a chat that pauses for the usage limit..."
+  },
+  {
+   "id": "4ce87b79",
+   "text": "Release the Approve gate scratch file fix (from To-do 434, worktree to-do-434-approve-before-applying-151c). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship, then check that main's extension/src/hub/approve.ts NOTE_PATH starts with ^(\\/private)?\\/tmp\\/. Ship it in one version with any other merged fix that waits for a release (9f3bc8a0, 1953fa0d). In the same release correct claude-mods/kit/skills/aar/SKILL.md line 45: drop \"; a scratch file written after the aar, /tmp included, counts as a work edit and the Approve question is refused\", since /tmp and /private/tmp files no longer count (a plain mktemp file under /var/folders and a repo edit still do). CHANGELOG line: \"Approve: a scratch file in /tmp written after the aar no longer blocks the Approve question\". After the install, update the How often paragraph of the memory note standup-before-approve, which still says to write scratch scripts before the aar.",
+   "at": 1798152211938,
+   "from": "fa84d04f-83a4-45fb-b61d-aa39488100d6",
+   "name": "To-do 434: Approve before applying",
+   "short": "Release the Approve gate scratch file fix (from To-do..."
   }
  ],
  "removed": {
@@ -1108,44 +1116,16 @@
  },
  "seq": 434,
  "streak": 130,
- "suggested": [
-  {
-   "id": "5e2f333b",
-   "text": "To-do 420 finishes the 0.21.312 release after this merge.",
-   "at": 1798144369548,
-   "from": "b2a3b316-611c-4279-b249-85722cd00191",
-   "name": "Switchboard could not merge this",
-   "why": "later"
-  },
-  {
-   "id": "2c34b5db",
-   "text": "Keep the Memory map edges clear of the notch on a phone held sideways.",
-   "at": 1798144382610,
-   "from": "51dea89b-f3cd-42bf-a1cd-73db4d6a201b",
-   "name": "To-do 422: Memory map on small screens, demo...",
-   "why": "later",
-   "short": "Keep Memory map edges clear of notch on sideways phones"
-  },
-  {
-   "id": "50e5cbc4",
-   "text": "Make the Find a note results scroll on the Memory map. At 667x375, 2 of 8 are off screen.",
-   "at": 1798144382610,
-   "from": "51dea89b-f3cd-42bf-a1cd-73db4d6a201b",
-   "name": "To-do 422: Memory map on small screens, demo...",
-   "why": "later",
-   "short": "Make Find a note results scroll on the Memory map"
-  }
- ],
  "ticked": [
   {
    "id": "2ad5aaa1",
    "text": "Approve before applying: scratch files should not reset the Approve gate (from improve-system, 2026-12-24). In extension/src/hub/approve.ts, closingGate denies \"Approve this chat as finished?\" with \"Run the aar skill and print the standup\" when any Edit or Write came after the last aar, /tmp files included. Measured 2026-12-17 to 12-24: 33 denials, 20 of them (16 chats) had an aar and only /tmp writes after it, mostly the script that collects commit messages (/tmp/cm.mjs). Change NOTE_PATH from /\\/\\.claude\\/projects\\/[^/]+\\/memory\\/|\\/Documents\\/vault\\/|\\/\\.switchboard\\/changes\\// to /^(\\/private)?\\/tmp\\/|\\/\\.claude\\/projects\\/[^/]+\\/memory\\/|\\/Documents\\/vault\\/|\\/\\.switchboard\\/changes\\// and the comment above it to \"Close-out writes after the aar (memory notes, vault, change note, scratch files) are not work edits.\" Tests first in extension/test/closing-gate.test.ts: a /tmp and a /private/tmp Write after the aar let Approve through; a repo Write after the aar still denies; a repo path that only contains /tmp/ further in (/Users/x/repo/tmp/a.ts) still denies; no aar at all still denies. approve.ts has uncommitted changes in main: copy them in before editing.",
+   "at": 1798152185311,
+   "by": "fa84d04f-83a4-45fb-b61d-aa39488100d6",
    "from": "2c57941c-f9f6-4537-b5d1-03db1fb7ea57",
    "short": "Approve before applying:",
    "run": 434,
-   "auto": true,
-   "at": 1798152185311,
-   "by": "fa84d04f-83a4-45fb-b61d-aa39488100d6"
+   "auto": true
   },
   {
    "id": "1953fa0d",
@@ -1243,6 +1223,34 @@
    "from": "bccaa1c2-6e9a-451b-bc89-6496b8507658",
    "name": "To-do 417: Autopilot starts a second chat on a to-do whose chat.",
    "short": "Publish vsix with the To-do 417 bugfix."
+  }
+ ],
+ "suggested": [
+  {
+   "id": "5e2f333b",
+   "text": "To-do 420 finishes the 0.21.312 release after this merge.",
+   "at": 1798144369548,
+   "from": "b2a3b316-611c-4279-b249-85722cd00191",
+   "name": "Switchboard could not merge this",
+   "why": "later"
+  },
+  {
+   "id": "2c34b5db",
+   "text": "Keep the Memory map edges clear of the notch on a phone held sideways.",
+   "at": 1798144382610,
+   "from": "51dea89b-f3cd-42bf-a1cd-73db4d6a201b",
+   "name": "To-do 422: Memory map on small screens, demo...",
+   "why": "later",
+   "short": "Keep Memory map edges clear of notch on sideways phones"
+  },
+  {
+   "id": "50e5cbc4",
+   "text": "Make the Find a note results scroll on the Memory map. At 667x375, 2 of 8 are off screen.",
+   "at": 1798144382610,
+   "from": "51dea89b-f3cd-42bf-a1cd-73db4d6a201b",
+   "name": "To-do 422: Memory map on small screens, demo...",
+   "why": "later",
+   "short": "Make Find a note results scroll on the Memory map"
   }
  ]
 }
