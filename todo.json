@@ -1101,7 +1101,8 @@
   "1e042bf8": 1798115468892,
   "1c951e24": 1798116320104,
   "297fc9f0": 1798117809266,
-  "afec15a1": 1798117809500
+  "afec15a1": 1798117809500,
+  "e77bf8e2": 1798121143617
  },
  "order": {
   "ids": [
@@ -1119,6 +1120,16 @@
  "seq": 420,
  "streak": 130,
  "ticked": [
+  {
+   "id": "e77bf8e2",
+   "text": "To-do 413 now clashes with main in `indefinite.ts`, `register.ts` and `loop.ts`. I did not touch those files. Switchboard has logged a fix-up chat for it.",
+   "from": "cec635f7-4d2f-423a-a45e-e5a72bf432c8",
+   "name": "Resolve risk-assess merge conflicts",
+   "why": "later",
+   "short": "Resolve To-do 413 clashes with main",
+   "at": 1798121143617,
+   "by": "b2a3b316-611c-4279-b249-85722cd00191"
+  },
   {
    "id": "afec15a1",
    "text": "(from To-do 410) Release: after Ship merges worktree to-do-410-from-to-do-404-aar-proposal-ne-b13a, ship the risk-assess skill change in the next Switchboard version (CHANGELOG line: \"Kit: risk-assess says to score in a clean clone when a worktree also holds main's uncommitted files\"). If another release already carries it, only check the installed skill has the paragraph.",
@@ -1216,28 +1227,6 @@
    "short": "Map tabs, older layout faults found in To-do 405 (demo:",
    "run": 412,
    "auto": true
-  },
-  {
-   "id": "2b6b0885",
-   "text": "Release the Map switch fix (from To-do 405, worktree to-do-405-map-page-at-390-and-430-4941). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship, then check that main's web/components/switchboard/nav.css has \"--map-bar: 60px\". Follow the memory note release-and-reload; ship it in the same version as any other waiting release (02ba5c6c, 497bbf81). CHANGELOG line: \"- Map: on a phone or tablet, the Agents, Code, Memory switch fits inside its bar\"",
-   "at": 1798097388814,
-   "by": "d6feee9c-12f1-4d34-9ede-41cb363b55ab",
-   "from": "ea92ed74-f61d-4f65-ac57-2fc8cfd41eb5",
-   "name": "To-do 405: Map page at 390 and 430",
-   "short": "Release the Map switch fix (from To-do 405, worktree...",
-   "run": 411,
-   "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "e77bf8e2",
-   "text": "To-do 413 now clashes with main in `indefinite.ts`, `register.ts` and `loop.ts`. I did not touch those files. Switchboard has logged a fix-up chat for it.",
-   "at": 1798120404635,
-   "from": "cec635f7-4d2f-423a-a45e-e5a72bf432c8",
-   "name": "Resolve risk-assess merge conflicts",
-   "why": "later",
-   "short": "Resolve To-do 413 clashes with main"
   }
  ]
 }
