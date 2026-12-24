@@ -198,6 +198,14 @@
    "from": "bccaa1c2-6e9a-451b-bc89-6496b8507658",
    "name": "To-do 417: Autopilot starts a second chat on a to-do whose chat.",
    "short": "A paused Codex chat loses its resume after a usage pause."
+  },
+  {
+   "id": "ccbc2b1c",
+   "text": "Publish vsix with the To-do 417 bugfix. First confirm Ship merged folder to-do-417-*-3218 (its row vanished from trees). Write under a fresh heading: \"Autopilot: a chat that waits out a usage pause keeps its to-do item, so no second chat starts on it\". Bump number, run both suites, bundle, install extension, verify the built dist contains \"payload.paused\", reload quiet windows. Combine with other pending publishes.",
+   "at": 1798115877829,
+   "from": "bccaa1c2-6e9a-451b-bc89-6496b8507658",
+   "name": "To-do 417: Autopilot starts a second chat on a to-do whose chat.",
+   "short": "Publish vsix with the To-do 417 bugfix."
   }
  ],
  "removed": {
