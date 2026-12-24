@@ -58,10 +58,14 @@
   {
    "id": "7f71a16c",
    "text": "A message-box prompt to a Claude chat in Autopilot or Goal rounds waits until the run ends or rests (from To-do 404, worktree to-do-404-autopilot-read-a-time-or-loop-380e). Cause, read in the code: deliver() in usage-meter hooks/feed.ts uses $.prompt.submit, which Claude Code holds until the turn ends, and indefiniteStop in hooks/indefinite.ts blocks each Stop, so all rounds are one turn. Seen in a live run on 2026-12-23 with 8 s rounds: sent 44:55, a round started 44:59, delivered 45:07 when the short-round rest let the turn end. Real rounds are longer and get no such rest, so it can take hours; prove that first with rounds over 20 s in vault raw/hub-live-test. A prompt typed in the terminal arrives at the next tool call. The box prompt should reach the chat by the end of its current round and the run should go on after it. usage-meter lives in claude-mods/usage-meter; worktree autopause-and-unpause-sometimes-unpause-1607 holds 0.6.30 of it, so check that it is merged and take 0.6.31 or later.",
-   "at": 1798081684971,
+   "at": 1798104090726,
    "from": "8de020ee-a606-4772-b2b0-68040d85bfcd",
    "name": "To-do 404: Autopilot: read a time or loop named in the terminal ",
-   "short": "A message-box prompt to a Claude chat in Autopilot or..."
+   "short": "A message-box prompt to a Claude chat in Autopilot or...",
+   "chat": "72341bcd-c1d2-4ec8-8611-8a9225ef4c05",
+   "host": "62903adf5e340f87",
+   "run": 415,
+   "auto": true
   },
   {
    "id": "b708b819",
@@ -1074,48 +1078,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 414,
+ "seq": 415,
  "streak": 130,
- "suggested": [
-  {
-   "id": "594ad760",
-   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
-   "at": 1798016752687,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "blocked",
-   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
-  },
-  {
-   "id": "b0b53bb6",
-   "text": "Bundle the newer kit in a later Switchboard release, after the To-do 35 merge: usage-meter 0.6.31, designer model, qa and designer spawn rule, bench progress lines.",
-   "at": 1798101082880,
-   "from": "d6feee9c-12f1-4d34-9ede-41cb363b55ab",
-   "name": "To-do 407: Release after Ship merges worktree...",
-   "why": "later",
-   "short": "Bundle newer kit in later Switchboard release"
-  },
-  {
-   "id": "c0a92ffc",
-   "text": "Give one of two usage-meter changes a new number at that release: the worktree one-thing-to-make-sure-fa73 also calls its version 0.6.31.",
-   "at": 1798101082880,
-   "from": "d6feee9c-12f1-4d34-9ede-41cb363b55ab",
-   "name": "To-do 407: Release after Ship merges worktree...",
-   "why": "later",
-   "short": "Renumber one usage-meter 0.6.31 change at release"
-  }
- ],
  "ticked": [
   {
    "id": "2bdbb498",
    "text": "Codex hooks print Failed. \"codex exec --skip-git-repo-check --sandbox read-only\" with the prompt \"Reply with only OK\", run in an empty /tmp folder, prints SessionStart Failed twice, UserPromptSubmit Failed once and Stop Failed once, on 0.177.1 and 0.180.0 alike; the answer still comes. ~/.claude/switchboard/hook.js and ~/.codex/switchboard-guard/codex-hooks.mjs exit 0 when run by hand with a UserPromptSubmit payload. Not checked: whether the read-only sandbox or hook trust causes it, and the hooks of the enabled Codex plugins (superpowers, bland, i-have-adhd, claude-seo). Find which hooks fail and fix them, or say why it is harmless. From chat dba37ccb (Check the Claude models).",
+   "at": 1798104085545,
+   "by": "9e3c8d35-e467-45fc-ad2a-f97ef0ee4d0d",
    "from": "dba37ccb-96fa-4645-9fc9-32fd3dad1d7a",
    "name": "Check the Claude models",
    "short": "Codex hooks print Failed.",
    "run": 414,
-   "auto": true,
-   "at": 1798104085545,
-   "by": "9e3c8d35-e467-45fc-ad2a-f97ef0ee4d0d"
+   "auto": true
   },
   {
    "id": "0a6942f8",
@@ -1209,6 +1184,35 @@
    "from": "dba37ccb-96fa-4645-9fc9-32fd3dad1d7a",
    "name": "Check the Claude models",
    "short": "Opus 5.6 price in extension/src/hub/runs.ts."
+  }
+ ],
+ "suggested": [
+  {
+   "id": "594ad760",
+   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
+   "at": 1798016752687,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "blocked",
+   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
+  },
+  {
+   "id": "b0b53bb6",
+   "text": "Bundle the newer kit in a later Switchboard release, after the To-do 35 merge: usage-meter 0.6.31, designer model, qa and designer spawn rule, bench progress lines.",
+   "at": 1798101082880,
+   "from": "d6feee9c-12f1-4d34-9ede-41cb363b55ab",
+   "name": "To-do 407: Release after Ship merges worktree...",
+   "why": "later",
+   "short": "Bundle newer kit in later Switchboard release"
+  },
+  {
+   "id": "c0a92ffc",
+   "text": "Give one of two usage-meter changes a new number at that release: the worktree one-thing-to-make-sure-fa73 also calls its version 0.6.31.",
+   "at": 1798101082880,
+   "from": "d6feee9c-12f1-4d34-9ede-41cb363b55ab",
+   "name": "To-do 407: Release after Ship merges worktree...",
+   "why": "later",
+   "short": "Renumber one usage-meter 0.6.31 change at release"
   }
  ]
 }
