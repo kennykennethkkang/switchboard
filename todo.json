@@ -188,6 +188,15 @@
    "name": "To-do 422: Memory map on small screens, demo...",
    "why": "later",
    "short": "Keep Memory map edges clear of notch on sideways phones"
+  },
+  {
+   "id": "50e5cbc4-ok",
+   "text": "Make the Find a note results scroll on the Memory map. At 667x375, 2 of 8 are off screen.",
+   "at": 1798152587538,
+   "from": "51dea89b-f3cd-42bf-a1cd-73db4d6a201b",
+   "name": "To-do 422: Memory map on small screens, demo...",
+   "why": "later",
+   "short": "Make Find a note results scroll on the Memory map"
   }
  ],
  "removed": {
@@ -1118,7 +1127,8 @@
   "3c840cbb": 1798152361922,
   "66f9e5a9": 1798152508804,
   "5e2f333b": 1798152583878,
-  "2c34b5db": 1798152585432
+  "2c34b5db": 1798152585432,
+  "50e5cbc4": 1798152587538
  },
  "order": {
   "ids": [
@@ -1243,17 +1253,6 @@
    "short": "Release the Map tabs layout fixes (from To-do 412,...",
    "run": 420,
    "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "50e5cbc4",
-   "text": "Make the Find a note results scroll on the Memory map. At 667x375, 2 of 8 are off screen.",
-   "at": 1798144382610,
-   "from": "51dea89b-f3cd-42bf-a1cd-73db4d6a201b",
-   "name": "To-do 422: Memory map on small screens, demo...",
-   "why": "later",
-   "short": "Make Find a note results scroll on the Memory map"
   }
  ]
 }
