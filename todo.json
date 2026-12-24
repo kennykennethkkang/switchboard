@@ -58,10 +58,14 @@
   {
    "id": "b638762f",
    "text": "Memory map on small screens, demo /?view=coder&demo=1#map-memory: (a) on its side under 760 px wide the two-row header leaves the map 86 px high at 667x375 and 71 px at 740x360, and an open note card (.mm-panel max-height 58%) is a thin strip that covers zoom and the Legend; (b) at 844 wide with a note card open, the open Legend covers 18 px of Zoom in; (c) at 390x844 with the panels open, Zoom in is cut at the top. Files memory-maps.css, memory-brain.css. (from To-do 412, worktree to-do-412-map-tabs-older-layout-faults-f-68f2; build on its merged files, so check Ship merged it or run copy-main.mjs first)",
-   "at": 1798101035808,
+   "at": 1798123831728,
    "from": "4b081a92-a715-4fc2-a1f2-a08c4143e9b2",
    "name": "To-do 412: Map tabs, older layout faults found in To-do 405 (dem",
-   "short": "Memory map on small screens, demo..."
+   "short": "Memory map on small screens, demo...",
+   "chat": "51dea89b-f3cd-42bf-a1cd-73db4d6a201b",
+   "host": "62903adf5e340f87",
+   "run": 422,
+   "auto": true
   },
   {
    "id": "0a2851ca",
@@ -1062,19 +1066,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 421,
+ "seq": 422,
  "streak": 130,
  "ticked": [
   {
    "id": "8550015c",
    "text": "Code tab: .fm-bar in web/components/switchboard/flow-map.css is fixed at left 300px and ignores safe-area-inset-left, but .map-bar shifts by it, so on a phone on its side with a side notch the title \"Code\" overlaps the Memory button. Seen at 844x390 touch with left and right insets of 59 px (CDP Emulation.setSafeAreaInsetsOverride) on demo /?view=coder&demo=1#map-flow. (from To-do 412, worktree to-do-412-map-tabs-older-layout-faults-f-68f2; build on its merged files, so check Ship merged it or run copy-main.mjs first)",
+   "at": 1798123819993,
+   "by": "2af1771a-3f82-4dcd-a132-2cda1cc5e28f",
    "from": "4b081a92-a715-4fc2-a1f2-a08c4143e9b2",
    "name": "To-do 412: Map tabs, older layout faults found in To-do 405 (dem",
    "short": "Code tab: .fm-bar in web/components/switchboard/flow-map....",
    "run": 421,
-   "auto": true,
-   "at": 1798123819993,
-   "by": "2af1771a-3f82-4dcd-a132-2cda1cc5e28f"
+   "auto": true
   },
   {
    "id": "df3d7c4a",
