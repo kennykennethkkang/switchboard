@@ -171,6 +171,14 @@
    "from": "3e6c907b-99ba-4c5f-8ab4-5f74420de490",
    "name": "Resolve Worktree Merge Conflicts",
    "short": "Release the Autopilot wrap-up change (from chat..."
+  },
+  {
+   "id": "3fef14ed",
+   "text": "Release more ways to say stop in a Claude chat's terminal (from To-do 413, worktree to-do-413-autopilot-read-more-ways-to-sa-37af). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship, then check that main's extension/kit/mods/usage-meter/hooks/indefinite.ts has saysStop. Ship it with bf44de37 and 59df981e: it is built on their merged files. claude-mods/usage-meter main already holds this change (hooks/indefinite.ts, hooks/register.ts, tests/usage-meter.test.ts), so step 2 of 59df981e (\"Copy the usage-meter change\") must be a merge, or it takes this change out. After that merge \"claude plugin test ./usage-meter\" gives 174 pass, once the test line 59df981e names is changed. CHANGELOG line: \"- Autopilot: \\\"cancel autopilot\\\" or \\\"stop autopilot and fix the header\\\" typed in a Claude chat's own terminal now stops it, the same as in the message box\".",
+   "at": 1798103526662,
+   "from": "04721555-a800-4623-a9fb-5369ba3822a2",
+   "name": "To-do 413: Autopilot: read more ways to say stop in a Claude cha",
+   "short": "Release more ways to say stop in a Claude chat's..."
   }
  ],
  "removed": {
