@@ -56,18 +56,6 @@
    "stopped": true
   },
   {
-   "id": "7f71a16c",
-   "text": "A message-box prompt to a Claude chat in Autopilot or Goal rounds waits until the run ends or rests (from To-do 404, worktree to-do-404-autopilot-read-a-time-or-loop-380e). Cause, read in the code: deliver() in usage-meter hooks/feed.ts uses $.prompt.submit, which Claude Code holds until the turn ends, and indefiniteStop in hooks/indefinite.ts blocks each Stop, so all rounds are one turn. Seen in a live run on 2026-12-23 with 8 s rounds: sent 44:55, a round started 44:59, delivered 45:07 when the short-round rest let the turn end. Real rounds are longer and get no such rest, so it can take hours; prove that first with rounds over 20 s in vault raw/hub-live-test. A prompt typed in the terminal arrives at the next tool call. The box prompt should reach the chat by the end of its current round and the run should go on after it. usage-meter lives in claude-mods/usage-meter; worktree autopause-and-unpause-sometimes-unpause-1607 holds 0.6.30 of it, so check that it is merged and take 0.6.31 or later.",
-   "at": 1798104090726,
-   "chat": "72341bcd-c1d2-4ec8-8611-8a9225ef4c05",
-   "host": "62903adf5e340f87",
-   "from": "8de020ee-a606-4772-b2b0-68040d85bfcd",
-   "name": "To-do 404: Autopilot: read a time or loop named in the terminal ",
-   "short": "A message-box prompt to a Claude chat in Autopilot or...",
-   "run": 415,
-   "auto": true
-  },
-  {
    "id": "b708b819",
    "text": "Ship reports a false clash when main has not changed a file since copy-main.mjs copied it in (from the autopause merge clash chat, worktree autopause-and-unpause-sometimes-unpause-1607). Cause: startTree in extension/src/hub/git.ts drops the saved copy as merge base when the worktree edited lines that main's uncommitted change also touched (whole() is false), and falls back to the fork commit, so mergeThreeWay sees both sides changed. On 2026-12-23 usage-meter plugin.json, register.ts and hub-service.ts clashed this way while main's blobs equalled refs/worktree/switchboard-base. Fix idea: when main's file equals the saved copy and the worktree's file still holds main's change, take the worktree's copy. Keep the guard for a file put back to the fork and edited again: that one must not take main's change out. Red test first, in extension/test/merge-back.test.ts or worktree.test.ts.",
    "at": 1798090534370,
@@ -1109,7 +1097,8 @@
   "2bdbb498": 1798104085545,
   "594ad760": 1798104135590,
   "b0b53bb6": 1798104141717,
-  "c0a92ffc": 1798104144002
+  "c0a92ffc": 1798104144002,
+  "7f71a16c": 1798106275163
  },
  "order": {
   "ids": [
@@ -1127,6 +1116,17 @@
  "seq": 415,
  "streak": 130,
  "ticked": [
+  {
+   "id": "7f71a16c",
+   "text": "A message-box prompt to a Claude chat in Autopilot or Goal rounds waits until the run ends or rests (from To-do 404, worktree to-do-404-autopilot-read-a-time-or-loop-380e). Cause, read in the code: deliver() in usage-meter hooks/feed.ts uses $.prompt.submit, which Claude Code holds until the turn ends, and indefiniteStop in hooks/indefinite.ts blocks each Stop, so all rounds are one turn. Seen in a live run on 2026-12-23 with 8 s rounds: sent 44:55, a round started 44:59, delivered 45:07 when the short-round rest let the turn end. Real rounds are longer and get no such rest, so it can take hours; prove that first with rounds over 20 s in vault raw/hub-live-test. A prompt typed in the terminal arrives at the next tool call. The box prompt should reach the chat by the end of its current round and the run should go on after it. usage-meter lives in claude-mods/usage-meter; worktree autopause-and-unpause-sometimes-unpause-1607 holds 0.6.30 of it, so check that it is merged and take 0.6.31 or later.",
+   "from": "8de020ee-a606-4772-b2b0-68040d85bfcd",
+   "name": "To-do 404: Autopilot: read a time or loop named in the terminal ",
+   "short": "A message-box prompt to a Claude chat in Autopilot or...",
+   "run": 415,
+   "auto": true,
+   "at": 1798106275163,
+   "by": "72341bcd-c1d2-4ec8-8611-8a9225ef4c05"
+  },
   {
    "id": "2bdbb498",
    "text": "Codex hooks print Failed. \"codex exec --skip-git-repo-check --sandbox read-only\" with the prompt \"Reply with only OK\", run in an empty /tmp folder, prints SessionStart Failed twice, UserPromptSubmit Failed once and Stop Failed once, on 0.177.1 and 0.180.0 alike; the answer still comes. ~/.claude/switchboard/hook.js and ~/.codex/switchboard-guard/codex-hooks.mjs exit 0 when run by hand with a UserPromptSubmit payload. Not checked: whether the read-only sandbox or hook trust causes it, and the hooks of the enabled Codex plugins (superpowers, bland, i-have-adhd, claude-seo). Find which hooks fail and fix them, or say why it is harmless. From chat dba37ccb (Check the Claude models).",
@@ -1221,15 +1221,6 @@
    "name": "Resolve worktree merge conflicts",
    "why": "later",
    "short": "Run the checks in the main checkout"
-  },
-  {
-   "id": "19811cb0",
-   "text": "Opus 5.6 price in extension/src/hub/runs.ts. PRICES has /opus-5-5/ at 4/20/0.2, so claude-opus-5-6 falls to /opus/ at 5/25/0.5 and its cost shows too high. /sonnet-5/ has cached 0.2 there, while pricing.ts has 0.1 for sonnet-5-5. The chat \"Autopause and unpause sometimes unpause\" adds 5-6 to pricing.ts in its worktree and was asked to take runs.ts too: check that worktree and main first. Confirm the prices on Anthropic's pricing page, and add a test for each current id. From chat dba37ccb (Check the Claude models).",
-   "at": 1798082064068,
-   "by": "2b450737-e31d-4730-8d73-c0701313a4d6",
-   "from": "dba37ccb-96fa-4645-9fc9-32fd3dad1d7a",
-   "name": "Check the Claude models",
-   "short": "Opus 5.6 price in extension/src/hub/runs.ts."
   }
  ]
 }
