@@ -58,10 +58,14 @@
   {
    "id": "0a2851ca",
    "text": "Memory map: after a second search, Escape can close the whole Memory view, not only the note. At 1280x800: search \"dash\", Enter, click the search box, Escape closes the note; repeat, and the second Escape closes the dialog with the note still open. Chromium and WebKit. Cause not known, not confirmed on a build from before To-do 412. Start at onCancel and onEsc in Shell (memory kit) and memory-c1.tsx. (from To-do 412, worktree to-do-412-map-tabs-older-layout-faults-f-68f2; build on its merged files, so check Ship merged it or run copy-main.mjs first)",
-   "at": 1798101040421,
+   "at": 1798125363859,
    "from": "4b081a92-a715-4fc2-a1f2-a08c4143e9b2",
    "name": "To-do 412: Map tabs, older layout faults found in To-do 405 (dem",
-   "short": "Memory map: after a second search, Escape can close the..."
+   "short": "Memory map: after a second search, Escape can close the...",
+   "chat": "9870414c-8660-4f14-9dca-ed2cfa45f397",
+   "host": "62903adf5e340f87",
+   "run": 423,
+   "auto": true
   },
   {
    "id": "594ad760-ok",
@@ -1055,19 +1059,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 422,
+ "seq": 423,
  "streak": 130,
  "ticked": [
   {
    "id": "b638762f",
    "text": "Memory map on small screens, demo /?view=coder&demo=1#map-memory: (a) on its side under 760 px wide the two-row header leaves the map 86 px high at 667x375 and 71 px at 740x360, and an open note card (.mm-panel max-height 58%) is a thin strip that covers zoom and the Legend; (b) at 844 wide with a note card open, the open Legend covers 18 px of Zoom in; (c) at 390x844 with the panels open, Zoom in is cut at the top. Files memory-maps.css, memory-brain.css. (from To-do 412, worktree to-do-412-map-tabs-older-layout-faults-f-68f2; build on its merged files, so check Ship merged it or run copy-main.mjs first)",
+   "at": 1798125352790,
+   "by": "51dea89b-f3cd-42bf-a1cd-73db4d6a201b",
    "from": "4b081a92-a715-4fc2-a1f2-a08c4143e9b2",
    "name": "To-do 412: Map tabs, older layout faults found in To-do 405 (dem",
    "short": "Memory map on small screens, demo...",
    "run": 422,
-   "auto": true,
-   "at": 1798125352790,
-   "by": "51dea89b-f3cd-42bf-a1cd-73db4d6a201b"
+   "auto": true
   },
   {
    "id": "8550015c",
