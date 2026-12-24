@@ -155,10 +155,14 @@
   {
    "id": "4ce87b79",
    "text": "Release the Approve gate scratch file fix (from To-do 434, worktree to-do-434-approve-before-applying-151c). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship, then check that main's extension/src/hub/approve.ts NOTE_PATH starts with ^(\\/private)?\\/tmp\\/. Ship it in one version with any other merged fix that waits for a release (9f3bc8a0, 1953fa0d). In the same release correct claude-mods/kit/skills/aar/SKILL.md line 45: drop \"; a scratch file written after the aar, /tmp included, counts as a work edit and the Approve question is refused\", since /tmp and /private/tmp files no longer count (a plain mktemp file under /var/folders and a repo edit still do). CHANGELOG line: \"Approve: a scratch file in /tmp written after the aar no longer blocks the Approve question\". After the install, update the How often paragraph of the memory note standup-before-approve, which still says to write scratch scripts before the aar.",
-   "at": 1798152211938,
+   "at": 1798153856568,
    "from": "fa84d04f-83a4-45fb-b61d-aa39488100d6",
    "name": "To-do 434: Approve before applying",
-   "short": "Release the Approve gate scratch file fix (from To-do..."
+   "short": "Release the Approve gate scratch file fix (from To-do...",
+   "chat": "a531d0ba-58a4-47b0-85d4-486f9e9c5c0a",
+   "host": "62903adf5e340f87",
+   "run": 437,
+   "auto": true
   },
   {
    "id": "5e2f333b-ok",
@@ -1140,19 +1144,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 436,
+ "seq": 437,
  "streak": 130,
  "ticked": [
   {
    "id": "7337b788",
    "text": "Left lines of a chat that pauses for the usage limit become to-dos, and nothing closes them when that chat resumes and does them itself. Seen 2026-12-24: chat af2623f1 (Clear Card UI UX overhaul, clearcard) paused 2026-12-23 23:45 UTC with six Left lines, resumed about 25 minutes later and finished them. The saved lines then started To-do 123 (93762a04-ok), 124 (83fd980e-ok) and 125 (5015f15f-ok), and each found its work already done; 125 closed the last two, d34063cf-ok and 66db3c0c-ok, by hand. Wanted: while the source chat is paused for a limit and will resume, do not start a chat on its Left lines, and drop or recheck them once it resumes. Cause not read in the code yet: find where Left lines are saved with why \"later\" and a from chat id. Test: a paused chat with Left lines that resumes leaves no open to-do from that pause.",
+   "at": 1798153846926,
+   "by": "a707f7db-d855-41d5-ab16-16f8a53f79ea",
    "from": "d3b5f759-e4ed-4355-8ccc-f438e5064394",
    "name": "To-do 125: Finish the notes on similar apps.",
    "short": "Left lines of a chat that pauses for the usage limit...",
    "run": 436,
-   "auto": true,
-   "at": 1798153846926,
-   "by": "a707f7db-d855-41d5-ab16-16f8a53f79ea"
+   "auto": true
   },
   {
    "id": "3c840cbb",
