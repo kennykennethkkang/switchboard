@@ -190,6 +190,14 @@
    "name": "To-do 407: Release after Ship merges worktree...",
    "why": "later",
    "short": "Renumber one usage-meter 0.6.31 change at release"
+  },
+  {
+   "id": "0c3e4fb8",
+   "text": "Release box prompts that arrive between rounds (from To-do 415). Do it together with bf44de37, 59df981e and 3fef14ed, under their gates: worktrees one-thing-to-make-sure-fa73 and to-do-413-autopilot-read-more-ways-to-sa-37af gone from trees in Ship's row of /hub/state?fields=ship. The change is already in claude-mods/usage-meter 0.6.32 (hooks/state.ts boxed, hooks/feed.ts deliver, two st.boxed checks in indefiniteStop in hooks/indefinite.ts, two tests). When the wrapMore code from extension/kit/mods/usage-meter is merged into claude-mods, keep both st.boxed checks: one on the \"feed.pausing\" line, which must stay before \"if (end)\", and one right after the gate block. Use 0.6.33 or later. Then claude plugin test ./usage-meter. That merged shape was already run live. CHANGELOG line: \"- Autopilot and Goal: a message you send from Switchboard reaches the chat when its current round ends, and the run goes on after it\".",
+   "at": 1798106273962,
+   "from": "72341bcd-c1d2-4ec8-8611-8a9225ef4c05",
+   "name": "To-do 415: A message-box prompt to a Claude chat in Autopilot or",
+   "short": "Release box prompts that arrive between rounds (from..."
   }
  ],
  "removed": {
