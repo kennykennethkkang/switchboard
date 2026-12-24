@@ -156,11 +156,11 @@
    "id": "7337b788",
    "text": "Left lines of a chat that pauses for the usage limit become to-dos, and nothing closes them when that chat resumes and does them itself. Seen 2026-12-24: chat af2623f1 (Clear Card UI UX overhaul, clearcard) paused 2026-12-23 23:45 UTC with six Left lines, resumed about 25 minutes later and finished them. The saved lines then started To-do 123 (93762a04-ok), 124 (83fd980e-ok) and 125 (5015f15f-ok), and each found its work already done; 125 closed the last two, d34063cf-ok and 66db3c0c-ok, by hand. Wanted: while the source chat is paused for a limit and will resume, do not start a chat on its Left lines, and drop or recheck them once it resumes. Cause not read in the code yet: find where Left lines are saved with why \"later\" and a from chat id. Test: a paused chat with Left lines that resumes leaves no open to-do from that pause.",
    "at": 1798152400627,
+   "chat": "a707f7db-d855-41d5-ab16-16f8a53f79ea",
+   "host": "62903adf5e340f87",
    "from": "d3b5f759-e4ed-4355-8ccc-f438e5064394",
    "name": "To-do 125: Finish the notes on similar apps.",
    "short": "Left lines of a chat that pauses for the usage limit...",
-   "chat": "a707f7db-d855-41d5-ab16-16f8a53f79ea",
-   "host": "62903adf5e340f87",
    "run": 436,
    "auto": true
   },
@@ -1098,7 +1098,8 @@
   "9f3bc8a0": 1798147467494,
   "1953fa0d": 1798147467654,
   "2ad5aaa1": 1798152185311,
-  "3c840cbb": 1798152361922
+  "3c840cbb": 1798152361922,
+  "66f9e5a9": 1798152508804
  },
  "order": {
   "ids": [
@@ -1252,5 +1253,6 @@
    "why": "later",
    "short": "Make Find a note results scroll on the Memory map"
   }
- ]
+ ],
+ "cleared": 1
 }
