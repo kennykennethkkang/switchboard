@@ -59,11 +59,11 @@
    "id": "908ae16f",
    "text": "Map tabs, older layout faults found in To-do 405 (demo: /?view=coder&demo=1). 1. #map-memory at 390 and 430: the Legend label sits 13 px above the middle of its 44 px box, and the note rows' labels 8.5 px (ui-check probe/off-center). 2. #map-board at 390 and 430: the yellow counts in .board-meta are cut 2 px at the top by its overflow hidden and sit above their words. 3. flow-map.css .fm-bar is fixed at top 0 and ignores safe-area-inset-top, so on a touch screen wider than 760 px with a top inset the Code title and Find sit higher than the switch (seen with a simulated 24 px inset). 4. #map-memory at 844x390 touch (landscape phone): the map area has zero height.",
    "at": 1798097397796,
+   "chat": "4b081a92-a715-4fc2-a1f2-a08c4143e9b2",
+   "host": "62903adf5e340f87",
    "from": "ea92ed74-f61d-4f65-ac57-2fc8cfd41eb5",
    "name": "To-do 405: Map page at 390 and 430",
    "short": "Map tabs, older layout faults found in To-do 405 (demo:",
-   "chat": "4b081a92-a715-4fc2-a1f2-a08c4143e9b2",
-   "host": "62903adf5e340f87",
    "run": 412,
    "auto": true
   },
@@ -114,6 +114,14 @@
    "from": "bb85260c-1181-49c4-aaa7-ed9633650fd6",
    "name": "One thing to make sure",
    "short": "Release after Ship merges worktree..."
+  },
+  {
+   "id": "afec15a1",
+   "text": "(from To-do 410) Release: after Ship merges worktree to-do-410-from-to-do-404-aar-proposal-ne-b13a, ship the risk-assess skill change in the next Switchboard version (CHANGELOG line: \"Kit: risk-assess says to score in a clean clone when a worktree also holds main's uncommitted files\"). If another release already carries it, only check the installed skill has the paragraph.",
+   "at": 1798098421085,
+   "from": "51238359-c6ba-44b7-8438-a83a70e1399a",
+   "name": "To-do 410: (from To-do 404, aar proposal, needs Kenneth's approv",
+   "short": "(from To-do 410) Release:"
   }
  ],
  "removed": {
