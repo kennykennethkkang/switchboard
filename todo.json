@@ -108,14 +108,6 @@
    "short": "Ship To-do 406 in a new version:"
   },
   {
-   "id": "19811cb0",
-   "text": "Opus 5.6 price in extension/src/hub/runs.ts. PRICES has /opus-5-5/ at 4/20/0.2, so claude-opus-5-6 falls to /opus/ at 5/25/0.5 and its cost shows too high. /sonnet-5/ has cached 0.2 there, while pricing.ts has 0.1 for sonnet-5-5. The chat \"Autopause and unpause sometimes unpause\" adds 5-6 to pricing.ts in its worktree and was asked to take runs.ts too: check that worktree and main first. Confirm the prices on Anthropic's pricing page, and add a test for each current id. From chat dba37ccb (Check the Claude models).",
-   "at": 1798081682938,
-   "from": "dba37ccb-96fa-4645-9fc9-32fd3dad1d7a",
-   "name": "Check the Claude models",
-   "short": "Opus 5.6 price in extension/src/hub/runs.ts."
-  },
-  {
    "id": "0a6942f8",
    "text": "Autopilot: read more ways to say stop in a Claude chat's terminal (from To-do 404, worktree to-do-404-autopilot-read-a-time-or-loop-380e). \"cancel autopilot\", \"stop autopilot and fix the header\" and \"stop autopilot, then run the tests\" typed there do nothing, while the message box stops for all three. Cause: STOP_ASK in usage-meter hooks/indefinite.ts needs the whole message to be the stop, and extension/src/hub/typed-loop.ts leaves every typed Autopilot stop to the mod. Match STOP and STOP_AND in extension/src/hub/loop.ts, keep \"keep going\" taking a stop back (GO_ON), and add the lookalikes that must not match (\"stop autopilot when the tests pass\"). usage-meter lives in claude-mods/usage-meter; worktree autopause-and-unpause-sometimes-unpause-1607 holds 0.6.30 of it, so check that it is merged and take 0.6.31 or later. Tests: claude plugin test ./usage-meter, live run with vault raw/hub-live-test.",
    "at": 1798081683451,
@@ -1020,7 +1012,8 @@
   "212b1aa1": 1798071124728,
   "03a208c6": 1798077121620,
   "e2040e00": 1798078780434,
-  "d1f702d9": 1798081302989
+  "d1f702d9": 1798081302989,
+  "19811cb0": 1798082064068
  },
  "order": {
   "ids": [
@@ -1037,7 +1030,35 @@
  },
  "seq": 407,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "594ad760",
+   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
+   "at": 1798016752687,
+   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
+   "name": "Switchboard AI Research Autopilot",
+   "why": "blocked",
+   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
+  },
+  {
+   "id": "f793ce2f",
+   "text": "`58fb5bfb`: release this fix after the merge.",
+   "at": 1798068126591,
+   "from": "9e7f8c6f-2a58-4ed7-a4ea-fa9be904e61a",
+   "name": "To-do 401: Agents board",
+   "why": "later"
+  }
+ ],
  "ticked": [
+  {
+   "id": "19811cb0",
+   "text": "Opus 5.6 price in extension/src/hub/runs.ts. PRICES has /opus-5-5/ at 4/20/0.2, so claude-opus-5-6 falls to /opus/ at 5/25/0.5 and its cost shows too high. /sonnet-5/ has cached 0.2 there, while pricing.ts has 0.1 for sonnet-5-5. The chat \"Autopause and unpause sometimes unpause\" adds 5-6 to pricing.ts in its worktree and was asked to take runs.ts too: check that worktree and main first. Confirm the prices on Anthropic's pricing page, and add a test for each current id. From chat dba37ccb (Check the Claude models).",
+   "from": "dba37ccb-96fa-4645-9fc9-32fd3dad1d7a",
+   "name": "Check the Claude models",
+   "short": "Opus 5.6 price in extension/src/hub/runs.ts.",
+   "at": 1798082064068,
+   "by": "2b450737-e31d-4730-8d73-c0701313a4d6"
+  },
   {
    "id": "d1f702d9",
    "text": "Two small bugs found in the release of 0.21.307 (chat To-do 402). 1. todo_done with an id that is no longer open closes another item whose text names that id: findItem in extension/src/hub/todo.ts falls back to text.includes(key). On 2026-12-23 todo_done 70f71c9b closed 58fb5bfb this way. Fix: when toolStep gets c.id, match by id only, in todo and in suggested; say \"already done\" when the id is in ticked. Keep the text search for c.text. 2. bundleKit in extension/esbuild.js keeps the old rulesVersion when extension/kit/rules.md already has the new text, which is so whenever Ship merges a worktree that edited both copies of rules.md; copies installed elsewhere then never get the new rules (decideRules in extension/src/hub/rules.ts takes the version). Fix idea: keep a hash of the bundled rules in bundle.json and compare with that. Red test first for each.",
@@ -1125,36 +1146,6 @@
    "from": "53305f68-09bd-41f2-9966-798391112eb8",
    "name": "To-do 398: Usage figure on the ended-loop card",
    "short": "Release the 5 hour limit figure on the ended-loop card..."
-  },
-  {
-   "id": "33fba200",
-   "text": "Agents board: the +, - and Fit zoom labels sit 6.5 px above the middle of their 44 px box at 390, and 4 to 4.5 px at 1280 (ui-check probe/off-center on /?view=coder#map-board). Cause: .board-zoom .hub-btn in web/components/switchboard/board.css:41 is inline-flex with no align-items; add align-items: center. From chat To-do 397.",
-   "at": 1798067104517,
-   "by": "9e7f8c6f-2a58-4ed7-a4ea-fa9be904e61a",
-   "from": "04798eb8-ac14-4548-8adc-6fdba90ebf47",
-   "name": "To-do 397: Phone Home, Simple view",
-   "short": "Agents board:",
-   "run": 401,
-   "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "594ad760",
-   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
-   "at": 1798016752687,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "blocked",
-   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
-  },
-  {
-   "id": "f793ce2f",
-   "text": "`58fb5bfb`: release this fix after the merge.",
-   "at": 1798068126591,
-   "from": "9e7f8c6f-2a58-4ed7-a4ea-fa9be904e61a",
-   "name": "To-do 401: Agents board",
-   "why": "later"
   }
  ]
 }
