@@ -58,14 +58,13 @@
   {
    "id": "59df981e",
    "text": "Release after Ship merges worktree one-thing-to-make-sure-fa73 (gate: gone from trees in GET /hub/state?fields=ship): Autopilot finishes its item before it stops, and Auto reads what a message asks for. 1. Bump, package and install; join another waiting release if one is open. CHANGELOG lines: \"Autopilot: switched off, or out of time, it finishes the item it is on and what belongs to it, then stops. End now stops it at once\" / \"Goal loop: switched off mid-item, the chat finishes that item\" / \"New chat and Home: Auto reads what you ask for, so writing about autopilot does not start it. Turn mode always wins\" / \"New chat: a loop picked, or Cancel pressed, while Start waits on Tidy now counts\". 2. Copy the usage-meter change (hooks/indefinite.ts, handoff.ts, state.ts, plugin.json 0.6.31) from extension/kit/mods into ~/Documents/GitHub/claude-mods/usage-meter, keeping that copy's own wording (\"Kenneth\" for \"the user\"). In its tests/usage-meter.test.ts, test \"stop typed in the terminal wraps autopilot up once\", change the second answer 'wrapped' to 'Autopilot: stopped'; claude plugin test then gives 172 pass. 3. Live check: write a New chat message about the autopilot feature (Auto must say Turn), then switch a running Autopilot off mid-item, once in a Claude chat and once in a Codex chat (neither the Codex path nor two windows was tested live). 4. Then drop the status line in memory note loop-word-reading-tests and index it.",
-   "at": 1798116322842,
+   "at": 1798116448192,
    "from": "bb85260c-1181-49c4-aaa7-ed9633650fd6",
    "name": "One thing to make sure",
    "short": "Release after Ship merges worktree...",
-   "chat": "1563f95a-26b9-4091-bba8-58ea6ea48b21",
-   "host": "62903adf5e340f87",
    "run": 418,
-   "auto": true
+   "auto": true,
+   "stopped": true
   },
   {
    "id": "afec15a1",
