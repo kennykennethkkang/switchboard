@@ -78,10 +78,14 @@
   {
    "id": "8ed6abee",
    "text": "A paused Codex chat loses its resume after a usage pause. hub-service.ts hook(): any hook of a chat that is not limited deletes its retries entry, and Codex posts PreToolUse and Stop hooks. A scratch run showed it: startCodexPause queues chat x, the next PreToolUse empties retryIds(), so goneDue never continues it. Its Stop with a Done list also reads as finished and gives its to-do item back. Expected: a Codex chat in codexPause keeps its retry until the reset and keeps its item. The Claude half is fixed in worktree to-do-417-autopilot-starts-a-second-chat-3218 (the paused flag passed to step()); add codexPause there once the resume holds. Not checked on a live Codex pause. From To-do 417.",
-   "at": 1798115859499,
+   "at": 1798127388550,
    "from": "bccaa1c2-6e9a-451b-bc89-6496b8507658",
    "name": "To-do 417: Autopilot starts a second chat on a to-do whose chat.",
-   "short": "A paused Codex chat loses its resume after a usage pause."
+   "short": "A paused Codex chat loses its resume after a usage pause.",
+   "chat": "0e90ad1e-f69b-49c0-ad99-209c29ed30bc",
+   "host": "62903adf5e340f87",
+   "run": 425,
+   "auto": true
   },
   {
    "id": "44047ffb",
@@ -1083,7 +1087,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 424,
+ "seq": 425,
  "streak": 130,
  "ticked": [
   {
