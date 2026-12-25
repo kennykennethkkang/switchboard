@@ -191,6 +191,14 @@
    "from": "d70e2f46-1b04-4e20-8e5a-b1463c6026e8",
    "name": "To-do 449: Live page needs a Stop button for each run of a chat.",
    "short": "Live: runs of a Codex chat show under \"No chat\" and have..."
+  },
+  {
+   "id": "1ce0c6a3",
+   "text": "Auto pause starts too early. Kenneth wants a separate pause limit per window: pause at 99% of the week limit and at 95% of the 5 hour limit. Found so far (tests only, source not read): there is one shared pauseAt value, default 99, passed to pauseDue for both five_hour and seven_day (extension/test/limit-pause.test.ts), also used by usageOk (learn.test.ts), written to limits.json for the usage-meter mod (hub.test.ts) and synced in controls.json (sync-core.test.ts). First find why it pauses early now: check the saved pauseAt (one lower shared value would also stop the week early) and any other place that pauses. Then give each window its own limit in every reader, keep pauseAt null as pause off, keep old saved settings and synced computers working, and test both limits just under and at the value. From chat \"Zellizard App Autopilot Revamp\", 2026-12-25.",
+   "at": 1798240811320,
+   "from": "8f492eb0-0f04-4900-ba7b-2b4786ff5ac8",
+   "name": "Zellizard App Autopilot Revamp",
+   "short": "Auto pause starts too early."
   }
  ],
  "removed": {
