@@ -134,10 +134,14 @@
   {
    "id": "f3ea65f4",
    "text": "Autopilot on its own branch starts without the project's backlog and round log (backlog item 106, also in 0.21.318). addWorktree copies nothing from .switchboard/autopilot, and the round prompt reads backlog.md and log.md in the worktree (extension/src/hub/hub-panel.ts, startChat). Bring them along, and make sure what the run adds gets back to the project when its worktree closes. Test first, then release. Gate: this needs the merge of the worktrees fix-branches-merge-switchboard-revamp-847e and 3hr-autopilot-windows-device-sync-23a7. Read Ship's row (GET /hub/state?fields=ship with a node fetch, port and hubToken from the newest ~/.claude/switchboard/<hex>-<pid>.json, header x-switchboard-token); the gate holds when both are gone from trees. Never poll main. From chat \"Fix Branches Merge Switchboard Revamp v2\" (ef193adb, before it 1815a43e). Backlog: .switchboard/autopilot/backlog.md in the main checkout.",
-   "at": 1798227113193,
+   "at": 1798227120424,
    "from": "ef193adb-7cf1-4d5d-b40d-5e54498fd4fd",
    "name": "Fix Branches Merge Switchboard Revamp v2",
-   "short": "Autopilot on its own branch starts without the project's..."
+   "short": "Autopilot on its own branch starts without the project's...",
+   "chat": "9f44dc4b-c780-41fc-9e5e-6ee7e2d3aa1e",
+   "host": "62903adf5e340f87",
+   "run": 447,
+   "auto": true
   }
  ],
  "removed": {
@@ -1103,37 +1107,18 @@
   ],
   "at": 1795682858753
  },
- "seq": 446,
+ "seq": 447,
  "streak": 130,
- "suggested": [
-  {
-   "id": "2d023cd6",
-   "text": "Change notes and design rounds stay on the computer that wrote them.",
-   "at": 1798202666573,
-   "from": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
-   "name": "3hr Autopilot Windows device sync",
-   "why": "later",
-   "short": "Sync change notes and design rounds across computers"
-  },
-  {
-   "id": "ea777e82",
-   "text": "Perplexity and Firecrawl do not start on Windows yet.",
-   "at": 1798203672800,
-   "from": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
-   "name": "3hr Autopilot Windows device sync",
-   "why": "later"
-  }
- ],
  "ticked": [
   {
    "id": "80666342",
    "text": "Approve before applying: kit rule from Learn AAR (clearcard chats 07d4bc28 and 2bc1354d, both 2026-12-25). `npx tsc --noEmit -p .` checks nothing in a repo whose root tsconfig.json has \"files\": [] and only references (Clearcard). Both chats got exit 0 on code with real type errors. Target: claude-mods/kit/rules.md, the line that starts \"- A repo-wide unused or dead code audit starts from one\". Replace the whole line with: \"- A repo-wide unused or dead code audit starts from one `npx tsc --noEmit --noUnusedLocals --noUnusedParameters -p .` run, not a researcher reading files. When the root tsconfig.json has only `references`, `-p .` checks nothing and exits 0: use `-p tsconfig.app.json` (each referenced config) there, and `npx tsc -b` for types.\" Test on a scratch copy and ask Kenneth before editing.",
+   "at": 1798227114439,
+   "by": "248e0c4b-f5be-4e85-85f3-389f3a67e728",
    "from": "58bea11f-8621-46a9-9ce1-aad2f1bfb99f",
    "short": "Approve before applying:",
    "run": 446,
-   "auto": true,
-   "at": 1798227114439,
-   "by": "248e0c4b-f5be-4e85-85f3-389f3a67e728"
+   "auto": true
   },
   {
    "id": "1a0ece05",
@@ -1231,6 +1216,25 @@
    "short": "Kit rule proposal (Learn review of To-do 416, da11be74),...",
    "run": 441,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "2d023cd6",
+   "text": "Change notes and design rounds stay on the computer that wrote them.",
+   "at": 1798202666573,
+   "from": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
+   "name": "3hr Autopilot Windows device sync",
+   "why": "later",
+   "short": "Sync change notes and design rounds across computers"
+  },
+  {
+   "id": "ea777e82",
+   "text": "Perplexity and Firecrawl do not start on Windows yet.",
+   "at": 1798203672800,
+   "from": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
+   "name": "3hr Autopilot Windows device sync",
+   "why": "later"
   }
  ]
 }
