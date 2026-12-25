@@ -158,6 +158,14 @@
    "from": "ef193adb-7cf1-4d5d-b40d-5e54498fd4fd",
    "name": "Fix Branches Merge Switchboard Revamp v2",
    "short": "Live page needs a Stop button for each run of a chat..."
+  },
+  {
+   "id": "3afdf756",
+   "text": "Queue heavy test runs while the Mac is flat out (backlog item 95): five chats testing at once filled 8 cores, load average 37 to 111 on 2026-12-25. Extend the low memory hold in the usage-meter mod, ../claude-mods, and bump it. Wait for the two worktree merges listed in f3ea65f4.",
+   "at": 1798227133474,
+   "from": "ef193adb-7cf1-4d5d-b40d-5e54498fd4fd",
+   "name": "Fix Branches Merge Switchboard Revamp v2",
+   "short": "Queue heavy test runs while the Mac is flat out (backlog..."
   }
  ],
  "removed": {
