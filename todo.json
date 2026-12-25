@@ -178,9 +178,13 @@
   {
    "id": "08519dd0",
    "text": "Kit rule proposal (Learn review of To-do 416, da11be74), for Kenneth to approve. Target: claude-mods/kit/rules.md, the line starting \"- Code Mode: a `cd` inside a `$` call sticks\". Append to the end of that line: \" `.nothrow()` hides a refused or failed call: when a later step depends on it, check its exitCode and output and throw before going on.\" Proof, three chats: e7317a25 (2026-11-24, a refused memory-gold baseline, the note move ran without it), To-do 437 (2026-12-24, a refused snapshot save, the note was edited with no undo point), To-do 416 (2026-12-24, a copy into main stopped at Ship's merge lock, then typecheck and 88 tests passed on main's old code). Details in memory note claude-code-mode.",
-   "at": 1798159212076,
+   "at": 1798172171968,
    "from": "ae8e3250-d9fc-443f-b84a-c1157d541300",
-   "short": "Kit rule proposal (Learn review of To-do 416, da11be74),..."
+   "short": "Kit rule proposal (Learn review of To-do 416, da11be74),...",
+   "chat": "7a453693-048c-43ac-9ee7-97598687170a",
+   "host": "62903adf5e340f87",
+   "run": 441,
+   "auto": true
   }
  ],
  "removed": {
@@ -1133,7 +1137,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 440,
+ "seq": 441,
  "streak": 130,
  "ticked": [
   {
@@ -1241,6 +1245,5 @@
    "run": 423,
    "auto": true
   }
- ],
- "cleared": 1
+ ]
 }
