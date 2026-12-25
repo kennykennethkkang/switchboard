@@ -135,11 +135,11 @@
    "id": "b1987606",
    "text": "\"Ask for a change\" on a closed worktree run opens the new chat in the main checkout, which lacks the work while it is not merged (backlog item 107). Cause: startAt in web/components/switchboard/switchboard.tsx, and newChat refuses folders it does not list. Use the run's own worktree while it exists. Same merge gate as to-do f3ea65f4.",
    "at": 1798233752178,
+   "chat": "d3593172-183f-470a-9cd4-24ae9f460af0",
+   "host": "62903adf5e340f87",
    "from": "ef193adb-7cf1-4d5d-b40d-5e54498fd4fd",
    "name": "Fix Branches Merge Switchboard Revamp v2",
    "short": "\"Ask for a change\" on a closed worktree run opens the...",
-   "chat": "d3593172-183f-470a-9cd4-24ae9f460af0",
-   "host": "62903adf5e340f87",
    "run": 448,
    "auto": true
   },
@@ -173,6 +173,15 @@
    "at": 1798233536059,
    "from": "c61ccd06-d57a-4ef3-a019-dbeb68148893",
    "short": "Approve before applying:"
+  },
+  {
+   "id": "2d023cd6-ok",
+   "text": "Change notes and design rounds stay on the computer that wrote them.",
+   "at": 1798234091157,
+   "from": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
+   "name": "3hr Autopilot Windows device sync",
+   "why": "later",
+   "short": "Sync change notes and design rounds across computers"
   }
  ],
  "removed": {
@@ -1124,7 +1133,8 @@
   "04230aa0": 1798226415788,
   "3715e094": 1798226415788,
   "1a0ece05": 1798226586141,
-  "f3ea65f4": 1798233737570
+  "f3ea65f4": 1798233737570,
+  "2d023cd6": 1798234091157
  },
  "order": {
   "ids": [
@@ -1252,15 +1262,6 @@
   }
  ],
  "suggested": [
-  {
-   "id": "2d023cd6",
-   "text": "Change notes and design rounds stay on the computer that wrote them.",
-   "at": 1798202666573,
-   "from": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
-   "name": "3hr Autopilot Windows device sync",
-   "why": "later",
-   "short": "Sync change notes and design rounds across computers"
-  },
   {
    "id": "ea777e82",
    "text": "Perplexity and Firecrawl do not start on Windows yet.",
