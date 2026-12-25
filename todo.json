@@ -132,17 +132,6 @@
    "stopped": true
   },
   {
-   "id": "80666342",
-   "text": "Approve before applying: kit rule from Learn AAR (clearcard chats 07d4bc28 and 2bc1354d, both 2026-12-25). `npx tsc --noEmit -p .` checks nothing in a repo whose root tsconfig.json has \"files\": [] and only references (Clearcard). Both chats got exit 0 on code with real type errors. Target: claude-mods/kit/rules.md, the line that starts \"- A repo-wide unused or dead code audit starts from one\". Replace the whole line with: \"- A repo-wide unused or dead code audit starts from one `npx tsc --noEmit --noUnusedLocals --noUnusedParameters -p .` run, not a researcher reading files. When the root tsconfig.json has only `references`, `-p .` checks nothing and exits 0: use `-p tsconfig.app.json` (each referenced config) there, and `npx tsc -b` for types.\" Test on a scratch copy and ask Kenneth before editing.",
-   "at": 1798226595244,
-   "chat": "248e0c4b-f5be-4e85-85f3-389f3a67e728",
-   "host": "62903adf5e340f87",
-   "from": "58bea11f-8621-46a9-9ce1-aad2f1bfb99f",
-   "short": "Approve before applying:",
-   "run": 446,
-   "auto": true
-  },
-  {
    "id": "f3ea65f4",
    "text": "Autopilot on its own branch starts without the project's backlog and round log (backlog item 106, also in 0.21.318). addWorktree copies nothing from .switchboard/autopilot, and the round prompt reads backlog.md and log.md in the worktree (extension/src/hub/hub-panel.ts, startChat). Bring them along, and make sure what the run adds gets back to the project when its worktree closes. Test first, then release. Gate: this needs the merge of the worktrees fix-branches-merge-switchboard-revamp-847e and 3hr-autopilot-windows-device-sync-23a7. Read Ship's row (GET /hub/state?fields=ship with a node fetch, port and hubToken from the newest ~/.claude/switchboard/<hex>-<pid>.json, header x-switchboard-token); the gate holds when both are gone from trees. Never poll main. From chat \"Fix Branches Merge Switchboard Revamp v2\" (ef193adb, before it 1815a43e). Backlog: .switchboard/autopilot/backlog.md in the main checkout.",
    "at": 1798227113193,
@@ -166,6 +155,7 @@
   "60191406": 1793870136284,
   "62887498": 1795950375806,
   "77023770": 1797986485366,
+  "80666342": 1798227114439,
   "84242236": 1798122975666,
   "88264666": 1793822810406,
   "89066915": 1798204242645,
@@ -1115,7 +1105,36 @@
  },
  "seq": 446,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "2d023cd6",
+   "text": "Change notes and design rounds stay on the computer that wrote them.",
+   "at": 1798202666573,
+   "from": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
+   "name": "3hr Autopilot Windows device sync",
+   "why": "later",
+   "short": "Sync change notes and design rounds across computers"
+  },
+  {
+   "id": "ea777e82",
+   "text": "Perplexity and Firecrawl do not start on Windows yet.",
+   "at": 1798203672800,
+   "from": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
+   "name": "3hr Autopilot Windows device sync",
+   "why": "later"
+  }
+ ],
  "ticked": [
+  {
+   "id": "80666342",
+   "text": "Approve before applying: kit rule from Learn AAR (clearcard chats 07d4bc28 and 2bc1354d, both 2026-12-25). `npx tsc --noEmit -p .` checks nothing in a repo whose root tsconfig.json has \"files\": [] and only references (Clearcard). Both chats got exit 0 on code with real type errors. Target: claude-mods/kit/rules.md, the line that starts \"- A repo-wide unused or dead code audit starts from one\". Replace the whole line with: \"- A repo-wide unused or dead code audit starts from one `npx tsc --noEmit --noUnusedLocals --noUnusedParameters -p .` run, not a researcher reading files. When the root tsconfig.json has only `references`, `-p .` checks nothing and exits 0: use `-p tsconfig.app.json` (each referenced config) there, and `npx tsc -b` for types.\" Test on a scratch copy and ask Kenneth before editing.",
+   "from": "58bea11f-8621-46a9-9ce1-aad2f1bfb99f",
+   "short": "Approve before applying:",
+   "run": 446,
+   "auto": true,
+   "at": 1798227114439,
+   "by": "248e0c4b-f5be-4e85-85f3-389f3a67e728"
+  },
   {
    "id": "1a0ece05",
    "text": "Approve before applying: risk-assess skill, repo with no commits (from Learn AAR of 1abac777). Proof, two chats: 1abac777 (autopilot-scratch, 2026-12-25) and c2dacd4e (Clearcard autopilot, /tmp/ap-score, 2026-12-21) both got \"Invalid base ref: HEAD\"; in c2dacd4e --base <tree id> then scored normally with no commit. Target: Switchboard/extension/kit/skills/risk-assess/SKILL.md (this skill has no folder in claude-mods). Add after the paragraph that starts \"In a worktree that also holds main's uncommitted files\": \"In a repo with no commits the script exits 2 with `Invalid base ref: HEAD`. When `git log -1` fails, save a base before the first edit: `GIT_INDEX_FILE=/tmp/<name>-index git add -A`, then `GIT_INDEX_FILE=/tmp/<name>-index git write-tree` prints a tree id. After the edits run the same `git add -A` again, then the script with the same `GIT_INDEX_FILE` and `--base <tree id>`. No commit is needed.\" Before applying: run that exact sequence once in a mktemp repo with no commits; the tree base and the temporary index were each proven alone, not together.",
@@ -1212,33 +1231,6 @@
    "short": "Kit rule proposal (Learn review of To-do 416, da11be74),...",
    "run": 441,
    "auto": true
-  },
-  {
-   "id": "94f43609",
-   "text": "Update the installed usage-meter mod on this Mac: ~/.claude/plugins/installed_plugins.json says 0.6.28, claude-mods/usage-meter is 0.6.35, so the terminal stop words (To-do 413), the box prompt fix (To-do 415) and the later mod changes run in no chat. In claude-mods: check git status for a live chat's half-done mod edits, run claude plugin test ./usage-meter, then claude plugin marketplace update kenneth-mods and claude plugin update usage-meter@kenneth-mods. Compare the other @kenneth-mods versions the same way. Done when installed_plugins.json matches plugin.json and the cache folder's hooks/indefinite.ts holds saysStop. (From the Learn review of chat 04721555.)",
-   "at": 1798171498557,
-   "by": "1c0e2cb4-6b50-40ee-8dc5-79fafa497be6",
-   "from": "e5a7f492-f7b4-4364-8f6a-d83ae962f8b0",
-   "short": "Update the installed usage-meter mod on this Mac:"
-  }
- ],
- "suggested": [
-  {
-   "id": "2d023cd6",
-   "text": "Change notes and design rounds stay on the computer that wrote them.",
-   "at": 1798202666573,
-   "from": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
-   "name": "3hr Autopilot Windows device sync",
-   "why": "later",
-   "short": "Sync change notes and design rounds across computers"
-  },
-  {
-   "id": "ea777e82",
-   "text": "Perplexity and Firecrawl do not start on Windows yet.",
-   "at": 1798203672800,
-   "from": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
-   "name": "3hr Autopilot Windows device sync",
-   "why": "later"
   }
  ]
 }
