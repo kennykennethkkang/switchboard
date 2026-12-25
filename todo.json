@@ -132,18 +132,6 @@
    "stopped": true
   },
   {
-   "id": "2822d4c2",
-   "text": "Live page needs a Stop button for each run of a chat (backlog item 94). stopStuck in stuck-sampler.ts can take the id from macLoad.jobs through hub-stuck-stop. Ask twice before it stops; check 390 and 1280 px; add the guide step. Starts after the merge named in f3ea65f4.",
-   "at": 1798236543660,
-   "chat": "d70e2f46-1b04-4e20-8e5a-b1463c6026e8",
-   "host": "62903adf5e340f87",
-   "from": "ef193adb-7cf1-4d5d-b40d-5e54498fd4fd",
-   "name": "Fix Branches Merge Switchboard Revamp v2",
-   "short": "Live page needs a Stop button for each run of a chat...",
-   "run": 449,
-   "auto": true
-  },
-  {
    "id": "3afdf756",
    "text": "Queue heavy test runs while the Mac is flat out (backlog item 95): five chats testing at once filled 8 cores, load average 37 to 111 on 2026-12-25. Extend the low memory hold in the usage-meter mod, ../claude-mods, and bump it. Wait for the two worktree merges listed in f3ea65f4.",
    "at": 1798227133474,
@@ -189,8 +177,8 @@
    "at": 1798237017333,
    "from": "84b4ede6-f552-4c21-b87a-eb64367f98ad",
    "name": "Https www instagram com reel",
-   "notBefore": 1798531200000,
-   "short": "Not before 2026-12-29, Enhancements and optimizations:"
+   "short": "Not before 2026-12-29, Enhancements and optimizations:",
+   "notBefore": 1798531200000
   }
  ],
  "removed": {
@@ -1145,7 +1133,8 @@
   "f3ea65f4": 1798233737570,
   "2d023cd6": 1798234091157,
   "ea777e82": 1798234098270,
-  "b1987606": 1798236537985
+  "b1987606": 1798236537985,
+  "2822d4c2": 1798240052922
  },
  "order": {
   "ids": [
@@ -1163,6 +1152,17 @@
  "seq": 449,
  "streak": 130,
  "ticked": [
+  {
+   "id": "2822d4c2",
+   "text": "Live page needs a Stop button for each run of a chat (backlog item 94). stopStuck in stuck-sampler.ts can take the id from macLoad.jobs through hub-stuck-stop. Ask twice before it stops; check 390 and 1280 px; add the guide step. Starts after the merge named in f3ea65f4.",
+   "from": "ef193adb-7cf1-4d5d-b40d-5e54498fd4fd",
+   "name": "Fix Branches Merge Switchboard Revamp v2",
+   "short": "Live page needs a Stop button for each run of a chat...",
+   "run": 449,
+   "auto": true,
+   "at": 1798240052922,
+   "by": "d70e2f46-1b04-4e20-8e5a-b1463c6026e8"
+  },
   {
    "id": "b1987606",
    "text": "\"Ask for a change\" on a closed worktree run opens the new chat in the main checkout, which lacks the work while it is not merged (backlog item 107). Cause: startAt in web/components/switchboard/switchboard.tsx, and newChat refuses folders it does not list. Use the run's own worktree while it exists. Same merge gate as to-do f3ea65f4.",
@@ -1258,18 +1258,6 @@
    "at": 1798184998539,
    "by": "1815a43e-7b60-4aab-8ef5-fa9a7cb9f312",
    "run": 443
-  },
-  {
-   "id": "04f970aa",
-   "text": "Ship held Left lines to users (from To-do 436, worktree to-do-436-left-lines-of-a-chat-that-paus-c5ad). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship, then use the next patch version, or hand this to a chat already releasing. CHANGELOG lines: \"- To-do: a chat stopped by a usage limit keeps its Left lines to itself until it resumes. They come back to Suggested only if its next Done still lists them, or if it never returns\" and \"- To-do: a finished chat you write to again takes its Left lines out of Suggested until it is done again\". Check the installed dist/extension.js.map holds \"allRetryIds\". No kit file changed.",
-   "at": 1798174525274,
-   "by": "acf0e2bf-bded-4a89-b0fb-3f49cfebce35",
-   "from": "a707f7db-d855-41d5-ab16-16f8a53f79ea",
-   "name": "To-do 436: Left lines of a chat that pauses for the usage limit.",
-   "short": "Ship held Left lines to users (from To-do 436, worktree...",
-   "run": 440,
-   "auto": true,
-   "stopped": true
   }
  ]
 }
