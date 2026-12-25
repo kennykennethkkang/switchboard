@@ -150,6 +150,14 @@
    "from": "ef193adb-7cf1-4d5d-b40d-5e54498fd4fd",
    "name": "Fix Branches Merge Switchboard Revamp v2",
    "short": "\"Ask for a change\" on a closed worktree run opens the..."
+  },
+  {
+   "id": "2822d4c2",
+   "text": "Live page needs a Stop button for each run of a chat (backlog item 94). stopStuck in stuck-sampler.ts can take the id from macLoad.jobs through hub-stuck-stop. Ask twice before it stops; check 390 and 1280 px; add the guide step. Starts after the merge named in f3ea65f4.",
+   "at": 1798227132216,
+   "from": "ef193adb-7cf1-4d5d-b40d-5e54498fd4fd",
+   "name": "Fix Branches Merge Switchboard Revamp v2",
+   "short": "Live page needs a Stop button for each run of a chat..."
   }
  ],
  "removed": {
