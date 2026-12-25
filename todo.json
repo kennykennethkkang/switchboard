@@ -134,10 +134,14 @@
   {
    "id": "2822d4c2",
    "text": "Live page needs a Stop button for each run of a chat (backlog item 94). stopStuck in stuck-sampler.ts can take the id from macLoad.jobs through hub-stuck-stop. Ask twice before it stops; check 390 and 1280 px; add the guide step. Starts after the merge named in f3ea65f4.",
-   "at": 1798227132216,
+   "at": 1798236543660,
    "from": "ef193adb-7cf1-4d5d-b40d-5e54498fd4fd",
    "name": "Fix Branches Merge Switchboard Revamp v2",
-   "short": "Live page needs a Stop button for each run of a chat..."
+   "short": "Live page needs a Stop button for each run of a chat...",
+   "chat": "d70e2f46-1b04-4e20-8e5a-b1463c6026e8",
+   "host": "62903adf5e340f87",
+   "run": 449,
+   "auto": true
   },
   {
    "id": "3afdf756",
@@ -1147,19 +1151,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 448,
+ "seq": 449,
  "streak": 130,
  "ticked": [
   {
    "id": "b1987606",
    "text": "\"Ask for a change\" on a closed worktree run opens the new chat in the main checkout, which lacks the work while it is not merged (backlog item 107). Cause: startAt in web/components/switchboard/switchboard.tsx, and newChat refuses folders it does not list. Use the run's own worktree while it exists. Same merge gate as to-do f3ea65f4.",
+   "at": 1798236537985,
+   "by": "d3593172-183f-470a-9cd4-24ae9f460af0",
    "from": "ef193adb-7cf1-4d5d-b40d-5e54498fd4fd",
    "name": "Fix Branches Merge Switchboard Revamp v2",
    "short": "\"Ask for a change\" on a closed worktree run opens the...",
    "run": 448,
-   "auto": true,
-   "at": 1798236537985,
-   "by": "d3593172-183f-470a-9cd4-24ae9f460af0"
+   "auto": true
   },
   {
    "id": "f3ea65f4",
