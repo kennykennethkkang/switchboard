@@ -1241,6 +1241,22 @@
    "from": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
    "name": "3hr Autopilot Windows device sync",
    "why": "later"
+  },
+  {
+   "id": "04230aa0",
+   "text": "\"Ask for a change\" on a closed run can open the new chat in the wrong folder. Version 0.21.318 has this fault too.",
+   "at": 1798213537400,
+   "from": "1815a43e-7b60-4aab-8ef5-fa9a7cb9f312",
+   "why": "later",
+   "short": "Fix \"Ask for a change\" opening chat in wrong folder"
+  },
+  {
+   "id": "3715e094",
+   "text": "Heavy test runs do not wait for each other yet when the Mac is busy.",
+   "at": 1798213537400,
+   "from": "1815a43e-7b60-4aab-8ef5-fa9a7cb9f312",
+   "why": "later",
+   "short": "Make heavy test runs wait for each other when Mac is busy"
   }
  ]
 }
