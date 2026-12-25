@@ -135,11 +135,11 @@
    "id": "2822d4c2",
    "text": "Live page needs a Stop button for each run of a chat (backlog item 94). stopStuck in stuck-sampler.ts can take the id from macLoad.jobs through hub-stuck-stop. Ask twice before it stops; check 390 and 1280 px; add the guide step. Starts after the merge named in f3ea65f4.",
    "at": 1798236543660,
+   "chat": "d70e2f46-1b04-4e20-8e5a-b1463c6026e8",
+   "host": "62903adf5e340f87",
    "from": "ef193adb-7cf1-4d5d-b40d-5e54498fd4fd",
    "name": "Fix Branches Merge Switchboard Revamp v2",
    "short": "Live page needs a Stop button for each run of a chat...",
-   "chat": "d70e2f46-1b04-4e20-8e5a-b1463c6026e8",
-   "host": "62903adf5e340f87",
    "run": 449,
    "auto": true
   },
@@ -182,6 +182,15 @@
    "from": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
    "name": "3hr Autopilot Windows device sync",
    "why": "later"
+  },
+  {
+   "id": "2226ce88",
+   "text": "Not before 2026-12-29, Enhancements and optimizations: run the 8 hour Autopilot plan in /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/autopilot/enhancements-and-optimizations.md: Switchboard first, then every other repo. It uses the usage left over at the end of the week, once all other chats are finished. Read that file first and follow it; do the rounds yourself until 8 hours after the start.",
+   "at": 1798237017333,
+   "from": "84b4ede6-f552-4c21-b87a-eb64367f98ad",
+   "name": "Https www instagram com reel",
+   "notBefore": 1798531200000,
+   "short": "Not before 2026-12-29, Enhancements and optimizations:"
   }
  ],
  "removed": {
