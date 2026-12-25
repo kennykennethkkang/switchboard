@@ -132,18 +132,6 @@
    "stopped": true
   },
   {
-   "id": "b1987606",
-   "text": "\"Ask for a change\" on a closed worktree run opens the new chat in the main checkout, which lacks the work while it is not merged (backlog item 107). Cause: startAt in web/components/switchboard/switchboard.tsx, and newChat refuses folders it does not list. Use the run's own worktree while it exists. Same merge gate as to-do f3ea65f4.",
-   "at": 1798233752178,
-   "chat": "d3593172-183f-470a-9cd4-24ae9f460af0",
-   "host": "62903adf5e340f87",
-   "from": "ef193adb-7cf1-4d5d-b40d-5e54498fd4fd",
-   "name": "Fix Branches Merge Switchboard Revamp v2",
-   "short": "\"Ask for a change\" on a closed worktree run opens the...",
-   "run": 448,
-   "auto": true
-  },
-  {
    "id": "2822d4c2",
    "text": "Live page needs a Stop button for each run of a chat (backlog item 94). stopStuck in stuck-sampler.ts can take the id from macLoad.jobs through hub-stuck-stop. Ask twice before it stops; check 390 and 1280 px; add the guide step. Starts after the merge named in f3ea65f4.",
    "at": 1798227132216,
@@ -1143,7 +1131,8 @@
   "1a0ece05": 1798226586141,
   "f3ea65f4": 1798233737570,
   "2d023cd6": 1798234091157,
-  "ea777e82": 1798234098270
+  "ea777e82": 1798234098270,
+  "b1987606": 1798236537985
  },
  "order": {
   "ids": [
@@ -1161,6 +1150,17 @@
  "seq": 448,
  "streak": 130,
  "ticked": [
+  {
+   "id": "b1987606",
+   "text": "\"Ask for a change\" on a closed worktree run opens the new chat in the main checkout, which lacks the work while it is not merged (backlog item 107). Cause: startAt in web/components/switchboard/switchboard.tsx, and newChat refuses folders it does not list. Use the run's own worktree while it exists. Same merge gate as to-do f3ea65f4.",
+   "from": "ef193adb-7cf1-4d5d-b40d-5e54498fd4fd",
+   "name": "Fix Branches Merge Switchboard Revamp v2",
+   "short": "\"Ask for a change\" on a closed worktree run opens the...",
+   "run": 448,
+   "auto": true,
+   "at": 1798236537985,
+   "by": "d3593172-183f-470a-9cd4-24ae9f460af0"
+  },
   {
    "id": "f3ea65f4",
    "text": "Autopilot on its own branch starts without the project's backlog and round log (backlog item 106, also in 0.21.318). addWorktree copies nothing from .switchboard/autopilot, and the round prompt reads backlog.md and log.md in the worktree (extension/src/hub/hub-panel.ts, startChat). Bring them along, and make sure what the run adds gets back to the project when its worktree closes. Test first, then release. Gate: this needs the merge of the worktrees fix-branches-merge-switchboard-revamp-847e and 3hr-autopilot-windows-device-sync-23a7. Read Ship's row (GET /hub/state?fields=ship with a node fetch, port and hubToken from the newest ~/.claude/switchboard/<hex>-<pid>.json, header x-switchboard-token); the gate holds when both are gone from trees. Never poll main. From chat \"Fix Branches Merge Switchboard Revamp v2\" (ef193adb, before it 1815a43e). Backlog: .switchboard/autopilot/backlog.md in the main checkout.",
@@ -1257,17 +1257,6 @@
    "run": 440,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "7f8601f3",
-   "text": "Memory Notebook tab: Escape pressed from the map bar (or any control outside the field) while Search notes has text closes the whole view. It should clear the search first, as the Memory map does since 0.21.315 (onEsc in web/components/switchboard/memory-c1.tsx; the Notebook one is in memory-notebook.tsx:44). Found by qa in To-do 439. Start after Ship merged worktree to-do-439.",
-   "at": 1798174524957,
-   "by": "acf0e2bf-bded-4a89-b0fb-3f49cfebce35",
-   "from": "ebc69ccf-bcb2-4732-bc13-d804e3bacada",
-   "name": "To-do 439: Make Find a note results scroll on the Memory map",
-   "short": "Memory Notebook tab:",
-   "run": 442,
-   "auto": true
   }
  ]
 }
