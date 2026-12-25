@@ -199,6 +199,14 @@
    "from": "8f492eb0-0f04-4900-ba7b-2b4786ff5ac8",
    "name": "Zellizard App Autopilot Revamp",
    "short": "Auto pause starts too early."
+  },
+  {
+   "id": "f2b90cd4",
+   "text": "Release Switchboard with the bundled usage-meter 0.6.37 (To-do 450: full test runs wait while the computer is flat out). Gate: the worktree to-do-449-live-page-needs-a-stop-button-b18c is merged, since 0.21.322 is built from it and main is at 0.21.321; read Ship's row in /hub/state?fields=ship, never poll main. The code is already in main: extension/kit/mods/usage-meter, README.md. CHANGELOG line for the next version: \"A full test suite or a build that a chat starts while the computer is flat out waits for its turn, five minutes at most, and one starts per minute as the load drops. Up to three named test files, type checks and dev servers do not wait\". On this Mac the mod is already live, so this is for other computers. From chat e3b3cd47-80e5-4a47-91a1-9098ff171e92.",
+   "at": 1798241105008,
+   "from": "e3b3cd47-80e5-4a47-91a1-9098ff171e92",
+   "name": "To-do 450: Queue heavy test runs while the Mac is flat out (back",
+   "short": "Release Switchboard with the bundled usage-meter 0.6.37..."
   }
  ],
  "removed": {
