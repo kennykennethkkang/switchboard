@@ -109,17 +109,6 @@
    "stopped": true
   },
   {
-   "id": "297f416d",
-   "text": "Agents map, Code map and the old ?mem=3d memory graph: Escape can close the whole map instead of only the open card, and the page stays on the map address with no map. Same cause as To-do 423: Chromium and WebKit send a dialog cancel with cancelable false after a couple were stopped. Measured on the demo at 1280x800: Code (flow-map.tsx) pick a part, focus the Code button in the map bar, Escape, repeat: the 3rd closes it in Chromium; ?mem=3d (memory.tsx) the 3rd in Chromium and WebKit. Agents (board.tsx) has the same code but was not run. Their React onKeyDown misses presses while focus is on the map bar (portaled in) or on the page body. Fix as Shell in web/components/switchboard/memory-kit.tsx does: a document keydown listener that acts only while its dialog is the only modal one.",
-   "at": 1798128048734,
-   "from": "9870414c-8660-4f14-9dca-ed2cfa45f397",
-   "name": "To-do 423: Memory map: after a second search, Escape can close t",
-   "short": "Agents map, Code map and the old ?mem=3d memory graph:",
-   "run": 429,
-   "auto": true,
-   "stopped": true
-  },
-  {
    "id": "41ea2736",
    "text": "Test runs leave their temp folders behind: 659,067 entries sat in the Mac's temp folder on 2026-12-24, most from our tests (sb-web 45,107, sb-sweep 38,492, mirofish 34,181, sb-tabs 33,472, chat-view 30,075, sb-pid 28,323, approve-log 20,214). The disk ran full that morning (268 MB free, swap at 18.9 GB was a large part) and a test run failed with ENOSPC. Find the tests in extension/test that call mkdtemp without removing the folder and make them clean up; ask Kenneth before deleting the old folders.",
    "at": 1798128169090,
@@ -1107,7 +1096,8 @@
   "7f8601f3": 1798174524957,
   "04f970aa": 1798174525274,
   "cdx1": 1798184998539,
-  "48fd7953": 1798209307948
+  "48fd7953": 1798209307948,
+  "297f416d": 1798209308245
  },
  "order": {
   "ids": [
@@ -1149,16 +1139,28 @@
  ],
  "ticked": [
   {
+   "id": "297f416d",
+   "text": "Agents map, Code map and the old ?mem=3d memory graph: Escape can close the whole map instead of only the open card, and the page stays on the map address with no map. Same cause as To-do 423: Chromium and WebKit send a dialog cancel with cancelable false after a couple were stopped. Measured on the demo at 1280x800: Code (flow-map.tsx) pick a part, focus the Code button in the map bar, Escape, repeat: the 3rd closes it in Chromium; ?mem=3d (memory.tsx) the 3rd in Chromium and WebKit. Agents (board.tsx) has the same code but was not run. Their React onKeyDown misses presses while focus is on the map bar (portaled in) or on the page body. Fix as Shell in web/components/switchboard/memory-kit.tsx does: a document keydown listener that acts only while its dialog is the only modal one.",
+   "from": "9870414c-8660-4f14-9dca-ed2cfa45f397",
+   "name": "To-do 423: Memory map: after a second search, Escape can close t",
+   "short": "Agents map, Code map and the old ?mem=3d memory graph:",
+   "run": 429,
+   "auto": true,
+   "stopped": true,
+   "at": 1798209308245,
+   "by": "1815a43e-7b60-4aab-8ef5-fa9a7cb9f312"
+  },
+  {
    "id": "48fd7953",
    "text": "Phone (from chat 'Instagram reel switchboard integration'): the 'Research finished' notice (.rl-toast-host in research-library.css) covers the last rows above the tab bar until closed. Make it auto-dismiss or leave room under it on touch phones. Coordinate with any running research chat that holds research files.",
+   "at": 1798209307948,
+   "by": "1815a43e-7b60-4aab-8ef5-fa9a7cb9f312",
    "from": "7fd8a271-388c-404f-9bd2-ba5e3623d27b",
    "name": "Instagram reel switchboard integration",
    "short": "Phone (from chat 'Instagram reel switchboard integration'):",
    "run": 315,
    "auto": true,
-   "stopped": true,
-   "at": 1798209307948,
-   "by": "1815a43e-7b60-4aab-8ef5-fa9a7cb9f312"
+   "stopped": true
   },
   {
    "id": "89066915",
@@ -1239,17 +1241,6 @@
    "from": "b2a3b316-611c-4279-b249-85722cd00191",
    "name": "Switchboard could not merge this",
    "why": "later"
-  },
-  {
-   "id": "4ce87b79",
-   "text": "Release the Approve gate scratch file fix (from To-do 434, worktree to-do-434-approve-before-applying-151c). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship, then check that main's extension/src/hub/approve.ts NOTE_PATH starts with ^(\\/private)?\\/tmp\\/. Ship it in one version with any other merged fix that waits for a release (9f3bc8a0, 1953fa0d). In the same release correct claude-mods/kit/skills/aar/SKILL.md line 45: drop \"; a scratch file written after the aar, /tmp included, counts as a work edit and the Approve question is refused\", since /tmp and /private/tmp files no longer count (a plain mktemp file under /var/folders and a repo edit still do). CHANGELOG line: \"Approve: a scratch file in /tmp written after the aar no longer blocks the Approve question\". After the install, update the How often paragraph of the memory note standup-before-approve, which still says to write scratch scripts before the aar.",
-   "at": 1798154231745,
-   "by": "a531d0ba-58a4-47b0-85d4-486f9e9c5c0a",
-   "from": "fa84d04f-83a4-45fb-b61d-aa39488100d6",
-   "name": "To-do 434: Approve before applying",
-   "short": "Release the Approve gate scratch file fix (from To-do...",
-   "run": 437,
-   "auto": true
   }
  ]
 }
