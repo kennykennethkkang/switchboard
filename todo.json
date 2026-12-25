@@ -167,9 +167,13 @@
   {
    "id": "1a0ece05",
    "text": "Approve before applying: risk-assess skill, repo with no commits (from Learn AAR of 1abac777). Proof, two chats: 1abac777 (autopilot-scratch, 2026-12-25) and c2dacd4e (Clearcard autopilot, /tmp/ap-score, 2026-12-21) both got \"Invalid base ref: HEAD\"; in c2dacd4e --base <tree id> then scored normally with no commit. Target: Switchboard/extension/kit/skills/risk-assess/SKILL.md (this skill has no folder in claude-mods). Add after the paragraph that starts \"In a worktree that also holds main's uncommitted files\": \"In a repo with no commits the script exits 2 with `Invalid base ref: HEAD`. When `git log -1` fails, save a base before the first edit: `GIT_INDEX_FILE=/tmp/<name>-index git add -A`, then `GIT_INDEX_FILE=/tmp/<name>-index git write-tree` prints a tree id. After the edits run the same `git add -A` again, then the script with the same `GIT_INDEX_FILE` and `--base <tree id>`. No commit is needed.\" Before applying: run that exact sequence once in a mktemp repo with no commits; the tree base and the temporary index were each proven alone, not together.",
-   "at": 1798205131739,
+   "at": 1798205185122,
    "from": "64ac65df-ade2-4221-bd32-8abdece416ae",
-   "short": "Approve before applying:"
+   "short": "Approve before applying:",
+   "chat": "6ce6d4c3-2a50-4170-ba95-711ddea7d1cb",
+   "host": "62903adf5e340f87",
+   "run": 445,
+   "auto": true
   }
  ],
  "removed": {
@@ -1128,7 +1132,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 444,
+ "seq": 445,
  "streak": 130,
  "ticked": [
   {
