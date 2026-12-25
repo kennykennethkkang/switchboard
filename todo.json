@@ -134,10 +134,14 @@
   {
    "id": "3afdf756",
    "text": "Queue heavy test runs while the Mac is flat out (backlog item 95): five chats testing at once filled 8 cores, load average 37 to 111 on 2026-12-25. Extend the low memory hold in the usage-meter mod, ../claude-mods, and bump it. Wait for the two worktree merges listed in f3ea65f4.",
-   "at": 1798227133474,
+   "at": 1798240054939,
    "from": "ef193adb-7cf1-4d5d-b40d-5e54498fd4fd",
    "name": "Fix Branches Merge Switchboard Revamp v2",
-   "short": "Queue heavy test runs while the Mac is flat out (backlog..."
+   "short": "Queue heavy test runs while the Mac is flat out (backlog...",
+   "chat": "e3b3cd47-80e5-4a47-91a1-9098ff171e92",
+   "host": "62903adf5e340f87",
+   "run": 450,
+   "auto": true
   },
   {
    "id": "e930a5ce",
@@ -1149,19 +1153,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 449,
+ "seq": 450,
  "streak": 130,
  "ticked": [
   {
    "id": "2822d4c2",
    "text": "Live page needs a Stop button for each run of a chat (backlog item 94). stopStuck in stuck-sampler.ts can take the id from macLoad.jobs through hub-stuck-stop. Ask twice before it stops; check 390 and 1280 px; add the guide step. Starts after the merge named in f3ea65f4.",
+   "at": 1798240052922,
+   "by": "d70e2f46-1b04-4e20-8e5a-b1463c6026e8",
    "from": "ef193adb-7cf1-4d5d-b40d-5e54498fd4fd",
    "name": "Fix Branches Merge Switchboard Revamp v2",
    "short": "Live page needs a Stop button for each run of a chat...",
    "run": 449,
-   "auto": true,
-   "at": 1798240052922,
-   "by": "d70e2f46-1b04-4e20-8e5a-b1463c6026e8"
+   "auto": true
   },
   {
    "id": "b1987606",
