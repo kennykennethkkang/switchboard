@@ -167,7 +167,10 @@
   {
    "id": "cdx1",
    "text": "Fix the parser",
-   "at": 1798184472496
+   "at": 1798184472544,
+   "chat": "e7ec930e-f924-48ce-883c-28c2ff7ec930",
+   "host": "fc9d149e0e55de93",
+   "run": 443
   }
  ],
  "removed": {
@@ -1124,7 +1127,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 442,
+ "seq": 443,
  "streak": 130,
  "ticked": [
   {
