@@ -141,6 +141,13 @@
    "short": "Approve before applying:",
    "run": 445,
    "auto": true
+  },
+  {
+   "id": "80666342",
+   "text": "Approve before applying: kit rule from Learn AAR (clearcard chats 07d4bc28 and 2bc1354d, both 2026-12-25). `npx tsc --noEmit -p .` checks nothing in a repo whose root tsconfig.json has \"files\": [] and only references (Clearcard). Both chats got exit 0 on code with real type errors. Target: claude-mods/kit/rules.md, the line that starts \"- A repo-wide unused or dead code audit starts from one\". Replace the whole line with: \"- A repo-wide unused or dead code audit starts from one `npx tsc --noEmit --noUnusedLocals --noUnusedParameters -p .` run, not a researcher reading files. When the root tsconfig.json has only `references`, `-p .` checks nothing and exits 0: use `-p tsconfig.app.json` (each referenced config) there, and `npx tsc -b` for types.\" Test on a scratch copy and ask Kenneth before editing.",
+   "at": 1798213047483,
+   "from": "58bea11f-8621-46a9-9ce1-aad2f1bfb99f",
+   "short": "Approve before applying:"
   }
  ],
  "removed": {
@@ -1104,41 +1111,18 @@
  },
  "seq": 445,
  "streak": 130,
- "suggested": [
-  {
-   "id": "2d023cd6",
-   "text": "Change notes and design rounds stay on the computer that wrote them.",
-   "at": 1798202666572,
-   "chat": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
-   "host": "62903adf5e340f87",
-   "from": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
-   "name": "3hr Autopilot Windows device sync",
-   "why": "later",
-   "short": "Sync change notes and design rounds across computers"
-  },
-  {
-   "id": "ea777e82",
-   "text": "Perplexity and Firecrawl do not start on Windows yet.",
-   "at": 1798203672799,
-   "chat": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
-   "host": "62903adf5e340f87",
-   "from": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
-   "name": "3hr Autopilot Windows device sync",
-   "why": "later"
-  }
- ],
  "ticked": [
   {
    "id": "6a4bff78",
    "text": "New chat opened over the Memory map (key n with focus off the fields): Escape in its text box closes New chat and also the open note, or leaves Memory when no note is open. The form's onKeyDown at web/components/switchboard/new-chat.tsx:243 calls cancel() without e.preventDefault(), unlike line 212, so the same press reaches the dialog below. Seen by the To-do 423 review in Chromium and WebKit; older than that change. Try e.preventDefault() there and check it with a note open and with none.",
+   "at": 1798209308556,
+   "by": "1815a43e-7b60-4aab-8ef5-fa9a7cb9f312",
    "from": "9870414c-8660-4f14-9dca-ed2cfa45f397",
    "name": "To-do 423: Memory map: after a second search, Escape can close t",
    "short": "New chat opened over the Memory map (key n with focus...",
    "run": 431,
    "auto": true,
-   "stopped": true,
-   "at": 1798209308556,
-   "by": "1815a43e-7b60-4aab-8ef5-fa9a7cb9f312"
+   "stopped": true
   },
   {
    "id": "297f416d",
@@ -1234,6 +1218,29 @@
    "short": "Make Find a note results scroll on the Memory map",
    "run": 439,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "2d023cd6",
+   "text": "Change notes and design rounds stay on the computer that wrote them.",
+   "at": 1798202666572,
+   "chat": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
+   "host": "62903adf5e340f87",
+   "from": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
+   "name": "3hr Autopilot Windows device sync",
+   "why": "later",
+   "short": "Sync change notes and design rounds across computers"
+  },
+  {
+   "id": "ea777e82",
+   "text": "Perplexity and Firecrawl do not start on Windows yet.",
+   "at": 1798203672799,
+   "chat": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
+   "host": "62903adf5e340f87",
+   "from": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
+   "name": "3hr Autopilot Windows device sync",
+   "why": "later"
   }
  ]
 }
