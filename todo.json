@@ -166,6 +166,14 @@
    "from": "ef193adb-7cf1-4d5d-b40d-5e54498fd4fd",
    "name": "Fix Branches Merge Switchboard Revamp v2",
    "short": "Queue heavy test runs while the Mac is flat out (backlog..."
+  },
+  {
+   "id": "e930a5ce",
+   "text": "Bug round over smaller findings, items 96 to 113 in .switchboard/autopilot/backlog.md (main checkout). Order: 96 (git runs a repo's own fsmonitor, filter and textconv programs), 108, 109, 110, 111, 113, then the rest; 103 and 104 need a separate UI round. Only once f3ea65f4's gate holds.",
+   "at": 1798227133883,
+   "from": "ef193adb-7cf1-4d5d-b40d-5e54498fd4fd",
+   "name": "Fix Branches Merge Switchboard Revamp v2",
+   "short": "Bug round over smaller findings, items 96 to 113 in..."
   }
  ],
  "removed": {
