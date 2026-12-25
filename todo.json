@@ -163,18 +163,6 @@
    "run": 438,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "89066915",
-   "text": "Release Switchboard 0.21.318 once Ship has merged the worktree i-want-to-run-autopilot-6c45 (from chat \"I want to run Autopilot\", fa312c52). Gate: the worktree is gone from trees in /hub/state?fields=ship; if 0.21.317 (Windows sync chat) or the 48 h chat's work is merged by then, ship them together. Read memory release-and-reload.md first. Steps: 1. bump extension/package.json to 0.21.318 (CHANGELOG section is written). 2. copy extension/kit/mods/usage-meter/hooks/indefinite.ts into claude-mods/usage-meter/hooks (keep its one comment that says Kenneth) and bump usage-meter plugin.json 0.6.35 to 0.6.36 in both; without this, runs end in last-run.json. 3. copy claude-mods/kit/skills/claude-x-jev/scripts/jev.py to ~/.claude/skills/claude-x-jev/scripts. 4. both suites and pnpm run typecheck, package, diff the unzipped vsix with the last one, install, then claude plugin update usage-meter@kenneth-mods. 5. measure 60 s of 127.0.0.1:3131/hub/state with X-Base and X-Patch (expect about 7 KB after the first load) and drop \"status: unproven\" from memory phone-traffic-measure. 6. start one short Autopilot run in a scratch repo and check run-<start>.json, the report on the chat page and the end alert. For Kenneth at the end: sign in on the phone's home screen app, turn on Phone alerts, tap an alert.",
-   "at": 1798202025204,
-   "chat": "c40e088f-3a85-4f37-ad81-dda7171fc1b1",
-   "host": "62903adf5e340f87",
-   "from": "fa312c52-1ec7-4144-92c0-7fc5de4e4e0e",
-   "name": "I want to run Autopilot",
-   "short": "Release Switchboard 0.21.318 once Ship has merged the...",
-   "run": 444,
-   "auto": true
   }
  ],
  "removed": {
@@ -194,6 +182,7 @@
   "77023770": 1797986485366,
   "84242236": 1798122975666,
   "88264666": 1793822810406,
+  "89066915": 1798204242645,
   "4323189c": 1793339057827,
   "2af925c8": 1793349145205,
   "1690da63": 1793349332652,
@@ -1134,7 +1123,41 @@
  },
  "seq": 444,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "2d023cd6",
+   "text": "Change notes and design rounds stay on the computer that wrote them.",
+   "at": 1798202666572,
+   "chat": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
+   "host": "62903adf5e340f87",
+   "from": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
+   "name": "3hr Autopilot Windows device sync",
+   "why": "later",
+   "short": "Sync change notes and design rounds across computers"
+  },
+  {
+   "id": "ea777e82",
+   "text": "Perplexity and Firecrawl do not start on Windows yet.",
+   "at": 1798203672799,
+   "chat": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
+   "host": "62903adf5e340f87",
+   "from": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
+   "name": "3hr Autopilot Windows device sync",
+   "why": "later"
+  }
+ ],
  "ticked": [
+  {
+   "id": "89066915",
+   "text": "Release Switchboard 0.21.318 once Ship has merged the worktree i-want-to-run-autopilot-6c45 (from chat \"I want to run Autopilot\", fa312c52). Gate: the worktree is gone from trees in /hub/state?fields=ship; if 0.21.317 (Windows sync chat) or the 48 h chat's work is merged by then, ship them together. Read memory release-and-reload.md first. Steps: 1. bump extension/package.json to 0.21.318 (CHANGELOG section is written). 2. copy extension/kit/mods/usage-meter/hooks/indefinite.ts into claude-mods/usage-meter/hooks (keep its one comment that says Kenneth) and bump usage-meter plugin.json 0.6.35 to 0.6.36 in both; without this, runs end in last-run.json. 3. copy claude-mods/kit/skills/claude-x-jev/scripts/jev.py to ~/.claude/skills/claude-x-jev/scripts. 4. both suites and pnpm run typecheck, package, diff the unzipped vsix with the last one, install, then claude plugin update usage-meter@kenneth-mods. 5. measure 60 s of 127.0.0.1:3131/hub/state with X-Base and X-Patch (expect about 7 KB after the first load) and drop \"status: unproven\" from memory phone-traffic-measure. 6. start one short Autopilot run in a scratch repo and check run-<start>.json, the report on the chat page and the end alert. For Kenneth at the end: sign in on the phone's home screen app, turn on Phone alerts, tap an alert.",
+   "from": "fa312c52-1ec7-4144-92c0-7fc5de4e4e0e",
+   "name": "I want to run Autopilot",
+   "short": "Release Switchboard 0.21.318 once Ship has merged the...",
+   "run": 444,
+   "auto": true,
+   "at": 1798204242645,
+   "by": "c40e088f-3a85-4f37-ad81-dda7171fc1b1"
+  },
   {
    "id": "cdx1",
    "text": "Fix the parser",
@@ -1225,38 +1248,6 @@
    "short": "Left lines of a chat that pauses for the usage limit...",
    "run": 436,
    "auto": true
-  },
-  {
-   "id": "3c840cbb",
-   "text": "Memory consolidation: 5 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-24-3412de4a.md. Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
-   "at": 1798152361922,
-   "by": "6aa6f099-2899-4d83-a941-8ad9b133d88a",
-   "short": "Memory consolidation:",
-   "run": 435,
-   "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "2d023cd6",
-   "text": "Change notes and design rounds stay on the computer that wrote them.",
-   "at": 1798202666572,
-   "from": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
-   "name": "3hr Autopilot Windows device sync",
-   "why": "later",
-   "short": "Sync change notes and design rounds across computers",
-   "chat": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
-   "host": "62903adf5e340f87"
-  },
-  {
-   "id": "ea777e82",
-   "text": "Perplexity and Firecrawl do not start on Windows yet.",
-   "at": 1798203672799,
-   "from": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
-   "name": "3hr Autopilot Windows device sync",
-   "why": "later",
-   "chat": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
-   "host": "62903adf5e340f87"
   }
  ]
 }
