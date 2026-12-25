@@ -134,10 +134,14 @@
   {
    "id": "b1987606",
    "text": "\"Ask for a change\" on a closed worktree run opens the new chat in the main checkout, which lacks the work while it is not merged (backlog item 107). Cause: startAt in web/components/switchboard/switchboard.tsx, and newChat refuses folders it does not list. Use the run's own worktree while it exists. Same merge gate as to-do f3ea65f4.",
-   "at": 1798227131448,
+   "at": 1798233752178,
    "from": "ef193adb-7cf1-4d5d-b40d-5e54498fd4fd",
    "name": "Fix Branches Merge Switchboard Revamp v2",
-   "short": "\"Ask for a change\" on a closed worktree run opens the..."
+   "short": "\"Ask for a change\" on a closed worktree run opens the...",
+   "chat": "d3593172-183f-470a-9cd4-24ae9f460af0",
+   "host": "62903adf5e340f87",
+   "run": 448,
+   "auto": true
   },
   {
    "id": "2822d4c2",
@@ -1135,38 +1139,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 447,
+ "seq": 448,
  "streak": 130,
- "suggested": [
-  {
-   "id": "2d023cd6",
-   "text": "Change notes and design rounds stay on the computer that wrote them.",
-   "at": 1798202666573,
-   "from": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
-   "name": "3hr Autopilot Windows device sync",
-   "why": "later",
-   "short": "Sync change notes and design rounds across computers"
-  },
-  {
-   "id": "ea777e82",
-   "text": "Perplexity and Firecrawl do not start on Windows yet.",
-   "at": 1798203672800,
-   "from": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
-   "name": "3hr Autopilot Windows device sync",
-   "why": "later"
-  }
- ],
  "ticked": [
   {
    "id": "f3ea65f4",
    "text": "Autopilot on its own branch starts without the project's backlog and round log (backlog item 106, also in 0.21.318). addWorktree copies nothing from .switchboard/autopilot, and the round prompt reads backlog.md and log.md in the worktree (extension/src/hub/hub-panel.ts, startChat). Bring them along, and make sure what the run adds gets back to the project when its worktree closes. Test first, then release. Gate: this needs the merge of the worktrees fix-branches-merge-switchboard-revamp-847e and 3hr-autopilot-windows-device-sync-23a7. Read Ship's row (GET /hub/state?fields=ship with a node fetch, port and hubToken from the newest ~/.claude/switchboard/<hex>-<pid>.json, header x-switchboard-token); the gate holds when both are gone from trees. Never poll main. From chat \"Fix Branches Merge Switchboard Revamp v2\" (ef193adb, before it 1815a43e). Backlog: .switchboard/autopilot/backlog.md in the main checkout.",
+   "at": 1798233737570,
+   "by": "9f44dc4b-c780-41fc-9e5e-6ee7e2d3aa1e",
    "from": "ef193adb-7cf1-4d5d-b40d-5e54498fd4fd",
    "name": "Fix Branches Merge Switchboard Revamp v2",
    "short": "Autopilot on its own branch starts without the project's...",
    "run": 447,
-   "auto": true,
-   "at": 1798233737570,
-   "by": "9f44dc4b-c780-41fc-9e5e-6ee7e2d3aa1e"
+   "auto": true
   },
   {
    "id": "80666342",
@@ -1264,6 +1249,25 @@
    "short": "Memory Notebook tab:",
    "run": 442,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "2d023cd6",
+   "text": "Change notes and design rounds stay on the computer that wrote them.",
+   "at": 1798202666573,
+   "from": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
+   "name": "3hr Autopilot Windows device sync",
+   "why": "later",
+   "short": "Sync change notes and design rounds across computers"
+  },
+  {
+   "id": "ea777e82",
+   "text": "Perplexity and Firecrawl do not start on Windows yet.",
+   "at": 1798203672800,
+   "from": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
+   "name": "3hr Autopilot Windows device sync",
+   "why": "later"
   }
  ]
 }
