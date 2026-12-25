@@ -1240,11 +1240,13 @@
   {
    "id": "2d023cd6",
    "text": "Change notes and design rounds stay on the computer that wrote them.",
-   "at": 1798202666569,
+   "at": 1798202666570,
    "from": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
    "name": "3hr Autopilot Windows device sync",
    "why": "later",
-   "short": "Sync change notes and design rounds across computers"
+   "short": "Sync change notes and design rounds across computers",
+   "chat": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
+   "host": "62903adf5e340f87"
   }
  ]
 }
