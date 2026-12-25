@@ -120,17 +120,6 @@
    "stopped": true
   },
   {
-   "id": "6a4bff78",
-   "text": "New chat opened over the Memory map (key n with focus off the fields): Escape in its text box closes New chat and also the open note, or leaves Memory when no note is open. The form's onKeyDown at web/components/switchboard/new-chat.tsx:243 calls cancel() without e.preventDefault(), unlike line 212, so the same press reaches the dialog below. Seen by the To-do 423 review in Chromium and WebKit; older than that change. Try e.preventDefault() there and check it with a note open and with none.",
-   "at": 1798128304585,
-   "from": "9870414c-8660-4f14-9dca-ed2cfa45f397",
-   "name": "To-do 423: Memory map: after a second search, Escape can close t",
-   "short": "New chat opened over the Memory map (key n with focus...",
-   "run": 431,
-   "auto": true,
-   "stopped": true
-  },
-  {
    "id": "2c34b5db-ok",
    "text": "Keep the Memory map edges clear of the notch on a phone held sideways.",
    "at": 1798154366439,
@@ -1097,7 +1086,8 @@
   "04f970aa": 1798174525274,
   "cdx1": 1798184998539,
   "48fd7953": 1798209307948,
-  "297f416d": 1798209308245
+  "297f416d": 1798209308245,
+  "6a4bff78": 1798209308556
  },
  "order": {
   "ids": [
@@ -1139,16 +1129,28 @@
  ],
  "ticked": [
   {
+   "id": "6a4bff78",
+   "text": "New chat opened over the Memory map (key n with focus off the fields): Escape in its text box closes New chat and also the open note, or leaves Memory when no note is open. The form's onKeyDown at web/components/switchboard/new-chat.tsx:243 calls cancel() without e.preventDefault(), unlike line 212, so the same press reaches the dialog below. Seen by the To-do 423 review in Chromium and WebKit; older than that change. Try e.preventDefault() there and check it with a note open and with none.",
+   "from": "9870414c-8660-4f14-9dca-ed2cfa45f397",
+   "name": "To-do 423: Memory map: after a second search, Escape can close t",
+   "short": "New chat opened over the Memory map (key n with focus...",
+   "run": 431,
+   "auto": true,
+   "stopped": true,
+   "at": 1798209308556,
+   "by": "1815a43e-7b60-4aab-8ef5-fa9a7cb9f312"
+  },
+  {
    "id": "297f416d",
    "text": "Agents map, Code map and the old ?mem=3d memory graph: Escape can close the whole map instead of only the open card, and the page stays on the map address with no map. Same cause as To-do 423: Chromium and WebKit send a dialog cancel with cancelable false after a couple were stopped. Measured on the demo at 1280x800: Code (flow-map.tsx) pick a part, focus the Code button in the map bar, Escape, repeat: the 3rd closes it in Chromium; ?mem=3d (memory.tsx) the 3rd in Chromium and WebKit. Agents (board.tsx) has the same code but was not run. Their React onKeyDown misses presses while focus is on the map bar (portaled in) or on the page body. Fix as Shell in web/components/switchboard/memory-kit.tsx does: a document keydown listener that acts only while its dialog is the only modal one.",
+   "at": 1798209308245,
+   "by": "1815a43e-7b60-4aab-8ef5-fa9a7cb9f312",
    "from": "9870414c-8660-4f14-9dca-ed2cfa45f397",
    "name": "To-do 423: Memory map: after a second search, Escape can close t",
    "short": "Agents map, Code map and the old ?mem=3d memory graph:",
    "run": 429,
    "auto": true,
-   "stopped": true,
-   "at": 1798209308245,
-   "by": "1815a43e-7b60-4aab-8ef5-fa9a7cb9f312"
+   "stopped": true
   },
   {
    "id": "48fd7953",
@@ -1232,15 +1234,6 @@
    "short": "Make Find a note results scroll on the Memory map",
    "run": 439,
    "auto": true
-  },
-  {
-   "id": "5e2f333b-ok",
-   "text": "To-do 420 finishes the 0.21.312 release after this merge.",
-   "at": 1798154231947,
-   "by": "a531d0ba-58a4-47b0-85d4-486f9e9c5c0a",
-   "from": "b2a3b316-611c-4279-b249-85722cd00191",
-   "name": "Switchboard could not merge this",
-   "why": "later"
   }
  ]
 }
