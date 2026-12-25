@@ -7,7 +7,7 @@ import { startClaudeRuntime } from './claude-runtime'
 import { startCodexRuntime } from './codex-runtime'
 import { promptHookSetupIfNeeded, configureClaudeHooks, isDisable1MContext } from './hooks-config'
 import { createLogger } from './logger'
-import { startHub, addHubPoster, handleHubMessage, bindStatusBar, hubViewShown, resendHubState }
+import { startHub, addHubPoster, handleHubMessage, bindStatusBar, hubViewShown, resendHubState, syncedSwitches }
 from './hub/hub-panel'
 import { kitDir } from './constants'
 import { startSelfUpdate } from './hub/self-update'
@@ -107,7 +107,7 @@ export async function activate(context: vscode.ExtensionContext) {
   startHub(context)
   startSelfUpdate(context, kitDir())
   startSkillRefresh(context)
-  startSync(context)
+  startSync(context, syncedSwitches)
   startUpdater(context)
   watchCloseForMove(context)
 

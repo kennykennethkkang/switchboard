@@ -14,7 +14,7 @@ import { demoScreen, demoType, NO_TYPING } from '@/lib/screen-demo'
 import { vscodeBridge } from '@/lib/vscode-bridge'
 import './chat-view.css'
 
-type Props = { sessionId: string; name: string; cwd?: string; model?: string; costUsd?: number; state?: ChatState; tab?: Tab; demo?: HubState; onClose: () => void; onCopy: (text: string) => Promise<boolean> }
+type Props = { /** It runs on a Nemotron model, so its replies say so. */ nemotron?: boolean; sessionId: string; name: string; cwd?: string; model?: string; costUsd?: number; state?: ChatState; tab?: Tab; demo?: HubState; onClose: () => void; onCopy: (text: string) => Promise<boolean> }
 type Tab = 'outputs' | 'transcript' | 'screen'
 // xterm only loads once a Screen tab opens.
 const ScreenXterm = lazy(() => import('./screen-xterm'))
@@ -160,8 +160,8 @@ function Outputs({ o, sessionId, demo, copy }: { o: ChatOutputs; sessionId: stri
 }
 
 // Runs of tool calls fold into one row so the transcript reads as messages.
-function Messages({ messages, codex }: { messages: ChatMessage[]; codex?: boolean }) {
-  const who = (r: ChatMessage['role']) => r === 'claude' ? (codex ? 'Codex' : 'Claude') : r === 'you' ? 'You' : 'Subagent'
+function Messages({ messages, codex, nemotron }: { messages: ChatMessage[]; codex?: boolean; nemotron?: boolean }) {
+  const who = (r: ChatMessage['role']) => r === 'claude' ? (nemotron ? 'Nemotron' : codex ? 'Codex' : 'Claude') : r === 'you' ? 'You' : 'Subagent'
   // Keyed by distance from the end: Load earlier prepends, so these stay put and an open row stays open.
   let left = messages.length
   return (
@@ -176,7 +176,7 @@ function Messages({ messages, codex }: { messages: ChatMessage[]; codex?: boolea
   )
 }
 
-function Transcript({ sessionId, demo, body }: { sessionId: string; demo?: HubState; body: React.RefObject<HTMLDivElement | null> }) {
+function Transcript({ sessionId, demo, body, nemotron }: { nemotron?: boolean; sessionId: string; demo?: HubState; body: React.RefObject<HTMLDivElement | null> }) {
   const [t, setT] = useState<ChatTranscript | null | string>()
   const [busy, setBusy] = useState(false)
   // Kept so Load earlier holds the reader's place: the scroll height before the older page went in.
@@ -206,7 +206,7 @@ function Transcript({ sessionId, demo, body }: { sessionId: string; demo?: HubSt
     <div className="cv-tr">
       {t.before !== null ? <button type="button" className="hub-btn cv-earlier" disabled={busy} onClick={() => void earlier()}>{busy ? 'Loading…' : 'Load earlier'}</button>
         : <p className="cv-mute cv-start">Start of the chat</p>}
-      <Messages messages={t.messages} codex={t.codex} />
+      <Messages messages={t.messages} codex={t.codex} nemotron={nemotron} />
     </div>
   )
 }
@@ -320,7 +320,7 @@ function ScreenTab({ sessionId, demo, copy, onTranscript }: { sessionId: string;
   )
 }
 
-export function ChatView({ sessionId, name, cwd, model, costUsd, state, tab: openOn, demo: demoNow, onClose, onCopy }: Props) {
+export function ChatView({ nemotron, sessionId, name, cwd, model, costUsd, state, tab: openOn, demo: demoNow, onClose, onCopy }: Props) {
   // The demo hub changes every tick; the view reads the one it opened with.
   const [demo] = useState(demoNow)
   const box = useRef<HTMLDialogElement>(null), body = useRef<HTMLDivElement>(null)
@@ -368,7 +368,7 @@ export function ChatView({ sessionId, name, cwd, model, costUsd, state, tab: ope
               : typeof o === 'string' ? <p className="cv-mute">Could not read the chat: {o}</p>
               : <Outputs o={o} sessionId={sessionId} demo={demo} copy={(w, t) => void copy(w, t)} />
             : tab === 'screen' ? <ScreenTab sessionId={sessionId} demo={demo} copy={(w, t) => void copy(w, t)} onTranscript={() => setTab('transcript')} />
-            : <Transcript sessionId={sessionId} demo={demo} body={body} />}
+            : <Transcript sessionId={sessionId} demo={demo} body={body} nemotron={nemotron} />}
         </div>
         <p className="cv-said" role="status">{said}</p>
       </div>

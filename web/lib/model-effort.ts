@@ -1,13 +1,14 @@
 /** A run's model, effort and ultracode picks, for New chat and the To-do Start popover. */
 import type { AiId, HubState } from './hub-types'
 import { limitMeters } from './limits'
+import { isNemotron } from './nemotron'
 
 /** auto: the extension fills what is unset from the task (picker.ts pickRun). */
 export type RunPicks = { model?: string; effort?: string; ultracode?: boolean; advisor?: string; auto: boolean }
 export type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max'
 
 export const EFFORTS: Array<[Effort, string]> = [['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['xhigh', 'Extra high'], ['max', 'Max']]
-/** Only Claude and Codex get picks; the gear's Codex list. */
+/** Claude's and Codex's lists; Nemotron's come from the hub, models only. */
 export const MODELS: Partial<Record<AiId, Array<[string, string]>>> = {
   claude: [['fable', 'Fable'], ['opus', 'Opus'], ['sonnet', 'Sonnet'], ['haiku', 'Haiku']],
   codex: [['gpt-6-luna', 'gpt-6-luna'], ['gpt-6.3-astra', 'gpt-6.3-astra'], ['gpt-5.6-terra', 'gpt-5.6-terra'], ['gpt-5.6-luna', 'gpt-5.6-luna']],
@@ -26,10 +27,11 @@ const GATE = 60
 
 /** The fields a hub-new-chat or hub-todo-run carries. */
 export function runFields(v: RunPicks, ai: AiId): { auto?: boolean; model?: string; effort?: Effort; ultracode?: boolean; advisor?: string } {
+  if (ai === 'nemotron') return isNemotron(v.model) ? { model: v.model } : {}
   if (!MODELS[ai]) return {}
   const effort = EFFORTS.find(([e]) => e === v.effort)?.[0]
   // The pick outlives a switch of AI, so a model from the other one's menu is left out.
-  const model = !!MODELS.codex?.some(([m]) => m === v.model) === (ai === 'codex') ? v.model : undefined
+  const model = !isNemotron(v.model) && !!MODELS.codex?.some(([m]) => m === v.model) === (ai === 'codex') ? v.model : undefined
   return { auto: v.auto, ...(model ? { model } : {}), ...(effort ? { effort } : {}), ...(v.ultracode && ai === 'claude' ? { ultracode: true } : {}),
     ...(ai === 'claude' && advisorsFor(v.model).some(([a]) => a === v.advisor) ? { advisor: v.advisor } : {}) }
 }

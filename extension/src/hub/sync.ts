@@ -6,11 +6,13 @@ import * as os from 'os'
 import * as path from 'path'
 import { promisify } from 'util'
 import { createLogger } from '../logger'
-import { tryLock } from '../fs-utils'
 import type { WebviewToExtensionMessage } from '../protocol'
-import { hub } from './hub-service'
+import { emptyHub, hub } from './hub-service'
 import { authEnv, buildMapping, runSync } from './sync-core'
 import { RESEARCH_ROOT } from './research'
+import { ADJUSTMENTS, ELSEWHERE, hasKey, sharedRecord } from './adjustments'
+import { readJsonOr, tryLock, writeJsonAtomic } from '../fs-utils'
+import { changedSwitches, switchesFile } from './sync-switches'
 import { refuse, type HubReply } from './hub-panel-shared'
 
 const log = createLogger('Sync')
@@ -19,6 +21,8 @@ const EVERY_MS = 15 * 60_000
 const DIR = path.join(os.homedir(), '.claude', 'switchboard', 'sync')
 const STATE = path.join(DIR, 'state.json')
 const LOCK = path.join(os.homedir(), '.claude', 'switchboard', 'sync.lock')
+// Switchboard's switches live in VS Code's own storage, so they travel through this copy.
+const SWITCHES = path.join(os.homedir(), '.claude', 'switchboard', 'controls.json')
 const run = promisify(execFile)
 
 type Saved = { on?: boolean; login?: string; last?: number }
@@ -48,7 +52,10 @@ async function ensureRepo(token: string, login: string): Promise<void> {
   if (!made.ok) throw new Error(`could not create ${REPO} (${made.status})`)
 }
 
+export type Switches = { read: () => Record<string, unknown>; apply: (changed: Record<string, unknown>) => Promise<void> }
+
 export function syncPanel() {
+  let switches: Switches | undefined
   let busy = false
   let problem: string | undefined
   const show = () => { const s = readSaved(); hub.set({ sync: { on: s.on === true, login: s.login, last: s.last, busy, note: problem } }) }
@@ -72,15 +79,25 @@ export function syncPanel() {
       await ensureRepo(token, login)
       const projects = await Promise.all(hub.get().projects.map(async p => ({ path: p.path, remote: await remoteOf(p.path) })))
       const home = os.homedir()
+      if (switches) {
+        const set = switches.read(), now = switchesFile(set)
+        // A computer where nothing was switched yet has nothing to say to the others.
+        if (Object.keys(set).length && JSON.stringify(readJsonOr(SWITCHES)) !== JSON.stringify(now)) writeJsonAtomic(SWITCHES, now)
+      }
       const r = await runSync({
         repoDir: path.join(DIR, 'repo'), remote: `https://github.com/${login}/${REPO}.git`,
         authEnv: authEnv(token),
-        map: buildMapping({ projects, claudeProjects: path.join(home, '.claude', 'projects'), vault: path.join(home, 'Documents', 'vault'), sbDir: path.join(home, '.claude', 'switchboard'), jev: path.join(home, '.claude', 'jev-presets'), research: RESEARCH_ROOT }),
+        map: buildMapping({ projects, claudeProjects: path.join(home, '.claude', 'projects'), vault: path.join(home, 'Documents', 'vault'), sbDir: path.join(home, '.claude', 'switchboard'), jev: path.join(home, '.claude', 'jev-presets'), research: RESEARCH_ROOT, adjustments: { dir: ADJUSTMENTS, elsewhere: ELSEWHERE, send: sharedRecord }, keyless: t => !hasKey(JSON.parse(t)), defaults: { ...emptyHub().controls.switchboard } }),
         stateFile: path.join(DIR, 'files.json'), backupDir: path.join(home, '.claude', 'switchboard', 'backups', 'sync'), host: os.hostname(),
       })
+      if (switches) {
+        const changed = changedSwitches(switches.read(), readJsonOr(SWITCHES))
+        if (Object.keys(changed).length) await switches.apply(changed)
+      }
       patchSaved({ login, last: Date.now() })
-      problem = undefined
-      log.info(`Synced: ${r.pushed} up, ${r.pulled} down, ${r.merged} merged, ${r.removed} removed`)
+      const typed = r.held.filter(f => !f.startsWith('prefs/adjustments/')).map(f => f.slice(6))
+      problem = typed.length ? `Not synced, a key seems to be in it: ${typed.join(', ')}` : undefined
+      log.info(`Synced: ${r.pushed} up, ${r.pulled} down, ${r.merged} merged, ${r.removed} removed${r.held.length ? `, held back: ${r.held.join(', ')}` : ''}`)
       return undefined
     } catch (err) {
       const msg = scrub(err, token)
@@ -109,7 +126,8 @@ export function syncPanel() {
     return undefined
   }
 
-  function start(context: vscode.ExtensionContext): void {
+  function start(context: vscode.ExtensionContext, own?: Switches): void {
+    switches = own
     show()
     context.subscriptions.push(vscode.commands.registerCommand('agentVisualizer.syncNow', async () => {
       if (!readSaved().on) { const p = await signIn(); if (p) refuse(p); return }

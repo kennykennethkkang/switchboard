@@ -9,6 +9,8 @@ it('prices cache writes, long haiku prompts, fast requests, and unknown models',
   const tokens = { input: 0, output: 0, cacheRead: 0, cacheWrite: 100, thinking: 0 }
   assert.equal(costOf('claude-opus-4-1', tokens, { cacheWrite5m: 100 }), 0.001875)
   assert.equal(costOf('claude-opus-4-1', tokens, { cacheWrite1h: 100 }), 0.003)
+  assert.equal(costOf('claude-opus-5-6', tokens, { cacheWrite5m: 100 }), 0.0005)
+  assert.equal(costOf('claude-sonnet-5-6', tokens, { cacheWrite5m: 100 }), 0.00025)
   assert.equal(costOf('unknown', { input: 1, output: 1, cacheRead: 0, cacheWrite: 0, thinking: 0 }), undefined)
 })
 

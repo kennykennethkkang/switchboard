@@ -8,6 +8,7 @@ import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import { redact } from './brain'
+import { costOf } from './pricing'
 import { repoTop } from './projects'
 import { toolTarget } from './progress'
 import { transcriptFile } from './chat-view'
@@ -46,18 +47,6 @@ const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n).trimEnd()
 const clean = (s: string, n: number) => cut(redact(s.trim()), n)
 const lines = (s: unknown) => (typeof s === 'string' && s ? s.split('\n').length : 0)
 const obj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
-
-// List prices per million tokens by model family, hard coded: update them when Anthropic's change. Cache writes are 1.25x input.
-const PRICES: Array<[RegExp, number, number, number]> = [
-  [/fable|mythos/, 10, 50, 0.25],
-  [/opus-5-5/, 4, 20, 0.2],
-  [/opus/, 5, 25, 0.5],
-  [/sonnet-5/, 2, 10, 0.2],
-  [/sonnet/, 3, 15, 0.3],
-  [/haiku-5/, 0.1, 0.5, 0.01],
-  [/haiku/, 1, 5, 0.1],
-]
-const priceOf = (model: string) => PRICES.find(([re]) => re.test(model))
 
 /** Text of a user or assistant message: the string, or its text blocks joined. */
 function textOf(content: unknown): string | undefined {
@@ -207,8 +196,8 @@ function summary(a: Acc, meta: Meta, id: string, file: string, root?: string): R
     const n = (k: string) => (typeof u[k] === 'number' ? u[k] as number : 0)
     const x = { input: n('input_tokens'), output: n('output_tokens'), cacheRead: n('cache_read_input_tokens'), cacheWrite: n('cache_creation_input_tokens') }
     tokens.input += x.input; tokens.output += x.output; tokens.cacheRead += x.cacheRead; tokens.cacheWrite += x.cacheWrite
-    const p = priceOf(m || model || '')
-    if (p) { priced = true; cost += (x.input * p[1] + x.output * p[2] + x.cacheRead * p[3] + x.cacheWrite * p[1] * 1.25) / 1e6 }
+    const usd = costOf(m || model || '', { ...x, thinking: 0 })
+    if (usd !== undefined) { priced = true; cost += usd }
   }
   return {
     id, role: typeof meta.agentType === 'string' ? meta.agentType : '',

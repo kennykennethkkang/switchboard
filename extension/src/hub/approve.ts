@@ -142,7 +142,7 @@ export const CLOSING_DENY = 'Run the aar skill and print the standup (done, for 
 const GATE_TAIL = 4 * 1024 * 1024
 const EDITS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit'])
 
-type Entry = { type?: string; isMeta?: boolean; isCompactSummary?: boolean; isSidechain?: boolean; timestamp?: string; origin?: { kind?: string }; attachment?: { type?: string; origin?: { kind?: string } }; message?: { content?: unknown }; toolUseResult?: unknown }
+type Entry = { type?: string; uuid?: string; isMeta?: boolean; isCompactSummary?: boolean; isSidechain?: boolean; timestamp?: string; origin?: { kind?: string }; attachment?: { type?: string; origin?: { kind?: string }; prompt?: unknown }; message?: { content?: unknown }; toolUseResult?: unknown }
 type Block = { type?: string; text?: string; name?: string; input?: unknown; id?: string; tool_use_id?: string }
 
 const blocks = (e: Entry): Block[] => Array.isArray(e.message?.content) ? e.message!.content as Block[] : []
@@ -163,8 +163,8 @@ function readTail(file: string): Entry[] {
 
 const aarRan = (b: Block) => b.type === 'tool_use' && ((b.name === 'Skill' && /(^|:)aar$/.test(String((b.input as { skill?: unknown })?.skill ?? '')))
   || /aar\/SKILL\.md|wiki\/aar-[\w.-]+\.md/.test(JSON.stringify(b.input ?? '')))
-// Close-out writes after the aar (memory notes, vault, change note) are not work edits.
-const NOTE_PATH = /\/\.claude\/projects\/[^/]+\/memory\/|\/Documents\/vault\/|\/\.switchboard\/changes\//
+// Close-out writes after the aar (memory notes, vault, change note, scratch files) are not work edits.
+const NOTE_PATH = /^(\/private)?\/tmp\/|\/\.claude\/projects\/[^/]+\/memory\/|\/Documents\/vault\/|\/\.switchboard\/changes\//
 const workEdit = (b: Block) => {
   const i = b.input as { file_path?: unknown; notebook_path?: unknown } | undefined
   return b.type === 'tool_use' && EDITS.has(String(b.name)) && !NOTE_PATH.test(String(i?.file_path ?? i?.notebook_path ?? ''))
@@ -177,6 +177,20 @@ function asksClosing(input: unknown): boolean {
 
 // Typed while the turn ran: it waits as an attachment, not a user line.
 const queuedPrompt = (e: Entry) => e.attachment?.type === 'queued_command' && e.attachment.origin?.kind === 'human'
+
+/** The prompts Kenneth typed in a running chat's terminal. Not the first one: New chat and the to-do pass theirs on the command line, which looks the same. */
+export function typedPrompts(file: string): { id: string; text: string; at: number }[] {
+  // Twice the tail: opening lines come before the first prompt, so just over one tail can still hold it.
+  let answered = (fs.statSync(file, { throwIfNoEntry: false })?.size ?? 0) > 2 * GATE_TAIL
+  return readTail(file).flatMap(e => {
+    if (e.isSidechain) return []
+    if (e.type === 'assistant') answered = true
+    const said = realPrompt(e) && e.origin?.kind === 'human' ? e.message?.content : queuedPrompt(e) ? e.attachment?.prompt : undefined
+    if (!answered || !said || !e.uuid) return []
+    const text = typeof said === 'string' ? said : Array.isArray(said) ? (said as Block[]).flatMap(b => b.type === 'text' ? [b.text ?? ''] : []).join('\n') : ''
+    return [{ id: e.uuid, text, at: Date.parse(e.timestamp ?? '') }]
+  })
+}
 
 /** The lead's last closing question, answered, as the PostToolUse it should have sent; undefined when it was asked again unanswered or Kenneth typed since. */
 export function closingAnswer(file: string): { id: string; at: number; payload: Record<string, unknown> } | undefined {

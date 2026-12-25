@@ -32,45 +32,47 @@ const genericRules = text => pronouns(text).replace(/Kenneth('s)?/g, (_, s) => `
 const GENERIC = '<!-- switchboard generic copy -->'
 const marked = text => `${genericRules(text).trimEnd()}\n\n${GENERIC}\n`
 
-function bundleKit() {
-  if (!fs.existsSync(path.join(KIT_SRC, 'rules.md'))) {
-    console.warn(`kit: ${KIT_SRC} not found, keeping the bundled copy in kit/`)
+function bundleKit(kitSrc = KIT_SRC, out = KIT_OUT) {
+  if (!fs.existsSync(path.join(kitSrc, 'rules.md'))) {
+    console.warn(`kit: ${kitSrc} not found, keeping the bundled copy in kit/`)
     return
   }
   const read = p => (fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : undefined)
-  const old = JSON.parse(read(path.join(KIT_OUT, 'bundle.json')) ?? '{"history":{}}')
-  const files = [['rules.md', path.join(KIT_SRC, 'rules.md')], ...fs.readdirSync(path.join(KIT_SRC, 'agents')).filter(n => n.endsWith('.md')).map(n => [`agents/${n}`, path.join(KIT_SRC, 'agents', n)])]
+  const old = JSON.parse(read(path.join(out, 'bundle.json')) ?? '{"history":{}}')
+  const files = [['rules.md', path.join(kitSrc, 'rules.md')], ...fs.readdirSync(path.join(kitSrc, 'agents')).filter(n => n.endsWith('.md')).map(n => [`agents/${n}`, path.join(kitSrc, 'agents', n)])]
   for (const [, src] of files) if (SECRET.test(fs.readFileSync(src, 'utf8'))) throw new Error(`kit: ${src} looks like it holds a secret; not bundled`)
-  const rules = marked(fs.readFileSync(path.join(KIT_SRC, 'rules.md'), 'utf8'))
+  const rules = marked(fs.readFileSync(path.join(kitSrc, 'rules.md'), 'utf8'))
   // Same version as kit/setup.mjs writes: when rules.md last changed, kept while its text is unchanged.
   // Path rules (kit/rules/*.md) count too: they are part of what rules.md used to hold.
-  const ruleDir = path.join(KIT_SRC, 'rules')
-  const pathRules = fs.existsSync(ruleDir) ? fs.readdirSync(ruleDir).filter(n => n.endsWith('.md')) : []
-  const same = read(path.join(KIT_OUT, 'rules.md')) === rules && pathRules.every(n => read(path.join(KIT_OUT, 'rules', n)) === genericRules(fs.readFileSync(path.join(ruleDir, n), 'utf8')))
-    && (fs.existsSync(path.join(KIT_OUT, 'rules')) ? fs.readdirSync(path.join(KIT_OUT, 'rules')).length === pathRules.length : pathRules.length === 0)
-  const newest = Math.max(...['rules.md', ...pathRules.map(n => `rules/${n}`)].map(n => fs.statSync(path.join(KIT_SRC, n)).mtimeMs))
-  const rulesVersion = same && old.rulesVersion ? old.rulesVersion : `${new Date(newest).toISOString().slice(0, 19)}Z`
+  const ruleDir = path.join(kitSrc, 'rules')
+  const pathRules = fs.existsSync(ruleDir) ? fs.readdirSync(ruleDir).filter(n => n.endsWith('.md')).sort() : []
+  // Not against kit/rules.md: a merged worktree brings the new text there before the build that gives it a version.
+  const rulesSha = sha(JSON.stringify([rules, ...pathRules.flatMap(n => [n, genericRules(fs.readFileSync(path.join(ruleDir, n), 'utf8'))])]))
+  const newest = Math.max(...['rules.md', ...pathRules.map(n => `rules/${n}`)].map(n => fs.statSync(path.join(kitSrc, n)).mtimeMs))
+  const iso = ms => `${new Date(ms).toISOString().slice(0, 19)}Z`
+  // A deleted path rule or a restored backup leaves no newer file time, and decideRules only takes a later version.
+  const rulesVersion = old.rulesSha === rulesSha ? old.rulesVersion : iso(old.rulesSha && iso(newest) <= old.rulesVersion ? Date.now() : newest)
   const history = old.history ?? {}
-  fs.mkdirSync(path.join(KIT_OUT, 'agents'), { recursive: true })
-  fs.rmSync(path.join(KIT_OUT, 'rules'), { recursive: true, force: true })
-  if (pathRules.length) fs.mkdirSync(path.join(KIT_OUT, 'rules'), { recursive: true })
+  fs.mkdirSync(path.join(out, 'agents'), { recursive: true })
+  fs.rmSync(path.join(out, 'rules'), { recursive: true, force: true })
+  if (pathRules.length) fs.mkdirSync(path.join(out, 'rules'), { recursive: true })
   for (const n of pathRules) {
     const t = fs.readFileSync(path.join(ruleDir, n), 'utf8')
     if (SECRET.test(t)) throw new Error(`kit: rules/${n} looks like it holds a secret; not bundled`)
-    fs.writeFileSync(path.join(KIT_OUT, 'rules', n), genericRules(t))
+    fs.writeFileSync(path.join(out, 'rules', n), genericRules(t))
   }
   // A role the kit dropped leaves the bundle too.
-  for (const n of fs.readdirSync(path.join(KIT_OUT, 'agents'))) if (!files.some(([name]) => name === `agents/${n}`)) fs.rmSync(path.join(KIT_OUT, 'agents', n))
+  for (const n of fs.readdirSync(path.join(out, 'agents'))) if (!files.some(([name]) => name === `agents/${n}`)) fs.rmSync(path.join(out, 'agents', n))
   for (const [name, src] of files) {
-    const text = marked(fs.readFileSync(src, 'utf8')), prev = read(path.join(KIT_OUT, name))
+    const text = marked(fs.readFileSync(src, 'utf8')), prev = read(path.join(out, name))
     // An earlier bundled copy of a role: a user file matching it was never edited, so it may be updated.
     if (name.startsWith('agents/') && prev !== undefined && prev !== text) {
       const key = path.basename(name)
       history[key] = [...new Set([...(history[key] ?? []), sha(prev)])]
     }
-    fs.writeFileSync(path.join(KIT_OUT, name), text)
+    fs.writeFileSync(path.join(out, name), text)
   }
-  fs.writeFileSync(path.join(KIT_OUT, 'bundle.json'), `${JSON.stringify({ rulesVersion, generic: true, history }, null, 2)}\n`)
+  fs.writeFileSync(path.join(out, 'bundle.json'), `${JSON.stringify({ rulesVersion, rulesSha, generic: true, history }, null, 2)}\n`)
   console.log(`kit: bundled rules.md (${rulesVersion}) and ${files.length - 1} role agents`)
 }
 
@@ -183,7 +185,7 @@ async function main() {
   }
 }
 
-module.exports = { genericRules, GENERIC, stamp, stampFiles, bundleSkills }
+module.exports = { genericRules, GENERIC, stamp, stampFiles, bundleKit, bundleSkills }
 
 if (require.main === module) main().catch((e) => {
   console.error(e)

@@ -1,4 +1,5 @@
-import type { AiId, ArchivedChat, ChatRow, TodoItem, TodoList } from './hub-types'
+import type { ArchivedChat, ChatRow, TodoItem, TodoList } from './hub-types'
+import { AI_NAME, aiOf } from './main-ai'
 
 // Windows paths (a drive letter first): either slash, either case.
 const fold = (p: string) => (/^[a-z]:[\\/]/i.test(p) ? p.replace(/\\/g, '/').toLowerCase() : p)
@@ -73,15 +74,14 @@ export const runLanded = (todo: TodoItem[], ids: string[], was: Map<string, stri
 /** Finish up: Kenneth's own hand steps (why 'you'), from the tray, then accepted before. */
 export const finishUp = (list: TodoList) => [...list.suggested ?? [], ...list.todo].filter(t => t.why === 'you')
 
-const AI: Record<AiId, string> = { claude: 'Claude', codex: 'Codex', hermes: 'Hermes' }
 /** Which AI ran a chat: "Codex", or "Claude to Codex" when its handoff chain changed AI. Unknown chat: undefined. */
 export function aiPath(id: string | undefined, chats: ChatRow[], archive: ArchivedChat[] = []): string | undefined {
   const live = chats.find(c => c.sessionId === id), gone = archive.find(a => a.sessionId === id)
   if (!live && !gone) return undefined
   const chain = live?.chain ?? gone?.origin
-  const steps = chain ? archive.filter(a => a.origin === chain).sort((a, b) => a.version - b.version).map(a => a.ai) : gone ? [gone.ai] : []
-  if (live) steps.push(live.ai ?? 'claude')
-  return steps.filter((ai, i) => ai !== steps[i - 1]).map(ai => AI[ai] ?? ai).join(' to ')
+  const steps = chain ? archive.filter(a => a.origin === chain).sort((a, b) => a.version - b.version).map(aiOf) : gone ? [aiOf(gone)] : []
+  if (live) steps.push(aiOf(live))
+  return steps.filter((ai, i) => ai !== steps[i - 1]).map(ai => AI_NAME[ai] ?? ai).join(' to ')
 }
 
 /** Top-level ids after moving id by step (-1 up, 1 down) or to a place (index). */

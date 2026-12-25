@@ -154,6 +154,9 @@ describe('ask-server', () => {
       s.send({ id: 4, method: 'tools/call', params: { name: 'todo_done', arguments: { id: 'p1', project: '/elsewhere' } } })
       await s.next(m => m.id === 4)
       assert.deepEqual(JSON.parse(seen.filter(r => r.url?.startsWith('/hub/todo'))[1].body), { op: 'done', cwd: '/elsewhere', id: 'p1', session: 'sess1' })
+      s.send({ id: 40, method: 'tools/call', params: { name: 'todo_add', arguments: { text: 'Set up the db', before_id: 'a1' } } })
+      await s.next(m => m.id === 40)
+      assert.deepEqual(JSON.parse(seen.filter(r => r.url?.startsWith('/hub/todo'))[2].body), { op: 'add', cwd: home, text: 'Set up the db', before: 'a1', beforeId: 'a1', session: 'sess1' })
       s.send({ id: 5, method: 'tools/call', params: { name: 'todo_done', arguments: {} } })
       assert.equal((await s.next(m => m.id === 5)).result.isError, true)
     } finally { s.child.kill(); srv.close() }
@@ -296,8 +299,8 @@ describe('ask-server', () => {
   it('reads the footer without a hub, including changes to local usage and guard mods', T, async () => {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), 'ask-'))
     const s = start(home, home, { SWITCHBOARD_AI: 'codex', CODEX_HOME: path.join(home, 'cx') })
-    const read = async (id: number, rate_limits: object[] = []) => {
-      const snapshot = { thread: { id: 'a/b.c', workspace: { cwd: home } }, account: { rate_limits } }
+    const read = async (id: number, rate_limits: object[] = [], more: object = {}) => {
+      const snapshot = { thread: { id: 'a/b.c', workspace: { cwd: home }, ...more }, account: { rate_limits } }
       s.send({ id, method: 'resources/read', params: { uri: 'ui://switchboard/footer', _meta: { 'com.openai/codex-statusline-state': snapshot } } })
       return (await s.next(m => m.id === id)).result.contents[0].text
     }
@@ -324,6 +327,9 @@ describe('ask-server', () => {
       fs.appendFileSync(file, '{"t":"final","key":"last","final":"ultra"}\n{')
       assert.match(await read(5), /ponytail ultra.*4 mods on/)
       assert.match(await read(3, [{ limit_id: 'codex', primary_limit: { used_percent: 58 } }]), /Codex.*58%/)
+      fs.writeFileSync(path.join(dir, 'indefinite.json'), JSON.stringify({ 'a/b.c': { onAt: Date.now(), autopilot: true }, other: 1 }))
+      const thread = { model: { display_name: 'GPT', reasoning_level: 'high', provider: 'openai' }, usage: { context: { used_tokens: 50, context_window_size: 200 } } }
+      assert.match(await read(6, [], thread), /GPT high.*context.*25%.*Autopilot on.*Claude/)
     } finally { s.child.kill(); fs.rmSync(home, { recursive: true, force: true }) }
   })
 

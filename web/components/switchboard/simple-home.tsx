@@ -1,19 +1,21 @@
 'use client'
 // Simple view's Home: the first-run checklist as one line on top until it is done or hidden, then the ask box; three plain lanes under both.
 // On phones, Needs you leads with 3 cards and expands in place.
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import type { ArchivedChat, HubState } from '@/lib/hub-types'
 import type { HubCommand } from '@/lib/vscode-bridge'
 import { laneRow } from '@/lib/now'
 import { ago } from '@/lib/look'
 import { guidedHome, needsToggleLabel, readyChat } from '@/lib/simple-home'
 import { Pick } from './gear'
-import type { Card } from './chat-cards'
+import { loopRunning } from '@/lib/indefinite'
+import { LoopRow, type Card } from './chat-cards'
 import { DidList } from './now-page'
 import { showGuide } from './guide'
-import { useTidy, type Tidy } from './tidy-button'
-import { autoLoop, everyText, pickOf, scheduleText, statsOf, taskLabel } from '@/lib/loop'
+import { LOOP_WAIT_MS, useTidy, type Tidy } from './tidy-button'
+import { autoLoop, loopText, mayLoop, pickOf, scheduleText, statsOf, taskLabel } from '@/lib/loop'
 import { MODES } from './chat-loop'
+import { AI_NAME, loopOn, nemotronNote, nemotronPick, onThisMac, startAi } from '@/lib/main-ai'
 import './layout.css'
 import './simple-home.css'
 
@@ -94,16 +96,21 @@ function AskBox({ hub, send, onProject, tidy }: { hub: HubState; send: (c: HubCo
   const here = hub.thisWindow ?? hub.lastWindow
   const [path, setPath] = useState('')
   const [text, setText] = useState('')
-  const td = useTidy(text, tidy, (word, means) => send({ type: 'hub-vocab', word, means }))
+  const ai = startAi(hub), model = ai === 'nemotron' ? nemotronPick(hub) : undefined
+  const td = useTidy(text, onThisMac(hub, ai) ? undefined : tidy, (word, means) => send({ type: 'hub-vocab', word, means }))
   const at = hub.projects.some(p => p.path === path) ? path : hub.projects.find(p => p.path === here)?.path ?? hub.projects[0]?.path ?? ''
   // Auto picks the loop from the words, as in New chat.
   const stats = useMemo(() => statsOf(hub.smart?.rates), [hub.smart?.rates])
   const goal = text.trim(), task = taskLabel(goal)
-  const auto = useMemo(() => autoLoop(goal, task, stats, hub.smart?.settings), [goal, task, stats, hub.smart?.settings])
+  const auto = loopOn(useMemo(() => autoLoop(goal, task, stats, hub.smart?.settings, td.loop), [goal, task, stats, hub.smart?.settings, td.loop]), ai)
+  // The picker stays open while Start waits on Tidy.
+  const atNow = useRef(at)
+  atNow.current = at
   const start = async () => {
     if (!goal || !at || td.busy) return
-    const t = (await td.final(goal)).trim(), loop = pickOf(auto, goal)
-    send({ type: 'hub-new-chat', path: at, text: auto.mode === 'proactive' ? scheduleText(t) : t, remote: false, ...(loop ? { loop } : {}), smartLoop: { task, pick: auto.mode, why: auto.why } })
+    const t = (await td.final(text, mayLoop(goal) ? LOOP_WAIT_MS : undefined)).trim()
+    const auto = loopOn(autoLoop(goal, task, stats, hub.smart?.settings, td.loopFor(text)), ai), loop = pickOf(auto, goal)
+    send({ type: 'hub-new-chat', path: atNow.current, text: auto.mode === 'proactive' ? scheduleText(t) : t, remote: false, ...(ai !== 'claude' ? { ai } : {}), ...(loop ? { loop } : {}), smartLoop: { task, pick: auto.mode, why: auto.why } })
     setText('')
   }
   return (
@@ -112,7 +119,8 @@ function AskBox({ hub, send, onProject, tidy }: { hub: HubState; send: (c: HubCo
       <textarea id="sh-ask" rows={3} value={text} readOnly={td.busy} onChange={e => setText(e.target.value)} placeholder="Describe the task in a sentence, like: the login page breaks on phones"
         onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void start() } }} />
       {td.line}
-      {goal && auto.mode !== 'turn' && <p role="status" className="sh-hint">Auto: <b>{MODES.find(([m]) => m === auto.mode)?.[1]}{auto.everyMin ? `, ${everyText(auto.everyMin)}` : ''}</b>, {auto.why}. Write "turn mode" to get one answer instead.</p>}
+      {goal && (auto.mode !== 'turn' || auto.about) && <p role="status" className="sh-hint">Auto: <b>{MODES.find(([m]) => m === auto.mode)?.[1]}{loopText(pickOf(auto, goal))}</b>, {auto.why}. {auto.mode === 'turn' ? 'Write "run on autopilot" to start it.' : 'Write "turn mode" to get one answer instead.'}</p>}
+      {ai !== 'claude' && <p className="sh-hint">Runs on <b>{AI_NAME[ai]}</b>, your main AI. {model && nemotronNote(model)}</p>}
       <div className="sh-ask-row">
         <span style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', minWidth: 0 }}>
           {hub.projects.length
@@ -137,9 +145,9 @@ function Lane({ id, tone, title, hint, count, empty, children }: { id: string; t
 }
 
 /** needs: the shell's Needs you strip as-is. tint: a folder's project color. asking: New chat is open above, so the ask box steps aside. */
-export function SimpleHome({ hub, send, tidy, run, onStep, onHide, onProject, asking, needs, needsCount, working, done, onOpen, onDone, tint, now = Date.now() }: {
+export function SimpleHome({ hub, send, tidy, run, onStep, onHide, onProject, asking, loopEnds, fresh = [], needs, needsCount, working, done, onOpen, onDone, tint, now = Date.now() }: {
   hub: HubState; send: (c: HubCommand) => void; tidy?: Tidy; run?: FirstRun; onStep: (s: Step) => void; onHide: () => void; onProject: () => void; asking?: boolean
-  needs: ReactNode; needsCount: number; working: Card[]; done: ArchivedChat[]; onOpen: (id: string) => void; onDone: (a: ArchivedChat) => void; tint: (cwd: string) => string | undefined; now?: number
+  /** The cards of loops that ended. */ loopEnds?: ReactNode; /** Chats just started, marked in Working. */ fresh?: string[]; needs: ReactNode; needsCount: number; working: Card[]; done: ArchivedChat[]; onOpen: (id: string) => void; onDone: (a: ArchivedChat) => void; tint: (cwd: string) => string | undefined; now?: number
 }) {
   const [expandedNeeds, setExpandedNeeds] = useState(false)
   const guided = guidedHome(run)
@@ -151,6 +159,7 @@ export function SimpleHome({ hub, send, tidy, run, onStep, onHide, onProject, as
       {guided && card}
       {!asking && <AskBox hub={hub} send={send} onProject={onProject} tidy={tidy} />}
       {!guided && card}
+      {loopEnds}
       <div className="now-lanes">
         <Lane id="sh-needs" tone="red" title="Needs you" hint="A question to answer, or finished work to check." count={needsCount} empty="Nothing needs you. Questions and finished work show up here.">
           <div className="sh-needs-list" data-expanded={expandedNeeds || undefined}>{needs}</div>
@@ -158,11 +167,11 @@ export function SimpleHome({ hub, send, tidy, run, onStep, onHide, onProject, as
         </Lane>
         <Lane id="sh-working" tone="blue" title="Working" hint="Busy on their own. Nothing to do yet." count={working.length} empty="No chat is working. Describe a task above to start one.">
           <ul className="now-rows">{working.map(c => { const r = laneRow(c); return (
-            <li key={r.id}><button type="button" className="now-row" onClick={() => onOpen(r.id)} title={`Open ${r.name}`}>
+            <li key={r.id}><button type="button" className="now-row" data-fresh={fresh.includes(r.id) || undefined} onClick={() => onOpen(r.id)} title={`Open ${r.name}`}>
               <strong>{r.name}</strong>
               <span className="now-meta"><i aria-hidden style={{ background: tint(c.chat.cwd) ?? 'var(--hub-mute)' }} />{r.total ? `${r.done} of ${r.total} steps` : r.project}
                 {r.total > 0 && <span className="now-bar" aria-hidden><b style={{ transform: `scaleX(${r.done / r.total})` }} /></span>}</span>
-            </button></li>) })}</ul>
+            </button><LoopRow run={loopRunning(c.chat, hub.tools?.chats?.[r.id], now)} chat={r.name} onOff={() => send({ type: 'hub-loop', sessionId: r.id, loop: { mode: 'turn' } })} /></li>) })}</ul>
         </Lane>
         <Lane id="sh-done" tone="green" title="Done today" hint="Approved today." count={done.length} empty="Nothing approved yet today.">
           <ul className="now-rows">{done.map(a => { const when = ago(a.approvedAt!, now); return (

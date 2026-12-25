@@ -623,26 +623,29 @@ test('plainWord explains the court jargon and nothing else', async () => {
 })
 
 // buildCourt runs on every hub poll: a state-only update must reuse the last layout search and still match a cold build.
-test('a state-only rebuild matches a cold build and is fast; a full build stays under budget', async () => {
+test('a state-only rebuild matches a cold build and is fast; a full build stays under budget', async ctx => {
+  ctx.mock.method(Date, 'now', () => NOW)
   const { demoHub } = await import('./hub-demo')
   const { courtMemo } = await import('./court-map')
   const h = demoHub(NOW)
   const next: HubState = { ...h, progress: h.progress.map(p => ({ ...p, state: p.state === 'working' ? 'done' : 'working', tasks: p.tasks.map(t => ({ ...t, subject: `${t.subject} 2` })) })) }
+  // CPU time, not wall time: on a busy machine a 1 ms rebuild can wait 100 ms for its turn.
+  const cpuMs = (since: NodeJS.CpuUsage) => { const c = process.cpuUsage(since); return (c.user + c.system) / 1000 }
   for (const w of [1280, 400]) {
     const stage = { w, h: 800 }
     // One untimed cold build first: the page rebuilds on every poll, so time warm code, not V8 compiling it.
     courtMemo.clear()
     buildCourt(h, stage)
     courtMemo.clear()
-    let t = performance.now()
+    let t = process.cpuUsage()
     const cold = buildCourt(h, stage)
-    const full = performance.now() - t
+    const full = cpuMs(t)
     courtMemo.clear()
     const coldNext = buildCourt(next, stage)
     buildCourt(h, stage)
-    t = performance.now()
+    t = process.cpuUsage()
     const warmNext = buildCourt(next, stage)
-    const warm = performance.now() - t
+    const warm = cpuMs(t)
     assert.deepEqual(warmNext, coldNext)
     assert.deepEqual(buildCourt(h, stage), cold)
     // loose limits: merge checks run on a busy machine (about 20 ms and 1 ms when idle)

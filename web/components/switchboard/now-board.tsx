@@ -14,13 +14,14 @@ import { inProjects } from '@/lib/archive'
 import { ago } from '@/lib/look'
 import { CardStages } from './stages'
 import { DidList, type NowPage } from './now-page'
-import type { Card } from './chat-cards'
+import { loopRunning } from '@/lib/indefinite'
+import { LoopRow, type Card } from './chat-cards'
 import './layout.css'
 import './now-board.css'
 
 type PageProps = ComponentProps<typeof NowPage>
 /** projects: the picked project filter, so Done's stopped chats follow it like the rest. */
-type Extra = { hub: HubState; send: (c: HubCommand) => void; todo?: { folder: string; list?: TodoList }; onPlan: () => void; projects?: string[] }
+type Extra = { hub: HubState; send: (c: HubCommand) => void; todo?: { folder: string; list?: TodoList }; onPlan: () => void; projects?: string[]; /** Chats just started, marked in Working. */ fresh?: string[] }
 
 /** page: the NowPage element the shell already builds; the line board reads its props. */
 export function NowLayouts({ page, ...extra }: Extra & { page: ReactElement<PageProps> }) {
@@ -128,7 +129,7 @@ function Lane({ id, title, count, tone, empty, fold, cap, renderWhenEmpty, child
   )
 }
 
-function CookTicket({ card, hub, send, tint, list, onOpen, now }: { card: Card; hub: HubState; send: (c: HubCommand) => void; tint?: string; list?: TodoList; onOpen: (id: string) => void; now: number }) {
+function CookTicket({ fresh, card, hub, send, tint, list, onOpen, now }: { fresh?: boolean; card: Card; hub: HubState; send: (c: HubCommand) => void; tint?: string; list?: TodoList; onOpen: (id: string) => void; now: number }) {
   const r = laneRow(card)
   const m = chatMeta(card.chat, card.progress, hub.live)
   const stuck = chatShown(card.progress, hub.stuck) === 'stuck' ? (hub.stuck ?? []).filter(i => i.sessionId === r.id) : []
@@ -136,7 +137,7 @@ function CookTicket({ card, hub, send, tint, list, onOpen, now }: { card: Card; 
   // a stage run names its own current step on the track; the task list can disagree with it, so only what still runs shows
   const step = t.stages ? busyLine(card.progress) : r.step
   return (
-    <li className="nb-ticket" data-stuck={stuck.length > 0 || undefined} style={tint ? { borderLeftColor: tint, ['--tint' as string]: tint } : undefined}>
+    <li className="nb-ticket" data-fresh={fresh || undefined} data-stuck={stuck.length > 0 || undefined} style={tint ? { borderLeftColor: tint, ['--tint' as string]: tint } : undefined}>
       {t.back && t.at === 'build' && <span className="nb-back"><b aria-hidden>↩</b> Sent back by {BACK[t.back]}</span>}
       <button type="button" className="nb-open" onClick={() => onOpen(r.id)} title={`Open ${r.name} in Chats`}>
         <strong className="nb-cook">{cookTitle(r.name, r.id, list)}</strong>
@@ -145,6 +146,7 @@ function CookTicket({ card, hub, send, tint, list, onOpen, now }: { card: Card; 
       <Track hub={hub} sessionId={r.id} progress={card.progress} send={send} />
       {step && <code className="now-step">{step}</code>}
       <span className="nb-foot"><span className="nb-cost">{m.cost ?? 'No cost yet'}</span>{m.time && <span className="nb-cost">{m.time}</span>}<Verified progress={card.progress} now={now} /></span>
+      <LoopRow run={loopRunning(card.chat, hub.tools?.chats?.[r.id], now)} chat={r.name} onOff={() => send({ type: 'hub-loop', sessionId: r.id, loop: { mode: 'turn' } })} />
       {stuck.map(i => (
         <span key={i.id} className="nb-stuck" role="group" aria-label={`Stuck in ${r.name}`}>
           <span className="nb-stuck-text"><b>Stuck</b> {i.what}</span>
@@ -223,7 +225,7 @@ export function NowLine(p: Props) {
         {narrow && <NeedChip n={p.needsCount ?? 0} />}
         <Lane id="call" title="Needs you" tone="red" count={p.needsCount ?? 0} cap={narrow} empty="Nothing waits on you.">{p.needs}</Lane>
         <Lane id="cook" title="Working" tone="blue" count={p.working.length} empty="No chat is working.">
-          {p.working.length > 0 && <ul className="nb-list">{p.working.map(c => <CookTicket key={c.chat.sessionId} card={c} hub={p.hub} send={p.send} tint={p.tint?.(c.chat.cwd)} list={p.todo?.list} onOpen={p.onOpen} now={now} />)}</ul>}
+          {p.working.length > 0 && <ul className="nb-list">{p.working.map(c => <CookTicket key={c.chat.sessionId} fresh={p.fresh?.includes(c.chat.sessionId)} card={c} hub={p.hub} send={p.send} tint={p.tint?.(c.chat.cwd)} list={p.todo?.list} onOpen={p.onOpen} now={now} />)}</ul>}
         </Lane>
         <Lane id="next" title="Up next" tone="mute" count={next.rows.length} fold={narrow} renderWhenEmpty={next.stopped.length > 0} empty="Nothing queued. Add a to-do on Plan.">{next.list}</Lane>
         <Lane id="done" title="Done today" tone="green" count={done.count} fold={narrow} empty="Nothing finished yet today.">

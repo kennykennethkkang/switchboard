@@ -114,6 +114,11 @@ describe('setup steps', () => {
     assert.ok(fs.existsSync(path.join(__dirname, '..', 'kit', 'skills', 'animation-styles', 'SKILL.md')))
   })
 
+  it('marks every bundled own skill, so an installed copy gets later updates', () => {
+    const dir = path.join(__dirname, '..', 'kit', 'skills')
+    assert.deepEqual(KIT.own!.filter(n => !fs.readFileSync(path.join(dir, n, 'SKILL.md'), 'utf8').includes('<!-- switchboard generic copy -->')), [])
+  })
+
   it('re-registers an old Codex ask entry that lacks --codex, which is what gives Codex chats_wait', () => {
     const old = steps({ codex: { ...fresh.codex, mcps: ['switchboard'], askOld: true } }).filter(s => s.run?.[0] === 'codex' && s.run.includes('switchboard'))
     assert.deepEqual(old.map(s => s.run!.slice(0, 4).join(' ')), ['codex mcp remove switchboard', 'codex mcp add switchboard'])
@@ -703,6 +708,54 @@ describe('setup runner', () => {
     assert.match(read(path.join(claude, 'edited', 'SKILL.md')), /edited v3/)
     assert.match(read(path.join(agents, 'edited', 'SKILL.md')), /my edit/)
     for (const d of [home, kit]) fs.rmSync(d, { recursive: true, force: true })
+  })
+
+  it('keeps unedited copies level with the committed skills of a claude-mods clone', t => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-clone-'))
+    t.after(() => fs.rmSync(home, { recursive: true, force: true }))
+    const put = (p: string, body: string) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, body) }
+    const read = (p: string) => fs.readFileSync(p, 'utf8')
+    const MARK = '<!-- switchboard generic copy -->'
+    const clone = path.join(home, 'claude-mods'), skills = path.join(home, '.claude', 'skills'), kit = path.join(home, 'kit')
+    const src = (n: string, f = 'SKILL.md') => path.join(clone, 'kit', 'skills', n, f), mine = (n: string, f = 'SKILL.md') => path.join(skills, n, f)
+    const git = (...a: string[]) => assert.equal(spawnSync('git', ['-C', clone, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'core.autocrlf=false', ...a]).status, 0)
+    const names = ['old', 'edited', 'marked', 'busy', 'absent']
+    put(path.join(kit, 'setup.json'), '{"own":[]}')
+    for (const n of names) put(src(n), `${n} v1`)
+    put(src('old', 'gone.md'), 'v1 only')
+    git('init', '-q'); git('add', '.'); git('commit', '-qm', 'v1')
+    for (const n of names.slice(0, 4)) fs.cpSync(path.dirname(src(n)), path.dirname(mine(n)), { recursive: true })
+    put(mine('edited'), 'my edit')
+    put(mine('marked'), `marked v1\n\n${MARK}\n`)
+    for (const n of names) put(src(n), `${n} v2`)
+    fs.rmSync(src('old', 'gone.md')); put(src('old', 'new.md'), 'v2')
+    git('add', '-A'); git('commit', '-qm', 'v2')
+    put(src('busy'), 'busy v3, not committed')
+    put(src('old', '__pycache__/a.pyc'), 'left by a run')
+    const lines: string[] = []
+    const refresh = () => { lines.length = 0; refreshSkills(kit, home, (l: string) => lines.push(l)) }
+
+    // No marketplace record names the clone yet.
+    refresh()
+    assert.equal(read(mine('old')), 'old v1')
+
+    put(path.join(home, '.claude', 'plugins', 'known_marketplaces.json'), JSON.stringify({ 'kenneth-mods': { source: { source: 'directory', path: clone } } }))
+    refresh()
+    assert.deepEqual(lines, ['edited: has edits claude-mods never had, kept.', 'Updated skill old from claude-mods'])
+    assert.equal(read(mine('old')), 'old v2')
+    assert.deepEqual(fs.readdirSync(path.join(skills, 'old')).sort(), ['SKILL.md', 'new.md'])
+    assert.equal(read(mine('edited')), 'my edit')
+    assert.match(read(mine('marked')), /marked v1/)
+    assert.equal(read(mine('busy')), 'busy v1')
+    assert.ok(!fs.existsSync(mine('absent')))
+
+    // Installed by hand before its commit, then changed again: still not an edit.
+    fs.copyFileSync(src('busy'), mine('busy'))
+    refresh()
+    put(src('busy'), 'busy v4')
+    git('add', '-A'); git('commit', '-qm', 'v4')
+    refresh()
+    assert.equal(read(mine('busy')), 'busy v4')
   })
 
   it('puts the old copy back when the new one cannot take its place', t => {

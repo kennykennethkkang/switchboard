@@ -5,12 +5,15 @@
 import type { HubCommand } from './vscode-bridge'
 import { holdOf, runIds, type Held } from './todo'
 import { projectName, splitVersion } from './archive'
+import { capHours, type LoopPick } from './loop'
 import { looksMulti } from './split-plan'
-import type { Ask, ChangedFile, ChatLink, ChatProfile, ChatProgress, HubState, RepoView, TodoItem, TodoList, ToolCall, ShipRepo, ShipTree, TestAgreement, TestApp, TestLab, TestPlan, TestProfile, Deploy } from './hub-types'
+import type { AiStatus, Ask, ChangedFile, ChatLink, ChatProfile, ChatProgress, HubState, RepoView, TodoItem, TodoList, ToolCall, ShipRepo, ShipTree, TestAgreement, TestApp, TestLab, TestPlan, TestProfile, Deploy } from './hub-types'
 import { applySmartSet } from '../../extension/src/hub/smart-tune'
 import { applyIdea } from '../../extension/src/hub/ideas'
 import { KINDS as LAB_KINDS, lessons as labLessons, plan as labPlan, preset as labPreset } from '../../extension/src/hub/test-plan'
 import { isShipId, shipOf } from './ship-list'
+import { nemotronPick } from './main-ai'
+import { fitLocal, HOSTED, nemotronSetup } from './nemotron'
 import type { RunCall, RunDetail } from './runs'
 import type { ChatAnswer, ChatAsk, ChatMessage, ChatOutputs } from './chat-view'
 import { demoSourceChecks } from './source-check-demo'
@@ -99,6 +102,10 @@ export function demoFx(search: string, now: number): { pause?: HubState['pause']
   }
 }
 let unlinkAt: number | undefined
+/** One hosted and one local model; ?demo=nonemotron shows it before setup. */
+const NEMOTRON: AiStatus = { id: 'nemotron', name: 'Nemotron', installed: true, chats: 1, models: [HOSTED[0], 'local:nemotron-3.5-bolt:e2b'] }
+const noNemotron = () => typeof location !== 'undefined' && !!new URLSearchParams(location.search).get('demo')?.split(',').includes('nonemotron')
+const demoNemotron = (): AiStatus => noNemotron() ? { id: 'nemotron', name: 'Nemotron', installed: false, chats: 0, detail: nemotronSetup(fitLocal(16, false)) } : NEMOTRON
 /** ?view=coder turns Coder view on; ?view=first leaves it unset, so the Simple or everything choice shows. */
 const demoView = (search: string) => { const v = new URLSearchParams(search).get('view'); return v === 'first' ? {} : { coderView: v === 'coder' } }
 
@@ -443,6 +450,7 @@ function baseHub(now: number): HubState {
       { pid: 2, sessionId: 'd-done', takes: true, name: 'Hub AIs and Starred', cwd: '/Users/k/GitHub/switchboard', link: '', live: true, why: [] },
       { pid: 3, sessionId: 'd-ask', takes: true, name: 'Outfit picker copy', cwd: '/Users/k/GitHub/Armasu', link: '', live: true, why: [] },
       { pid: 12, sessionId: 'd-plain', ai: 'codex', takes: true, name: 'Plain-text question', cwd: '/Users/k/GitHub/Armasu', link: '', live: true, why: [] },
+      ...(noNemotron() ? [] : [{ pid: 13, sessionId: 'd-nemotron', ai: 'codex' as const, nemotron: HOSTED[0], takes: true, name: 'Draft the release notes', cwd: '/Users/k/GitHub/switchboard', link: '', live: true, why: [] }]),
       { pid: 11, sessionId: 'd-select', ai: 'claude', takes: true, name: 'Plan approval', cwd: '/Users/k/GitHub/switchboard', link: '', live: true, why: [] },
       { pid: 9, sessionId: 'd-tree2', takes: true, name: 'Cookie banner (worktree)', cwd: '/Users/k/GitHub/Armasu/.claude/worktrees/cookie-banner', link: '', live: true, why: [] },
       { pid: 8, sessionId: 'd-tree', takes: true, name: 'Fix login (worktree)', cwd: '/Users/k/GitHub/Armasu/.claude/worktrees/fix-login', link: '', live: true, why: [] },
@@ -530,6 +538,13 @@ function baseHub(now: number): HubState {
       { from: 'd-wrap', to: ['d-almost'], reason: '/Users/k/GitHub/switchboard/extension/src/hub/hub-service.ts', auto: true, since: now - 2 * 60e3 },
     ],
     firstRun: { github: true, claude: true, project: true, chat: false, approved: false },
+    loopEnds: [{ id: 'd-work-1', sessionId: 'd-work', name: 'Shop checkout polish', cwd: '/Users/k/GitHub/switchboard', kind: 'autopilot', startedAt: now - 3.2 * 3600e3, endedAt: now - 12 * 60e3, usage: 'used $4.10 over 3h', limitPct: 34, reason: 'time is up', rounds: 4,
+      items: [
+        { text: 'The checkout button no longer jumps when a coupon is added', kept: true, check: 'All 212 tests pass; seen at phone and desktop width' },
+        { text: 'Address errors say which field is wrong', kept: true, check: '6 new tests, a second agent reviewed it' },
+        { text: 'The cart loads twice as fast', kept: true, check: 'Measured 3 times: 1.9 s before, 0.9 s now' },
+        { text: 'Guest checkout in one step', kept: false, check: 'Two payment tests failed, so the old version is back' },
+      ], checks: 'Type check clean, 218 tests pass, 0 fail', you: ['Sign in to the payment provider to test a real card', 'Pick the new receipt email text'] }],
     researchOffers: [{ sessionId: 'd-ask', score: 0.82, reason: 'Picker copy leans on claims about what shoppers prefer; a research run can check them', at: now - 3 * 60e3 }],
     research: demoResearch(now),
     researchDrafts: [{ sessionId: 'd-research', text: demoDraft(now, now).text, at: now }],
@@ -599,6 +614,7 @@ function baseHub(now: number): HubState {
         question: "Keep 'Closet' or rename it to 'Wardrobe'?",
         ask: { id: 'toolu_demo_closet', kind: 'question', tool: 'AskUserQuestion', options: [],
           questions: [{ header: 'Name', question: "Keep 'Closet' or rename it to 'Wardrobe'?", options: ['Keep Closet', 'Rename to Wardrobe', 'Use Wardrobe in the app, Closet in docs'], details: ['No changes; matches the docs', 'Renames labels, routes and copy', 'App says Wardrobe, docs keep Closet'], smart: { option: 0, rate: 0.83, n: 12 } }] } },
+      ...(noNemotron() ? [] : [{ sessionId: 'd-nemotron', cwd: '/Users/k/GitHub/switchboard', state: 'working' as const, startedAt: now - 4 * 60e3, at: now - 8e3, roles: [], tasks: [{ id: '1', subject: 'Read the changelog', status: 'completed' as const }, { id: '2', subject: 'Write a first draft', status: 'in_progress' as const }] }]),
       { sessionId: 'd-plain', cwd: '/Users/k/GitHub/Armasu', state: 'needs-you', startedAt: now - 2 * 60e3, at: now - 5e3, roles: [], tasks: [], question: 'Should I keep the current picker labels?' },
       { sessionId: 'd-select', cwd: '/Users/k/GitHub/switchboard', state: 'needs-you', startedAt: now - 3 * 60e3, at: now - 10e3, roles: [], tasks: [],
         question: 'Ready to code? Here is the plan.',
@@ -625,6 +641,7 @@ function baseHub(now: number): HubState {
     ais: [
       { id: 'claude', name: 'Claude Code', installed: true, chats: 3 },
       { id: 'codex', name: 'Codex', installed: true, chats: 2 },
+      demoNemotron(),
     ],
     ideas: [
       { id: 'i1', title: 'Watermark remover skill', note: 'Strip the invisible characters ChatGPT hides in text. Commits already get this (clean-text.ts); a skill would cover any pasted text.', link: 'https://www.instagram.com/reel/DgYlA9PoIDC/', project: '/Users/k/GitHub/switchboard', status: 'soon', at: now - 2 * 3600e3, updatedAt: now - 2 * 3600e3 },
@@ -676,7 +693,7 @@ function baseHub(now: number): HubState {
     ],
     tailscale: true,
     awake: false,
-    tools: { flagged: DEMO_FLAGGED, pick: null, precedence: { 'claude-x-jev': 'always', 'aws-core@claude-plugins-official': 'never' }, smart: { 'd-tree': { why: { 'claude-x-jev': 'Jev: needed (0.91)', phone: 'Jev: not needed (0.08)', 'aws-core@claude-plugins-official': 'Jev: not needed (0.12)', 'stitch-design@google-labs-code-stitch-skills': 'design words in the prompt' }, on: {}, refused: [], library: [], pending: false, at: now - 15 * 60e3 } }, chats: { 'd-idle': { plugins: {}, skills: {}, indefinite: now - 30 * 60e3, budget: { autopilot: true, maxHours: 3 } }, 'd-work': { plugins: { 'superpowers@superpowers-dev': true, 'aws-core@claude-plugins-official': false, 'stitch-design@google-labs-code-stitch-skills': false }, skills: { 'claude-x-jev': false, phone: false }, assets: { 'docs/design/raycast-DESIGN.md': true, ...Object.fromEntries(['airbnb', 'apple', 'linear', 'notion', 'raycast', 'stripe', 'vercel'].map(b => [`/Users/demo/.claude/switchboard/design-md/${b}/DESIGN.md`, false])) } } } },
+    tools: { flagged: DEMO_FLAGGED, pick: null, precedence: { 'claude-x-jev': 'always', 'aws-core@claude-plugins-official': 'never' }, smart: { 'd-tree': { why: { 'claude-x-jev': 'Jev: needed (0.91)', phone: 'Jev: not needed (0.08)', 'aws-core@claude-plugins-official': 'Jev: not needed (0.12)', 'stitch-design@google-labs-code-stitch-skills': 'design words in the prompt' }, on: {}, refused: [], library: [], pending: false, at: now - 15 * 60e3 } }, chats: { 'd-tree': { plugins: {}, skills: {}, indefinite: now - 20 * 60e3 }, 'd-idle': { plugins: {}, skills: {}, indefinite: now - 30 * 60e3, budget: { autopilot: true, maxHours: 3 } }, 'd-work': { budget: { maxHours: 4, maxCostUsd: 5, gate: 'pnpm test' }, checkBack: { everyMin: 30, count: 3 }, plugins: { 'superpowers@superpowers-dev': true, 'aws-core@claude-plugins-official': false, 'stitch-design@google-labs-code-stitch-skills': false }, skills: { 'claude-x-jev': false, phone: false }, assets: { 'docs/design/raycast-DESIGN.md': true, ...Object.fromEntries(['airbnb', 'apple', 'linear', 'notion', 'raycast', 'stripe', 'vercel'].map(b => [`/Users/demo/.claude/switchboard/design-md/${b}/DESIGN.md`, false])) } } } },
     installed: [
       { kind: 'mod', name: 'usage-meter@kenneth-mods', enabled: true }, { kind: 'mod', name: 'repo-rules@kenneth-mods', enabled: true }, { kind: 'mod', name: 'paid-guard@kenneth-mods', enabled: true },
       { kind: 'plugin', name: 'superpowers@superpowers-dev', enabled: true, skills: ['brainstorming', 'test-driven-development', 'writing-plans'], description: 'Planning, test-first coding and review habits for every chat.' }, { kind: 'plugin', name: 'aws-core@claude-plugins-official', enabled: true, description: 'AWS docs, CLI help and account checks.' }, { kind: 'plugin', name: 'stitch-design@google-labs-code-stitch-skills', enabled: false },
@@ -708,7 +725,7 @@ function baseHub(now: number): HubState {
         'aws:yo': 'aws login: the device code expired before it was approved. Sign in again and approve it in Chrome within 10 minutes.',
         'login:auth0:a-me': 'Chrome could not open profile "Personal": it is in use by another Chrome window.',
       },
-      keys: [{ name: 'GEMINI_API_KEY', saved: true, last4: 'q7Xk', checked: { ok: true, at: now - 3_600_000 } }, { name: 'OPENROUTER_API_KEY', saved: false }],
+      keys: [{ name: 'GEMINI_API_KEY', saved: true, last4: 'q7Xk', checked: { ok: true, at: now - 3_600_000 } }, { name: 'OPENROUTER_API_KEY', saved: false }, noNemotron() ? { name: 'NVIDIA_API_KEY', saved: false } : { name: 'NVIDIA_API_KEY', saved: true, last4: 'n3m0' }],
       container: { signedIn: false },
       apps: [{
         id: 'auth0', name: 'Auth0', url: 'https://manage.auth0.com/', active: 'a-work', cli: true,
@@ -987,7 +1004,7 @@ export function demoApply(h: HubState, c: HubCommand): HubState {
       const chat = h.chats.find(x => x.sessionId === c.sessionId), p = h.progress.find(x => x.sessionId === c.sessionId)
       if (!chat || h.archive?.some(a => a.sessionId === c.sessionId)) return h
       const { origin, version } = splitVersion(chat.name)
-      const row = { sessionId: chat.sessionId, ai: chat.ai ?? 'claude', name: chat.name ?? origin, origin, version, cwd: chat.cwd, project: projectName(chat), startedAt: p?.startedAt, archivedAt: Date.now(), approvedAt: Date.now(), ...(p?.commit ? { commit: p.commit } : {}), ...(p?.report ? { report: p.report } : {}) }
+      const row = { sessionId: chat.sessionId, ai: chat.ai ?? 'claude', nemotron: chat.nemotron, name: chat.name ?? origin, origin, version, cwd: chat.cwd, project: projectName(chat), startedAt: p?.startedAt, archivedAt: Date.now(), approvedAt: Date.now(), ...(p?.commit ? { commit: p.commit } : {}), ...(p?.report ? { report: p.report } : {}) }
       return { ...h, archive: [row, ...(h.archive ?? [])] }
     }
     // Approve closes the chat; every other answer returns it to work.
@@ -1035,7 +1052,7 @@ export function demoApply(h: HubState, c: HubCommand): HubState {
       const sessionId = `d-new-${h.chats.length + 1}`, now = Date.now()
       const next: HubState = {
         ...h,
-        chats: [{ pid: 0, sessionId, name, cwd: c.path, link: '', live: true, why: [], takes: true, ...(c.ai && c.ai !== 'claude' ? { ai: c.ai } : {}), ...(c.group ? { group: c.group } : {}) }, ...h.chats],
+        chats: [{ pid: 0, sessionId, name, cwd: c.path, link: '', live: true, why: [], takes: true, ...(c.ai === 'nemotron' ? { ai: 'codex' as const, nemotron: nemotronPick(h, c.model) } : c.ai && c.ai !== 'claude' ? { ai: c.ai } : {}), ...(c.group ? { group: c.group } : {}) }, ...h.chats],
         ...(c.waitOn?.length ? { links: [...h.links ?? [], { from: sessionId, to: c.waitOn, reason: 'Kenneth picked these in New chat', auto: false, since: now }] } : {}),
         progress: [{ sessionId, cwd: c.path, state: 'working', roles: [], tasks: [], startedAt: now, at: now }, ...h.progress],
         ...(h.tools ? { tools: { ...h.tools, pick: null, chats: { ...h.tools.chats, [sessionId]: c.tools ?? demoPick(h, c.text ?? '') } } } : {}),
@@ -1046,17 +1063,18 @@ export function demoApply(h: HubState, c: HubCommand): HubState {
     case 'hub-chat-tools': return h.tools ? { ...h, tools: { ...h.tools, chats: { ...h.tools.chats, [c.sessionId]: c.tools } } } : h
     case 'hub-tool-precedence': { if (!h.tools) return h; const p = { ...h.tools.precedence }; if (c.value === 'auto') delete p[c.name]; else p[c.name] = c.value; return { ...h, tools: { ...h.tools, precedence: p } } }
     case 'hub-loop': {
-      // Goal and Autopilot are Run indefinitely in the profile; Timer is the chat row's check-back, as the extension reports it.
+      // Goal and Autopilot are Run indefinitely, Timer is the check-back: both in the profile, with a copy on the chat row.
       const cur = h.tools?.chats[c.sessionId] ?? { plugins: {}, skills: {} }
       const { indefinite: was, checkBack: _, ...rest } = cur
-      const l = c.loop, goal = l.mode === 'goal' || l.mode === 'autopilot', timer = l.mode === 'timer' && l.everyMin
+      const l: LoopPick = c.loop.mode === 'turn' && !c.loop.now && was && (h.chats.find(x => x.sessionId === c.sessionId)?.budget ?? cur.budget)?.autopilot ? { mode: 'autopilot', stop: true } : c.loop
+      const goal = l.mode === 'goal' || l.mode === 'autopilot', timer = l.mode === 'timer' && l.everyMin
       const checkBack = timer ? { everyMin: l.everyMin!, count: 0, ...(l.text ? { text: l.text } : {}) } : undefined
       const old = h.chats.find(x => x.sessionId === c.sessionId)?.budget ?? cur.budget ?? {}
       const { autopilot: _a, stopAt: _s, maxHours, ...base } = old
-      const next = l.mode !== 'autopilot' ? { ...base, ...(maxHours ? { maxHours } : {}) } : l.stop ? { ...old, stopAt: Date.now() } : { ...base, autopilot: true as const, ...(l.hours ? { maxHours: l.hours } : {}) }
+      const next = l.mode !== 'autopilot' ? { ...base, ...(maxHours ? { maxHours } : {}) } : l.stop ? { ...old, stopAt: Date.now() } : { ...base, autopilot: true as const, maxHours: capHours(l, Date.now(), _a && was ? { onAt: was, maxHours } : undefined) }
       const budget = Object.keys(next).length ? next : undefined
       const chats = h.chats.map(x => (x.sessionId === c.sessionId ? { ...x, checkBack, budget } : x))
-      return { ...h, chats, ...(h.tools ? { tools: { ...h.tools, chats: { ...h.tools.chats, [c.sessionId]: goal ? { ...rest, budget, indefinite: was ?? Date.now() } : { ...rest, budget } } } } : {}) }
+      return { ...h, chats, ...(h.tools ? { tools: { ...h.tools, chats: { ...h.tools.chats, [c.sessionId]: goal ? { ...rest, budget, indefinite: was ?? Date.now() } : { ...rest, budget, checkBack } } } } : {}) }
     }
     case 'hub-focus-chat': return h
     case 'hub-open-chat': return { ...h, openChat: { sessionId: c.sessionId, at: Date.now() } }
@@ -1173,6 +1191,7 @@ export function demoApply(h: HubState, c: HubCommand): HubState {
       organizeAt = Date.now(); organizeOp = c.op
       return { ...h, researchFolders: { ...f, busy: true, undo: undefined, problem: undefined } }
     }
+    case 'hub-loop-seen': return { ...h, loopEnds: h.loopEnds?.filter(e => e.id !== c.id) }
     case 'hub-first-run': return h.firstRun ? { ...h, firstRun: { ...h.firstRun, dismissed: c.dismissed || undefined } } : h
     case 'hub-advanced': return { ...h, controls: { ...h.controls, switchboard: { ...h.controls.switchboard, advancedMode: { ...h.controls.switchboard.advancedMode, [c.path]: c.on } } } }
     case 'hub-stage': return { ...h, stages: { ...h.stages, [c.path]: (h.stages?.[c.path] ?? []).map(r => r.run !== c.run ? r : { ...r, stages: r.stages.map(st => {
@@ -1205,7 +1224,8 @@ export function demoApply(h: HubState, c: HubCommand): HubState {
         : c.type === 'hub-key-remove' ? { name: k.name, saved: false }
         : c.type === 'hub-key-save' ? { name: k.name, saved: true, last4: c.value.trim().slice(-4), checked: { ok: true, at: Date.now() } }
         : { ...k, checked: { ok: true, at: Date.now() } })
-      return { ...h, signIns: { ...h.signIns, keys } }
+      const ais = c.type === 'hub-key-save' && c.name === 'NVIDIA_API_KEY' ? h.ais.map(a => a.id === 'nemotron' ? NEMOTRON : a) : h.ais
+      return { ...h, ais, signIns: { ...h.signIns, keys } }
     }
     case 'hub-login-agent': {
       const apps = (h.signIns.apps ?? []).map(a => a.id !== c.app ? a : { ...a, logins: a.logins.map(l => {

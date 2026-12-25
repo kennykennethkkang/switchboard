@@ -9,7 +9,7 @@
 export type { AgentEvent, SessionInfo, ConnectionStatus } from './bridge-types'
 import { demoResearchBody } from './hub-demo'
 import type { AgentEvent, SessionInfo, ConnectionStatus } from './bridge-types'
-import type { LoopPick, SmartLoop } from './loop'
+import { LOOP_MODES, type LoopPick, type SmartLoop } from './loop'
 import type { Tidied } from '../../extension/src/hub/tidy'
 import type { IdeaOp } from '../../extension/src/hub/ideas'
 import type { AiId, ApiKeyName, ChatProfile, Choice, GitOp, HubState, SettingKey, SmartMode, SmartTunedKind, SwitchboardKey, TestProfile } from './hub-types'
@@ -78,6 +78,8 @@ export type HubCommand =
   | { type: 'hub-advanced'; path: string; on: boolean }
   | { type: 'hub-coder-view'; on: boolean }
   | { type: 'hub-first-run'; dismissed: boolean }
+  /** Takes an ended loop's card off Home. */
+  | { type: 'hub-loop-seen'; id: string }
   | { type: 'hub-stage'; path: string; run: string; n: number; status: 'done' | 'redo' }
   | { type: 'hub-escalation-reset'; project: string; role: string; files: string[] }
   | { type: 'hub-compact'; sessionId: string }
@@ -487,9 +489,9 @@ class VSCodeBridge {
     const kept = (): Tidied => ({ text, note: 'Tidy did not answer in time, so your text is kept.' })
     if (!this.isVSCode) {
       return fetch('/hub/tidy', { method: 'POST', headers: { 'X-Switchboard': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ text }), signal: AbortSignal.timeout(30_000) })
-        .then(r => (r.ok ? r.json() : null)).then(j => (typeof j?.text === 'string' ? { text: j.text, ...(typeof j.note === 'string' && { note: j.note }), ...(Array.isArray(j.unknown) && { unknown: j.unknown.filter((w: unknown) => typeof w === 'string') }), ...(Array.isArray(j.learned) && { learned: j.learned.filter((w: unknown) => typeof w === 'string') }) } : kept()), kept)
+        .then(r => (r.ok ? r.json() : null)).then(j => (typeof j?.text === 'string' ? { text: j.text, ...(LOOP_MODES.includes(j.loop) && { loop: j.loop }), ...(typeof j.note === 'string' && { note: j.note }), ...(Array.isArray(j.unknown) && { unknown: j.unknown.filter((w: unknown) => typeof w === 'string') }), ...(Array.isArray(j.learned) && { learned: j.learned.filter((w: unknown) => typeof w === 'string') }) } : kept()), kept)
     }
-    const result = this.request(this.tidies, reqId, 30_000, kept, m => ({ text: m.text, ...(m.note && { note: m.note }), ...(m.unknown?.length && { unknown: m.unknown }), ...(m.learned?.length && { learned: m.learned }) }))
+    const result = this.request(this.tidies, reqId, 30_000, kept, m => ({ text: m.text, ...(m.loop && { loop: m.loop }), ...(m.note && { note: m.note }), ...(m.unknown?.length && { unknown: m.unknown }), ...(m.learned?.length && { learned: m.learned }) }))
     this.sendHub({ type: 'hub-tidy', reqId, text })
     return result
   }

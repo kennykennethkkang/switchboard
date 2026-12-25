@@ -9,7 +9,7 @@ import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import { execFileSync } from 'child_process'
-import { addTodo, afterEnd, afterFinish, backInChat, laterOnly, parseKept, clearGone, editTodo, emptyDoc, finishPrompt, hostId, mergeDocs, moveChat, ownerRepo, parseDoneIds, readDoc, readOptIn, removeItem, setOptIn, startTodo, storeFor, syncDoc, syncMode, todoFinished, todoEnded, updateDoc, withLock, TODO_REF, remoteSeen, replaceRemote, runOrder, runMessage, toolStep, mentions, restoreTicked, projectOf, finishItem, parseDoc, whyLeft, acceptSuggestion, dismissSuggestion, addMissed, approvedMissed, chatApproved, chatMissed, dropped, autoStartPlan, claimItems, claimRemote, claimTodo, prune, junkPath, extraTodoFolders, loadLocalTodos, tickShipped, optInFile, moveTodo, setPilot, runLabel, heldLabel, todoEnv, upcoming, START_GRACE_MS, holdReason , TodoStore , shortOf } from '../src/hub/todo'
+import { addTodo, askFor, afterEnd, afterFinish, backInChat, laterOnly, parseKept, clearGone, editTodo, emptyDoc, finishPrompt, hostId, mergeDocs, moveChat, ownerRepo, parseDoneIds, readDoc, readOptIn, removeItem, setOptIn, startTodo, storeFor, syncDoc, syncMode, todoFinished, todoEnded, updateDoc, withLock, TODO_REF, remoteSeen, replaceRemote, runOrder, runMessage, toolStep, mentions, restoreTicked, projectOf, finishItem, parseDoc, whyLeft, acceptSuggestion, dismissSuggestion, addMissed, approvedMissed, chatApproved, chatEnded, chatFinished, chatMissed, chatResumed, clearGoneChats, dropped, autoStartPlan, claimItems, claimRemote, claimTodo, prune, junkPath, extraTodoFolders, loadLocalTodos, tickShipped, optInFile, moveTodo, setPilot, runLabel, heldLabel, todoEnv, upcoming, START_GRACE_MS, holdReason , TodoStore , shortOf } from '../src/hub/todo'
 import { commandProblem, handleHub } from '../src/hub/routes'
 import { git } from '../src/hub/git'
 import { approvedFields } from '../src/hub/approve'
@@ -24,6 +24,21 @@ process.env.USERPROFILE = HOME
 after(() => fs.rmSync(HOME, { recursive: true, force: true }))
 
 const chat = (over: Partial<ChatProgress> = {}): ChatProgress => ({ sessionId: 's1', cwd: '/p', state: 'done', roles: [], tasks: [], startedAt: 0, at: 0, ...over })
+
+it('a finished chat on a local Nemotron model asks no other AI about its work', async () => {
+  const was = hub.get()
+  try {
+    hub.set({ chats: [{ sessionId: 'mac', ai: 'codex', nemotron: 'local:nemotron-3.5-bolt:e2b', cwd: '/p' }, { sessionId: 'far', ai: 'codex', nemotron: 'nvidia:nemotron-a', cwd: '/p' }] as never, archive: [{ sessionId: 'closed', ai: 'codex', nemotron: 'local:nemotron-3.5-bolt:e2b', cwd: '/p', project: 'p' }] as never })
+    const other = askFor('unknown')
+    for (const id of ['mac', 'closed']) {
+      assert.notEqual(askFor(id), other)
+      assert.equal(await askFor(id)('private text', 1), '')
+    }
+    assert.equal(askFor('far'), other)
+    const p = chat({ sessionId: 'mac', report: { done: ['a'], left: ['Fix old A', 'Fix old B'] } })
+    assert.deepEqual(await laterOnly(p, askFor('mac')), ['Fix old A', 'Fix old B'], 'its Left lines all stay')
+  } finally { hub.set({ chats: was.chats, archive: was.archive }) }
+})
 
 describe('todo project', () => {
   it('files a repo subfolder under the repo even when the subfolder is listed, so its items stay on one list', () => {
@@ -497,6 +512,110 @@ describe('todo end', () => {
     assert.equal(autoStartPlan({ on: true, folder: '/p', todo: none.todo, busy: false, limited: false, tried: new Set(), now: 3 + 10 * 60_000 }), undefined)
   })
 
+  describe('Left lines of a chat that carries on', () => {
+    const left = ['Run the vote', 'Finish the notes on similar apps']
+    const p = chat({ state: 'idle', report: { done: ['read the reviews'], left } })
+    const mine = (d: TodoDoc) => d.suggested?.map(l => [l.text, l.chat])
+
+    it('a paused chat that resumes and does them leaves nothing open', () => {
+      const item = startTodo(addTodo(emptyDoc(), 'Goal', 1, 't1'), 't1', 's1', 2)
+      const held = afterEnd(item, p, 5, undefined, undefined, true)
+      assert.deepEqual(mine(held), left.map(t => [t, 's1']))
+      assert.equal(held.todo[0].chat, 's1', 'its to-do item stays its own')
+      // The hold survives the file and the wait for the reset.
+      const back = clearGone(parseDoc(JSON.stringify(held)), new Set(['s1']), 60 * 60_000)
+      assert.deepEqual(mine(back), left.map(t => [t, 's1']))
+      const done = afterFinish(back, chat({ report: { done: ['ran the vote', 'wrote the notes'], left: [] } }), ['t1'], 9)
+      assert.equal(done.suggested, undefined)
+      assert.deepEqual(done.todo, [])
+    })
+
+    it('shows again what its next Done still lists, and all of them when it ends or never comes back', () => {
+      const held = afterEnd(emptyDoc(), p, 5, undefined, undefined, true)
+      assert.deepEqual(mine(afterFinish(held, chat({ report: { done: ['x'], left: [left[1]] } }), [], 9)), [[left[1], undefined]])
+      assert.deepEqual(mine(afterEnd(held, chat({ state: 'idle' }), 9)), left.map(t => [t, undefined]))
+      assert.deepEqual(mine(clearGone(held, new Set(), 9)), left.map(t => [t, undefined]))
+    })
+
+    it('takes them back when a Done chat goes on, never its missed asks, and a handoff carries them along', () => {
+      const d = addMissed(afterFinish(emptyDoc(), p, [], 1), chat({ asked: ['Add a dark mode toggle'], covered: [0] }), 2)
+      const back = backInChat(d, 's1', 3)
+      assert.deepEqual(mine(back), [...left.map(t => [t, 's1']), ['Add a dark mode toggle', undefined]])
+      const moved = moveChat(back, 's1', 's2', 4)
+      assert.deepEqual(mine(moved)?.slice(0, 2), left.map(t => [t, 's2']))
+      assert.deepEqual(mine(afterFinish(moved, chat({ sessionId: 's2', report: { done: ['x'], left: [] } }), [], 5))?.slice(0, 2), left.map(t => [t, undefined]))
+    })
+
+    it('the hub keeps them out of Suggested through the pause, and after a resume until the next Done', async () => {
+      const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-held-')), was = hub.get(), ids = hub.retryIds, all = hub.allRetryIds
+      try {
+        execFileSync('git', ['init', '-q', repo])
+        const q = { ...p, sessionId: 'held1', cwd: repo }, folder = projectOf(repo)
+        // A local model's chat asks no other AI.
+        const row = (live: boolean) => [{ sessionId: 'held1', ai: 'codex', nemotron: 'local:nemotron-3.5-bolt:e2b', cwd: repo, live }] as never
+        const tray = () => hub.get().todos?.[folder]?.suggested?.map(l => l.text)
+        hub.set({ chats: row(false) })
+        hub.retryIds = () => ['held1']
+        const store = await storeFor(repo)
+        await updateDoc(store, d => startTodo(addTodo(d, 'Goal', 1, 'g1'), 'g1', 'held1', 2))
+        await chatEnded(q)
+        assert.equal(tray(), undefined)
+        // Another window: only the files say the chat waits.
+        hub.retryIds = () => []
+        hub.allRetryIds = () => ['held1']
+        const t = Date.now(), min = 60_000
+        await clearGoneChats([], t + 30 * min)
+        assert.equal(tray(), undefined)
+        // Resumed there: gone from the files, not live yet.
+        hub.allRetryIds = () => []
+        await clearGoneChats([], t + 31 * min)
+        assert.equal(tray(), undefined)
+        assert.equal((await readDoc(store)).todo[0].chat, 'held1', 'its item stays its own as well')
+        // It never came back.
+        await clearGoneChats([], t + 34 * min)
+        assert.deepEqual(tray(), left)
+        // It did, went past Done, then goes on.
+        hub.set({ chats: row(true) })
+        await chatFinished({ ...q, state: 'done' })
+        assert.deepEqual(tray(), left)
+        await chatResumed({ ...q, state: 'working' })
+        assert.equal(tray(), undefined)
+        await chatFinished({ ...q, state: 'done', report: { done: ['both'], left: [] } })
+        assert.equal(tray(), undefined)
+        assert.equal((await readDoc(await storeFor(repo))).suggested, undefined)
+      } finally { hub.retryIds = ids; hub.allRetryIds = all; hub.set({ chats: was.chats, todos: was.todos }); fs.rmSync(repo, { recursive: true, force: true }) }
+    })
+
+    it('a slow end never writes over a newer Done, and an end after an earlier Done checks the held lines again', async () => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-slow-')), s: TodoStore = { file: path.join(dir, 'l.json') }
+      try {
+        let go = () => {}
+        const slow = new Promise<string>(r => { go = () => r('') })
+        const end = todoEnded(s, p, () => slow, true)
+        await todoFinished(s, chat({ report: { done: ['both'], left: [] } }), async () => 'none')
+        go()
+        await end
+        assert.equal((await readDoc(s)).suggested, undefined)
+
+        const first = todoEnded(s, p, () => new Promise(r => setTimeout(() => r(''), 50)))
+        await todoEnded(s, chat({ state: 'working' }), async () => '')
+        await first
+        assert.deepEqual(mine(await readDoc(s)), left.map(t => [t, undefined]), 'two ends in a row keep the lines')
+
+        const held = await updateDoc(s, d => backInChat(afterFinish(d, p, [], 1), 's1', 2))
+        const vote = held.suggested!.find(l => l.text === left[0])!.id
+        await todoEnded(s, chat({ state: 'idle', finishedAt: 1, report: { done: ['ran the vote'], left: [left[1]] } }), async q => (q.startsWith('Open to-do') ? vote : '1'))
+        assert.deepEqual(mine(await readDoc(s)), [[left[1], undefined]])
+      } finally { fs.rmSync(dir, { recursive: true, force: true }) }
+    })
+
+    it('a synced list keeps the hold, then the release', () => {
+      const free = afterFinish(emptyDoc(), p, [], 1), held = backInChat(free, 's1', 2), out = clearGone(held, new Set(), 3)
+      for (const [a, b] of [[free, held], [held, free]]) assert.deepEqual(mine(mergeDocs(a, b, 4)), left.map(t => [t, 's1']))
+      for (const [a, b] of [[out, held], [held, out]]) assert.deepEqual(mine(mergeDocs(a, b, 4)), left.map(t => [t, undefined]))
+    })
+  })
+
   it('the hub reports a real end, never a handoff or a mirror', () => {
     const hub = new HubService()
     const ended: string[] = []
@@ -913,16 +1032,37 @@ describe('todo tool', () => {
     assert.deepEqual(toolStep(d, { op: 'done', text: 'ship receipts' }, 6).doc.todo.map(t => t.id), ['b'])
     assert.throws(() => toolStep(addTodo(d, 'Docs two', 1, 'c'), { op: 'done', text: 'doc' }), /2 items/)
   })
+  it('an id that is no longer open closes nothing, even when another item or suggestion names it', () => {
+    const open = addTodo(addTodo(emptyDoc(), 'Fix the loop card', 1, '70f71c9b'), 'After 70f71c9b: release it', 1, '58fb5bfb')
+    const closed = toolStep(open, { op: 'done', id: '70f71c9b' }, 2).doc
+    const tray: TodoDoc = { ...closed, todo: [], suggested: [{ id: 's1', text: 'After 70f71c9b: release it', at: 1 }] }
+    for (const doc of [closed, tray]) {
+      const r = toolStep(doc, { op: 'done', id: ' 70f71c9b ' }, 3)
+      assert.equal(r.doc, doc)
+      assert.equal(r.said, 'Already done: Fix the loop card')
+      assert.throws(() => toolStep({ ...doc, ticked: undefined }, { op: 'done', id: '70f71c9b' }, 3), /no open to-do item/)
+    }
+    assert.deepEqual(toolStep(closed, { op: 'done', text: '70f71c9b' }, 3).doc.todo, [])
+    // Open again on another device: the open one wins over its old tick.
+    assert.equal(toolStep({ ...open, ticked: closed.ticked }, { op: 'done', id: '70f71c9b' }, 3).said, 'Done: Fix the loop card')
+  })
+  it('a prerequisite for an id that is no longer open hangs on nothing else', () => {
+    const open = addTodo(addTodo(emptyDoc(), 'Fix the loop card', 1, '70f71c9b'), 'After 70f71c9b: release it', 1, '58fb5bfb')
+    const add = (doc: TodoDoc) => toolStep(doc, { op: 'add', text: 'Set up the db', before: '70f71c9b', beforeId: '70f71c9b' }, 3, 'p1')
+    assert.equal(add(open).doc.todo.at(-1)?.before, '70f71c9b')
+    assert.throws(() => add(toolStep(open, { op: 'done', id: '70f71c9b' }, 2).doc), /no open to-do item/)
+  })
   it('the route needs the token and passes the call on', async () => {
     const hub = new HubService()
     const calls: unknown[] = []
     const fake = async (b: unknown) => { calls.push(b); return 'Added p1' }
-    const body = JSON.stringify({ op: 'add', cwd: '/p', text: 'X' })
+    const body = JSON.stringify({ op: 'add', cwd: '/p', text: 'X', beforeId: 'a' })
     assert.equal((await handleHub(hub, 'POST', '/hub/todo?token=nope', body, undefined, fake))?.status, 403)
     const ok = await handleHub(hub, 'POST', `/hub/todo?token=${hub.token}`, body, undefined, fake)
     assert.deepEqual([ok?.status, ok?.body], [200, 'Added p1'])
-    assert.deepEqual(calls, [{ op: 'add', cwd: '/p', text: 'X' }])
+    assert.deepEqual(calls, [{ op: 'add', cwd: '/p', text: 'X', beforeId: 'a' }])
     assert.equal((await handleHub(hub, 'POST', `/hub/todo?token=${hub.token}`, JSON.stringify({ op: 'zap', cwd: '/p' }), undefined, fake))?.status, 400)
+    assert.equal((await handleHub(hub, 'POST', `/hub/todo?token=${hub.token}`, JSON.stringify({ op: 'add', cwd: '/p', text: 'X', beforeId: 1 }), undefined, fake))?.status, 400)
     const bad = await handleHub(hub, 'POST', `/hub/todo?token=${hub.token}`, body, undefined, async () => { throw new Error('no open to-do item matches "x"') })
     assert.deepEqual([bad?.status, bad?.body], [400, 'no open to-do item matches "x"'])
   })

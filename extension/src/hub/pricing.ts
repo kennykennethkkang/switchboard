@@ -1,7 +1,7 @@
 export type UsageTokens = { input: number; output: number; cacheRead: number; cacheWrite: number; thinking: number }
 export type CostOptions = { cacheWrite5m?: number; cacheWrite1h?: number; searches?: number; speed?: string }
 
-// List prices checked 2026-12-12: https://platform.claude.com/docs/en/about-claude/pricing and https://developers.openai.com/api/docs/pricing
+// List prices checked 2026-12-23: https://platform.claude.com/docs/en/about-claude/pricing and https://developers.openai.com/api/docs/pricing
 export type UsageCostSplit = { input: number; output: number; cacheRead: number; cacheWrite: number; search: number }
 
 export function costSplit(model: string, t: UsageTokens, opts: CostOptions = {}): UsageCostSplit | undefined {
@@ -10,10 +10,10 @@ export function costSplit(model: string, t: UsageTokens, opts: CostOptions = {})
   if (/^(claude-)?(fable|mythos)-5-2/.test(m)) [input, output, cached] = [8, 40, 0.2]
   else if (/^(claude-)?(fable|mythos)-5-1/.test(m)) [input, output, cached] = [10, 50, 0.25]
   else if (/^(claude-)?(fable|mythos)/.test(m)) [input, output, cached] = [10, 50, 1]
-  else if (/^(claude-)?opus-5-5/.test(m)) [input, output, cached] = [4, 20, 0.2]
+  else if (/^(claude-)?opus-5-[56]/.test(m)) [input, output, cached] = [4, 20, 0.2]
   else if (/^(claude-)?opus-4-(?:1|0|2025)/.test(m)) [input, output, cached] = [15, 75, 1.5]
   else if (/^(claude-)?opus/.test(m)) [input, output, cached] = [5, 25, 0.5]
-  else if (/^(claude-)?sonnet-5-5/.test(m)) [input, output, cached] = [2, 10, 0.1]
+  else if (/^(claude-)?sonnet-5-[56]/.test(m)) [input, output, cached] = [2, 10, 0.1]
   else if (/^(claude-)?sonnet-5(?:-|$)/.test(m)) [input, output, cached] = [2, 10, 0.2]
   else if (/^(claude-)?sonnet/.test(m)) [input, output, cached] = [3, 15, 0.3]
   else if (/^(claude-)?haiku-5-5/.test(m)) {

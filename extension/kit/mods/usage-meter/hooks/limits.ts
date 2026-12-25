@@ -12,10 +12,10 @@ export type HubPause = { kind?: unknown; percent?: unknown; resumeAt?: unknown }
 // Digits under 1e12 are seconds (Codex rollouts write resets_at so), as in Switchboard's resetMs.
 export const msOf = (r?: string | number) => (typeof r === 'number' ? r : !r ? NaN : /^\d+(\.\d+)?$/.test(r.trim()) ? (Number(r) < 1e12 ? Number(r) * 1000 : Number(r)) : Date.parse(r))
 export const kindText = (k: string) => k.replace(/_/g, '-')
-/** The fullest window at pauseAt or over (99 by default, null off). One past its reset, or one the hub resumed by hand (pauseOff), counts as empty. */
-export function overLimit(windows: Window[], pauseAt: number | null | undefined, now: number, pauseOff = -Infinity): Hold | undefined {
+/** The fullest window at its % or over: pauseAt (99 by default, null off), or five for the 5-hour one. One past its reset, or resumed by hand up to a time, counts as empty. */
+export function overLimit(windows: Window[], pauseAt: number | null | undefined, now: number, resumed: Record<string, number> = {}, five = pauseAt): Hold | undefined {
   if (pauseAt === null) return undefined
-  const w = windows.filter(l => l.percentUsed >= (pauseAt ?? 99) && msOf(l.resetsAt) > Math.max(now, pauseOff)).sort((a, b) => b.percentUsed - a.percentUsed)[0]
+  const w = windows.filter(l => l.percentUsed >= ((l.kind === 'five_hour' ? five : pauseAt) ?? 99) && msOf(l.resetsAt) > Math.max(now, resumed[l.kind] ?? -Infinity)).sort((a, b) => b.percentUsed - a.percentUsed)[0]
   return w && { kind: w.kind, percent: Math.floor(w.percentUsed), resetsAt: msOf(w.resetsAt) }
 }
 /** The fullest five_hour window not yet past its reset, in percent; 0 with none, so the gate fails open. */
@@ -33,8 +33,10 @@ export function untilText(ms: number) {
 }
 export const holdLine = (h: Hold, now: number) => `Paused: ${kindText(h.kind)} limit at ${h.percent}%, resumes in ${untilText(h.resetsAt - now)}`
 export const holdDenial = (h: Hold, now: number) => `Paused by usage-meter: ${kindText(h.kind)} usage at ${h.percent}%. Stop here; this chat resumes by itself when the limit resets, in ${untilText(h.resetsAt - now)}.`
-export const HUB_RESUME = 'Usage limit reset. Continue where you stopped'
-export const RESUME_DEDUP_MS = 30 * 60_000
+// Switchboard's two resume prompts: after a pause, and after a chat ran into the limit itself.
+const HUB_RESUME = /^(?:Usage limit reset\. Continue where you stopped|Switchboard: the usage limit reset\. Continue where you left off)/
+const RESUME_DEDUP_MS = 30 * 60_000
+const STALE_HOLD_MS = 24 * 3_600_000
 // A hold that starts this soon after a tool call, prompt or turn end cut work off, even with no call denied.
 export const RECENT_MS = 10 * 60_000
 export async function noteActive($: EngineInterface) {
@@ -44,11 +46,20 @@ export async function noteActive($: EngineInterface) {
 export async function loadHold($: EngineInterface) {
   const id = await $.session.id()
   if (held.id === id) return
-  const k = (await Promise.resolve().then(() => $.store.get('hold')).catch(() => undefined)) as typeof held | undefined
-  const mine = k?.id === id
-  Object.assign(held, { id, hold: mine ? k?.hold : undefined, resumedAt: mine ? k?.resumedAt : undefined })
+  const kept = (await Promise.resolve().then(() => $.store.get(holdKey(id))).catch(() => undefined)) as Hold | undefined
+  // A chat reopened long after its reset is new work, not a pause to carry on from.
+  const hold = kept && (await $.clock.now()) - kept.resetsAt < STALE_HOLD_MS ? kept : undefined
+  // A denied call and the tick can both load it: the second must not undo what the first changed.
+  if (held.id === id) return
+  Object.assign(held, { id, hold, resumedAt: undefined })
+  if (kept && !hold) await saveHold($)
 }
-export function saveHold($: EngineInterface) { return Promise.resolve().then(() => $.store.set('hold', { ...held })).catch(() => undefined) }
+/** One key per chat: every chat shares the store, and one key for all kept only the last chat's hold over a restart. */
+const holdKey = (id: string) => `hold:${id}`
+export function saveHold($: EngineInterface) {
+  const key = holdKey(held.id ?? ''), hold = held.hold
+  return Promise.resolve().then(() => (hold ? $.store.set(key, hold) : $.store.delete(key))).catch(() => undefined)
+}
 export async function postHold($: EngineInterface) { return post($, { kind: 'hold', sessionId: held.id, hold: held.hold ?? null }).catch(() => undefined) }
 export async function liftHold($: EngineInterface, now: number) {
   held.hold = undefined
@@ -59,6 +70,17 @@ export async function liftHold($: EngineInterface, now: number) {
   await $.ui.status(undefined)
   await postHold($)
 }
+/** Switchboard's resume prompt starts the turn, so the hold owes none. False when this chat sent its own just before: one turn, not two. */
+export async function takeResume($: EngineInterface, text: string) {
+  if (!HUB_RESUME.test(text)) return true
+  await loadHold($)
+  const now = await $.clock.now()
+  if (held.resumedAt !== undefined && now - held.resumedAt < RESUME_DEDUP_MS) return false
+  if (held.hold) await liftHold($, now)
+  return true
+}
+/** The limit cut this chat off after its last resume: Switchboard's next resume prompt is no double. */
+export function cutAgain() { held.resumedAt = undefined }
 export const resumeText = (step?: string) => `${OWN}usage limit reset. Carry on from where you stopped${step ? `: ${step}` : ''}. Resume any subagents cut off with SendMessage.`
 /** Every poll, idle or not: starts the hold, keeps its status line, and after the reset lifts it with one prompt if it cut work off. */
 export async function holdTick($: EngineInterface) {
@@ -68,19 +90,24 @@ export async function holdTick($: EngineInterface) {
     await loadHold($)
     const now = await $.clock.now()
     const c = await readCompany($)
-    const due = overLimit([...st.measured, ...c.windows], c.pauseAt, now, c.pauseOff) ?? hubHold(c.limit, now)
+    const due = overLimit([...st.measured, ...c.windows], c.pauseAt, now, c.resumed, c.pauseAtFiveHour) ?? hubHold(c.limit, now)
+    if (due) await restoreFeed($).catch(() => undefined)
+    // Read after the last wait: a call denied meanwhile set mid.
     const was = held.hold
     if (due) {
-      await restoreFeed($).catch(() => undefined)
       const busy = was ? was.mid : now - st.activeAt < RECENT_MS || feed.shells.size > 0 || [...feed.tasks.values()].some(t => t.status === 'in_progress')
-      held.hold = was && was.resetsAt >= due.resetsAt ? was : { ...due, ...(busy ? { mid: true } : {}) }
+      held.hold = was && was.resetsAt >= due.resetsAt && was.resetsAt > (c.resumed[was.kind] ?? -Infinity) ? was : { ...due, ...(busy ? { mid: true } : {}) }
       if (held.hold !== was) { await saveHold($); await postHold($) }
       await $.ui.status(holdLine(held.hold, now))
       return
     }
     if (!was) return
     await liftHold($, now)
-    if (!was.mid) return void (await $.ui.toast('Usage limit reset: unpaused'))
+    if (!was.mid) {
+      // Nothing sent, so Switchboard's own resume prompt is not a second one.
+      held.resumedAt = undefined
+      return void (await $.ui.toast('Usage limit reset: unpaused'))
+    }
     await $.ui.toast('Resumed: limit reset')
     const step = [...feed.tasks.values()].find(t => t.status === 'in_progress')?.subject ?? feed.prompt
     await $.prompt.submit({ text: resumeText(step) })

@@ -75,6 +75,7 @@ describe('aiPath and moved', () => {
     assert.equal(aiPath('c', [chat('c', { ai: 'codex' })]), 'Codex')
     assert.equal(aiPath('c', [chat('c', { ai: 'codex', chain: 'Fix' })], [arch(2, 'claude'), arch(1, 'claude')]), 'Claude to Codex')
     assert.equal(aiPath('v2', [], [arch(1, 'codex'), arch(2, 'claude')]), 'Codex to Claude')
+    assert.equal(aiPath('v1', [], [{ ...arch(1, 'codex'), nemotron: 'local:nemotron-x' }]), 'Nemotron')
     assert.equal(aiPath('nope', [chat('c')]), undefined)
   })
   it('moves an id up, down or to a place, clamped', () => {

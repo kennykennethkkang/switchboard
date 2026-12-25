@@ -10,6 +10,8 @@ import type { Change, HubState, ReportAction, SuggestedChanges } from './types'
 
 export const WORKBENCH_ROOT = path.join(RESEARCH_ROOT, 'Workbench')
 export const ADJUSTMENTS = path.join(os.homedir(), '.claude', 'switchboard', 'adjustments')
+/** Records sync.ts brought from other computers: shown, never undone or applied here. */
+export const ELSEWHERE = `${ADJUSTMENTS}-elsewhere`
 const RECORD_MAX = 64 * 1024
 const CHANGE_MAX = 100
 const STATUSES = new Set<Change['status']>(['open', 'applied', 'failed', 'undone', 'undo-failed'])
@@ -20,6 +22,24 @@ export const hideSecrets = (s: string) => s
   .replace(/\b(authorization:?\s*)?(bearer|basic)\s+[\w.~+/=-]{8,}/gi, '$2 [removed]')
   .replace(/(:\/\/[^\s:/@]+):[^\s@/]+@/g, '$1:[removed]@')
   .replace(/((?:pass(?:word|wd)?|secret|token|api[_-]?key|access[_-]?key)["']?\s*(?:=|:|\s)\s*["']?)(?!\[removed)[^\s"']{4,}/gi, '$1[removed]')
+
+const MORE_KEYS = /\bAIza[\w-]{30,}|\b[sr]k_(?:live|test)_\w{10,}|\b(?:npm|hf)_\w{20,}|\bglpat-[\w-]{16,}|hooks\.slack\.com\/services\/\w/
+const NAMED = /(?:pass(?:word|wd|phrase)|secret|token|api[_-]?key)["']?\s*[=:]\s*["']?[^\s"']{4,}|:\/\/[^\s:/@]+:[^\s@/]+@|\bbearer\s+[\w.~+/=-]{16,}/i
+/** A key or password in any text of what sync is about to send; a bare hash or page id is neither. */
+export function hasKey(v: unknown): boolean {
+  if (typeof v !== 'string') return !!v && typeof v === 'object' && Object.entries(v).some(([k, x]) => hasKey(x) || (typeof x === 'string' && NAMED.test(`${k}: ${x}`)))
+  const t = v.replace(/\b[0-9a-f]{32,}\b/gi, '')
+  return redact(t) !== t || MORE_KEYS.test(t) || NAMED.test(v)
+}
+
+const SHARED = ['id', 'title', 'why', 'area', 'target', 'device', 'status', 'at', 'doneAt', 'undoneAt', 'report', 'action'] as const
+/** A change record as other computers see it: no commands or output, which can hold a password. Undefined when its own words seem to. */
+export function sharedRecord(text: string): string | undefined {
+  try {
+    const r = JSON.parse(text), out = { ...Object.fromEntries(SHARED.flatMap(k => r[k] === undefined ? [] : [[k, r[k]]])), files: r.files.map((f: { path: string }) => ({ path: f.path })) }
+    return hasKey(out) ? undefined : JSON.stringify(out, null, 2) + '\n'
+  } catch { return undefined }
+}
 
 /** Creates the local chat folder for Workbench. */
 export function ensureWorkbench(root = RESEARCH_ROOT): string {
@@ -142,6 +162,7 @@ const script = () => [path.join(__dirname, '..', 'kit', 'skills', 'adjust', 'scr
 
 /** Undo from the Workbench page: the problem, or undefined once it is done. */
 export const runUndo = (id: string, force = false): Promise<string | undefined> => {
+  if (validId.test(id) && fs.existsSync(path.join(ELSEWHERE, id))) return Promise.resolve('That change was made on another computer. Undo it there')
   const file = script()
   return file ? undoChange(id, file, ADJUSTMENTS, force) : Promise.resolve('The adjust skill is not installed; run Set up')
 }
@@ -160,8 +181,9 @@ export async function deviceLine(): Promise<string> {
 
 /** HubState.adjust, read fresh. */
 export async function readAdjust(): Promise<NonNullable<HubState['adjust']>> {
-  const changes = listChanges(ADJUSTMENTS, s => redact(hideSecrets(s)))
-  return { device: await deviceLine(), changes, suggestions: listSuggestions(LIBRARY, changes, readSkipped()) }
+  const scrub = (s: string) => redact(hideSecrets(s)), changes = listChanges(ADJUSTMENTS, scrub)
+  const others = listChanges(ELSEWHERE, scrub).map(c => ({ ...c, title: `${c.title} (${c.device})` }))
+  return { device: await deviceLine(), changes: [...changes, ...others].sort((a, b) => b.at - a.at).slice(0, CHANGE_MAX), suggestions: listSuggestions(LIBRARY, changes, readSkipped()) }
 }
 
 type Start = { type: 'hub-new-chat'; path: string; text: string; remote: false; research?: true; workbench?: true }

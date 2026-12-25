@@ -3,6 +3,7 @@ import { formatDuration } from './duration'
 import { everyText } from './loop'
 
 const H = 3_600_000
+const hrs = (n: number) => `${+n.toFixed(1)}h`
 export const CHECK_BACK_MAX = 12
 
 /** "1h 20m", "35m", "just now". */
@@ -13,18 +14,18 @@ export function elapsedText(ms: number): string {
 /** Goal line under the chat name: elapsed and cost, with the caps when set. */
 export function budgetLine(c: Pick<ChatRow, 'elapsedMs' | 'costUsd' | 'budget'>): string {
   const b = c.budget
-  const t = c.elapsedMs !== undefined ? `${elapsedText(c.elapsedMs)}${b?.maxHours ? ` of ${b.maxHours}h` : ''}` : ''
+  const t = c.elapsedMs !== undefined ? `${elapsedText(c.elapsedMs)}${b?.maxHours ? ` of ${hrs(b.maxHours)}` : ''}` : ''
   const m = c.costUsd !== undefined ? `$${c.costUsd.toFixed(2)}${b?.maxCostUsd ? ` of $${b.maxCostUsd}` : ''}` : ''
   return [t, m].filter(Boolean).join(' · ')
 }
 
 /** "autopilot 3h", or "autopilot" with no end; empty for other loops. */
-const pilot = (b?: IndefiniteBudget) => (b?.autopilot ? `autopilot${b.maxHours ? ` ${b.maxHours}h` : ''}` : '')
+const pilot = (b?: IndefiniteBudget) => (b?.autopilot ? `autopilot${b.maxHours ? ` ${hrs(b.maxHours)}` : ''}` : '')
 
 /** Quiet map badge: "limit 4h / $5, gate", "autopilot 3h", "timer every 30 min 3/12"; empty with none. */
 export function limitText(c: Pick<ChatRow, 'budget' | 'checkBack'>): string {
   const b = c.budget
-  const caps = [b?.maxHours && !b.autopilot ? `${b.maxHours}h` : '', b?.maxCostUsd ? `$${b.maxCostUsd}` : ''].filter(Boolean).join(' / ')
+  const caps = [b?.maxHours && !b.autopilot ? hrs(b.maxHours) : '', b?.maxCostUsd ? `$${b.maxCostUsd}` : ''].filter(Boolean).join(' / ')
   const limit = [caps, b?.gate ? 'gate' : ''].filter(Boolean).join(', ')
   return [pilot(b), limit && `limit ${limit}`, c.checkBack && `timer ${everyText(c.checkBack.everyMin)} ${checkBackCount(c.checkBack)}`].filter(Boolean).join(' \u00b7 ')
 }
@@ -32,7 +33,7 @@ export function limitText(c: Pick<ChatRow, 'budget' | 'checkBack'>): string {
 /** Short form for the map's yard tag, which is narrow: "4h $5 gate · timer 3/12", "autopilot 3h". */
 export function limitTag(c: Pick<ChatRow, 'budget' | 'checkBack'>): string {
   const b = c.budget
-  const limit = [pilot(b) || (b?.maxHours ? `${b.maxHours}h` : ''), b?.maxCostUsd ? `$${b.maxCostUsd}` : '', b?.gate ? 'gate' : ''].filter(Boolean).join(' ')
+  const limit = [pilot(b) || (b?.maxHours ? hrs(b.maxHours) : ''), b?.maxCostUsd ? `$${b.maxCostUsd}` : '', b?.gate ? 'gate' : ''].filter(Boolean).join(' ')
   return [limit, c.checkBack && `timer ${checkBackCount(c.checkBack)}`].filter(Boolean).join(' · ')
 }
 

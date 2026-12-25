@@ -5,13 +5,25 @@ import { useId, type CSSProperties } from 'react'
 import type { AiId, HubState } from '@/lib/hub-types'
 import { EFFORTS, MODELS, advisorsFor, heldLine, withFamilies, type RunPicks } from '@/lib/model-effort'
 import { autoLine } from '@/lib/auto-reason'
+import { nemotronNote } from '@/lib/main-ai'
+import { nemotronLabel, type NemotronRef } from '@/lib/nemotron'
 
 export const lab: CSSProperties = { display: 'flex', gap: 8, alignItems: 'center', minWidth: 0, color: 'var(--hub-mute)', fontSize: 13 }
 const hint: CSSProperties = { font: '400 12px/1.4 var(--hub-sans)', color: 'var(--hub-mute)', minWidth: 0 }
 
-/** task: the text Auto reads, for the one-line pick under the switch. watch: the new model watch's aliases and benched bases. usage: the 5h % of the account that will run it (fiveHourUse); from 60% Auto holds the costly picks and says so. Hermes gets nothing. */
-export function ModelEffort({ ai, value, onChange, compact, usage, task, watch }: { ai: AiId; value: RunPicks; onChange: (v: RunPicks) => void; compact?: boolean; usage?: number; task?: string; watch?: HubState['models'] }) {
+/** task: the text Auto reads, for the one-line pick under the switch. watch: the new model watch's aliases and benched bases. usage: the 5h % of the account that will run it (fiveHourUse); from 60% Auto holds the costly picks and says so. nemotron: its models and the one it will run; it has no Auto or effort. Hermes gets nothing. */
+export function ModelEffort({ ai, value, onChange, compact, usage, task, watch, nemotron }: { nemotron?: { refs: string[]; value?: string }; ai: AiId; value: RunPicks; onChange: (v: RunPicks) => void; compact?: boolean; usage?: number; task?: string; watch?: HubState['models'] }) {
   const id = useId()
+  if (ai === 'nemotron') return nemotron?.value ? (
+    <div role="group" aria-label="Model" style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px', alignItems: 'center', minWidth: 0 }}>
+      <label style={lab}>Model
+        <select className="hub-select" value={nemotron.value} onChange={e => onChange({ ...value, model: e.target.value })}>
+          {nemotron.refs.map(r => <option key={r} value={r}>{nemotronLabel(r as NemotronRef)}</option>)}
+        </select>
+      </label>
+      <span role="status" style={hint}>{nemotronNote(nemotron.value)}</span>
+    </div>
+  ) : null
   const list = MODELS[ai]
   if (!list) return null
   const models = ai === 'claude' ? withFamilies(list, watch?.ids) : list

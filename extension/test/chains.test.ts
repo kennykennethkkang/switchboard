@@ -1,7 +1,7 @@
 /**
  * Handoff chains: which chain each handed-off chat belongs to, kept in chains.json.
  */
-import { describe, it } from 'node:test'
+import { describe, it, type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
 import * as fs from 'node:fs'
 import * as os from 'node:os'
@@ -9,17 +9,24 @@ import * as path from 'node:path'
 import { spawn } from 'child_process'
 import { archiveRow, backAgain, dueForHandoff, goneRow, idleHandedOff, matchCodexStarts, readArchive, readChains, recordArchive, recordChain, removeArchive, withChains } from '../src/hub/chains'
 
-/** Another window: holds file's lock until go() is called, then writes body and lets go. Resolves once it holds the lock.
- * Not on a timer: withLock gives up after 100 ms, and a 50 ms hold left a stalled child too little room under the full suite. */
+/** Another window: holds file's lock until 50 ms after go(), then writes body and lets go. Resolves once it holds the lock.
+ * The hold makes a write that skips the wait lose. Slow the clock first: withLock gives up after 100 ms. */
 async function otherWindow(file: string, body: string) {
   const lock = `${file}.lock`, go = `${file}.go`
-  const child = spawn(process.execPath, ['-e', `const fs=require('fs');const [l,f,b,g]=process.argv.slice(1);fs.writeFileSync(l,'x',{flag:'wx'});const i=setInterval(()=>{if(!fs.existsSync(g))return;clearInterval(i);fs.writeFileSync(f,b);fs.rmSync(l)},1)`, lock, file, body, go])
+  const child = spawn(process.execPath, ['-e', `const fs=require('fs');const [l,f,b,g]=process.argv.slice(1);fs.writeFileSync(l,'x',{flag:'wx'});const i=setInterval(()=>{if(!fs.existsSync(g))return;clearInterval(i);setTimeout(()=>{fs.writeFileSync(f,b);fs.rmSync(l)},50)},1)`, lock, file, body, go])
   while (!fs.existsSync(lock)) await new Promise(r => setTimeout(r, 5))
   return { exited: new Promise(r => child.on('exit', r)), go: () => fs.writeFileSync(go, '') }
 }
 
+/** withLock's 100 ms limit reads Date.now, and a busy Mac can hold a child up for longer. At a hundredth of the speed it waits up to 10 s. */
+function slowClock(t: TestContext) {
+  const real = Date.now, start = real()
+  t.mock.method(Date, 'now', () => start + (real() - start) / 100)
+}
+
 describe('chains', () => {
-  it('waits for another window\'s write instead of losing it', async () => {
+  it('waits for another window\'s write instead of losing it', async t => {
+    slowClock(t)
     const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'chains-')), 'chains.json')
     const { exited: done, go } = await otherWindow(file, JSON.stringify({ a: 'A' }))
     go()
@@ -55,6 +62,13 @@ describe('chains', () => {
     const row = (sessionId: string, o: object) => ({ pid: 0, sessionId, cwd: '/u/Armasu/app', link: '', live: true, why: [], ai: 'codex' as const, fill: 0.95, updatedAt: now - 60_000, ...o })
     const chats = [row('due', {}), row('low', { fill: 0.5 }), row('old', { updatedAt: now - 3_600_000 }), row('done', {}), row('else', { cwd: '/u/other' }), row('claude', { ai: 'claude' })]
     assert.deepEqual(dueForHandoff(chats, new Set(['done']), '/u/Armasu', now).map(c => c.sessionId), ['due'])
+  })
+
+  it('leaves a full local Nemotron chat to Codex, which compacts it, until it is over its window', () => {
+    const now = 1_000_000_000
+    const row = (nemotron?: string) => ({ pid: 0, sessionId: nemotron ?? 'codex', cwd: '/u/Armasu', link: '', live: true, why: [], ai: 'codex' as const, fill: 0.95, updatedAt: now - 1000, nemotron })
+    assert.deepEqual(dueForHandoff([row(), row('nvidia:nemotron-a'), row('local:nemotron-b:e2b')], new Set(), '/u/Armasu', now).map(c => c.sessionId), ['codex', 'nvidia:nemotron-a'])
+    assert.equal(dueForHandoff([{ ...row('local:nemotron-b:e2b'), fill: 1 }], new Set(), '/u/Armasu', now).length, 1)
   })
 
   it('waits while a full Codex chat still has an open turn, for at most 30 minutes', () => {
@@ -115,7 +129,8 @@ describe('chains', () => {
     assert.deepEqual(readArchive(file), [{ ...row, approvedAt: 15, sentBack: 0 }])
   })
 
-  it('keeps an approval another window is writing while the handoff waits', async () => {
+  it('keeps an approval another window is writing while the handoff waits', async t => {
+    slowClock(t)
     const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'archive-race-')), 'archive.json')
     const row = { sessionId: 'a', ai: 'claude' as const, name: 'n', origin: 'n', version: 1, cwd: '/u', project: 'u', archivedAt: 1 }
     const { exited, go } = await otherWindow(file, JSON.stringify([{ ...row, approvedAt: 5 }]))
@@ -125,7 +140,8 @@ describe('chains', () => {
     assert.deepEqual(readArchive(file), [{ ...row, archivedAt: 9, approvedAt: 5, sentBack: 0 }])
   })
 
-  it('counts a Send back once when another window archives the chat first', async () => {
+  it('counts a Send back once when another window archives the chat first', async t => {
+    slowClock(t)
     const { recordSentBack } = await import('../src/hub/chains')
     const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'archive-sent-')), 'archive.json'), sent = path.join(path.dirname(file), 'sent-back.json')
     const row = { sessionId: 'a', ai: 'claude' as const, name: 'n', origin: 'n', version: 1, cwd: '/u', project: 'u', archivedAt: 1 }
@@ -205,6 +221,7 @@ describe('chains', () => {
     const a = archiveRow({ sessionId: 's1', name: 'Fix login v3', cwd: '/u/switchboard' }, 5, true, 1000)
     assert.deepEqual(a, { sessionId: 's1', ai: 'claude', name: 'Fix login v3', origin: 'Fix login', version: 3, cwd: '/u/switchboard', project: 'switchboard', startedAt: 5, archivedAt: 1000, ended: true })
     assert.equal(archiveRow({ sessionId: 's2', cwd: '/u/x', ai: 'codex' }).name, 'x')
+    assert.equal(archiveRow({ sessionId: 's2', cwd: '/u/x', ai: 'codex', nemotron: 'local:nemotron-x' }).nemotron, 'local:nemotron-x')
     assert.equal(archiveRow({ sessionId: 's4', cwd: '/u/x', costUsd: 1.5 }).costUsd, 1.5)
     assert.equal(archiveRow({ sessionId: 's6', cwd: '/u/x', costUsd: 0 }).costUsd, 0)
     assert.equal('costUsd' in archiveRow({ sessionId: 's5', cwd: '/u/x' }), false)

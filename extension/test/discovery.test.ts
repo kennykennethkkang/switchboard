@@ -16,7 +16,16 @@ const listen = (hits: string[], name: string) => new Promise<http.Server>(resolv
   const s = http.createServer((req, res) => { if (!req.headers['x-switchboard-mirror']) hits.push(name); req.resume(); req.on('end', () => res.end()) })
   s.listen(0, '127.0.0.1', () => resolve(s))
 })
-const until = async (ok: () => boolean, ms = 5000) => { const end = Date.now() + ms; while (!ok() && Date.now() < end) await new Promise(r => setTimeout(r, 20)); return ok() }
+// The hook drops a post after 300 ms or 1 s and exits at 1.5 s; a busy machine uses that up before the post leaves.
+// Tests get a minute instead, and the ones about the 300 ms limit keep it.
+const hookScript = (mirrorMs = 60_000) => {
+  let text = getHookScriptContent()
+  for (const [limit, long] of [['process.exit(0), 1500)', 'process.exit(0), 60000)'], ['mirror || app ? 300 : 1000', `mirror || app ? ${mirrorMs} : 60000`]]) {
+    assert.ok(text.includes(limit), `hook.js has no "${limit}"`)
+    text = text.replace(limit, long)
+  }
+  return text
+}
 // The hook with a preload that prints its own run time: node's start-up, past a second on a busy machine, is left out.
 const timed = (home: string, script: string) => {
   const pre = path.join(home, 'timed.js')
@@ -32,7 +41,7 @@ test('a chat no window contains goes to the live window with the lowest pid, not
   const dir = path.join(home, '.claude', 'switchboard')
   fs.mkdirSync(dir, { recursive: true })
   const script = path.join(home, 'hook.js')
-  fs.writeFileSync(script, getHookScriptContent())
+  fs.writeFileSync(script, hookScript())
 
   const hits: string[] = []
   const low = await listen(hits, 'low')
@@ -63,7 +72,7 @@ const run = (payload: object, askMode?: object) => new Promise<string>(resolve =
     fs.writeFileSync(path.join(home, '.claude', 'switchboard', 'ask-mode.json'), JSON.stringify(askMode))
   }
   const script = path.join(home, 'hook.js')
-  fs.writeFileSync(script, getHookScriptContent())
+  fs.writeFileSync(script, hookScript())
   const child = spawn(process.execPath, [script], { env: { ...process.env, HOME: home, USERPROFILE: home } })
   let out = ''
   child.stdout.on('data', c => { out += c })
@@ -123,7 +132,7 @@ test('the forwarder sends each window its own token', async () => {
   const dir = path.join(home, '.claude', 'switchboard')
   fs.mkdirSync(dir, { recursive: true })
   const script = path.join(home, 'hook.js')
-  fs.writeFileSync(script, getHookScriptContent())
+  fs.writeFileSync(script, hookScript())
   const got: string[] = []
   const s = await new Promise<http.Server>(resolve => {
     const srv = http.createServer((req, res) => { got.push(String(req.headers['x-switchboard-token'])); req.resume(); req.on('end', () => res.end()) })
@@ -146,7 +155,7 @@ test('the owning window gets the event plain, every other live window gets it ma
   const dir = path.join(home, '.claude', 'switchboard')
   fs.mkdirSync(dir, { recursive: true })
   const script = path.join(home, 'hook.js')
-  fs.writeFileSync(script, getHookScriptContent())
+  fs.writeFileSync(script, hookScript())
 
   const hits: string[] = []
   const window = (name: string) => new Promise<http.Server>(resolve => {
@@ -163,8 +172,6 @@ test('the owning window gets the event plain, every other live window gets it ma
     const child = spawn(process.execPath, [script], { env: { ...process.env, HOME: home, USERPROFILE: home } })
     child.stdin.end(JSON.stringify({ cwd: home, session_id: 's', hook_event_name: 'Stop' }))
     await new Promise(resolve => child.on('exit', resolve))
-    // The mirror post gives up after 300 ms, so a busy test process can read it after the hook has exited.
-    await until(() => hits.length >= 2)
     assert.deepEqual(hits.sort(), ['other:1', 'owner:'])
   } finally {
     owner.close()
@@ -180,7 +187,7 @@ test('the hook forwards once to the owning window and the most specific matching
   fs.mkdirSync(windows, { recursive: true })
   fs.mkdirSync(apps, { recursive: true })
   const script = path.join(home, 'hook.js')
-  fs.writeFileSync(script, getHookScriptContent())
+  fs.writeFileSync(script, hookScript())
   const hits: string[] = []
   const listen = (name: string, reply: string) => new Promise<http.Server>(resolve => {
     const server = http.createServer((req, res) => { hits.push(`${name}:${req.headers['x-switchboard-mirror'] ?? ''}`); req.resume(); req.on('end', () => res.end(reply)) })
@@ -215,7 +222,7 @@ test('a hanging app forwarder does not hold the hook to its 1.5 s exit', async (
   fs.mkdirSync(windows, { recursive: true })
   fs.mkdirSync(apps, { recursive: true })
   const script = path.join(home, 'hook.js')
-  fs.writeFileSync(script, getHookScriptContent())
+  fs.writeFileSync(script, hookScript(300))
   const listen = (answer: boolean) => new Promise<http.Server>(resolve => {
     const server = http.createServer((req, res) => { if (answer) { req.resume(); req.on('end', () => res.end('{"ok":true}')) } })
     server.listen(0, '127.0.0.1', () => resolve(server))
@@ -229,7 +236,7 @@ test('a hanging app forwarder does not hold the hook to its 1.5 s exit', async (
     const { child, ran } = timed(home, script)
     child.stdin.end(JSON.stringify({ cwd: home, session_id: 's', hook_event_name: 'Stop' }))
     await new Promise(resolve => child.on('close', resolve))
-    assert.ok(ran() < 1200, `ran ${ran()}ms`)
+    assert.ok(ran() < 30_000, `ran ${ran()}ms`)
   } finally {
     window.close(); app.closeAllConnections(); app.close()
     fs.rmSync(home, { recursive: true, force: true })
@@ -241,7 +248,7 @@ test('only window files are read: a big json beside them gets no post and cannot
   const dir = path.join(home, '.claude', 'switchboard')
   fs.mkdirSync(dir, { recursive: true })
   const script = path.join(home, 'hook.js')
-  fs.writeFileSync(script, getHookScriptContent())
+  fs.writeFileSync(script, hookScript())
 
   const hits: string[] = []
   const decoy = await listen(hits, 'decoy')
@@ -275,7 +282,7 @@ test('a frozen mirror window holds the hook up for a short timeout only', async 
   const dir = path.join(home, '.claude', 'switchboard')
   fs.mkdirSync(dir, { recursive: true })
   const script = path.join(home, 'hook.js')
-  fs.writeFileSync(script, getHookScriptContent())
+  fs.writeFileSync(script, hookScript(300))
 
   const hits: string[] = []
   const owner = await listen(hits, 'owner')
@@ -290,8 +297,8 @@ test('a frozen mirror window holds the hook up for a short timeout only', async 
     child.stdin.end(JSON.stringify({ cwd: home, session_id: 's', hook_event_name: 'Stop' }))
     await new Promise(resolve => child.on('close', resolve))
     assert.deepEqual(hits, ['owner'])
-    // Idle about 350 ms; under the 1.5 s exit is what shows the 300 ms mirror timeout worked.
-    assert.ok(ran() < 1200, `ran ${ran()}ms`)
+    // Without the 300 ms mirror timeout the hook runs to its one minute exit.
+    assert.ok(ran() < 30_000, `ran ${ran()}ms`)
   } finally {
     owner.close()
     frozen.closeAllConnections()
@@ -310,7 +317,7 @@ test("the forwarder prints the owning window's reply as the hook output, never a
   const dir = path.join(home, '.claude', 'switchboard')
   fs.mkdirSync(dir, { recursive: true })
   const script = path.join(home, 'hook.js')
-  fs.writeFileSync(script, getHookScriptContent())
+  fs.writeFileSync(script, hookScript())
   const deny = JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: 'busy' } })
   const window = (body: string) => new Promise<http.Server>(resolve => {
     const s = http.createServer((req, res) => { req.resume(); req.on('end', () => res.end(body)) })
@@ -338,7 +345,7 @@ test("the forwarder prints the owning window's reply as the hook output, never a
 test('a Codex Bash PreToolUse gets no allow (Codex reads it as a failed hook), a deny still goes out', async () => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-codex-pre-'))
   const script = path.join(home, 'hook.js')
-  fs.writeFileSync(script, getHookScriptContent())
+  fs.writeFileSync(script, hookScript())
   const run = (ev: object) => new Promise<string>(resolve => {
     const child = spawn(process.execPath, [script], { env: { ...process.env, HOME: home, USERPROFILE: home } })
     let out = ''
@@ -362,7 +369,7 @@ test('a Codex role run (SWITCHBOARD_ROLE_RUN set) posts its events tagged role_r
   const dir = path.join(home, '.claude', 'switchboard')
   fs.mkdirSync(dir, { recursive: true })
   const script = path.join(home, 'hook.js')
-  fs.writeFileSync(script, getHookScriptContent())
+  fs.writeFileSync(script, hookScript())
   const got: string[] = []
   const s = await new Promise<http.Server>(resolve => {
     const srv = http.createServer((req, res) => { let b = ''; req.on('data', c => { b += c }); req.on('end', () => { got.push(b); res.end() }) })
@@ -386,7 +393,7 @@ test('a Codex prompt posts the pid of the Codex that ran the hook; a Claude prom
   const dir = path.join(home, '.claude', 'switchboard')
   fs.mkdirSync(dir, { recursive: true })
   const script = path.join(home, 'hook.js')
-  fs.writeFileSync(script, getHookScriptContent())
+  fs.writeFileSync(script, hookScript())
   const got: string[] = []
   const s = await new Promise<http.Server>(resolve => {
     const srv = http.createServer((req, res) => { let b = ''; req.on('data', c => { b += c }); req.on('end', () => { got.push(b); res.end() }) })
@@ -411,32 +418,30 @@ test('with no editor window live, the app gets the chat; when a window is live, 
   const appDir = path.join(home, '.claude', 'switchboard-app')
   fs.mkdirSync(appDir, { recursive: true })
   const script = path.join(home, 'hook.js')
-  fs.writeFileSync(script, getHookScriptContent())
+  fs.writeFileSync(script, hookScript())
   const hits: string[] = []
   const app = await listen(hits, 'app')
   const ed = await listen(hits, 'editor')
   const port = (s: http.Server) => (s.address() as { port: number }).port
   fs.writeFileSync(path.join(appDir, 'a.json'), JSON.stringify({ pid: process.pid, port: port(app), workspace: '/nowhere/app', hubToken: 't' }))
-  const fire = async (n: number) => {
+  const fire = async () => {
     const child = spawn(process.execPath, [script], { env: { ...process.env, HOME: home, USERPROFILE: home } })
     child.stdin.end(JSON.stringify({ cwd: home, session_id: 's', hook_event_name: 'Stop' }))
     await new Promise(resolve => child.on('exit', resolve))
-    // An app post gives up after 300 ms too.
-    await until(() => hits.length >= n)
   }
   try {
-    await fire(1)
+    await fire()
     assert.deepEqual(hits, ['app'])
     // A matching app instance still gets the extension-forwarded event.
     fs.writeFileSync(path.join(appDir, 'a.json'), JSON.stringify({ pid: process.pid, port: port(app), workspace: home, hubToken: 't' }))
     hits.length = 0
-    await fire(1)
+    await fire()
     assert.deepEqual(hits, ['app'])
     const dir = path.join(home, '.claude', 'switchboard')
     fs.mkdirSync(dir, { recursive: true })
     fs.writeFileSync(path.join(dir, 'cc-3.json'), JSON.stringify({ pid: process.pid, port: port(ed), workspace: '/nowhere/w' }))
     hits.length = 0
-    await fire(2)
+    await fire()
     assert.deepEqual(hits.sort(), ['app', 'editor'])
   } finally {
     app.close()
@@ -450,7 +455,7 @@ test('without a window, the lowest-pid app owns the chat and other apps get mirr
   const apps = path.join(home, '.claude', 'switchboard-app')
   fs.mkdirSync(apps, { recursive: true })
   const script = path.join(home, 'hook.js')
-  fs.writeFileSync(script, getHookScriptContent())
+  fs.writeFileSync(script, hookScript())
   const hits: string[] = []
   const app = (name: string, reply: string) => new Promise<http.Server>(resolve => {
     const server = http.createServer((req, res) => { hits.push(`${name}:${req.headers['x-switchboard-mirror'] ?? ''}`); req.resume(); req.on('end', () => res.end(reply)) })

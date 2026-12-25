@@ -23,8 +23,9 @@ export function cleanTitle(answer: string): string | undefined {
   return w.length ? cap(w.join(' ')) : undefined
 }
 
-/** `ask` gets the wait too, so its model call can be killed when the wait ends. */
-export async function titleFor(goal: string, ask: (prompt: string, ms: number) => Promise<string>, ms = TITLE_MS): Promise<string> {
+/** `ask` gets the wait too, so its model call can be killed when the wait ends. No ask: a local chat, whose text stays here. */
+export async function titleFor(goal: string, ask: ((prompt: string, ms: number) => Promise<string>) | undefined, ms = TITLE_MS): Promise<string> {
+  if (!ask) return fallbackTitle(goal)
   const prompt = `Name this coding task in 3 to 5 plain words, no quotes, no punctuation. Answer with the name only.\n\nTask: ${goal.slice(0, 600)}`
   const answer = await withDeadline(() => ask(prompt, ms), ms)
   return (answer && cleanTitle(answer)) ?? fallbackTitle(goal)

@@ -1,6 +1,7 @@
 // New chat's info cards. One short line per row, so a card reads at a glance.
-export type Info = { title: string; does: string; use: string; note?: string }
-export const INFO_ROWS = [['Does', 'does'], ['For', 'use'], ['Note', 'note']] as const
+/** best: what each choice is best for, in place of For. */
+export type Info = { title: string; does: string; use?: string; best?: Array<[string, string]>; note?: string }
+export const infoRows = (i: Info): Array<[string, string]> => [['Does', i.does], ...(i.use ? [['For', i.use] as [string, string]] : []), ...(i.best ?? []), ...(i.note ? [['Note', i.note] as [string, string]] : [])]
 export const MAX_LINE = 110
 
 export const NEW_CHAT_INFO = {
@@ -10,8 +11,13 @@ export const NEW_CHAT_INFO = {
     note: 'Each change is logged on the Workbench page, with Undo.' },
   project: { title: 'Project', does: 'Picks the folder the chat works in.', use: 'Any listed project. New GitHub repo makes one, Clone copies one.',
     note: 'New repo and Clone make the folder when you press Start.' },
-  ai: { title: 'AI', does: 'Picks which AI runs the chat.', use: 'Claude, or another AI you installed, such as Codex.',
-    note: 'Only Claude supports Choose tools and In a container.' },
+  ai: { title: 'AI', does: 'Picks which AI runs the chat.',
+    best: [
+      ['Claude', 'Long work: many steps, skills, subagents.'],
+      ['Codex', 'A strong second engineer and reviewer, on its own limits.'],
+      ['Nemotron', 'Small tasks and drafts. Free to try, open weights, untested here on big jobs.'],
+    ],
+    note: 'Pick a model on this Mac before you type: until then Tidy sends your text to Claude.' },
   model: { title: 'Model and effort', does: 'Picks the model and how hard it thinks.', use: 'Leave Auto on. Turn it off to pick Model and Effort yourself.',
     note: 'Advisor adds a stronger model the chat can ask. Ultracode runs the first message with a team of agents.' },
   attach: { title: 'Attach', does: 'Adds files to the message.', use: 'Screenshots, logs, documents.',

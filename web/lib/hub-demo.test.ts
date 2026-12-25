@@ -1,6 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { demoApply, demoChat, demoFx, demoHub, demoRunDetails, demoSplit, demoTick, demoUpload } from './hub-demo'
+import { startAi } from './main-ai'
+import type { HubState } from './hub-types'
 
 test('a demo New chat puts a working chat on top, named from the goal', () => {
   const h = demoApply(demoHub(), { type: 'hub-new-chat', path: '/Users/k/Documents/GitHub/Armasu', text: 'fix the closet door animation on settings page', remote: false })
@@ -383,4 +385,17 @@ test('demoApply: a new Codex chat stays a Codex chat and keeps its loop', () => 
   assert.equal(h.chats[0].ai, 'codex')
   assert.equal(h.chats[0].checkBack?.everyMin, 30)
   assert.equal(demoApply(demoHub(), { type: 'hub-new-chat', path: '/u/app', text: 'Fix', remote: false }).chats[0].ai, undefined)
+})
+
+test('Nemotron: a new chat takes the picked model, else the saved one, and saving the key sets it up', () => {
+  const start = (h: HubState, model?: string) => demoApply(h, { type: 'hub-new-chat', path: '/u/app', text: 'Draft a post', remote: false, ai: 'nemotron', ...(model ? { model } : {}) }).chats[0]
+  const h = demoHub(), [hosted, local] = h.ais.find(a => a.id === 'nemotron')!.models!
+  assert.deepEqual([start(h).ai, start(h).nemotron], ['codex', hosted])
+  assert.equal(start(h, local).nemotron, local)
+  const saved = demoApply(demoApply(h, { type: 'hub-switchboard', key: 'nemotronModel', value: local }), { type: 'hub-switchboard', key: 'mainAi', value: 'nemotron' })
+  assert.equal(start(saved).nemotron, local)
+  assert.equal(startAi(saved), 'nemotron')
+  const off = { ...saved, ais: h.ais.map(a => a.id === 'nemotron' ? { ...a, installed: false, models: undefined } : a) }
+  assert.equal(startAi(off), 'claude')
+  assert.equal(startAi(demoApply(off, { type: 'hub-key-save', name: 'NVIDIA_API_KEY', value: 'demo-value' })), 'nemotron')
 })

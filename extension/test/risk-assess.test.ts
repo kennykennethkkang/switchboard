@@ -52,6 +52,44 @@ describe('risk-assess script', () => {
     assert.deepEqual(signals.map((s: { type: string }) => s.type), ['export-removed'])
   })
 
+  it('skips control flow lines but still flags a method whose params changed', () => {
+    const dir = repo()
+    const body = (n: string, params: string) => `class A {
+  run(${params}) {
+    for (const x of ${n}) {}
+    if (${n}) {}
+    while (${n}) {}
+    switch (${n}) {}
+    try {}
+    catch (${n}) {}
+  }
+}
+`
+    fs.writeFileSync(path.join(dir, 'src/a.ts'), body('a', 'a'))
+    git(dir, 'add', '.')
+    git(dir, 'commit', '-qm', 'a')
+    fs.writeFileSync(path.join(dir, 'src/a.ts'), body('b', 'a, b'))
+    const signals = assess(dir).out.dimensions.breaking_surface.signals
+    assert.deepEqual(signals.map((s: { detail: string }) => s.detail), ["'run' params changed: (a) -> (a, b)"])
+  })
+
+  it('leaves installed, built and worktree copies out of every count', () => {
+    const dir = repo()
+    const skipped = ['node_modules', '.claude', '.next', 'dist']
+    fs.writeFileSync(path.join(dir, '.gitignore'), skipped.join('\n'))
+    git(dir, 'add', '.')
+    git(dir, 'commit', '-qm', 'ignore')
+    for (const d of skipped.flatMap(s => [s, `web/${s}`])) {
+      fs.mkdirSync(path.join(dir, d), { recursive: true })
+      fs.writeFileSync(path.join(dir, d, 'copy.ts'), "import { parse } from './util'\nimport('./lazy')\n")
+    }
+    fs.writeFileSync(path.join(dir, 'src/util.ts'), 'export function parse(a: string) { return a + a }\n')
+    const { dimensions, deep_analysis } = assess(dir, '--mode', 'deep').out
+    assert.deepEqual(
+      [dimensions.blast_radius.dependents_total, dimensions.blast_radius.confidence, deep_analysis.transitive_count],
+      [5, 'high', 0])
+  })
+
   it('compares against a base ref and rejects a bad one with exit 2', () => {
     const dir = repo()
     assert.equal(assess(dir, '--base', 'HEAD').out.base, 'HEAD')

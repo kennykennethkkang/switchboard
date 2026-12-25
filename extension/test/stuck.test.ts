@@ -45,10 +45,13 @@ test('job: with no output file, plain age over 30 min', () => {
 
 test('job: a dev server is quiet by design, so silence never flags it; a test run still does', () => {
   const quiet = (command: string, label?: string) => detect(input({ progress: [prog({ subJobs: [{ id: 'j1', agent: 'a1', command, ...(label ? { label } : {}), startedAt: T0 - 40 * MIN }] })], procs: [], outAt: new Map([['j1', T0 - 31 * MIN]]) }), newWatch(), T0)
-  for (const c of ['npx next dev -p 3010 > /tmp/dev.log 2>&1', 'pnpm dev', 'npm run dev', 'vite --port 5173', 'python3 -m http.server 8000', 'npm run backend', 'uvicorn app:app --reload']) assert.deepEqual(quiet(c), [], c)
+  for (const c of ['npx next dev -p 3010 > /tmp/dev.log 2>&1', 'pnpm dev', 'npm run dev', 'vite --port 5173', 'python3 -m http.server 8000', 'npm run backend', 'uvicorn app:app --reload', 'node node_modules/vite/bin/vite.js --port 5631 --strictPort']) assert.deepEqual(quiet(c), [], c)
   assert.deepEqual(quiet('bash run.sh', 'Start Next dev server on 3010'), [])
   assert.equal(quiet('pnpm test').length, 1)
   assert.equal(quiet('npm run devtools-check').length, 1)
+  assert.equal(quiet('node node_modules/vite/bin/vite.js build').length, 1)
+  assert.equal(quiet('node scripts/test-vite.js --run').length, 1)
+  assert.equal(quiet('bash run.sh', 'Build Next.js app').length, 1)
 })
 
 test('job: with an output file, 15 min with no new output; a finished one never counts', () => {

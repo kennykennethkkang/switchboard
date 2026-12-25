@@ -1,0 +1,23 @@
+.loop-end { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 14px 16px; border: 1px solid var(--hub-hair); border-radius: 10px; background: var(--hub-surface); }
+.now > .loop-end, .loop-end + .now { margin-top: 12px; }
+.le-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+.le-head > div:first-child { flex: 1 1 260px; min-width: 0; }
+.loop-end h2 { margin: 0; font: 500 16px/1.4 var(--hub-sans); color: var(--hub-ink); }
+.le-head p { margin: 2px 0 0; font-size: 13px; line-height: 1.4; color: var(--hub-mute); overflow-wrap: anywhere; }
+.le-acts { display: flex; gap: 8px; }
+.le-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 14px 24px; align-items: start; }
+.le-part { min-width: 0; }
+.le-part h3 { margin: 0 0 6px; font: 500 13px/1.3 var(--hub-sans); color: var(--hub-mute); }
+.le-part h3 span { font: 400 12px/1 var(--hub-mono); }
+.le-part ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.le-part li { position: relative; padding-left: 20px; font-size: 14px; line-height: 1.45; color: var(--hub-body); overflow-wrap: anywhere; }
+.le-part li::before { position: absolute; left: 0; content: '✓'; color: var(--hub-green); }
+.le-part[data-part='back'] li::before { content: '↩'; color: var(--hub-mute); }
+.le-part[data-part='you'] li::before { content: '•'; color: var(--hub-yellow); }
+.le-part li small { display: block; margin-top: 2px; font-size: 12px; color: var(--hub-mute); }
+.le-part p, .le-sum { margin: 0; font-size: 14px; line-height: 1.45; color: var(--hub-body); overflow-wrap: anywhere; }
+.loop-end summary { cursor: pointer; width: fit-content; font-size: 13px; color: var(--hub-mute); border-radius: 4px; }
+.loop-end summary:hover { color: var(--hub-ink); }
+.loop-end summary:focus-visible { outline: 2px solid var(--hub-blue); outline-offset: 2px; }
+.loop-end details[open] > summary { margin-bottom: 10px; }
+@media (max-width: 760px) { .loop-end { padding: 14px; } .le-acts { flex: 1 1 100%; } .le-acts .hub-btn { flex: 1; min-height: 44px; } .loop-end summary { padding: 12px 0; } }

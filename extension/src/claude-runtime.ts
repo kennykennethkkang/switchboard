@@ -29,12 +29,13 @@ import {
 } from './discovery'
 import { createLogger } from './logger'
 import { hub } from './hub/hub-service'
+import { staysHere } from './hub/ais'
 import { archiveRow, readArchive, recordArchive } from './hub/chains'
 import { dailySummary, fillBoxes, notify, notifyResearchDone } from './hub/notify'
 import { onSwitchboard, pendingReload, readBuild, RECHECK_MS } from './hub/self-update'
 import { idle, watchActivity } from './hub/idle'
 import { keepQuestions } from './hub/questions'
-import { codexPrompted, refreshWeb, smartSwitch } from './hub/hub-panel'
+import { codexPrompted, refreshWeb, smartSwitch, typedLoop } from './hub/hub-panel'
 import { checkAsked } from './hub/coverage'
 import { markReloading, postLocal, readWindows } from './hub/dev'
 import { chatEnded, chatFinished, chatMissed, chatResumed } from './hub/todo'
@@ -72,7 +73,7 @@ function keepResearch(c: Captured): void {
       try { saveResearchMemory(item.project, { question: item.question, answer: readResearch(LIBRARY, item.id), chat, date: new Date().toISOString().slice(0, 10) }, redact) }
       catch (err) { log.warn('Research memory save failed:', err) }
     }
-    if (item.id !== c.addsTo && listFolders(LIBRARY).auto) void autoFileResearch(LIBRARY, item, quickAsk).then(() => hub.set(researchState(LIBRARY))).catch(err => log.warn('Research organize failed:', err))
+    if (item.id !== c.addsTo && listFolders(LIBRARY).auto && !staysHere(hub.get(), c.sessionId)) void autoFileResearch(LIBRARY, item, quickAsk).then(() => hub.set(researchState(LIBRARY))).catch(err => log.warn('Research organize failed:', err))
     notifyResearchDone(item.question)
   } catch (err) { log.warn('Research save failed:', err) }
 }
@@ -151,6 +152,7 @@ export async function startClaudeRuntime(
       writeDiscoveryFile(hookPort, workspace, vscode.workspace.isTrusted)
       context.subscriptions.push(vscode.workspace.onDidGrantWorkspaceTrust(() => writeDiscoveryFile(hookPort, workspace, true)))
       hub.keepRetries(path.join(os.homedir(), '.claude', 'switchboard', `retries-${hashWorkspace(workspace)}.json`))
+      context.subscriptions.push({ dispose: () => hub.closeOpen() })
       keepQuestions(path.join(os.homedir(), '.claude', 'switchboard', `questions-${hashWorkspace(workspace)}.json`))
       keepAarQueue(path.join(os.homedir(), '.claude', 'switchboard', `aars-${hashWorkspace(workspace)}.json`))
       migrateHttpHooks()
@@ -181,6 +183,7 @@ export async function startClaudeRuntime(
       const change = hub.hook(payload, Date.now(), mirror)
       if (!mirror) smartHook(hub, payload).catch(err => log.warn('Smart toggle failed:', err))
       if (!mirror) smartSwitch(payload).catch(err => log.warn('Smart switch failed:', err))
+      if (!mirror) typedLoop(payload)
       // Mirrors too: the terminal can sit in another window than the chat's folder.
       codexPrompted(payload).catch(err => log.warn('Codex terminal not followed:', err))
       if (process.platform === 'darwin') try { noteTab(payload) } catch (err) { log.warn('Tab not recorded:', err) }
@@ -282,7 +285,7 @@ export async function startClaudeRuntime(
 /** Scores the chat's requests with Jev, shares them with every window, then notifies once. */
 async function withCoverage(change: { from?: ChatState; to: ChatProgress }): Promise<void> {
   const p = change.to
-  const scores = await checkAsked(p).catch(() => undefined)
+  const scores = staysHere(hub.get(), p.sessionId) ? undefined : await checkAsked(p).catch(() => undefined)
   if (scores) {
     const ev = { session_id: p.sessionId, cwd: p.cwd, hook_event_name: 'SwitchboardCovered', scores }
     hub.hook(ev)

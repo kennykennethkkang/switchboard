@@ -7,6 +7,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { spawn, spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { gainOf, gainText, perItem } from './gain.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const SKILL = path.dirname(HERE)
@@ -47,8 +48,6 @@ export function diffLines(a, b) {
 export const MIN_APPROVED = 30
 // held-out runs so a candidate passing 80% still reaches MIN_APPROVED; exactly 30 judged would demand a perfect run
 export const runsFor = items => Math.max(1, Math.ceil(MIN_APPROVED / (0.8 * items)))
-// passes per checklist item, summed over repeated runs
-const perItem = t => { const n = t.items || t.pass.length, c = new Array(n).fill(0); t.pass.forEach((p, i) => { if (p) c[i % n]++ }); return c }
 
 // judged runs -> one row per task and side, pass arrays joined in run order
 export function merge(judged) {
@@ -70,14 +69,15 @@ export function decide(base, cand, margin = 0.1, minApproved = MIN_APPROVED) {
   const rb = rate(base), rc = rate(cand)
   const regressed = Object.keys(base).filter(id => cand[id] && perItem(base[id]).some((n, k) => n - (perItem(cand[id])[k] || 0) >= dropOf(base[id])))
   const approved = Object.values(cand).flatMap(t => t.pass).filter(Boolean).length
-  const out = { baseline: rb, candidate: rc, regressed, approved, baseCost: sum(base, 'cost'), candCost: sum(cand, 'cost'), baseTurns: sum(base, 'turns'), candTurns: sum(cand, 'turns') }
+  const gain = gainOf(base, cand)
+  const out = { baseline: rb, candidate: rc, gain, regressed, approved, baseCost: sum(base, 'cost'), candCost: sum(cand, 'cost'), baseTurns: sum(base, 'turns'), candTurns: sum(cand, 'turns') }
   if (Object.keys(cand).length < Object.keys(base).length) return { ...out, accept: false, why: 'candidate runs incomplete' }
   if (regressed.length) return { ...out, accept: false, why: `regressed on ${regressed.join(', ')}` }
   if (approved < minApproved) return { ...out, accept: false, why: `${approved} approved results, need ${minApproved}` }
-  if (rc >= rb + margin) return { ...out, accept: true, why: `pass rate ${pc(rb)} -> ${pc(rc)}` }
+  if (rc >= rb + margin) return { ...out, accept: true, why: `pass rate ${pc(rb)} -> ${pc(rc)}${gainText(gain)}` }
   if (rc === rb && out.candCost <= 0.85 * out.baseCost && out.candTurns <= out.baseTurns)
-    return { ...out, accept: true, why: `same pass rate, cost ${out.baseCost.toFixed(3)} -> ${out.candCost.toFixed(3)}` }
-  return { ...out, accept: false, why: `no margin: ${pc(rb)} -> ${pc(rc)} (need +${pc(margin)})` }
+    return { ...out, accept: true, why: `same pass rate, cost ${out.baseCost.toFixed(3)} -> ${out.candCost.toFixed(3)}${gainText(gain)}` }
+  return { ...out, accept: false, why: `no margin: ${pc(rb)} -> ${pc(rc)} (need +${pc(margin)})${gainText(gain)}` }
 }
 // judge reply -> pass array, or null when it is missing, malformed or the wrong length
 export function parsePass(text, n) {
@@ -91,15 +91,16 @@ export function loadTasks(target) {
   return JSON.parse(fs.readFileSync(path.join(EVALS, 'tasks.json'), 'utf8')).filter(t => t.target === role)
 }
 
-let spent = 0
+let spent = 0, held = 0, going = 0
+const loadNow = () => `(${os.loadavg()[0].toFixed(0)} on ${os.cpus().length} cores)`
 // Load guard: hold new claude runs while the Mac is overloaded (1-minute load over 2x cores).
 async function loadOk() {
   let told = false
   while (os.loadavg()[0] > os.cpus().length * 2) {
-    if (!told) { console.error(`held for load (${os.loadavg()[0].toFixed(0)} on ${os.cpus().length} cores)`); told = true }
+    if (!told) { console.error(`held for load ${loadNow()}`); told = true; held++ }
     await new Promise(r => setTimeout(r, 15e3))
   }
-  if (told) console.error('load dropped, going on')
+  if (told) { held--; console.error('load dropped, going on') }
 }
 // prompt goes on stdin: variadic flags like --disallowedTools would swallow a trailing arg
 async function claude(args, cwd, budget, prompt) {
@@ -108,10 +109,12 @@ async function claude(args, cwd, budget, prompt) {
   if (spent >= budget) throw new Error(`budget $${budget} used`)
   return new Promise((res, rej) => {
     const c = spawn('claude', ['-p', '--output-format', 'json', '--setting-sources', 'project', '--strict-mcp-config', ...args], { cwd, env: { ...process.env, CLAUDE_CODE_PROMPT_CACHE_TTL: '5m' } })
+    going++
     let s = ''
     c.stdout.on('data', d => (s += d)); c.stderr.on('data', d => (s += d))
     c.stdin.end(prompt)
     c.on('close', () => {
+      going--
       if (/hit your/i.test(s)) return rej(new Error('usage limit hit, stopping'))
       try { const j = JSON.parse(s.slice(s.indexOf('{'))); spent += j.total_cost_usd || 0; res(j) } catch { rej(new Error('bad claude output: ' + s.slice(0, 300))) }
     })
@@ -207,4 +210,8 @@ async function main() {
   console.log(verdict.accept ? `ACCEPT: file ${path.join(run, 'candidate.diff')} with todo_add for the user to merge` : 'REJECT: ' + verdict.why)
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main().catch(e => { console.error(e.message); process.exit(1) })
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  // Switchboard stops a background job after 30 minutes with no output
+  setInterval(() => console.error(`still going: ${held} held for load${held ? ` ${loadNow()}` : ''}, ${going} running`), 600e3).unref()
+  main().catch(e => { console.error(e.message); process.exit(1) })
+}

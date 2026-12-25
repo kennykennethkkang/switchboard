@@ -1,6 +1,7 @@
 /** Usage limit pause: reset times from limit messages, the pause threshold and the resume order. */
 import type { Limit } from './types'
 import { LIMITS } from './progress'
+import { costOf } from './pricing'
 
 const zoned = (at: number, tz: string) => {
   // The wall clock in tz for instant at, read back as if UTC: the difference is tz's offset.
@@ -46,10 +47,24 @@ export function codexWait(text: string, windows: Limit[], resetMs: (v?: string) 
   return resets.length ? Math.max(...resets) - now : undefined
 }
 
-/** The window at or past pct, with its reset; undefined below it or with the pause off (pct null). */
-export function pauseDue(windows: Limit[], pct: number | null | undefined, resetMs: (v?: string) => number, now = Date.now()): { kind: string; percent: number; resetsAt?: number } | undefined {
+// One request of a chat or subagent at work: the mean over 100,000 of them, Nov 24 to Dec 23 2026.
+const REQUEST = { input: 0, output: 1000, cacheRead: 130_000, cacheWrite: 4000, thinking: 0 }
+// What each still sends once a pause is due: the request in flight, a few refused calls, the closing reply.
+const LAST_REQUESTS = 5
+const EARLIEST = 90
+
+/** The % that pauses the 5-hour window: pct, or lower when the last requests of the threads running (one model each) would pass 100%. */
+export function fiveHourAt(pct: number | null, models: (string | undefined)[], usdPerPercent = 1): number | null {
+  if (pct === null) return null
+  const usd = models.reduce((n, m) => n + LAST_REQUESTS * (costOf(m ?? 'opus', REQUEST) ?? costOf('opus', REQUEST)!), 0)
+  // shortcut: a rate under $1 is read as spend the feeds missed (claude -p, another device). Measure the plan if a small one pauses too late.
+  return Math.min(pct, Math.max(EARLIEST, Math.floor(100 - usd / Math.max(1, usdPerPercent))))
+}
+
+/** The window at or past pct (five for the 5-hour one), with its reset; undefined below it or with the pause off (pct null). */
+export function pauseDue(windows: Limit[], pct: number | null | undefined, resetMs: (v?: string) => number, now = Date.now(), five = pct): { kind: string; percent: number; resetsAt?: number } | undefined {
   if (pct === null || pct === undefined) return undefined
-  const hot = windows.filter(w => w.percentUsed >= pct).map(w => ({ kind: w.kind, percent: w.percentUsed, resetsAt: resetMs(w.resetsAt) }))
+  const hot = windows.filter(w => w.percentUsed >= (w.kind === 'five_hour' ? five ?? pct : pct)).map(w => ({ kind: w.kind, percent: w.percentUsed, resetsAt: resetMs(w.resetsAt) }))
     .filter(w => !Number.isFinite(w.resetsAt) || w.resetsAt > now)
   if (!hot.length) return undefined
   // The latest reset is the one that frees everything.

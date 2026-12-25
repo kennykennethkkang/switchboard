@@ -57,6 +57,15 @@ describe('tidy with Kenneth\'s words', () => {
     assert.deepEqual(out, { text: 'Tag the MiroFish run as BH and ping zorp.', unknown: ['zorp'] })
   })
 
+  it('says how the writer wants the chat to run, also when the text is kept as typed', async () => {
+    let sent = ''
+    const ctx = { vocab }, ask = (a: string) => async (p: string) => { sent = p; return a }
+    assert.equal((await tidyText('go on alone, i nap', ask('<tidied>Go on alone, I nap.</tidied><loop>autopilot</loop>'), 1000, ctx)).loop, 'autopilot')
+    assert.match(sent, /<loop> tags/)
+    assert.equal((await tidyText('fix src/a.ts pls', ask('<tidied>Fix it.</tidied><loop>turn</loop>'), 1000, ctx)).loop, 'turn')
+    assert.equal((await tidyText('fix the header', ask('<tidied>Fix the header.</tidied><loop>forever</loop>'), 1000, ctx)).loop, undefined)
+  })
+
   it('drops an unknown word Tidy rewrote (a typo) and a term the draft defines', async () => {
     const out = await tidyText('Os tjos done, also tira is traditional ira', reply('<tidied>Is this done? Also, tira is a traditional IRA.</tidied><defined>tira: traditional IRA</defined><unknown>tjos, tira</unknown>'), 1000, { vocab })
     assert.deepEqual(out, { text: 'Is this done? Also, tira is a traditional IRA.', defined: [{ word: 'tira', means: 'traditional IRA' }] })

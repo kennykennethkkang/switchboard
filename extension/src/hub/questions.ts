@@ -101,7 +101,7 @@ export function choiceProblem(ask: Ask, choice: Choice): string | undefined {
 
 export const askRegistered = (claudeJson: unknown) => !!(claudeJson as { mcpServers?: Record<string, unknown> } | undefined)?.mcpServers?.switchboard
 
-const FILES = ['ask-core.mjs', 'ask-server.mjs', 'chats.mjs', 'footer.mjs']
+const FILES = ['ask-core.mjs', 'ask-server.mjs', 'chats.mjs', 'footer.mjs', 'nemotron.md']
 
 /** Copies files from one folder to another, skipping any already the same. */
 export function copyChanged(from: string, dir: string, files: string[]): void {
@@ -118,7 +118,7 @@ export function copyChanged(from: string, dir: string, files: string[]): void {
 /** Copies the bundled ask server to ~/.claude/switchboard/ask when changed; register runs once while ~/.claude.json lacks it. */
 export function installAsk(from: string, home: string, register: (server: string) => void): string {
   const dir = path.join(home, '.claude', 'switchboard', 'ask')
-  copyChanged(from, dir, FILES)
+  copyChanged(from, dir, [...FILES, 'copy-main.mjs'])
   const server = path.join(dir, 'ask-server.mjs')
   let json: unknown
   try { json = JSON.parse(fs.readFileSync(path.join(home, '.claude.json'), 'utf8')) } catch { /* no file yet */ }

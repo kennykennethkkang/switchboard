@@ -51,6 +51,41 @@ describe('Codex footer', () => {
     assert.equal(running.children[2].props?.color, undefined)
   })
 
+  it('shows the model, how full the context is and the loop', () => {
+    const model = { display_name: 'GPT-6.1 Terra', reasoning_level: 'high' }
+    const head = (o: object) => label(footerTree({ now, chat: { name: 'Other' }, model, ...o }).children[0])
+    assert.equal(head({}), 'GPT-6.1 Terra high')
+    const context = { used_tokens: 180_000, context_window_size: 250_000 }
+    const row = footerTree({ now, model, context }).children[0]
+    assert.equal(label(row), 'GPT-6.1 Terra high · context 72%')
+    assert.deepEqual(row.children.flatMap((n: any) => n.props?.color ?? []), ['status-model', 'yellow'])
+    // Before the first reply Codex counts nothing; the hub's own reading stands in.
+    assert.equal(head({ context: { context_window_size: 250_000 }, chat: { fill: 0.91 } }), 'GPT-6.1 Terra high · context 91%')
+    assert.equal(head({ context: { used_tokens: 5, context_window_size: 0 } }), 'GPT-6.1 Terra high')
+    const H = 3_600_000
+    for (const [loop, want] of [
+      [{ onAt: now - H, autopilot: true, maxHours: 3 }, 'Autopilot 2h00m left'],
+      [{ onAt: now - 4 * H, autopilot: true, maxHours: 3 }, 'Autopilot wrapping up'],
+      [{ onAt: now - H, autopilot: true }, 'Autopilot on'],
+      [{ onAt: now - H, autopilot: true, maxHours: 3, stopAt: now }, 'Autopilot stops after this round'],
+      [{ onAt: now - H, maxHours: 3 }, 'Goal loop on for 1h00m'],
+      [now - 5 * 60_000, 'Goal loop on for 5m'],
+    ] as const) assert.equal(head({ loop }), `GPT-6.1 Terra high · ${want}`)
+    assert.equal(head({ chat: { checkBack: { everyMin: 30, count: 2 } } }), 'GPT-6.1 Terra high · Timer every 30m')
+    assert.equal(head({ chat: { checkBack: { everyMin: 30, count: 12 } } }), 'GPT-6.1 Terra high')
+    // A damaged entry drops the loop only.
+    for (const bad of [{ loop: {} }, { loop: { onAt: 'x', autopilot: true, maxHours: 3 } }, { loop: 'on' }, { chat: { checkBack: { everyMin: 'x', count: 0 } } }, { chat: { checkBack: {} } }]) assert.equal(head(bad), 'GPT-6.1 Terra high')
+    assert.equal(head({ loop: { onAt: now, autopilot: true, maxHours: 'x' } }), 'GPT-6.1 Terra high · Autopilot on')
+    // Only what is known, with no stray dot.
+    assert.equal(head({ model: undefined, loop: now - 5 * 60_000 }), 'Goal loop on for 5m')
+  })
+
+  it('keeps a gap between all parts: Codex joins neighbouring strings', () => {
+    const tree = footerTree({ ...full, ponytail: 'full', model: { display_name: 'GPT' }, context: { used_tokens: 1, context_window_size: 2 }, loop: now })
+    assert.equal(tree.children.length, 5)
+    for (const r of tree.children) assert.ok(r.children.every((n: any) => typeof n !== 'string'), label(r))
+  })
+
   it('shows a plain question without empty rows', () => {
     const tree = footerTree({ chat: { name: 'Other' }, progress: { question: 'Ready?' }, now })
     assert.deepEqual(tree.children.map(label), ['! Waiting on you Ready?'])
@@ -65,7 +100,13 @@ describe('Codex footer', () => {
 
   it('shows the ponytail level as plain text just before the mod count', () => {
     const usage = footerTree({ ...full, ponytail: 'full' }).children[3]
-    assert.deepEqual(usage.children.slice(-3), [{ type: 'spacer' }, 'ponytail full', '2 mods on'])
+    assert.deepEqual(usage.children.slice(-3).map((n: any) => n.type === 'spacer' ? n.type : label(n)), ['spacer', 'ponytail full', '2 mods on'])
+  })
+
+  it('leaves the Codex limits out of a Nemotron chat, which does not use them', () => {
+    const tree = footerTree({ ...full, chat: { ...chat, nemotron: 'nvidia:nemotron-a' } })
+    assert.doesNotMatch(label(tree), /Codex 5h/)
+    assert.match(label(tree), /Claude 5h/)
   })
 
   it('uses saved Codex windows without a snapshot and zeros expired windows', () => {

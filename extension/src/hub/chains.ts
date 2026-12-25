@@ -13,6 +13,7 @@ import { writeJsonAtomic } from '../hook-entries'
 import { withLock } from '../fs-utils'
 import { chainBase, chainVersion, inWorkspace, projectName } from './projects'
 import { isAi } from './ais'
+import { isLocal } from './nemotron'
 import type { AiId, ArchivedChat, ChatRow, DailyTrend, TrendValue } from './types'
 
 const FILE = path.join(os.homedir(), '.claude', 'switchboard', 'chains.json')
@@ -41,9 +42,12 @@ const FULL = 0.9
 
 const WAIT_CAP_MS = 30 * 60 * 1000
 
-/** Full Codex chats (90% or more) in this window, active in the last ten minutes and not handed off yet. */
+/**
+ * Full Codex chats (90% or more) in this window, active in the last ten minutes and not handed off yet. A local Nemotron
+ * starts a third full or more, so Codex compacts it instead; only one still over its window after that, as a long loop gets, moves on.
+ */
 export const fullCodex = (chats: ChatRow[], done: Set<string>, workspace: string | undefined, now = Date.now()) =>
-  chats.filter(c => c.ai === 'codex' && (c.fill ?? 0) >= FULL && now - (c.updatedAt ?? 0) < RECENT_MS && !done.has(c.sessionId) && inWorkspace(c.cwd, workspace))
+  chats.filter(c => c.ai === 'codex' && (c.fill ?? 0) >= (isLocal(c.nemotron) ? 1 : FULL) && now - (c.updatedAt ?? 0) < RECENT_MS && !done.has(c.sessionId) && inWorkspace(c.cwd, workspace))
 
 /**
  * The full Codex chats to hand off now: those with no open turn, or that waited 30 minutes on one.
@@ -152,10 +156,10 @@ export function recordArchive(row: ArchivedChat, file = ARCHIVE): void {
 }
 
 /** A chat as an archive row, archived by Kenneth or ended on its own. */
-export function archiveRow(c: { sessionId: string; ai?: AiId; name?: string; cwd: string; costUsd?: number }, startedAt?: number, ended?: boolean, now = Date.now()): ArchivedChat {
+export function archiveRow(c: { sessionId: string; ai?: AiId; nemotron?: string; name?: string; cwd: string; costUsd?: number }, startedAt?: number, ended?: boolean, now = Date.now()): ArchivedChat {
   const name = c.name?.trim() || projectName(c.cwd)
   return {
-    sessionId: c.sessionId, ai: c.ai ?? 'claude', name, origin: chainBase(name) ?? name, version: chainVersion(name), cwd: c.cwd, project: projectName(c.cwd),
+    sessionId: c.sessionId, ai: c.ai ?? 'claude', ...(c.nemotron ? { nemotron: c.nemotron } : {}), name, origin: chainBase(name) ?? name, version: chainVersion(name), cwd: c.cwd, project: projectName(c.cwd),
     ...(startedAt ? { startedAt } : {}), ...(c.costUsd !== undefined ? { costUsd: c.costUsd } : {}), archivedAt: now, ...(ended ? { ended: true as const } : {}),
   }
 }

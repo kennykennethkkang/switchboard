@@ -33,11 +33,12 @@ export function decide(base: string | undefined, l: string | undefined, r: strin
   return l === undefined ? 'pull' : r === undefined ? 'push' : both
 }
 
-export type KeyedKind = 'top' | 'company'
+export type KeyedKind = 'top' | 'company' | 'ideas'
 /** Rewrites absolute-path keys of a prefs json; names with no entry in map stay. */
 export function rekey(kind: KeyedKind, text: string, map: (k: string) => string): string {
   try {
     const j = JSON.parse(text)
+    if (kind === 'ideas') return Array.isArray(j) ? JSON.stringify(j.map(i => typeof i?.project === 'string' ? { ...i, project: map(i.project) } : i), null, 2) + '\n' : text
     // Two names that map to one key: the first takes it, the rest stay as they are.
     const swap = (o: Record<string, unknown>) => {
       const out: Record<string, unknown> = {}
@@ -52,13 +53,42 @@ export function rekey(kind: KeyedKind, text: string, map: (k: string) => string)
   } catch { return text }
 }
 
-export type Local = { abs: string; root: string; keyed?: KeyedKind }
-export type Mapping = { list(): Map<string, Local>; resolve(rel: string): Local | undefined; toKey(p: string): string; toPath(k: string): string; /** key -> memory dir */ dirs: Record<string, string> }
-export type MapInput = { projects: { path: string; remote?: string }[]; claudeProjects: string; vault: string; sbDir: string; jev?: string; /** The research library; sbDir/research when unset. */ research?: string }
+/** A settings file cut short by a crash: it must not travel. */
+const broken = (b: Buffer, kind?: KeyedKind) => { try { const j = JSON.parse(b.toString('utf8')); return kind === 'ideas' && !Array.isArray(j) } catch { return true } }
 
-const PLAIN = ['groups.json', 'ask-mode.json', 'smart-learned.json']
+type Idea = { id: string; updatedAt?: number }
+/** Two computers' ideas as one list: of one edited on both the later edit, and none that one side deleted and the other left alone. base '' for none. */
+function allIdeas(repo: string, here: string, base: string): string {
+  const by = (t: string) => new Map((JSON.parse(t) as Idea[]).map(i => [i.id, i]))
+  const r = by(repo), l = by(here), had = by(base || '[]')
+  const all = [...new Set([...r.keys(), ...l.keys()])].flatMap(id => {
+    const a = r.get(id), b = l.get(id)
+    if (a && b) return [(b.updatedAt ?? 0) > (a.updatedAt ?? 0) ? b : a]
+    return JSON.stringify(a ?? b) === JSON.stringify(had.get(id)) ? [] : [(a ?? b)!]
+  })
+  return JSON.stringify(all, null, 2) + '\n'
+}
+
+/** Switches of two computers that never synced them: one left at its default gives way. */
+function joinSwitches(repo: string, here: string, defaults: Record<string, unknown>): string {
+  const r = JSON.parse(repo), l = JSON.parse(here)
+  const atDefault = (k: string) => JSON.stringify(r[k]) === JSON.stringify(defaults[k] ?? null)
+  return JSON.stringify({ ...r, ...Object.fromEntries(Object.entries(l).filter(([k]) => !(k in r) || atDefault(k))) }, null, 2) + '\n'
+}
+
+/** own: made on this computer, so it is only ever sent. send: what may leave this computer; undefined holds the file back. */
+export type Local = { abs: string; root: string; keyed?: KeyedKind; own?: boolean; send?: (text: string) => string | undefined; /** The repo's and this computer's copy as one, on a first sync. */ join?: (repo: string, here: string) => string }
+export type Mapping = { list(): Map<string, Local>; resolve(rel: string): Local | undefined; toKey(p: string): string; toPath(k: string): string; /** key -> memory dir */ dirs: Record<string, string> }
+export type MapInput = { projects: { path: string; remote?: string }[]; claudeProjects: string; vault: string; sbDir: string; jev?: string; /** The research library; sbDir/research when unset. */ research?: string; /** Workbench's change records, those of other computers in elsewhere; send: the part that travels, undefined for one that holds a secret. */ adjustments?: { dir: string; elsewhere: string; send: (text: string) => string | undefined }; /** False for a text that holds a key. */ keyless?: (text: string) => boolean; /** Of the switches in controls.json. */ defaults?: Record<string, unknown> }
+
+const PLAIN = ['groups.json', 'smart-learned.json', 'vocab.json', 'testing/profiles.json']
 const RESEARCH_STATE = new Set(['.folders.json', '.asks.json', '.seen.json', '.claims', '.trash'])
-const KEYED: Record<string, KeyedKind> = { 'colors.json': 'top', 'todo-sync.json': 'top', 'company.json': 'company' }
+const hidden = (rel: string) => rel.split(/[\\/]/).some(s => s.startsWith('.'))
+/** Reports and their state only: research chats also leave PDFs and pages in the library. */
+const researchFile = (f: string) => { const top = f.split('/')[0]; return RESEARCH_STATE.has(top) ? !hidden(f.slice(1)) : !hidden(f) && /^[^/]+\/(?!index\.md$)[^/]+\.md$/.test(f) }
+const KEYED: Record<string, KeyedKind> = { 'colors.json': 'top', 'todo-sync.json': 'top', 'company.json': 'company', 'controls.json': 'company', 'ideas.json': 'ideas' }
+// Typed by hand, so a pasted key is checked for.
+const TYPED = new Set(['ideas.json', 'vocab.json', 'testing/profiles.json'])
 const slugOf = (p: string) => p.replace(/[^a-zA-Z0-9]/g, '-')
 
 /** keep: hidden names at the top of base that travel too. */
@@ -102,18 +132,25 @@ export function buildMapping(o: MapInput): Mapping {
   const safe = (r: string) => !/^([a-zA-Z]:|[\\/])/.test(r) && !r.split(/[\\/]/).some(s => s === '..' || s === '' || /^[a-zA-Z]:/.test(s)) && !isSecret(r)
   const resolve = (rel: string): Local | undefined => {
     if (!safe(rel)) return undefined
-    if (rel.startsWith('vault/')) return { abs: path.join(o.vault, rel.slice(6)), root: o.vault }
+    if (rel.startsWith('vault/')) return hidden(rel) ? undefined : { abs: path.join(o.vault, rel.slice(6)), root: o.vault }
     // Jev presets name private projects, so they travel here instead of the public kit
-    if (rel.startsWith('jev/')) return o.jev ? { abs: path.join(o.jev, rel.slice(4)), root: o.jev } : undefined
+    if (rel.startsWith('jev/')) return o.jev && !hidden(rel) ? { abs: path.join(o.jev, rel.slice(4)), root: o.jev } : undefined
     if (rel.startsWith('prefs/')) {
       const n = rel.slice(6)
-      if (n.startsWith('research/')) return { abs: path.join(research, n.slice(9)), root: research }
-      if (PLAIN.includes(n)) return { abs: path.join(o.sbDir, n), root: o.sbDir }
-      return KEYED[n] ? { abs: path.join(o.sbDir, n), root: o.sbDir, keyed: KEYED[n] } : undefined
+      if (n.startsWith('adjustments/')) {
+        // The record only: the file copies beside it are for an undo on the computer that made the change.
+        const a = o.adjustments
+        if (!a || !/^adjustments\/[a-z0-9-]+\/record\.json$/.test(n)) return undefined
+        const id = n.split('/')[1], root = fs.existsSync(path.join(a.dir, id)) ? a.dir : a.elsewhere
+        return { abs: path.join(root, id, 'record.json'), root, ...(root === a.dir ? { own: true, send: a.send } : {}) }
+      }
+      if (n.startsWith('research/')) return researchFile(n.slice(9)) ? { abs: path.join(research, n.slice(9)), root: research } : undefined
+      if (!PLAIN.includes(n) && !KEYED[n]) return undefined
+      return { abs: path.join(o.sbDir, n), root: o.sbDir, keyed: KEYED[n], ...(TYPED.has(n) ? { send: t => o.keyless?.(t) === false ? undefined : t } : {}), ...(n === 'controls.json' && o.defaults ? { join: (r: string, l: string) => joinSwitches(r, l, o.defaults!) } : {}) }
     }
     if (rel.startsWith('memory/')) {
       const key = [...memory.keys()].filter(k => rel.startsWith(`memory/${k}/`)).sort((a, b) => b.length - a.length)[0]
-      return key ? { abs: path.join(memory.get(key)!, rel.slice(8 + key.length)), root: memory.get(key)! } : undefined
+      return key && !hidden(rel.slice(8 + key.length)) ? { abs: path.join(memory.get(key)!, rel.slice(8 + key.length)), root: memory.get(key)! } : undefined
     }
   }
   const list = () => {
@@ -122,8 +159,8 @@ export function buildMapping(o: MapInput): Mapping {
     for (const [key, dir] of memory) walk(dir).forEach(f => add(`memory/${key}/${f}`))
     walk(o.vault).forEach(f => add(`vault/${f}`))
     if (o.jev) walk(o.jev).forEach(f => add(`jev/${f}`))
-    // Reports and their state only: research chats also leave PDFs and pages in the library.
-    walk(research, undefined, RESEARCH_STATE).filter(f => RESEARCH_STATE.has(f.split('/')[0]) || /^[^/]+\/(?!index\.md$)[^/]+\.md$/.test(f)).forEach(f => add(`prefs/research/${f}`))
+    if (o.adjustments) for (const d of [o.adjustments.elsewhere, o.adjustments.dir]) walk(d).forEach(f => add(`prefs/adjustments/${f}`))
+    walk(research, undefined, RESEARCH_STATE).forEach(f => add(`prefs/research/${f}`))
     for (const n of [...PLAIN, ...Object.keys(KEYED)]) if (fs.existsSync(path.join(o.sbDir, n))) add(`prefs/${n}`)
     for (const rel of [...m.keys()]) { try { if (fs.lstatSync(m.get(rel)!.abs).isSymbolicLink()) m.delete(rel) } catch { m.delete(rel) } }
     return m
@@ -135,7 +172,8 @@ export type SyncState = { lastCommit?: string; last?: number; files: Record<stri
 /** The token for git's http.extraHeader through env, so it never shows in a process list. */
 export const authEnv = (token: string) => ({ GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'http.extraHeader', GIT_CONFIG_VALUE_0: `Authorization: Basic ${Buffer.from(`x-access-token:${token}`).toString('base64')}` })
 export type SyncOpts = { repoDir: string; remote: string; authEnv?: Record<string, string>; map: Mapping; stateFile: string; backupDir: string; host: string; now?: () => Date }
-export type SyncResult = { pushed: number; pulled: number; merged: number; removed: number; committed: boolean }
+/** held: files that stayed here for a key in them. */
+export type SyncResult = { pushed: number; pulled: number; merged: number; removed: number; committed: boolean; held: string[] }
 
 const readState = (f: string): SyncState => { try { return { files: {}, ...JSON.parse(fs.readFileSync(f, 'utf8')) } } catch { return { files: {} } } }
 const read = (f: string) => { try { return fs.readFileSync(f) } catch { return undefined } }
@@ -149,7 +187,7 @@ export async function runSync(o: SyncOpts, retry = true): Promise<SyncResult> {
   // An empty hooks dir: Switchboard's chat guard never lands in or blocks this repo.
   const hooks = path.join(o.repoDir, '.git', 'no-hooks')
   fs.mkdirSync(hooks, { recursive: true })
-  for (const [k, v] of [['core.hooksPath', hooks], ['user.name', 'Switchboard'], ['user.email', 'switchboard@localhost'], ['commit.gpgsign', 'false'], ['remote.origin.url', o.remote]]) await git(['config', k, v])
+  for (const [k, v] of [['core.hooksPath', hooks], ['core.symlinks', 'false'], ['user.name', 'Switchboard'], ['user.email', 'switchboard@localhost'], ['commit.gpgsign', 'false'], ['remote.origin.url', o.remote]]) await git(['config', k, v])
   const remoteHas = (await git(['ls-remote', '--heads', 'origin', 'main'], true)).trim() !== ''
   if (remoteHas) { await git(['fetch', '-q', 'origin', '+main:refs/remotes/origin/main'], true); await git(['reset', '-q', '--hard', 'origin/main']); await git(['clean', '-qfd']) }
   else { wipe(o.repoDir); await git(['update-ref', '-d', 'HEAD']).catch(() => '') }
@@ -173,7 +211,7 @@ export async function runSync(o: SyncOpts, retry = true): Promise<SyncResult> {
     fs.mkdirSync(path.dirname(to), { recursive: true })
     fs.copyFileSync(abs, to)
   }
-  const res: SyncResult = { pushed: 0, pulled: 0, merged: 0, removed: 0, committed: false }
+  const res: SyncResult = { pushed: 0, pulled: 0, merged: 0, removed: 0, committed: false, held: [] }
   const baseText = async (rel: string) => state.lastCommit ? await git(['show', `${state.lastCommit}:${rel}`]).catch(() => '') : ''
 
   // Nothing is read or written through a symlink, in the file or any folder between it and its root.
@@ -187,18 +225,31 @@ export async function runSync(o: SyncOpts, retry = true): Promise<SyncResult> {
     const loc = local.get(rel) ?? o.map.resolve(rel)
     if (!loc || !clear(loc)) continue
     const rp = path.join(o.repoDir, rel)
-    const raw = read(loc.abs)
-    const lBuf = raw && (loc.keyed ? Buffer.from(rekey(loc.keyed, raw.toString('utf8'), o.map.toKey)) : raw)
-    const rBuf = read(rp)
-    const md = rel.endsWith('.md')
-    const moved = dirMoved(rel)
-    const act = decide(moved ? undefined : state.files[rel], lBuf && sha(lBuf), rBuf && sha(rBuf), md)
     const toRepo = (t: Buffer) => { fs.mkdirSync(path.dirname(rp), { recursive: true }); fs.writeFileSync(rp, t) }
     const toLocal = (t: Buffer) => { fs.mkdirSync(path.dirname(loc.abs), { recursive: true }); fs.writeFileSync(loc.abs, loc.keyed ? rekey(loc.keyed, t.toString('utf8'), o.map.toPath) : t) }
+    const here = read(loc.abs), rBuf = read(rp), json = rel.startsWith('prefs/') && rel.endsWith('.json'), badRepo = json && !!rBuf && broken(rBuf, loc.keyed)
+    if (json && here && broken(here, loc.keyed)) {
+      if (rBuf && !badRepo && !loc.own) { backup(loc.abs, rel); toLocal(rBuf); res.pulled++ }
+      continue
+    }
+    const sent = here && loc.send?.(here.toString('utf8'))
+    if (here && loc.send && sent === undefined) { res.held.push(rel); continue }
+    const raw = sent === undefined ? here : Buffer.from(sent)
+    const lBuf = raw && (loc.keyed ? Buffer.from(rekey(loc.keyed, raw.toString('utf8'), o.map.toKey)) : raw)
+    if (badRepo) { if (lBuf) { toRepo(lBuf); res.pushed++ } continue }
+    const md = rel.endsWith('.md')
+    const moved = dirMoved(rel), base = moved ? undefined : state.files[rel]
+    const act = loc.own ? (lBuf && !(rBuf && lBuf.equals(rBuf)) ? 'push' : 'none') : decide(base, lBuf && sha(lBuf), rBuf && sha(rBuf), md)
     if (act === 'push') { toRepo(lBuf!); res.pushed++ }
-    else if (act === 'pull') { if (raw && loc.keyed) backup(loc.abs, rel); toLocal(rBuf!); res.pulled++ }
+    else if (act === 'pull') { if (here && json) backup(loc.abs, rel); toLocal(rBuf!); res.pulled++ }
     else if (act === 'removeLocal') { backup(loc.abs, rel); fs.rmSync(loc.abs); res.removed++ }
     else if (act === 'removeRepo') { fs.rmSync(rp); res.removed++ }
+    else if (act === 'remoteWins' && (loc.keyed === 'ideas' || (loc.join && base === undefined))) {
+      const [r, l] = [rBuf!.toString('utf8'), lBuf!.toString('utf8')], was = loc.join ? '' : await baseText(rel)
+      // The last commit can be newer than what this computer last had, when the file was held back.
+      const both = Buffer.from(loc.join ? loc.join(r, l) : allIdeas(r, l, was && sha(was) === base ? was : ''))
+      backup(loc.abs, rel); toRepo(both); toLocal(both); res.merged++
+    }
     else if (act === 'remoteWins') { backup(loc.abs, rel); toLocal(rBuf!); res.merged++ }
     else if (act === 'merge') {
       // shortcut: with no base the union keeps both copies whole, so shared lines can double; upgrade if it shows up.
@@ -223,6 +274,8 @@ export async function runSync(o: SyncOpts, retry = true): Promise<SyncResult> {
   }
   const files: Record<string, string> = {}
   for (const f of walkAll(o.repoDir)) files[f] = sha(fs.readFileSync(path.join(o.repoDir, f)))
+  // Not synced, so what came in the meantime still counts as news for it.
+  for (const f of res.held) if (state.files[f]) files[f] = state.files[f]; else delete files[f]
   fs.mkdirSync(path.dirname(o.stateFile), { recursive: true })
   fs.writeFileSync(o.stateFile, JSON.stringify({ ...state, lastCommit: head || undefined, last: Date.now(), files, remote: o.remote, dirs }, null, 2))
   return res

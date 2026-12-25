@@ -44,23 +44,62 @@ function deadEnds(plan: string): string[] {
   return rows
 }
 
-// ~1,250 tokens, plus what is never cut: the last request, open tasks, running work and errors.
+// ~1,250 tokens, plus what is never cut: the last request, the wrap-up's lists, open tasks, running work and errors.
 const NOTE_BUDGET = 5_000
 // [dead ends, files touched, earlier requests, subagent results] kept at each step.
 const TRIMS: Array<[number, number, number, number]> = [[5, 40, 5, 8], [3, 15, 3, 4], [1, 5, 1, 2], [0, 0, 0, 0]]
 const REQUEST_MAX = 300
 const openLine = (t: Task) => `- [ ] ${t.subject} (${t.status.replace('_', ' ')})`
 
-export type Summary = { goal?: string; tests?: string; decisions?: string[]; next?: string }
+// The wrap-up's lists: key, its line in the reply, what goes under it, its section in the note.
+export const LISTS = [
+  ['rules', 'Rules', '- <each limit or wish the user set that still holds, in their words>', 'Rules from the user'],
+  ['done', 'Done', '- <finished part>: <the check that proved it>', 'Done, with its check'],
+  ['notDone', 'Not done', '- <open part>: <where it stands>', 'Not done'],
+  ['decisions', 'Decisions', '- <pick>: <why>', 'Decisions'],
+  ['ruledOut', 'Ruled out', '- <what failed or was dropped>: <why>', 'Ruled out'],
+  ['files', 'Files', '- <path or exact command>: <what it is for>', 'Files and commands'],
+  ['results', 'Results', '- <each measured number the work leans on>', 'Results'],
+] as const
+type ListKey = (typeof LISTS)[number][0]
+export type Summary = { goal?: string; tests?: string; next?: string } & Partial<Record<ListKey, string[]>>
+
+const ONES = ['goal', 'tests', 'next'] as const
+const LABEL = new RegExp(`^(?:#+ )?\\**(${[...ONES, ...LISTS.map(l => l[1])].join('|')})\\**:\\**[ \\t]*(.*)$`, 'i')
+// An empty answer, or a line of the prompt quoted back.
+const BLANK = /^(?:none\.?|<.*>)$/i
+const ROWS_MAX = 20
+const ROW_MAX = 500
+
+function fieldsOf(lines: string[]): Summary | undefined {
+  const s: Summary = {}
+  let rows: string[] | undefined
+  for (const line of lines) {
+    const [, label, rest = ''] = LABEL.exec(line) ?? []
+    if (label) {
+      const name = label.toLowerCase()
+      const one = ONES.find(k => k === name)
+      // The last one written counts: a reply may quote the prompt first.
+      rows = undefined
+      if (one) s[one] = rest.trim()
+      else rows = s[LISTS.find(l => l[1].toLowerCase() === name)![0]] = rest.trim() ? [rest.trim()] : []
+      continue
+    }
+    const item = /^[ \t]*(?:[-*]|\d+[.)]) (.*)$/.exec(line)?.[1]?.trim()
+    if (rows && item) rows.push(item)
+    else if (rows?.length && /^[ \t]+\S/.test(line)) rows.push(`${rows.pop()} ${line.trim()}`)
+  }
+  const set = Object.entries(s).map(([k, v]) => [k, typeof v === 'string' ? (BLANK.test(v) ? '' : v) : v.filter(x => !BLANK.test(x))] as const).filter(([, v]) => v.length)
+  return set.length ? Object.fromEntries(set) : undefined
+}
 
 /** The fixed lines the wrap-up turn ends with; undefined when it wrote none. */
 export function summaryOf(answer: string): Summary | undefined {
-  const one = (k: string) => new RegExp(`^${k}:[ \\t]*(\\S.*)$`, 'mi').exec(answer)?.[1]?.trim()
-  const block = /^Decisions:[ \t]*\n((?:[ \t]*- .*(?:\n|$))+)/mi.exec(answer)?.[1]
-  const decisions = block?.split('\n').map(l => l.trim().replace(/^- /, '')).filter(Boolean)
-  const s: Summary = { goal: one('Goal'), tests: one('Tests'), next: one('Next'), ...(decisions?.length ? { decisions } : {}) }
-  const set = Object.entries(s).filter(([, v]) => v !== undefined)
-  return set.length ? Object.fromEntries(set) : undefined
+  const text = answer.replace(/\r\n/g, '\n')
+  const fence = /^```[\s\S]*?^```[ \t]*$/gm
+  // Code blocks are skipped, unless the wrap-up itself is in one: then the block with the most fields is it.
+  return fieldsOf(text.replace(fence, '').split('\n'))
+    ?? (text.match(fence) ?? []).flatMap(b => fieldsOf(b.split('\n')) ?? []).sort((a, b) => Object.keys(b).length - Object.keys(a).length)[0]
 }
 
 export function handoffNote(o: {
@@ -77,12 +116,17 @@ export function handoffNote(o: {
   const files = (o.changed ?? []).map(l => l.slice(3).trim()).filter(Boolean)
   const results = o.results ?? []
   const quote = (t: string) => t.split('\n').map(l => `> ${l}`)
-  const cut = (t: string) => (t.length > REQUEST_MAX ? `${t.slice(0, REQUEST_MAX)} (cut, see transcript)` : t)
+  const cut = (t: string, max = REQUEST_MAX) => (t.length > max ? `${t.slice(0, max)} (cut, see transcript)` : t)
   // The last request has its own section; the list does not repeat it.
   const asked = o.ask !== undefined && o.requests?.at(-1) === o.ask ? o.requests.slice(0, -1) : o.requests ?? []
   const open = [...tasks.filter(t => t.status !== 'completed').map(openLine), ...plan.map(t => `- Task ${t.n}: ${t.title} (${t.done} of ${t.total} steps done)`)]
   const done = tasks.filter(t => t.status === 'completed').length
   const s = o.summary ?? {}
+  const rowsOf = (k: ListKey) => {
+    const all = s[k] ?? []
+    return [...all.slice(0, ROWS_MAX).map(x => `- ${cut(x, ROW_MAX)}`), ...(all.length > ROWS_MAX ? [`${all.length - ROWS_MAX} more, see transcript`] : [])]
+  }
+  const listed = (keys: readonly ListKey[]) => LISTS.filter(([k]) => keys.includes(k) && s[k]?.length).flatMap(([k, , , title]) => ['', `## ${title}`, '', ...rowsOf(k)])
   const firstAsk = (o.requests?.[0] ?? o.ask ?? '').split('\n')[0]?.slice(0, 200)
   const build = ([deadCap, filesCap, asksCap, resultsCap]: [number, number, number, number]) => {
     const lines = [
@@ -92,9 +136,11 @@ export function handoffNote(o: {
     ]
     if (o.ask) lines.push('', '## Last request, verbatim', '', ...quote(o.ask))
     lines.push('', '## Goal', '', s.goal ?? (firstAsk || 'see the last request'))
+    lines.push(...listed(['rules']))
     lines.push('', '## State', '', `- Folder: ${o.cwd}`, `- Branch: ${o.branch ?? 'unknown'}`, `- Plan: ${o.planPath ?? 'none'}`, `- Tests last run: ${s.tests ?? 'unknown, run them first'}`)
-    const why = [...(s.decisions ?? []).map(d => `- ${d}`), ...picked]
+    const why = [...rowsOf('decisions'), ...picked]
     if (why.length) lines.push('', '## Decisions', '', ...why)
+    lines.push(...listed(['done', 'notDone', 'ruledOut', 'files', 'results']))
     // A chat that never used the task tools records none: say so, so the next chat looks elsewhere.
     const none = tasks.length || plan.length ? '- none' : '- none recorded (task tools may be missing in that chat); check Subagent results and Next action'
     lines.push('', '## Open tasks', '', ...(o.stopped ?? []).map(a => `- stopped: ${a} (cut off by TaskStop, check what it finished)`), ...(open.length ? open : [none]))
@@ -120,7 +166,7 @@ export function handoffNote(o: {
     )
     return redact(lines.join('\n'))
   }
-  const kept = (o.ask?.length ?? 0) + (o.errors ?? []).join('\n').length + open.join('\n').length + (o.running ?? []).join('\n').length
+  const kept = LISTS.flatMap(([k]) => rowsOf(k)).join('\n').length + (o.ask?.length ?? 0) + (o.errors ?? []).join('\n').length + open.join('\n').length + (o.running ?? []).join('\n').length
   let note = ''
   for (const caps of TRIMS) {
     note = build(caps)

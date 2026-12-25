@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
-import { applyStarts, hideSecrets, applyPrompt, ensureWorkbench, listChanges, listSuggestions, skipAction, undoChange, WORKBENCH_NOTE } from '../src/hub/adjustments'
+import { applyStarts, hideSecrets, hasKey, sharedRecord, applyPrompt, ensureWorkbench, listChanges, listSuggestions, skipAction, undoChange, WORKBENCH_NOTE } from '../src/hub/adjustments'
 import type { Change, ReportAction } from '../src/hub/types'
 
 const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'sb-adjust-test-'))
@@ -124,4 +124,20 @@ describe('hideSecrets', () => {
     }
     assert.equal(hideSecrets('defaults write com.apple.dock autohide -bool false'), 'defaults write com.apple.dock autohide -bool false')
   })
+})
+
+it('a synced change record leaves its commands and output here, and one that names a password stays whole', () => {
+  const rec = { id: 'x', title: 'Set scale', why: 'Research', area: 'mac', target: 'Display', device: 'Mac', status: 'applied', at: 1, sessionId: 's', files: [{ path: '/etc/hosts', before: 'a'.repeat(64), after: 'b'.repeat(64) }], check: { out: 'curl -u kenny:hunter2222' }, undo: { argv: ['sshpass', '-p', 'hunter2222'] }, problem: 'x' }
+  assert.deepEqual(JSON.parse(sharedRecord(JSON.stringify(rec))!), { id: 'x', title: 'Set scale', why: 'Research', area: 'mac', target: 'Display', device: 'Mac', status: 'applied', at: 1, files: [{ path: '/etc/hosts' }] })
+  for (const title of ['Turn on token saver limits', 'Use a password manager']) assert.ok(sharedRecord(JSON.stringify({ ...rec, title })))
+  for (const why of ['export DB_PASSWORD="hunter22"', 'curl https://kenny:hunter22@x.com']) assert.equal(sharedRecord(JSON.stringify({ ...rec, why })), undefined)
+  assert.equal(sharedRecord('not json'), undefined)
+})
+
+it('hasKey knows the key shapes, not prose about them', () => {
+  const x = 'x1Y2'.repeat(9)
+  for (const s of ['AIza' + x, 'sk_live_' + x, 'npm' + '_' + x, 'hf' + '_' + x, 'glpat' + '-' + x, 'https://hooks.slack.com/services/T0/B0/' + x, 'sk-' + x]) assert.ok(hasKey(s), s)
+  for (const s of ['DB_PASSWORD=hunter2222', 'login is kenny, password: hunter2222', 'curl https://kenny:hunter22@x.com']) assert.ok(hasKey([{ note: s }]), s)
+  assert.ok(hasKey({ words: { 'wifi password': 'hunter2222' } }))
+  for (const s of ['A token saver, and a secret check for the password page', 'https://notion.so/Page-' + '0a1b2c3d'.repeat(4), 'commit ' + 'ab12c'.repeat(8)]) assert.ok(!hasKey([{ note: s }]), s)
 })

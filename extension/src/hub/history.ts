@@ -94,6 +94,7 @@ export class HistoryScanner {
 
   moveOldCache(): Promise<void> { return this.reports.moveOldCache() }
   report(now = Date.now()): Promise<UsageReport> { return this.reports.report(now) }
+  limitShare(...a: Parameters<UsageScanner['limitShare']>) { return this.reports.limitShare(...a) }
 
   // Overlapping scans share tally offsets, so they share one run.
   scan(now = Date.now()): Promise<{ history: DayUsage[]; sessions: SessionRow[] }> {

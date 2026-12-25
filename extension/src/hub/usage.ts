@@ -5,14 +5,15 @@ import { writeJsonAtomic } from '../fs-utils'
 import { projectName } from './projects'
 import { costOf, costSplit, type UsageTokens } from './pricing'
 
-export type UsageRow = UsageTokens & { day: string; ai: 'claude' | 'codex'; model: string; project: string; role: string; calls: number; searches: number; costUsd: number; split: { input: number; output: number; cacheRead: number; cacheWrite: number; search: number }; savedUsd: number; unpriced?: true }
-export type UsageChat = { sessionId: string; ai: 'claude' | 'codex'; label: string; project: string; startedAt: number; lastAt: number; agents: number; models: string[]; days: Record<string, { costUsd: number; tokens: number; calls: number }> }
+export type UsageRow = UsageTokens & { day: string; ai: 'claude' | 'codex' | 'nemotron'; model: string; project: string; role: string; calls: number; searches: number; costUsd: number; split: { input: number; output: number; cacheRead: number; cacheWrite: number; search: number }; savedUsd: number; unpriced?: true }
+export type UsageChat = { sessionId: string; ai: 'claude' | 'codex' | 'nemotron'; label: string; project: string; startedAt: number; lastAt: number; agents: number; models: string[]; days: Record<string, { costUsd: number; tokens: number; calls: number }> }
 export type UsageReport = { at: number; from: string; rows: UsageRow[]; chats: UsageChat[]; since?: number }
 type RecordTuple = [id: string, at: number, model: string, input: number, output: number, cacheRead: number, cacheWrite: number, thinking: number, write5m: number, write1h: number, searches: number, speed?: string]
 type ParserState = { project?: string; cwd?: string; model?: string; role?: string; sessionId?: string; label?: string; lastTotal?: string; counter?: number; agentType?: string; metaRead?: boolean }
 type FileCache = { offset: number; mtimeMs: number; records: RecordTuple[]; pending?: string; state: ParserState }
 type Cache = { version: 2; files: Record<string, FileCache>; writtenAt: number }
 const IDLE_MS = 10 * 60_000
+const SHARE_MIN = 5
 const dayKey = (n: number) => { const d = new Date(n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 const obj = (v: unknown): v is Record<string, any> => typeof v === 'object' && v !== null
 const cleanN = (v: unknown) => typeof v === 'number' && Number.isFinite(v) ? v : 0
@@ -118,6 +119,31 @@ export class UsageScanner {
     this.idle.unref?.()
     return report
   }
+  /**
+   * The % of a 5 hour limit these chats took between from and to; over 100 when a run crossed windows. What one percent costs
+   * is read off the open window, every chat counted, so there is none until that window has 5%.
+   */
+  async limitShare(ids: string[], ai: 'claude' | 'codex', from: number, to: number, w: { percentUsed: number; resetsAt: number }): Promise<number | undefined> {
+    if (w.percentUsed < SHARE_MIN || !(w.resetsAt > to)) return undefined
+    await this.report()
+    const own = new Set(ids), opened = w.resetsAt - 5 * 3_600_000, calls = new Map<string, { at: number; usd: number; own: boolean }>()
+    for (const [file, { state, records }] of Object.entries(this.cache.files)) {
+      const mine = own.has(sessionOf(file, state))
+      for (const [id, at, model, input, output, cacheRead, cacheWrite, thinking, write5m, write1h, searches, speed] of records) {
+        if (at > to || at < Math.min(from, opened) || aiOf(id, model) !== ai) continue
+        // A resumed or forked chat's file repeats the calls of the chat before it.
+        const seen = calls.get(id)
+        if (seen) { seen.own ||= mine; continue }
+        calls.set(id, { at, own: mine, usd: costOf(model, { input, output, cacheRead, cacheWrite, thinking }, { cacheWrite5m: write5m || undefined, cacheWrite1h: write1h || undefined, searches, speed }) ?? 0 })
+      }
+    }
+    let run = 0, open = 0
+    for (const c of calls.values()) {
+      if (c.own && c.at >= from) run += c.usd
+      if (c.at >= opened) open += c.usd
+    }
+    return run && open ? run / (open / w.percentUsed) : undefined
+  }
   private save(now: number): void {
     if (!this.unsaved) return
     this.unsaved = false
@@ -197,15 +223,18 @@ function codexLine(line: string, file: string, offset: number, entry: FileCache)
   const input = Math.max(0, cleanN(usage.input_tokens) - cleanN(usage.cached_input_tokens) - cleanN(usage.cache_write_input_tokens))
   entry.records.push([`x:${file}:${offset}`, at, state.model ?? 'unknown', input, cleanN(usage.output_tokens), cleanN(usage.cached_input_tokens), cleanN(usage.cache_write_input_tokens), cleanN(usage.reasoning_output_tokens), 0, 0, 0])
 }
+const aiOf = (id: string, model: string) => id.startsWith('c:') ? 'claude' : /^(nvidia\/|switchboard-)nemotron/.test(model) ? 'nemotron' : 'codex'
+// Only a Codex file has a sessionId in its state.
+const sessionOf = (file: string, state: ParserState) => state.sessionId ?? path.basename(file.split(`${path.sep}subagents${path.sep}`)[0], '.jsonl')
 function makeReport(records: { file: string; entry: FileCache; record: RecordTuple }[], now: number, since: number): UsageReport {
   const unique = new Map<string, { file: string; entry: FileCache; record: RecordTuple }>()
   for (const item of records) { const [id, at] = item.record; if (at >= since && at <= now && !unique.has(`${id.startsWith('c:') ? 'claude' : 'codex'}:${id}`)) unique.set(`${id.startsWith('c:') ? 'claude' : 'codex'}:${id}`, item) }
   const rowMap = new Map<string, UsageRow>(), chats = new Map<string, UsageChat>(), agentRuns = new Map<string, Set<string>>()
   for (const { file, entry, record: r } of unique.values()) {
     const [id, at, model, input, output, cacheRead, cacheWrite, thinking, write5m, write1h, searches, speed] = r
-    const ai = id.startsWith('c:') ? 'claude' : 'codex'
+    const ai = aiOf(id, model)
     const state = entry.state, project = state.project ?? path.basename(path.dirname(file)), role = ai === 'claude' ? (file.includes(`${path.sep}subagents${path.sep}`) ? state.agentType ?? 'subagent' : 'lead') : state.role ?? 'lead'
-    const sessionId = ai === 'codex' ? state.sessionId ?? path.basename(file, '.jsonl') : path.basename(file.split(`${path.sep}subagents${path.sep}`)[0], '.jsonl')
+    const sessionId = sessionOf(file, state)
     const t = { input, output, cacheRead, cacheWrite, thinking }
     const price = { cacheWrite5m: write5m || undefined, cacheWrite1h: write1h || undefined, searches, speed }
     const split = costSplit(model, t, price)
@@ -220,7 +249,7 @@ function makeReport(records: { file: string; entry: FileCache; record: RecordTup
     }
     row.savedUsd += (costOf(model, { input: cacheRead, output: 0, cacheRead: 0, cacheWrite: 0, thinking: 0 }, { speed }) ?? 0) - (costOf(model, { input: 0, output: 0, cacheRead, cacheWrite: 0, thinking: 0 }, { speed }) ?? 0)
     rowMap.set(key, row)
-    if (ai === 'codex' && role !== 'lead') continue
+    if (ai !== 'claude' && role !== 'lead') continue
     const ck = `${ai}:${sessionId}`, chat = chats.get(ck) ?? { sessionId, ai, label: sessionId.slice(0, 8), project, startedAt: at, lastAt: at, agents: 0, models: [], days: {} }
     // A subagent's first prompt is its brief, not the chat's name.
     if (role === 'lead' && state.label) chat.label = state.label

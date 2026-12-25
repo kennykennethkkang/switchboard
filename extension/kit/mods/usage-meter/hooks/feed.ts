@@ -1,11 +1,11 @@
 import type { EngineInterface, SessionContextBreakdown, SessionUsage } from 'claude-code'
-import { OWN, awaitsApproval, closedOut, handedOff, handoff, hardFull, keepGoing, liveAgents, maybeHandoff, nearFull, openWork, pausePrompt, restoreFeed, saveFeed, whatIsLive } from './handoff'
+import { OWN, awaitsApproval, branchOf, closedOut, handedOff, handoff, hardFull, keepGoing, liveAgents, maybeHandoff, nearFull, openWork, pausePrompt, restoreFeed, saveFeed, whatIsLive } from './handoff'
 import { ensureOpenTasks, handoffNote, openTasks, summaryOf } from './handoff-note'
 import { POST_EVERY_MS, discover, fetchSoon, fetchWithin, homeDir, homeOf, norm, post, rootOf, withToken } from './hub'
-import { HUB_RESUME, RESUME_DEDUP_MS, holding, liftHold, loadHold } from './limits'
+import { holding, takeResume } from './limits'
 import { projectDir } from './model'
 import { liveShells, syncShells } from './shells'
-import { feed, held, live, runs, st } from './state'
+import { feed, live, runs, st } from './state'
 
 // Switchboard's stop notice (stuck.ts fixBody, stopped). Its prompt waits for the turn end; the chat needs it now.
 export const STOP_NOTE = /^Switchboard stopped /
@@ -60,14 +60,9 @@ export function dietOf(b: SessionContextBreakdown, uses: Record<string, number>)
 export async function deliver($: EngineInterface, items: InboxItem[]) {
   for (const item of items) {
     if (item.kind === 'prompt') {
-      if (item.text.startsWith(HUB_RESUME)) {
-        // Resumed here already: one turn, not two. Switchboard first: the hold lifts with it.
-        await loadHold($)
-        const now = await $.clock.now()
-        if (held.resumedAt !== undefined && now - held.resumedAt < RESUME_DEDUP_MS) continue
-        if (held.hold) await liftHold($, now)
-      }
-      await $.prompt.submit({ text: item.text, asUser: true })
+      if (!(await takeResume($, item.text))) continue
+      st.boxed = true
+      try { await $.prompt.submit({ text: item.text, asUser: true }) } finally { st.boxed = false }
       if (STOP_NOTE.test(item.text)) st.notes.push(item.text)
       // The window holding this chat's terminal brings it up.
       await post($, { kind: 'prompted', sessionId: await $.session.id() })
@@ -92,6 +87,7 @@ export async function postLive($: EngineInterface, usage: Pick<SessionUsage, 'co
   await post($, {
     kind: 'live', sessionId: await $.session.id(), cwd: await $.session.cwd(), model: await $.session.model(),
     tokens: usage.context.tokens, compactAt: feed.compactAt, costUsd: usage.cost?.usd, prompt: feed.prompt, file: feed.file,
+    agents: Object.fromEntries([...live].map(([id, a]) => [id, a.model])),
     limits: usage.rateLimits.map(({ kind, percentUsed, resetsAt }) => ({ kind, percentUsed, resetsAt })),
   })
 }
@@ -158,8 +154,7 @@ export async function readNote($: EngineInterface) {
   const plan = feed.plan?.startsWith(`${dir}/`) ? undefined : (await $.fs.list(dir).catch(() => [])).filter(e => e.kind === 'file' && e.name.endsWith('.md')).sort((a, b) => b.mtimeMs - a.mtimeMs)[0]
   const planPath = feed.plan?.startsWith(`${dir}/`) ? feed.plan : plan ? `${dir}/${plan.name}` : undefined
   const planText = planPath ? String(await $.fs.read(planPath).catch(() => '')) : undefined
-  const head = String(await $.fs.read(`${cwd}/.git/HEAD`).catch(() => ''))
-  const branch = /^ref: refs\/heads\/(.+)$/m.exec(head)?.[1]
+  const branch = await branchOf($, cwd)
   const id = await $.session.id()
   const transcript = await transcriptOf($)
   await syncShells($, transcript)

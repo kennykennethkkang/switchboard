@@ -1,7 +1,7 @@
 ---
 name: designer
 description: UI and visual work: layout, type, color, motion and copy on screen, matched to the project's design system.
-model: opus
+model: sonnet
 color: orange
 disallowedTools: Agent, Artifact
 maxTurns: 40

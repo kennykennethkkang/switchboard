@@ -8,12 +8,13 @@ import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import { writeJsonAtomic } from '../hook-entries'
+import { KEY_DIR, SERVICE } from './key-command'
+import { HOSTED, NVIDIA_URL } from './nemotron'
 import type { ApiKey, ApiKeyName } from './types'
 
-export const KEY_NAMES: ApiKeyName[] = ['GEMINI_API_KEY', 'OPENROUTER_API_KEY', 'PERPLEXITY_API_KEY', 'FIRECRAWL_API_KEY', 'ZEP_API_KEY']
+export const KEY_NAMES: ApiKeyName[] = ['GEMINI_API_KEY', 'OPENROUTER_API_KEY', 'PERPLEXITY_API_KEY', 'FIRECRAWL_API_KEY', 'ZEP_API_KEY', 'NVIDIA_API_KEY']
 const SB = path.join(os.homedir(), '.claude', 'switchboard')
 export const KEYS_META = path.join(SB, 'keys.json')
-const SERVICE = 'switchboard'
 // Every provider's keys are letters, digits, '.', - and _; anything else is a paste gone wrong.
 // security keeps only the first 128 chars from stdin.
 const SHAPE = /^[A-Za-z0-9._-]{16,128}$/
@@ -48,7 +49,7 @@ export function keyStore(o: { platform?: NodeJS.Platform; run?: Run; dir?: strin
       remove: n => { run('security', ['delete-generic-password', ...who(n)]) },
     }
   }
-  const dir = o.dir ?? path.join(SB, 'keys')
+  const dir = o.dir ?? KEY_DIR
   const file = (n: string) => path.join(dir, n)
   return {
     get: n => { try { return fs.readFileSync(file(n), 'utf8').trim() || undefined } catch { return undefined } },
@@ -108,10 +109,10 @@ export function keyTest(name: ApiKeyName, checked: NonNullable<ApiKey['checked']
 }
 
 /** Keys the store holds that the env lacks, for a child process; env first. */
-export function keyEnv(store: KeyStore, env: NodeJS.ProcessEnv = {}): Record<string, string> {
+export function keyEnv(store: KeyStore, env: Record<string, string | undefined> = {}): Record<string, string> {
   const out: Record<string, string> = {}
   for (const n of KEY_NAMES) {
-    if (env[n]?.trim()) continue
+    if (n === 'NVIDIA_API_KEY' || env[n]?.trim()) continue
     const v = store.get(n)
     if (v) out[n] = v
   }
@@ -130,14 +131,16 @@ export function reconcileKeys(store: KeyStore, file = KEYS_META): void {
   if (changed) writeMeta(file, m)
 }
 
-/** One cheap authenticated read. reason is cut short and never holds the key. */
+/** One authenticated request. reason is cut short and never holds the key. */
 export async function testKey(name: ApiKeyName, key: string, get: typeof fetch = fetch, now = Date.now()): Promise<NonNullable<ApiKey['checked']>> {
   const [url, headers]: [string, Record<string, string>] = name === 'GEMINI_API_KEY'
     ? ['https://generativelanguage.googleapis.com/v1beta/models?pageSize=1', { 'x-goog-api-key': key }]
+    : name === 'NVIDIA_API_KEY' ? [NVIDIA_URL + '/chat/completions', { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }]
     : name === 'ZEP_API_KEY' ? ['https://api.getzep.com/api/v2/projects/info', { Authorization: `Api-Key ${key}` }]
     : [name === 'PERPLEXITY_API_KEY' ? 'https://api.perplexity.ai/v1/models' : name === 'FIRECRAWL_API_KEY' ? 'https://api.firecrawl.dev/v2/team/credit-usage' : 'https://openrouter.ai/api/v1/key', { Authorization: `Bearer ${key}` }]
   try {
-    const r = await get(url, { headers, signal: AbortSignal.timeout(10_000) })
+    const body = name === 'NVIDIA_API_KEY' ? JSON.stringify({ model: HOSTED[0].replace(':', '/'), messages: [{ role: 'user', content: 'Hello' }], max_tokens: 1 }) : undefined
+    const r = await get(url, { headers, ...(body ? { method: 'POST', body } : {}), signal: AbortSignal.timeout(10_000) })
     if (r.ok) return { ok: true, at: now }
     let msg = ''
     try { const j = await r.json() as { error?: { message?: unknown } }; if (typeof j.error?.message === 'string') msg = j.error.message } catch { /* not JSON */ }

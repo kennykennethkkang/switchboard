@@ -348,6 +348,10 @@ export function readProfiles(ids: string[], dir = PROFILES): Record<string, Chat
   return out
 }
 
+/** The panel's saved profiles: every row's, whichever AI runs it, so a reloaded or second window sees a Codex chat's loop too. */
+export const savedProfiles = (rows: { sessionId: string }[], lib: Installed[], dir = PROFILES): Record<string, ChatProfile> =>
+  Object.fromEntries(Object.entries(readProfiles(rows.map(r => r.sessionId), dir)).map(([id, p]) => [id, withLibrary(p, lib)]))
+
 /** ` --settings '<file>'` for a chat that has a profile (rewritten for the current mode), else the mode inline; '' for a bad id; with picked design references or extra (the name note), --append-system-prompt too. */
 export function resumeSettingsArg(id: string, dir = PROFILES, extra = '', shell: Shell = SHELL, lib = LIBRARY): string {
   if (!ID.test(id)) return ''

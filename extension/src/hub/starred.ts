@@ -11,7 +11,7 @@ import { AIS, isAi } from './ais'
 import { chainBase } from './projects'
 import type { AiId, HubState, StarredChat } from './types'
 
-export type Star = { sessionId: string; ai: AiId; name: string; cwd: string; starredAt: number }
+export type Star = { sessionId: string; ai: AiId; nemotron?: string; name: string; cwd: string; starredAt: number }
 
 const FILE = path.join(os.homedir(), '.claude', 'switchboard', 'starred.json')
 const HANDOFFS = path.join(os.homedir(), '.claude', 'handoffs')
@@ -58,9 +58,9 @@ export function starredRows(list: Star[], state: HubState, notes: Record<string,
     const live = state.live.find(l => l.sessionId === s.sessionId)
     const note = notes[s.sessionId]?.slice(0, NOTE_MAX) || undefined
     return {
-      sessionId: s.sessionId, ai: s.ai, name: chat?.name ?? s.name, cwd: chat?.cwd || s.cwd, starredAt: s.starredAt,
+      sessionId: s.sessionId, ai: s.ai, nemotron: chat?.nemotron ?? s.nemotron, name: chat?.name ?? s.name, cwd: chat?.cwd || s.cwd, starredAt: s.starredAt,
       live: chat?.live ?? false, chain: chat?.chain ?? chainBase(chat?.name ?? s.name) ?? chains[s.sessionId],
-      digest: { lastPrompt: live?.prompt, note, resume: AIS[s.ai].resumeCommand(s.sessionId), updatedAt: chat?.updatedAt },
+      digest: { lastPrompt: live?.prompt, note, resume: AIS[s.ai].resumeCommand(s.sessionId, s.ai === 'codex' ? chat?.nemotron ?? s.nemotron : undefined), updatedAt: chat?.updatedAt },
     }
   })
 }

@@ -1,0 +1,20 @@
+.hub-started {
+  position: fixed; left: 50%; bottom: calc(48px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 30;
+  display: flex; align-items: center; gap: 10px; max-width: min(520px, calc(100vw - 24px)); padding: 8px 8px 8px 14px; border-radius: 10px;
+  background: var(--hub-elev); box-shadow: var(--hub-shadow-pop), inset 0 0 0 1px var(--hub-hair-strong); color: var(--hub-ink); font-size: 13px; line-height: 1.4;
+}
+.hub-started > span { min-width: 0; overflow-wrap: anywhere; }
+.hub-started[data-ok] > span::before { content: '✓'; margin-right: 8px; color: var(--hub-green); }
+.hub-started .hub-btn { flex: none; }
+.hub-started:focus-visible, .hub-stuck > ul > li:focus-visible, .loop-end:focus-visible, .cp-title:focus-visible { outline: 2px solid var(--hub-blue); outline-offset: 2px; }
+/* Clear of the research notice, which sits bottom right, or full width on a phone. */
+@media (max-width: 1359px) { .hub-started { bottom: calc(176px + env(safe-area-inset-bottom)); } }
+@media (max-width: 760px) { .hub-started { width: calc(100vw - 24px); } .hub-started > span { flex: 1; } }
+@media (max-width: 640px) { .hub-started { bottom: calc(var(--nav-h, 52px) + 104px + env(safe-area-inset-bottom)); } }
+@media (max-width: 760px) and (pointer: coarse) { .hub-started .hub-btn { min-height: 44px; min-width: 44px; } }
+/* The new chat's card, for as long as the note is up. */
+:is(.hub-card, .now-row, .nb-ticket)[data-fresh] { box-shadow: 0 0 0 2px var(--hub-green); }
+@media (prefers-reduced-motion: no-preference) {
+  :is(.hub-card, .now-row, .nb-ticket)[data-fresh] { animation: hub-fresh 600ms ease-out; }
+  @keyframes hub-fresh { from { box-shadow: 0 0 0 8px transparent; } }
+}

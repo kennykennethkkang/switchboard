@@ -17,6 +17,8 @@ node ~/.claude/skills/risk-assess/scripts/risk-analyze.cjs --markdown --mode dee
 
 Drop --markdown for JSON. Run it from inside the repo. In a worktree chat use --base main so committed and uncommitted work both count.
 
+In a worktree that also holds main's uncommitted files, run it in a clean clone: `git clone -q <main> /tmp/<name>`, copy only your changed files over it, run the script there with `< /dev/null`. No commit is needed. In the worktree it scores every copied file too, so the result is main's as much as yours.
+
 | Score | Level | Gate | Exit |
 |-------|-------|------|------|
 | 0-29 | Low | PASS | 0 |
@@ -48,3 +50,5 @@ node ~/.claude/skills/risk-assess/scripts/risk-analyze.cjs --base main >/dev/nul
   Use the plain exit code (fails on High too) only when the goal is a small, contained change.
 
 Source: risk-assess from [sd0x-dev-flow](https://github.com/sd0xdev/sd0x-dev-flow) by sd0xdev, MIT (see LICENSE). The script is vendored with local helpers; this page is rewritten for Switchboard.
+
+<!-- switchboard generic copy -->

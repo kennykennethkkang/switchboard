@@ -206,3 +206,22 @@ div.cv-mute { display: grid; gap: 8px; justify-items: start; }
   .cp-budget .cv-seg { width: 100%; box-sizing: border-box; }
   .cp-budget .cv-seg button { flex: 1 1 0; justify-content: center; padding: 0 4px; }
 }
+
+/* Loops: the row under a looping chat, the bar in its panel, and the strip over the list */
+.hub-loop-row, .hub-loop-line, .hub-loop-strip { display: flex; align-items: center; gap: 6px 10px; min-width: 0; font-size: 13px; line-height: 1.4; color: var(--hub-mute); }
+.hub-loop-row { padding: 0 12px 0 13px; }
+.hub-loop-row[data-tint] { padding-left: 29px; }
+.nb-ticket > .hub-loop-row { padding: 0; }
+.now-rows > li > .hub-loop-row { margin-top: 6px; }
+.hub-loop-what { flex: 1 1 0; min-width: 0; }
+.hub-loop-what > b { font-weight: 500; color: var(--hub-ink); }
+.hub-loop-ic { display: inline-block; margin-right: 6px; vertical-align: -1px; color: var(--hub-blue); }
+.hub-loop-strip > .hub-btn, .hub-loop-acts > .hub-btn { flex: none; }
+.hub-loop-switch { flex: none; color: var(--hub-ink); }
+.hub-loop-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.hub-loop-bar { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--hub-hair); border-radius: 8px; background: var(--hub-surface); }
+.hub-loop-bar > .hub-loop-line { flex-wrap: wrap; }
+.hub-loop-bar .hub-loop-what { flex-basis: 150px; }
+.hub-loop-strip { flex-wrap: wrap; padding: 8px 8px 8px 12px; border: 1px solid var(--hub-hair); border-radius: 8px; background: var(--hub-surface); }
+.hub-loop-strip > .hub-loop-what { flex-basis: 170px; }
+.hub-loop-strip:has(+ ul) { margin-bottom: 10px; }

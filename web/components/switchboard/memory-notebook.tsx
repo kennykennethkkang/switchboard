@@ -41,7 +41,7 @@ export function MemoryNotebook({ isDemo, onClose, top }: ViewProps & { top?: Rea
     if (next) { e.preventDefault(); next.focus(); next.click() }
   }
   return (
-    <Shell className="nb" onClose={onClose} findRef={findRef} onEsc={() => { if (reading && matchMedia('(max-width: 760px)').matches) { setReading(false); return true } return false }}>
+    <Shell className="nb" onClose={onClose} findRef={findRef} onEsc={() => { if (reading && matchMedia('(max-width: 760px)').matches) { setReading(false); return true } if (q) { if (readerRef.current?.contains(document.activeElement)) setOpen(node?.id); setQ(''); return true } return false }}>
       {!graph || !d || !d.notes.length ? <Loading problem={problem} empty={!!graph} /> : (
         <div className="mnb-grid" data-reading={reading ? '' : undefined}>
           <nav className="mnb-places" aria-label="Places">

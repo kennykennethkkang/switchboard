@@ -2,8 +2,8 @@ import { vscodeBridge } from './vscode-bridge'
 import { downReason } from './hub-remote'
 
 export type UsageTokens = { input: number; output: number; cacheRead: number; cacheWrite: number; thinking: number }
-export type UsageRow = UsageTokens & { day: string; ai: 'claude' | 'codex'; model: string; project: string; role: string; calls: number; searches: number; costUsd: number; split: { input: number; output: number; cacheRead: number; cacheWrite: number; search: number }; savedUsd: number; unpriced?: true }
-export type UsageChat = { sessionId: string; ai: 'claude' | 'codex'; label: string; project: string; startedAt: number; lastAt: number; agents: number; models: string[]; days: Record<string, { costUsd: number; tokens: number; calls: number }> }
+export type UsageRow = UsageTokens & { day: string; ai: 'claude' | 'codex' | 'nemotron'; model: string; project: string; role: string; calls: number; searches: number; costUsd: number; split: { input: number; output: number; cacheRead: number; cacheWrite: number; search: number }; savedUsd: number; unpriced?: true }
+export type UsageChat = { sessionId: string; ai: 'claude' | 'codex' | 'nemotron'; label: string; project: string; startedAt: number; lastAt: number; agents: number; models: string[]; days: Record<string, { costUsd: number; tokens: number; calls: number }> }
 export type UsageReport = { at: number; from: string; rows: UsageRow[]; chats: UsageChat[]; since?: number }
 export type Range = 'today' | '7d' | '30d'
 export type Ai = 'all' | 'claude' | 'codex'

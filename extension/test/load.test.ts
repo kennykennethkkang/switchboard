@@ -8,6 +8,18 @@ test('overloaded is load over twice the cores', () => {
   assert.equal(overloaded(17, 8), true)
 })
 
+test('low memory holds a job too, and says so', () => {
+  let started = 0
+  assert.equal(overloaded(1, 8, true), true)
+  assert.equal(holdForLoad('Learn', () => started++, 1, 8, true), true)
+  assert.match(hub.get().loadHeld ?? '', /^Learn held: this computer is nearly out of memory/)
+  releaseHeld(1, 8, true)
+  assert.equal(started, 0)
+  releaseHeld(1, 8, false)
+  assert.equal(started, 1)
+  assert.equal(hub.get().loadHeld, undefined)
+})
+
 test('a held job shows a notice and starts once load drops', () => {
   let started = 0
   assert.equal(holdForLoad('Test run', () => started++, 4, 8), false)

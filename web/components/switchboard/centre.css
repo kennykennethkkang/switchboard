@@ -9,14 +9,16 @@
 .cp-sub > span:empty { display: none; }
 .cp-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; }
 .cp-acts { display: flex; gap: 8px; align-items: center; min-width: 0; }
-.cp-back { display: none; }
+/* Desktop: only the keyboard finds it, on Shift+Tab from the chat's title. */
+.cp-back:not(:focus-visible) { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+.cp-back:focus-visible { margin: 12px 0 0 16px; }
 /* Phone: the actions get their own rows (switch, then buttons) and no label is cut. */
 @container (max-width: 560px) {
   .cp-head > .cp-acts { width: 100%; flex-wrap: wrap; }
   .cp-head .cp-acts > .hub-btn { flex: none; overflow: visible; }
 }
 @media (max-width: 760px) {
-  .cp-back { display: inline-flex; align-items: center; justify-self: start; margin: 12px 0 0 16px; min-height: 44px; }
+  .cp-back.cp-back { position: static; width: auto; height: auto; padding: 0 12px; overflow: visible; clip-path: none; display: inline-flex; align-items: center; justify-self: start; margin: 12px 0 0 16px; min-height: 44px; }
 }
 .cp-note { margin: -10px 0 0; font-size: 13px; line-height: 1.5; color: var(--hub-mute); }
 

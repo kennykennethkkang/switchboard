@@ -52,3 +52,10 @@ describe('starred', () => {
     assert.equal(rows[1].digest.resume, 'codex resume --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust -p switchboard -c check_for_update_on_startup=false b')
   })
 })
+
+it('a starred Nemotron digest keeps the provider when the row leaves the board', () => {
+  const star = { sessionId: 'a', ai: 'codex' as const, name: 'Fix', cwd: '/a', starredAt: 1, nemotron: 'nvidia:nemotron-test' }
+  const [row] = starredRows([star], { chats: [], live: [] } as unknown as HubState, {})
+  assert.match(row.digest.resume, /model_provider=switchboard_nvidia/)
+  assert.match(row.digest.resume, /nvidia\/nemotron-test/)
+})

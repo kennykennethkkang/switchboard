@@ -16,8 +16,8 @@ import { aarWanted, addedClaims, applyRun, betterOrNot, checkProposals, consolid
 
 const row = (id: string, side: string, pass: boolean[], items?: number) => ({ id, side, pass, items })
 const yes = (n: number) => new Array<boolean>(n).fill(true)
-// b ran 10 times on 3 items, so the candidate clears 30 approved results
-const won = { verdict: { baseline: 0.9, candidate: 1, regressed: [] }, judged: [row('a', 'baseline', [true, false]), row('a', 'candidate', [true, true]), row('b', 'baseline', yes(30), 3), row('b', 'candidate', yes(30), 3)] }
+// b ran 10 times on 3 items, so the candidate clears 30 approved results; a wins 6 of 10 items, more than chance
+const won = { verdict: { baseline: 0.85, candidate: 1, regressed: [] }, judged: [row('a', 'baseline', [...yes(4), ...new Array<boolean>(6).fill(false)]), row('a', 'candidate', yes(10)), row('b', 'baseline', yes(30), 3), row('b', 'candidate', yes(30), 3)] }
 
 describe('schedule', () => {
   it('runs twice a week', () => {
@@ -51,7 +51,7 @@ describe('schedule', () => {
 
 describe('better or not', () => {
   it('applies a held-out win with nothing lost and the source unchanged', () => {
-    assert.deepEqual(betterOrNot(won, 'x', 'x'), { apply: true, why: 'pass rate 90% -> 100%' })
+    assert.deepEqual(betterOrNot(won, 'x', 'x'), { apply: true, why: 'pass rate 85% -> 100%, gain 46 points (95%: 15 to 78)' })
   })
 
   it('keeps everything else a proposal', () => {
@@ -70,6 +70,31 @@ describe('better or not', () => {
   it('needs 30 approved results before a new version counts', () => {
     const few = { ...won, judged: [row('a', 'baseline', [true, false]), row('a', 'candidate', [true, true]), row('b', 'baseline', yes(27), 3), row('b', 'candidate', yes(27), 3)] }
     assert.match(betterOrNot(few, 'x', 'x').why, /29 approved results, need 30/)
+  })
+
+  it('leaves a gain that could be chance as a proposal', () => {
+    const b = [row('b', 'baseline', yes(30), 3), row('b', 'candidate', yes(30), 3)]
+    // one item better out of five
+    const lucky = { ...won, judged: [row('a', 'baseline', [true, false]), row('a', 'candidate', [true, true]), ...b] }
+    assert.deepEqual(betterOrNot(lucky, 'x', 'x'), { apply: false, why: 'pass rate 85% -> 100%, gain 20 points (95%: -35 to 75), could be chance' })
+    // every item up by the same amount, or fewer than three items: no interval, so no proof
+    const alike = { ...won, judged: [row('b', 'baseline', [...yes(27), false, false, false], 3), b[1]] }
+    assert.match(betterOrNot(alike, 'x', 'x').why, /no interval/)
+    const two = { ...won, judged: [row('c', 'baseline', [...yes(30), true, false], 2), row('c', 'candidate', yes(32), 2)] }
+    assert.match(betterOrNot(two, 'x', 'x').why, /no interval/)
+    // a row with no results is no proof either
+    const empty = { ...won, judged: [...won.judged, row('c', 'baseline', [], 2), row('c', 'candidate', [], 2)] }
+    assert.equal(betterOrNot(empty, 'x', 'x').apply, false)
+  })
+
+  it('refuses rows that do not pair up', () => {
+    const twice = { ...won, judged: [row('a', 'baseline', yes(10)), ...won.judged] }
+    assert.match(betterOrNot(twice, 'x', 'x').why, /do not pair up/)
+    // 10 paired approvals, the other 30 from a task the baseline never ran
+    const extra = { ...won, judged: [...won.judged.slice(0, 2), row('z', 'candidate', yes(30), 3)] }
+    assert.match(betterOrNot(extra, 'x', 'x').why, /do not pair up/)
+    const longer = { ...won, judged: [...won.judged, row('c', 'baseline', [false, false], 2), row('c', 'candidate', yes(3), 3)] }
+    assert.match(betterOrNot(longer, 'x', 'x').why, /do not pair up/)
   })
 
   it('compares repeated runs by passes per item, not by slot', () => {
@@ -94,7 +119,7 @@ describe('better or not', () => {
       const p = proposeRun(run, mods)
       assert.equal(fs.readFileSync(target, 'utf8'), 'old\n')
       assert.equal(p?.ready?.target?.replace(/\\/g, '/'), 'kit/agents/ops.md')
-      assert.deepEqual([p?.ready?.before, p?.ready?.after], [0.9, 1])
+      assert.deepEqual([p?.ready?.before, p?.ready?.after], [0.85, 1])
       assert.match(p!.ready!.diff, /^-old$/m)
       assert.match(p!.ready!.diff, /^\+new$/m)
       assert.equal(p?.ready?.hash, hashOf('new\n'))

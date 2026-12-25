@@ -59,6 +59,8 @@ const IGNORE_PREFIXES = CLASSIFICATION?.ignore_prefixes ?? [
   'venv/', '.venv/', '.git/',
 ];
 
+const SKIP_DIRS = ['node_modules', '.claude', '.next', 'dist'].map(d => `--exclude-dir=${d}`);
+
 // ---------------------------------------------------------------------------
 // CLI args
 // ---------------------------------------------------------------------------
@@ -349,7 +351,7 @@ function extractFunctionSignatures(lines) {
       continue;
     }
     // Also match method-style: name(params) { or name = (params) =>
-    const methodMatch = line.match(/^\s*(?:export\s+)?(?:async\s+)?(\w+)\s*\(([^)]*)\)\s*[{:]/);
+    const methodMatch = line.match(/^\s*(?:export\s+)?(?:async\s+)?(?!(?:for|if|while|switch|catch)\b)(\w+)\s*\(([^)]*)\)\s*[{:]/);
     if (methodMatch) {
       sigs[methodMatch[1]] = methodMatch[2].trim();
     }
@@ -374,7 +376,7 @@ async function scoreBlastRadius(root, files) {
   const topAffected = [];
 
   // Check for dynamic imports once (not per-file)
-  const dynR = await runCapture('grep', ['-Frl', '--include=*.ts', '--include=*.tsx', '--include=*.js', '--include=*.jsx', '--', 'import(', '.'], { cwd: root });
+  const dynR = await runCapture('grep', ['-Frl', ...SKIP_DIRS, '--include=*.ts', '--include=*.tsx', '--include=*.js', '--include=*.jsx', '--', 'import(', '.'], { cwd: root });
   const hasDynamicImports = dynR.code === 0 && !!(dynR.stdout || '').trim();
 
   for (const cf of codeFiles) {
@@ -385,7 +387,7 @@ async function scoreBlastRadius(root, files) {
     const depSet = new Set();
 
     for (const pattern of patterns) {
-      const r = await runCapture('grep', ['-Frl', '--include=*.ts', '--include=*.tsx', '--include=*.js', '--include=*.jsx', '--include=*.py', '--include=*.go', '--', pattern, '.'], { cwd: root });
+      const r = await runCapture('grep', ['-Frl', ...SKIP_DIRS, '--include=*.ts', '--include=*.tsx', '--include=*.js', '--include=*.jsx', '--include=*.py', '--include=*.go', '--', pattern, '.'], { cwd: root });
       if (r.code === 0 && r.stdout.trim()) {
         for (const f of r.stdout.trim().split('\n')) {
           const rel = f.startsWith('./') ? f.slice(2) : f;
@@ -532,7 +534,7 @@ async function deepAnalysis(root, files, blastResult) {
       const modulePath = deriveImportPath(f.file);
       if (modulePath) {
         const basename = path.basename(modulePath);
-        const r = await runCapture('grep', ['-Frl', '--include=*.ts', '--include=*.js', '--', basename, '.'], { cwd: root });
+        const r = await runCapture('grep', ['-Frl', ...SKIP_DIRS, '--include=*.ts', '--include=*.js', '--', basename, '.'], { cwd: root });
         if (r.code === 0 && r.stdout.trim()) {
           const transitives = r.stdout.trim().split('\n').filter(Boolean);
           transitiveCount += Math.max(0, transitives.length - blastEntry.dependent_count - 1);

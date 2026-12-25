@@ -45,3 +45,5 @@ For each `new` group, call the switchboard `todo_add` tool with its `text` word 
 ## 5. Tell the user
 
 One line per group: title, status, to-do id. Each new item starts its own chat that fixes the bugs and reruns the tester path.
+
+<!-- switchboard generic copy -->

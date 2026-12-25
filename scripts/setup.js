@@ -21,7 +21,7 @@ const DISCOVERY_DIR = path.join(os.homedir(), '.claude', 'switchboard-app')
 const HOOK_SCRIPT_PATH = path.join(DISCOVERY_DIR, 'hook.js')
 const SETTINGS_PATH = path.join(os.homedir(), '.claude', 'settings.json')
 
-const HOOK_TIMEOUT_S = 10
+const HOOK_TIMEOUT_S = 30
 const HOOK_EXIT_MS = 1500
 const HOOK_FORWARD_TIMEOUT_MS = 1000
 const HOOK_COMMAND_MARKER = 'switchboard-app/hook.js'

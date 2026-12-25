@@ -20,7 +20,10 @@ import { stripResearchInstructions } from './research-question'
 import { RESEARCH_DONE } from './research-capture'
 import { ensureWorkbench, WORKBENCH_NOTE, WORKBENCH_ROOT } from './adjustments'
 import { presetFor } from './jev-project'
-import { AIS, CODEX_BOOT_MS, chatTerminal, cliPath, codexFirst, codexPaste, codexReady, codexText, saveCodexOwn, shareKitWithHermes } from './ais'
+import { isLocal, isNemotron, nemotronSetup, onCodex, pickNemotron } from './nemotron'
+import { ensureLocal, localEnv, SKIP_PROXY } from './nemotron-provider'
+import { keyStore } from './keys'
+import { AIS, fitHere, keptNemotron, savedNemotron, CODEX_BOOT_MS, chatTerminal, cliPath, codexFirst, codexPaste, codexReady, codexText, saveCodexOwn, shareKitWithHermes } from './ais'
 import { quickAsk, withBrief } from './brain'
 import { rulesState, withPointer } from './rules'
 import { accountsNote, readLinks, readLogins } from './logins'
@@ -35,7 +38,7 @@ import { createLogger } from '../logger'
 import { seedHistory } from './prompt-history'
 import { CONTAINER_SETTINGS, DATA, containerPrefix, defaultConfigFile, hasOwnConfig } from './devcontainer'
 import { saveGroup } from './split'
-import { matchCodexStarts, recordArchive, recordChain, type CodexStart } from './chains'
+import { matchCodexStarts, readChains, recordArchive, recordChain, type CodexStart } from './chains'
 import { RC_NAME, rcRunning, rcRunningNow, rcServerCommand } from './sessions'
 import { titleFor } from './title'
 import { todoTitle } from './todo-title'
@@ -48,8 +51,10 @@ import { CHROME_NOTE, FLAGGED, chatSettings, cleanProfile, clearIndefinite, defa
 import { jevStart, noCodeMode, readPrecedence, saveSmartStart, withGoal } from './smart-tools'
 import { newChatInputs } from './new-chat-inputs'
 import { tuiEnv } from './controls'
-import { EVERY, goalLine, type Every, type LoopPick, type SmartLoop } from './loop'
+import { EVERY, capHours, goalLine, type Every, type LoopPick, type SmartLoop } from './loop'
 import { autopilotRound, timeLeft, wrapRound } from './indefinite'
+import { loopEnd, readLoopEnds, saveLoopEnd, updateLoopEnd } from './loop-ends'
+import { usageHistory } from './history'
 import { editor } from '../editor'
 import { kitDir } from '../constants'
 import { readSeen } from './model-watch'
@@ -226,14 +231,25 @@ export function bindCodexTerminals(chats: ChatRow[], now = Date.now(), onTied?: 
 }
 
 /** Answers why a Codex chat could not start. */
-async function codexTerminal(name: string, cwd: string, args: string[], sessionId?: string, env?: Record<string, string>, run?: { model?: string; effort?: string }, claim?: string): Promise<vscode.Terminal | string> {
+async function codexTerminal(title: string, cwd: string, args: string[], sessionId?: string, env?: Record<string, string>, run?: { model?: string; effort?: string }, claim?: string): Promise<vscode.Terminal | string> {
   const bin = await cliPath('codex')
   if (!bin) return 'codex is not on PATH'
+  const model = run?.model
+  const prefix = isNemotron(model) ? AIS.nemotron.name : AIS.codex.name
+  const name = `${prefix}: ${title}`
+  if (isNemotron(model)) {
+    if (model.startsWith('local:')) {
+      const problem = await ensureLocal(model.slice(6))
+      if (problem) return problem
+    } else if (!keyStore().get('NVIDIA_API_KEY')) return 'Save an NVIDIA key in Sign-ins'
+  }
   const fileBacked = process.platform !== 'win32' && args[0] !== 'resume' && args[0]?.trim() ? messageFile(args[0]) : undefined
   const projects = ask.codexMode === 'ask' ? undefined : codexTrust(cwd, trustGuard())
   const commandArgs = codexArgs(fileBacked ? args.slice(1) : args, run, projects)
-  const t = openChatTerminal({ name, cwd, env: { ...chatEnv(cwd), ...env }, ...(process.platform === 'win32' ? { shellPath: bin, shellArgs: commandArgs } : {}) }, AIS.codex.name, sessionId)
-  if (process.platform !== 'win32') t.sendText(codexCommand(bin, commandArgs, fileBacked))
+  const t = openChatTerminal({ name, cwd, env: { ...chatEnv(cwd), ...(isLocal(model) ? localEnv() : {}), ...env }, ...(process.platform === 'win32' ? { shellPath: bin, shellArgs: commandArgs } : {}) }, prefix, sessionId)
+  const line = codexCommand(bin, commandArgs, fileBacked)
+  // Nemotron's flags with a long folder pass the 1024 bytes a starting shell takes.
+  if (process.platform !== 'win32') t.sendText(isNemotron(model) ? typed(isLocal(model) ? `${SKIP_PROXY}\n${line}` : line) : line)
   const started: CodexRun = { cwd, at: Date.now(), sessionId, claim }
   codexRuns.set(t, started)
   void noteCodexShell(t, started)
@@ -262,6 +278,7 @@ export type Run = { ai: AiId; model?: string; effort?: string; ultracode: boolea
  * Codex's from its rows). auto false (or unset with the gear's switch off), or no task yet, picks nothing. unattended: a To-do run.
  */
 export async function resolveRun(want: NewChatAi, text: string | undefined, folder: string, o: RunOpts = {}, unattended = false): Promise<Run> {
+  if (onCodex(want) && isNemotron(o.model)) return { ai: 'codex', model: o.model, ultracode: false, ultrathink: false }
   const goal = ownWords(text ?? ''), s = hub.get(), preset = presetFor(folder, 'route')
   const picking = autoOn(o.auto, s.controls.switchboard.autoPick) && !!goal
   // One Jev call gives the role and the difficulty.
@@ -308,12 +325,18 @@ export async function resolveRun(want: NewChatAi, text: string | undefined, fold
 export async function newChat(folder: string, text: string | undefined, remote: boolean, branch: string | undefined, want: NewChatAi = 'claude', tools?: ChatProfile, id?: string, noRemote = false, todo?: RunLabel, group?: string, after?: ChatStart, worktree: boolean | string = false, run?: RunOpts): Promise<string | undefined> {
   const project = hub.get().projects.find(p => p.path === folder)
   if (!project) return `${folder} is not in the project list yet; open Switchboard once and try again`
+  if (want === 'nemotron' && !isNemotron(run?.model)) {
+    const status = hub.get().ais.find(a => a.id === 'nemotron') ?? await AIS.nemotron.detect()
+    const model = pickNemotron(status.models ?? [], hub.get().controls.switchboard.nemotronModel)
+    if (!isNemotron(model)) return status.detail ?? nemotronSetup(await fitHere())
+    run = { ...run, model }
+  }
   const goal = text ? stripResearchInstructions(text) : undefined
   let where = folder
   if (run?.research) {
     try { where = run.workbench ? ensureWorkbench() : ensureResearchRoot() } catch (err) { return `could not make the research folder (${(err as Error).message})` }
   }
-  const inputs = newChatInputs(want, () => resolveRun(want, text, folder, run, !!todo), () => goal ? titleFor(goal, quickAsk) : Promise.resolve(project.name))
+  const inputs = newChatInputs(want, () => resolveRun(want, text, folder, run, !!todo), () => goal ? titleFor(goal, isLocal(run?.model) ? undefined : quickAsk) : Promise.resolve(project.name))
   const setup = inputs.toolPick(async () => {
     const inv = hub.get().installed.length ? await chatInventory(where) : []
     const start = startProfile(inv, tools)
@@ -361,7 +384,7 @@ export async function newChat(folder: string, text: string | undefined, remote: 
     if (ai === 'claude' && !run?.container) { try { seedHistory(where, cwd) } catch { /* the up arrow just starts empty */ } }
   }
   if (ai === 'codex') {
-    const t = await codexTerminal(`${AIS.codex.name}: ${title}`, cwd, first.trim() ? [first] : [], undefined, todoEnv(todo), { model: picked.model, effort: picked.effort }, after?.claim)
+    const t = await codexTerminal(title, cwd, first.trim() ? [first] : [], undefined, todoEnv(todo), { model: picked.model, effort: picked.effort }, after?.claim)
     if (typeof t === 'string') return t
     t.show(true)
     // The row is tied by the message, never the brief in front of it (ais.ts); the title is what it then shows.
@@ -539,6 +562,12 @@ export const loopPrompt = (fresh: boolean, doneWhen?: string) => [fresh ? INDEFI
 export const AUTOPILOT_TEXT = 'Autopilot is on for this chat. The user is away and will not answer questions. Work in rounds; each Stop starts the next one. Start round 1 now.'
 export const autopilotPrompt = (hours?: number) => `${AUTOPILOT_TEXT}\n\n${autopilotRound(1, timeLeft({ maxHours: hours }, 0, 0))}`
 
+export const chatWorking = (sessionId: string) => hub.get().progress.some(p => p.sessionId === sessionId && p.state === 'working')
+  || hub.get().chats.some(c => c.sessionId === sessionId && c.status === 'busy')
+
+/** Goal or Autopilot switched off in the middle of a turn: the item it was on still gets finished. */
+export const FINISH_TEXT = 'The loop is off. Finish the item you were on and everything that belongs to it: what it depends on, and what it changed or broke elsewhere. Run the project checks and fix what fails, then stop and start nothing new. If nothing is half done, say so in one line.'
+
 /** One loop for a chat, the others off; answers the text to send it, if any. */
 export async function setLoop(sessionId: string, loop: LoopPick): Promise<string | undefined> {
   if (!/^[0-9a-f-]{36}$/i.test(sessionId)) throw new Error('Not a chat id')
@@ -550,21 +579,22 @@ export async function setLoop(sessionId: string, loop: LoopPick): Promise<string
       if (!running || budget.stopAt !== undefined) return
       budget.stopAt = Date.now()
       commit(sessionId, { ...base, budget })
-      const state = hub.get()
-      const working = state.progress.some(p => p.sessionId === sessionId && p.state === 'working')
-        || state.chats.some(c => c.sessionId === sessionId && c.status === 'busy')
-      return working ? undefined : wrapRound('stopped by you')
+      return chatWorking(sessionId) ? undefined : wrapRound('stopped by you')
     }
-    if (loop.hours === undefined) delete budget.maxHours
-    else budget.maxHours = loop.hours
-    commit(sessionId, { ...base, indefinite: running ? base.indefinite : Date.now(), budget })
+    const now = Date.now(), maxHours = capHours(loop, now, running ? { onAt: base.indefinite!, maxHours: budget.maxHours } : undefined)
+    if (maxHours === undefined) delete budget.maxHours
+    else budget.maxHours = maxHours
+    delete budget.stopAt
+    if (running) budget.setAt = now
+    else delete budget.setAt
+    commit(sessionId, { ...base, indefinite: running ? base.indefinite : now, budget })
     return running ? undefined : autopilotPrompt(loop.hours)
   }
   if (loop.mode !== 'goal') await setIndefinite(sessionId, false)
   else {
     const base = savedProfile(sessionId)
     if (base?.budget?.autopilot) {
-      const { autopilot, stopAt, ...budget } = base.budget
+      const { autopilot, stopAt, setAt, ...budget } = base.budget
       commit(sessionId, { ...base, budget: Object.keys(budget).length ? budget : undefined })
     }
   }
@@ -578,6 +608,34 @@ export async function setLoop(sessionId: string, loop: LoopPick): Promise<string
 export function noteCheckBack(sessionId: string, now = Date.now(), step: 1 | -1 = 1): void {
   const p = savedProfile(sessionId)
   if (p?.checkBack) commit(sessionId, { ...p, checkBack: { ...p.checkBack, count: Math.max(0, p.checkBack.count + step), lastAt: step > 0 ? now : p.checkBack.lastAt } })
+}
+
+// The chat's last message reaches progress through its own hook, a moment before or after the end does.
+const LAST_WORD_MS = 3_000
+/** Keeps the card of a loop that ends now; called before the flag goes, which says when the loop began. */
+export function noteLoopEnd(d: { sessionId: string; usage?: string; reason?: string }): void {
+  const profile = savedProfile(d.sessionId), chat = hub.get().chats.find(c => c.sessionId === d.sessionId), at = Date.now()
+  if (!chat) return
+  let saved = false
+  const save = () => {
+    const end = loopEnd(d, chat, profile, hub.get().progress.find(p => p.sessionId === d.sessionId), at)
+    if (!end) return
+    try { (saved ? updateLoopEnd : saveLoopEnd)(end); saved = true } catch (err) { log.warn('Loop card not saved:', err) }
+    hub.set({ loopEnds: readLoopEnds() })
+  }
+  save()
+  const codex = chat.ai === 'codex', s = hub.get()
+  const w = (codex ? s.codexKept : s.limitsKept?.windows)?.find(l => l.kind === (codex ? 'codex_five_hour' : 'five_hour'))
+  const addShare = async () => {
+    if (!w || chat.nemotron || !profile?.indefinite) return
+    // A run that moved to a fresh chat counts the chats before it too.
+    const base = chainBase(chat.name), before = base ? Object.entries(readChains()).filter(([, b]) => b === base).map(([id]) => id) : []
+    const pct = await usageHistory.limitShare([d.sessionId, ...before], codex ? 'codex' : 'claude', profile.indefinite, at, { percentUsed: w.percentUsed, resetsAt: resetMs(w.resetsAt) })
+    if (pct === undefined) return
+    updateLoopEnd({ id: `${d.sessionId}-${profile.indefinite}`, limitPct: pct })
+    hub.set({ loopEnds: readLoopEnds() })
+  }
+  setTimeout(() => { save(); addShare().catch(err => log.warn('Loop card has no limit figure:', err)) }, LAST_WORD_MS)
 }
 
 /** The mod saw the closing line: the flag goes, here and in the file. */
@@ -731,9 +789,12 @@ export async function resumeChat(sessionId: string, ai: AiId, prompt?: string, f
   const s = hub.get()
   const cwd = [...s.chats, ...s.starred, ...s.archive].find(c => c.sessionId === sessionId)?.cwd ?? folder
   if (!cwd || !fs.existsSync(cwd)) return 'That chat\'s folder is gone'
-  const name = `${AIS[ai].name}: ${projectName(cwd)}`
-  if (ai === 'codex') {
-    const t = await codexTerminal(name, cwd, ['resume', sessionId, ...(prompt ? [prompt] : [])], sessionId)
+  const title = projectName(cwd), name = `${AIS[ai].name}: ${title}`
+  if (onCodex(ai)) {
+    const chat = s.chats.find(c => c.sessionId === sessionId)
+    const model = chat ? chat.nemotron : await savedNemotron(sessionId) ?? keptNemotron(s, sessionId)
+    if (ai === 'nemotron' && !model) return 'Could not find the Nemotron model for this chat'
+    const t = await codexTerminal(title, cwd, ['resume', sessionId, ...(prompt ? [prompt] : [])], sessionId, undefined, { model })
     if (typeof t === 'string') return t
     t.show(true)
     codexTerminals.set(sessionId, t)
@@ -806,8 +867,10 @@ export async function continueInFreshChat(h: Handoff, workspace: string | undefi
     }))
     recordChain(h.sessionId, base)
   } catch (err) { void vscode.window.showWarningMessage(`Could not label the handoff note (${(err as Error).message}).`) }
+  if (h.stopping) await setLoop(h.sessionId, { mode: 'autopilot', stop: true }).catch(err => log.warn(`Stop not carried over: ${(err as Error).message}`))
   const text = withPointer(freshPrompt(h.note), rulesState.ready[ai], rulesState.kit)
-  const codex = ai === 'codex'
+  const codex = onCodex(ai)
+  const nemotron = codex && hub.get().chats.find(c => c.sessionId === h.sessionId)?.nemotron
   // The fresh chat keeps the old one's tool set; one started outside Switchboard gets the defaults.
   const carried = codex ? undefined : savedProfile(h.sessionId)
     ?? (hub.get().installed.length ? defaultProfile(await chatInventory(h.cwd)) : undefined)
@@ -845,7 +908,7 @@ export async function continueInFreshChat(h: Handoff, workspace: string | undefi
   }
   if (!codex) trustHere(h.cwd)
   const t = codex
-    ? await codexTerminal(`Codex: ${fresh}`, h.cwd, [withBrief(hub.get(), h.cwd, text)], undefined, undefined, kept && { model: kept.model, effort: kept.effort })
+    ? await codexTerminal(fresh, h.cwd, [withBrief(hub.get(), h.cwd, text)], undefined, undefined, nemotron ? { model: nemotron } : kept && { model: kept.model, effort: kept.effort })
     : openChatTerminal({ name: `Claude: ${fresh}`, cwd: h.cwd, env: { ...chatEnv(h.cwd), ...heldEnv(h.cwd, [h.sessionId]) } }, 'Claude', freshId)
   if (typeof t === 'string') {
     void vscode.window.showWarningMessage(`${t}.`)
@@ -857,7 +920,7 @@ export async function continueInFreshChat(h: Handoff, workspace: string | undefi
   // Only now that the fresh chat runs: the old chat moves to History and is closed once the fresh one posts.
   try {
     recordArchive({
-      sessionId: h.sessionId, ai, name: h.name || base, origin: base, version: chainVersion(fresh) - 1, cwd: h.cwd, project: name,
+      sessionId: h.sessionId, ai, ...(nemotron ? { nemotron } : {}), name: h.name || base, origin: base, version: chainVersion(fresh) - 1, cwd: h.cwd, project: name,
       note: h.note, startedAt: hub.get().progress.find(p => p.sessionId === h.sessionId)?.startedAt, archivedAt: Date.now(),
     })
   } catch (err) { void vscode.window.showWarningMessage(`Could not move the old chat to History (${(err as Error).message}).`) }

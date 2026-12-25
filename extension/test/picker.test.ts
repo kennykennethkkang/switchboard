@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import * as fs from 'fs'
 import * as path from 'path'
 import { autoOn, autoPick, codexFull, codexUsable, fiveHour, jevLabels, jevRole, keywordRole, pickAi, pickCodexRun, pickRun, scoreTask, withUltrathink, type Effort, type PickInput } from '../src/hub/picker'
+import { roleBounds } from '../src/hub/pick-run'
 
 describe('keywordRole', () => {
   it('sends code jobs to engineer and everything else to its own role', () => {
@@ -168,6 +169,11 @@ describe('pickRun: clamps', () => {
   it('qa goes to opus for risky work, whatever the words', () => {
     assert.equal(pickRun({ text: 'review the change', role: 'qa', ai: 'claude', usage5h: 0, files: 5 }).model, 'sonnet')
     assert.equal(pickRun({ text: 'review the permissions change', role: 'qa', ai: 'claude', usage5h: 0, files: 3 }).model, 'opus')
+  })
+  it('qa never runs below its base model', () => {
+    const qa = (base?: string) => pickRun({ text: 'review it', role: 'qa', ai: 'claude', usage5h: 0, bases: base ? { qa: base } : undefined }).model
+    assert.deepEqual([qa(), qa('sonnet'), qa('opus'), qa('haiku')], ['sonnet', 'sonnet', 'opus', 'haiku'])
+    assert.equal(roleBounds('qa').model[0], 'sonnet')
   })
 })
 

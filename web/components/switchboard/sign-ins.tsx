@@ -7,6 +7,7 @@
  */
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { ApiKey, AwsProfile, ChatRow, ChromeProfile, ContainerLogin, HubState, WebApp, WebLogin } from '@/lib/hub-types'
+import { KEY_STEP, aiChoices } from '@/lib/main-ai'
 import { editorName } from '@/lib/editor'
 import { vscodeBridge, type HubCommand } from '@/lib/vscode-bridge'
 import { projectName } from '@/lib/archive'
@@ -613,6 +614,7 @@ const KEY_ROWS: Record<ApiKey['name'], { label: string; url: string; usedBy?: st
   PERPLEXITY_API_KEY: { label: 'Perplexity', url: 'https://www.perplexity.ai/account/api/keys' },
   FIRECRAWL_API_KEY: { label: 'Firecrawl', url: 'https://www.firecrawl.dev/app/api-keys' },
   ZEP_API_KEY: { label: 'Zep', url: 'https://app.getzep.com/', usedBy: 'MiroFish' },
+  NVIDIA_API_KEY: { label: 'NVIDIA (Nemotron)', url: 'https://build.nvidia.com/settings/api-keys' },
 }
 // Zep keys are JWT-like and longer.
 const keyMax = (n: ApiKey['name']) => (n === 'ZEP_API_KEY' ? 512 : 128)
@@ -637,7 +639,7 @@ function KeyRow({ k, send }: { k: ApiKey; send: Send }) {
   const bad = !!value && !new RegExp(`^[A-Za-z0-9._-]{16,${max}}$`).test(value)
   const detail = [usedBy && `For ${usedBy}`, k.name, k.saved ? `ends ${k.last4}` : '', k.checked ? `${k.checked.ok ? 'tested' : 'failed'} ${ago(k.checked.at)}` : ''].filter(Boolean).join(' · ')
   return (
-    <li className="si-row">
+    <li id={`si-${k.name}`} className="si-row">
       <span className="si-main">
         <span className="si-title">
           <strong>{label}</strong>
@@ -720,12 +722,12 @@ function Ais({ hub, send }: { hub: HubState; send: Send }) {
           <span className="si-main">
             <span className="si-title">
               <strong>{a.name}</strong>
-              {!a.installed ? <Chip tone="ash" text="Not installed" /> : a.signedIn === true ? <Chip tone="green" text="Signed in" /> : a.signedIn === false ? <Chip tone="yellow" text="Signed out" /> : <Chip tone="ash" text="Unknown" />}
+              {a.id === 'nemotron' ? <Chip tone={a.installed ? 'green' : 'ash'} text={a.installed ? 'Ready' : 'Not set up'} /> : !a.installed ? <Chip tone="ash" text="Not installed" /> : a.signedIn === true ? <Chip tone="green" text="Signed in" /> : a.signedIn === false ? <Chip tone="yellow" text="Signed out" /> : <Chip tone="ash" text="Unknown" />}
             </span>
             {a.detail && <span className="si-meta">{a.detail}</span>}
           </span>
           <span className="si-acts">
-            {a.installed && a.signedIn !== true && <button type="button" className="hub-btn primary" title={a.id === 'codex' ? 'Opens codex login in a terminal; on a remote machine run codex login --device-auth instead' : `Opens ${a.name} sign in in a terminal`} onClick={() => send({ type: 'hub-ai-login', ai: a.id })}>Sign in</button>}
+            {a.installed && a.signedIn !== true && a.id !== 'nemotron' && <button type="button" className="hub-btn primary" title={a.id === 'codex' ? 'Opens codex login in a terminal; on a remote machine run codex login --device-auth instead' : `Opens ${a.name} sign in in a terminal`} onClick={() => send({ type: 'hub-ai-login', ai: a.id })}>Sign in</button>}
           </span>
         </li>
       ))}{hub.signIns?.container && <ContainerRow c={hub.signIns.container} failed={hub.signIns.errors?.container} send={send} />}</ul>
@@ -767,13 +769,24 @@ function ContainerRow({ c, failed, send }: { c: ContainerLogin; failed?: string;
 
 const NewerLink = ({ send }: { send: Send }) => <button type="button" className="hub-link" onClick={() => send(updateCmd('hub-update-check'))}>Check for updates</button>
 
-/** Accounts, inside Settings. problem: the standalone app's last refused command. simple: the AI sign-ins only. */
+/** Goes to the NVIDIA key once Sign-ins is up, when that key is what Nemotron waits for. Focus lands on Get a key: on the field it would open a phone's keyboard. */
+export const showNvidiaKey = (hub: HubState) => {
+  if (aiChoices(hub).some(a => a.step === KEY_STEP)) requestAnimationFrame(() => {
+    const row = document.getElementById('si-NVIDIA_API_KEY')
+    row?.scrollIntoView({ block: 'center' })
+    row?.querySelector('a')?.focus({ preventScroll: true })
+  })
+}
+
+/** Accounts, inside Settings. problem: the standalone app's last refused command. simple: the AI sign-ins and Nemotron's key only. */
 export function SignIns({ hub, send, problem = null, simple }: { hub: HubState; send: Send; problem?: Problem; simple?: boolean }) {
+  const nvidia = hub.signIns?.keys?.find(k => k.name === 'NVIDIA_API_KEY')
   if (simple) return (
     <div className="si">
       <NeedsSignIn hub={hub} send={send} />
       <Ais hub={hub} send={send} />
-      <p className="si-help">Turn on Coder view for AWS, web app logins and API keys.</p>
+      {nvidia && <ul role="list" className="si-list"><KeyRow k={nvidia} send={send} /></ul>}
+      <p className="si-help">Turn on Coder view for AWS, web app logins and the other API keys.</p>
     </div>
   )
   return (

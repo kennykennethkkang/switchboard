@@ -54,7 +54,7 @@ const WORD: Record<CourtState, string> = { working: 'RUN', waiting: 'WAIT', stuc
 const SAY: Record<CourtState, string> = { working: 'working', waiting: 'waiting', stuck: 'stuck', done: 'done', needs: 'needs you', idle: 'idle' }
 const LEGEND: Array<[CourtState, string]> = [['working', 'Working'], ['stuck', 'Stuck'], ['needs', 'Needs you'], ['waiting', 'Waiting'], ['done', 'Done'], ['idle', 'Idle']]
 const RANK: Record<CourtState, number> = { needs: 5, stuck: 4, working: 3, waiting: 2, done: 1, idle: 0 }
-const AI_KEY: Record<string, keyof C> = { claude: 'red_lt', codex: 'blue_lt', gemini: 'sky', jev: 'jade_lt', hermes: 'gold_lt', perplexity: 'sky', research: 'plum' }
+const AI_KEY: Record<string, keyof C> = { claude: 'red_lt', codex: 'blue_lt', nemotron: 'jade', gemini: 'sky', jev: 'jade_lt', hermes: 'gold_lt', perplexity: 'sky', research: 'plum' }
 const ROLE_KEY: Record<string, [keyof C, keyof C]> = { lead: ['gold', 'gold_dk'], researcher: ['blue_lt', 'blue'], engineer: ['red', 'red_dk'], qa: ['jade', 'jade_dk'], designer: ['peach', 'peach_dk'], ops: ['brown', 'brown_dk'], growth: ['plum', 'ink2'], pilgrim: ['brown', 'brown_dk'] }
 const KINDS: Record<CourtNode['kind'], string> = { council: 'Council Hall', pavilion: 'Pavilion', window: 'Window', courtyard: 'Courtyard', realm: 'Realm', desk: 'Desk', garden: 'Tea garden', armory: 'Armory', library: 'Memory library', notice: 'Notice board', tower: 'Signal tower', study: 'Study hall', treasury: 'Treasury', maps: 'Map room', uploads: 'Uploads' }
 const BIG = new Set<CourtNode['kind']>(['council', 'pavilion', 'window', 'courtyard', 'realm', ...PLACES])
@@ -313,7 +313,7 @@ const BODY = ['...hhhh...', '..hhhhhh..', '..hssssh..', '..sesses..', '..ssssss.
 const LEGS = ['..ff...f..', '...f..ff..']
 // Cast: Journey to the West, one character per role; grid letters and pal in court-cast.ts.
 import { ICONS, badgeOf, cast, castOf, type Cast, type Icon } from '@/lib/court-cast'
-const AI_NAME: Record<string, string> = { claude: 'Claude', codex: 'Codex', gemini: 'Gemini', jev: 'Jev', hermes: 'Hermes', perplexity: 'Perplexity', research: 'Research' }
+const AI_NAME: Record<string, string> = { claude: 'Claude', codex: 'Codex', nemotron: 'Nemotron', gemini: 'Gemini', jev: 'Jev', hermes: 'Hermes', perplexity: 'Perplexity', research: 'Research' }
 const aiName = (ai = 'claude') => AI_NAME[ai] ?? ai
 // Moved from: the chat's handover, or a desk run on another AI than its courtyard's.
 const fromOf = (n: CourtNode, by: Map<string, CourtNode>) => {

@@ -26,6 +26,10 @@ const TINT: Partial<Record<GraphEdge['kind'], Rgb>> = { link: [0.7, 0.58, 1], re
 const HEX = new Map(GROUPS.map(g => [g.id, g.color]))
 const HALO = ['#8b78ff', '#3fa9ff', '#2fd0c0', '#ff7ab3', '#ffb44a', '#59d499', '#c58bff', '#ff8a5c']
 const PLACE_HUE: Record<string, string> = { 'Vault wiki': '#9be564', Shared: '#8e96bd' }
+// A narrow or a short screen: the deck starts shut and a pick shuts it.
+const SMALL = '(max-width: 760px), (max-height: 520px)'
+// Where the note opens as a bottom sheet; same query as memory-maps.css.
+const SHEET = '(max-width: 760px) and (min-height: 520.02px), (max-width: 760px) and (orientation: portrait)'
 const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 const end = (v: unknown) => (typeof v === 'object' && v ? (v as Pt).id : (v as string))
 // Layouts by graph, so reopening the map skips the simulation.
@@ -151,7 +155,7 @@ function Space({ isDemo, onClose, top }: ViewProps & { top: ReactNode }) {
   const [boxH, setBoxH] = useState(0)
   const [deck, setDeck] = useState(true)
   // Phones start with the deck shut so the map gets the screen.
-  useEffect(() => { if (matchMedia('(max-width: 760px)').matches) setDeck(false) }, [])
+  useEffect(() => { if (matchMedia(SMALL).matches) setDeck(false) }, [])
   const fg = useRef<ForceGraph3DInstance>(undefined)
   const api = useRef<Api>(undefined)
   const objs = useRef(new Map<string, Obj>()), dots = useRef(new Map<string, Sprite>()), tags = useRef(new Map<string, Sprite>())
@@ -636,7 +640,7 @@ function Space({ isDemo, onClose, top }: ViewProps & { top: ReactNode }) {
     if (!g || !el || !n || n.x === undefined) return
     const cam = g.camera() as PerspectiveCamera, at = { x: n.x, y: n.y ?? 0, z: n.z ?? 0 }
     const v = { x: cam.position.x - at.x, y: cam.position.y - at.y, z: cam.position.z - at.z }, r = Math.hypot(v.x, v.y, v.z) || 1, hr = Math.hypot(v.x, v.z) || 1
-    const w = el.clientWidth || 700, h = el.clientHeight || 700, phone = w <= 760
+    const w = el.clientWidth || 700, h = el.clientHeight || 700, phone = matchMedia(SHEET).matches
     const dist = phone ? 260 : 190 * Math.min(1, Math.max(0.55, Math.min(w, h) / 700)), t = Math.tan((cam.fov * Math.PI) / 360)
     const side = phone ? 0 : (200 / h) * 2 * dist * t, lift = phone ? -0.5 * dist * t : 0
     const aim = { x: at.x + (v.z / hr) * side, y: at.y + lift, z: at.z - (v.x / hr) * side }
@@ -670,8 +674,8 @@ function Space({ isDemo, onClose, top }: ViewProps & { top: ReactNode }) {
 
   const node = picked ? d?.byId.get(picked) : undefined
   const groups = useMemo(() => (d ? GROUPS.map(gr => ({ ...gr, n: d.notes.filter(n => groupOf(n) === gr.id).length })).filter(gr => gr.n) : []), [d])
-  // On a phone a pick from the deck shuts it, so the note opens over a full map.
-  const open = (id: string) => { if (matchMedia('(max-width: 760px)').matches) setDeck(false); fly(id) }
+  // On a small screen a pick shuts the deck, so the note opens over a full map.
+  const open = (id: string) => { if (matchMedia(SMALL).matches) setDeck(false); fly(id) }
   const brain = d && graph && d.notes.length > 0
   // Hint for Needs a look, from the flag kinds the notes on the map carry.
   const needHint = useMemo(() => {
@@ -683,15 +687,15 @@ function Space({ isDemo, onClose, top }: ViewProps & { top: ReactNode }) {
   }, [d])
 
   return (
-    <Shell className="mm c1" onClose={onClose} findRef={findRef} onEsc={() => { if (picked) { setPicked(undefined); return true } return false }}>
+    <Shell className="mm c1" onClose={onClose} findRef={findRef} onEsc={() => { if (q) { if (document.activeElement?.closest('.mm-hits')) findRef.current?.focus(); setQ(''); return true } if (picked) { setPicked(undefined); return true } return false }}>
       <header className="mm-bar">
         <h2>Memory</h2>
         {top}
         <i className="mm-break" aria-hidden />
         <div className="mm-find">
-          <Search value={q} onChange={setQ} label="Find a note" inputRef={findRef} onEnter={() => hits[0] && fly(hits[0].id)} />
-          {hits.length > 0 && <ul className="mm-hits" aria-label="Matches">
-            {hits.map(n => <li key={n.id}><button type="button" onClick={() => fly(n.id)}><i className="mk-dot" style={{ background: toneOf(n) }} aria-hidden /><span>{shortLabel(n)}</span><small>{d!.home(n)}</small></button></li>)}
+          <Search value={q} onChange={setQ} label="Find a note" inputRef={findRef} onEnter={() => hits[0] && open(hits[0].id)} />
+          {hits.length > 0 && <ul key={q} className="mm-hits" aria-label="Matches">
+            {hits.map(n => <li key={n.id}><button type="button" onClick={() => open(n.id)}><i className="mk-dot" style={{ background: toneOf(n) }} aria-hidden /><span>{shortLabel(n)}</span><small>{d!.home(n)}</small></button></li>)}
           </ul>}
         </div>
         <button type="button" className="mm-issues" aria-pressed={issues} title={issues ? 'Click to show every note again.' : needHint} onClick={() => { setIssues(x => !x); setPicked(undefined) }}>Needs a look<b>{d?.flagged.size ?? 0}</b></button>

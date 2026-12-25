@@ -15,8 +15,10 @@ function dur(ms) {
 }
 
 const text = (value, props = {}) => ({ type: 'text', props, children: [value] })
-const row = (...children) => ({ type: 'row', props: { gap: 1, wrap: 'nowrap' }, children })
+// Codex joins neighbouring strings with no gap, so each one is its own text.
+const row = (...children) => ({ type: 'row', props: { gap: 1, wrap: 'nowrap' }, children: children.map(c => typeof c === 'string' ? text(c) : c) })
 const list = value => Array.isArray(value) ? value : []
+const heat = pct => pct >= 90 ? 'red' : pct >= 70 ? 'yellow' : 'green'
 const clip = (s, n) => String(s).slice(0, n).replace(/[\uD800-\uDFFF]/gu, '').replace(/\s+/g, ' ').trim()
 
 function usage(name, saved, live, now) {
@@ -29,14 +31,40 @@ function usage(name, saved, live, now) {
     const reset = w.resets_at ?? w.resetsAt
     const at = /^\d+$/.test(reset) ? Number(reset) * 1000 : Date.parse(reset)
     const pct = at <= now ? 0 : used
-    const color = pct >= 90 ? 'red' : pct >= 70 ? 'yellow' : 'green'
-    out.push(out.length ? '·' : name, label, text(`${Math.round(pct)}%`, { color }))
+    out.push(out.length ? '·' : name, label, text(`${Math.round(pct)}%`, { color: heat(pct) }))
     if (at > now) out.push(dur(at - now))
   }
   return out
 }
 
-export function footerTree({ chat, progress, claudeLimits, rateLimits, codexLimits, ponytail, mods, now }) {
+// loop: the chat's entry in indefinite.json (IndefiniteEntry). 12 is CHECK_BACK_MAX in checkback.ts, where a timer has ended.
+function loopText(loop, checkBack, now) {
+  const { onAt, autopilot, maxHours, stopAt } = typeof loop === 'number' ? { onAt: loop } : loop ?? {}
+  const on = Number.isFinite(onAt)
+  if (on && autopilot) {
+    if (stopAt) return 'Autopilot stops after this round'
+    if (!(maxHours > 0)) return 'Autopilot on'
+    const left = onAt + maxHours * 3_600_000 - now
+    return left > 0 ? `Autopilot ${dur(left)} left` : 'Autopilot wrapping up'
+  }
+  if (on) return `Goal loop on for ${dur(now - onAt)}`
+  return checkBack?.everyMin > 0 && checkBack.count < 12 && `Timer every ${dur(checkBack.everyMin * 60_000)}`
+}
+
+/** The model and effort, how full the context is and the loop, as the Claude terminal shows them. */
+function headOf({ model, context, chat, loop, now }) {
+  const out = []
+  const add = (...parts) => out.push(...(out.length ? ['·'] : []), ...parts)
+  if (model?.display_name) add(text(clip([model.display_name, model.reasoning_level].filter(Boolean).join(' '), 64), { color: 'status-model' }))
+  const fill = context?.used_tokens / context?.context_window_size
+  const pct = 100 * Math.min(1, Number.isFinite(fill) ? fill : chat?.fill)
+  if (pct >= 0) add('context', text(`${Math.round(pct)}%`, { color: heat(pct) }))
+  const looping = loopText(loop, chat?.checkBack, now)
+  if (looping) add(text(looping, { color: 'accent' }))
+  return out
+}
+
+export function footerTree({ chat, progress, claudeLimits, rateLimits, codexLimits, ponytail, mods, model, context, loop, now }) {
   const rows = []
   const todo = /^To-do (\d+): (.*)/.exec(chat?.name)
   if (todo) rows.push(row(text(`To-do ${todo[1].slice(0, 32)}`, { weight: 'bold' }), text(clip(todo[2], 512), { maxLines: 1 })))
@@ -47,7 +75,7 @@ export function footerTree({ chat, progress, claudeLimits, rateLimits, codexLimi
     const question = first?.questions?.[0]?.question || first?.preview || progress.question || first?.tool
     const waiting = row(text('! Waiting on you', { color: 'yellow', weight: 'bold' }))
     if (question) waiting.children.push(text(clip(question, 512), { maxLines: 1 }))
-    if (asks.length > 1) waiting.children.push(`+${asks.length - 1}`)
+    if (asks.length > 1) waiting.children.push(text(`+${asks.length - 1}`))
     rows.push(waiting)
   }
 
@@ -62,9 +90,11 @@ export function footerTree({ chat, progress, claudeLimits, rateLimits, codexLimi
   if (running.length) rows.push(row(...running))
 
   const live = list(rateLimits).find(r => r?.limit_id === 'codex' && (r.primary_limit || r.secondary_limit))
-  const limits = [...usage('Claude', claudeLimits, null, now), ...usage('Codex', codexLimits, live, now)]
+  const limits = [...usage('Claude', claudeLimits, null, now), ...(chat?.nemotron ? [] : usage('Codex', codexLimits, live, now))]
   const level = typeof ponytail === 'string' && clip(ponytail, 32)
-  if (!chat && !progress && !limits.length && !level) return null
+  const head = headOf({ model, context, chat, loop, now })
+  if (!chat && !progress && !limits.length && !level && !head.length) return null
+  if (head.length) rows.push(row(...head))
   if (Array.isArray(mods)) limits.push({ type: 'spacer' })
   if (level) limits.push(`ponytail ${level}`)
   if (Array.isArray(mods)) limits.push(`${mods.length} mods on`)

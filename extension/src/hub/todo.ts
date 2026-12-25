@@ -17,6 +17,7 @@ import { createLogger } from '../logger'
 import { hub } from './hub-service'
 import { quickAsk } from './brain'
 import { readArchive } from './chains'
+import { staysHere } from './ais'
 import type { ChatProgress, TickedItem, TodoDoc, TodoItem, TodoPilot, TodoSync, TodoWhy } from './types'
 
 export const TODO_REF = 'refs/switchboard/todo'
@@ -84,7 +85,7 @@ export function parseDoc(raw: string): TodoDoc {
   const pilot = typeof p.at === 'number' ? { ...(typeof p.on === 'boolean' ? { on: p.on } : {}), ...(p.paused === true ? { paused: true } : {}), at: p.at } : undefined
   const runs = { ...(pilot ? { pilot } : {}), ...(count(j?.seq) ? { seq: j.seq } : {}), ...(count(j?.streak) ? { streak: j.streak } : {}) }
   const out = withTicked({ version: 1, todo: [...todo, ...left], removed, ...(order ? { order } : {}), ...runs }, rows<TickedItem>(j?.ticked, ['by', 'from', 'before', 'name', 'why', 'short']))
-  return withSuggested(out, rows<TodoItem>(j?.suggested, ['from', 'name', 'why', 'short']))
+  return withSuggested(out, rows<TodoItem>(j?.suggested, ['chat', 'host', 'from', 'name', 'why', 'short']))
 }
 
 const count = (v: unknown): v is number => Number.isInteger(v) && (v as number) > 0
@@ -238,16 +239,23 @@ export function startTodo(d: TodoDoc, id: string, chat: string | undefined, now 
 /** Not started and marked stopped: the item stays on the list, and only Start again runs it. */
 const stopItem = (d: TodoDoc, id: string, now: number): TodoDoc => ({ ...d, todo: startTodo(d, id, undefined, now).todo.map(x => (x.id === id ? { ...x, stopped: true as const } : x)) })
 
-/** A handoff: the item follows its chat to the fresh one. */
+/** Left lines the chat may still do itself: held they stay out of Suggested (show), with no chat they are back. One ms newer, so a merge takes the change and the line keeps its age. */
+function holdTray(d: TodoDoc, hit: (s: TodoItem) => boolean, chat?: string): TodoDoc {
+  if (!d.suggested?.some(hit)) return d
+  return { ...d, suggested: d.suggested.map(s => { if (!hit(s)) return s; const { chat: _c, host: _h, ...rest } = s; return { ...rest, at: s.at + 1, ...(chat ? { chat, host: hostId() } : {}) } }) }
+}
+
+/** A handoff: the item, and the Left lines held for the chat, follow it to the fresh one. */
 export function moveChat(d: TodoDoc, from: string, to: string, now = Date.now()): TodoDoc {
   const hit = d.todo.filter(x => x.chat === from)
-  return hit.reduce((out, x) => startTodo(out, x.id, to, now), d)
+  return holdTray(hit.reduce((out, x) => startTodo(out, x.id, to, now), d), s => s.chat === from, to)
 }
 
 // A chat started from an item takes a while to show in the chat list.
 export const START_GRACE_MS = 2 * 60_000
-/** Items this machine started whose chat is no longer live here go back to not started, marked stopped: only Start again runs them. */
-export function clearGone(d: TodoDoc, live: Set<string>, now = Date.now()): TodoDoc {
+/** Items this machine started whose chat is no longer live here go back to not started, marked stopped: only Start again runs them. Left lines held for such a chat are back in Suggested. */
+export function clearGone(input: TodoDoc, live: Set<string>, now = Date.now()): TodoDoc {
+  const d = holdTray(input, s => !!s.chat && s.host === hostId() && !live.has(s.chat))
   const gone = new Set(d.todo.filter(x => x.chat && x.host === hostId() && !live.has(x.chat) && now - x.at > START_GRACE_MS).map(x => x.id))
   const out = [...gone].reduce((o, id) => startTodo(o, id, undefined, now), d)
   return gone.size ? { ...out, todo: out.todo.map(x => (gone.has(x.id) ? { ...x, stopped: true as const } : x)) } : d
@@ -551,15 +559,19 @@ export function dismissSuggestion(d: TodoDoc, id: string, now = Date.now()): Tod
  * A chat ended (SessionEnd) without reaching Done: its standup Left lines become suggestions;
  * its items go back to not started, marked stopped like clearGone: a reload or a kill ends a chat that may come back
  * (To-do 240 mid-question), and autopilot's tried set does not outlive a reload. A handoff never comes here.
+ * waits: it resumes after its usage limit, so its items stay its own and its Left lines are held for it.
  */
-export function afterEnd(d: TodoDoc, p: ChatProgress, now = Date.now(), add = leftTexts(p), titles?: Record<string, string>): TodoDoc {
+export function afterEnd(d: TodoDoc, p: ChatProgress, now = Date.now(), add = leftTexts(p), titles?: Record<string, string>, waits = false): TodoDoc {
   if (p.state === 'done') return d
-  let out = d
+  if (waits) return holdTray(addLeft(d, p, add, now, titles), s => ownLeft(s, p.sessionId), p.sessionId)
+  let out = holdTray(d, s => s.chat === p.sessionId)
   for (const t of d.todo.filter(x => x.chat === p.sessionId)) out = stopItem(out, t.id, now)
   return addLeft(out, p, add, now, titles)
 }
 
 const leftId = (chat: string, text: string) => crypto.createHash('sha1').update(`${chat}\n${text}`).digest('hex').slice(0, 8)
+/** An open Left line of this chat, not one of its missed asks. */
+const ownLeft = (l: TodoItem, chat: string) => l.from === chat && !l.chat && l.id === leftId(chat, l.text)
 
 /**
  * A chat reached Done: the ids the model named are done; items it worked on are done unless its Left
@@ -574,6 +586,7 @@ export function afterFinish(d: TodoDoc, p: ChatProgress, doneIds: string[], now 
   // Older docs hold auto added Left items in todo; those and the suggestions both follow the chat's latest Left.
   for (const l of out.todo) if (l.from === p.sessionId && !l.chat && l.id === leftId(p.sessionId, l.text) && !fresh.has(l.id)) out = removeItem(out, l.id, now)
   for (const l of out.suggested ?? []) if (l.from === p.sessionId && l.id === leftId(p.sessionId, l.text) && !fresh.has(l.id)) out = dismissSuggestion(out, l.id, now)
+  out = holdTray(out, s => s.chat === p.sessionId)
   // Held and not done: open again if its Left names it, else stopped, so only Start again runs it.
   for (const t of out.todo.filter(x => x.chat === p.sessionId)) out = texts.some(l => mentions(l, t.text)) ? startTodo(out, t.id, undefined, now) : stopItem(out, t.id, now)
   return addLeft(out, p, add ?? texts, now, titles)
@@ -753,18 +766,24 @@ export function findItem(d: TodoDoc, key: string, miss?: (msg: string) => Error)
 }
 
 /** A todo_add or todo_done call from a chat (the ask server's MCP tools). session: the calling chat. */
-export type TodoCall = { op: 'add' | 'done'; text?: string; id?: string; before?: string; session?: string; /** todo_add needs_ok: the item waits for Kenneth, auto-start skips it. */ needsOk?: boolean }
+export type TodoCall = { op: 'add' | 'done'; text?: string; id?: string; before?: string; /** before_id: before holds it too, for a window on an older version. */ beforeId?: string; session?: string; /** todo_add needs_ok: the item waits for Kenneth, auto-start skips it. */ needsOk?: boolean }
+
+/** d with only the item that has this id: an id never finds one whose text names it. */
+const only = (d: TodoDoc, id: string): TodoDoc => ({ ...d, todo: d.todo.filter(t => t.id === id), suggested: d.suggested?.filter(t => t.id === id) })
 
 /** What the call makes of the doc, and the line the tool answers with. A prerequisite is in progress where its item is. */
 export function toolStep(d: TodoDoc, c: TodoCall, now = Date.now(), id = ID()): { doc: TodoDoc; said: string } {
   if (c.op === 'done') {
-    const key = c.id ?? c.text ?? ''
+    const key = c.id ?? c.text ?? '', own = c.id?.trim()
+    const open = own ? only(d, own) : d
+    const was = own && !open.todo.length && !open.suggested?.length ? d.ticked?.find(x => x.id === own) : undefined
+    if (was) return { doc: d, said: `Already done: ${was.text}` }
     let t: TodoItem
-    try { t = findItem(d, key) } catch (err) {
+    try { t = findItem(open, key) } catch (err) {
       // Only a key that matches nothing falls through to the tray; several matches stay an error.
       if (!(err as Error).message.startsWith('no open to-do item')) throw err
       // A chat closing its own leftover: the suggestion goes to the finished list.
-      const s = findItem({ ...d, todo: d.suggested ?? [] }, key, () => err as Error)
+      const s = findItem({ ...d, todo: open.suggested ?? [] }, key, () => err as Error)
       return { doc: tickSuggestion(d, s, c.session, now), said: `Done: ${s.text}` }
     }
     return { doc: finishItem(d, t.id, c.session, now), said: `Done: ${t.text}` }
@@ -777,7 +796,7 @@ export function toolStep(d: TodoDoc, c: TodoCall, now = Date.now(), id = ID()): 
   // Done in the last week, same words: a twin would run again. Looser wording is a new item.
   const twin = twinOf(d, text, now)
   if (twin) { const n = Math.floor((now - twin.at) / 864e5); return { doc: d, said: `Already done ${n ? `${n} day${n === 1 ? '' : 's'} ago` : 'today'} as ${twin.id}: ${twin.text}. Not added.` } }
-  const to = c.before ? findItem(d, c.before) : undefined
+  const to = c.beforeId ? findItem(only(d, c.beforeId), c.beforeId) : c.before ? findItem(d, c.before) : undefined
   const more: Partial<TodoItem> = { ...(to ? { before: to.id } : {}), ...(to?.chat ? { chat: to.chat, host: to.host } : {}), ...(to?.run && to.chat && to.chat === c.session ? { run: to.run, ...(to.auto ? { auto: true as const } : {}) } : {}), ...(c.session ? { from: c.session.slice(0, 64) } : {}), ...(c.session && chatName(c.session) ? { name: chatName(c.session) } : {}), ...(c.needsOk ? { needsOk: true } : {}) }
   return { doc: addTodo(d, text, now, id, more), said: `Added ${id}: ${text}${to ? ` (needed first for ${to.id})` : ''}${c.needsOk ? ' (needs your OK before it runs)' : ''}` }
 }
@@ -1141,16 +1160,23 @@ export async function todoFinished(s: TodoStore, p: ChatProgress, ask: Ask): Pro
 }
 
 /** A chat ended without Done: what its Done list covers is ticked all the same, then afterEnd. */
-export async function todoEnded(s: TodoStore, p: ChatProgress, ask: Ask): Promise<TodoDoc> {
+export async function todoEnded(s: TodoStore, p: ChatProgress, ask: Ask, waits = false): Promise<TodoDoc> {
   if (p.state === 'done') return readDoc(s)
-  // ponytail: a report seen at an earlier Done was judged then; a newer standup after it is skipped too, add a report time if that matters.
-  const [done, later] = await Promise.all([p.finishedAt ? [] : coveredIds(await readDoc(s), p, ask, false), laterTitled(p, ask)])
-  return updateDoc(s, d => afterEnd(done.reduce((o, id) => finishItem(o, id, p.sessionId), d), p, Date.now(), later.map(x => x.text), titlesOf(later)))
+  // Read, not advanced: a second end with no standup must not drop the first one's lines.
+  const turn = turns.get(p.sessionId), was = await readDoc(s)
+  // A report seen at an earlier Done was judged then, unless the chat went on with Left lines held for it.
+  // ponytail: with none held a newer standup is skipped too, add a report time if that matters.
+  const judged = p.finishedAt && !was.suggested?.some(l => l.chat === p.sessionId)
+  const [done, later] = await Promise.all([judged ? [] : coveredIds(was, p, ask, false), laterTitled(p, ask)])
+  if (turns.get(p.sessionId) !== turn) return readDoc(s)
+  return updateDoc(s, d => afterEnd(done.reduce((o, id) => finishItem(o, id, p.sessionId), d), p, Date.now(), later.map(x => x.text), titlesOf(later), waits))
 }
 
 /** The Ask the suggestion filter, the later-work check and the commit check use: Sonnet, a few calls per finished chat. */
 export const filterAsk = (run: (prompt: string, ms: number, model: string) => Promise<string>): Ask => (prompt, ms) => run(prompt, ms, 'sonnet')
 const askFilter = filterAsk(quickAsk)
+/** A local chat is judged by nobody: its Left lines all stay and it ticks nothing. */
+export const askFor = (id: string): Ask => staysHere(hub.get(), id) ? async () => '' : askFilter
 
 /** A commit was made: one model call ticks the open items and suggestions its message already does, each with the commit as proof. Undefined when none or the call failed (no write). */
 export async function commitCovered(s: TodoStore, c: { sha: string; message: string }, ask: Ask, now = Date.now()): Promise<TodoDoc | undefined> {
@@ -1203,10 +1229,10 @@ async function afterShipped(folder: string, s: TodoStore, src: ShippedSources, f
   if (d) { show(folder, d); laterSync(folder, s) }
 }
 
-/** Kenneth wrote to a chat past Done: what its Left put on the list is that chat's work again, until its next Done says what is still left. */
+/** A chat goes on past Done: what its Left put on the list or in Suggested is that chat's work again, until its next Done says what is still left. */
 export function backInChat(d: TodoDoc, sessionId: string, now = Date.now()): TodoDoc {
-  const mine = d.todo.filter(l => l.from === sessionId && !l.chat && l.id === leftId(sessionId, l.text))
-  return mine.reduce((out, l) => startTodo(out, l.id, sessionId, now), d)
+  const mine = d.todo.filter(l => ownLeft(l, sessionId))
+  return holdTray(mine.reduce((out, l) => startTodo(out, l.id, sessionId, now), d), s => ownLeft(s, sessionId), sessionId)
 }
 
 // The hub side: lists by project folder in hub.todos, synced at most every SYNC_MS and a few seconds after a change.
@@ -1220,10 +1246,13 @@ const syncedAt = new Map<string, number>()
 const syncState = new Map<string, TodoSync>()
 const pushes = new Map<string, NodeJS.Timeout>()
 const storeOf = (folder: string) => { let s = stores.get(folder); if (!s) stores.set(folder, s = storeFor(folder)); return s }
+// Left lines held for a chat, per folder: not shown, but clearGoneChats and moveTodoChat need them.
+const heldTray = new Map<string, TodoItem[]>()
 // hold: undefined keeps the last one shown, null clears it (holdShown).
 const show = (folder: string, d?: TodoDoc, hold?: TodoHold | null) => {
   const was = hub.get().todos?.[folder]
-  const src = d ?? was
+  if (d) heldTray.set(folder, (d.suggested ?? []).filter(s => s.chat))
+  const src = d ? withSuggested(d, (d.suggested ?? []).filter(s => !s.chat)) : was
   const h = hold === undefined ? was?.plan?.hold : hold ?? undefined
   hub.set({ todos: { ...hub.get().todos, [folder]: { todo: src?.todo ?? [], ticked: src?.ticked, suggested: src?.suggested, cleared: src?.cleared, pilot: src?.pilot, seq: src?.seq, streak: src?.streak, sync: syncState.get(folder),
     plan: { ...upcoming(src?.todo ?? [], src?.seq, new Set([...hub.get().chats.filter(c => c.live).map(c => c.sessionId), ...hub.get().starting ?? []])), ...(h ? { hold: h } : {}) } } } })
@@ -1324,7 +1353,7 @@ export async function todoTool(c: TodoCall & { cwd: string }): Promise<string> {
 /** claude-runtime.ts calls this when a chat this window owns reaches Done. */
 export async function chatFinished(p: ChatProgress): Promise<void> {
   const folder = projectOf(p.cwd), s = await storeOf(folder)
-  show(folder, await todoFinished(s, p, askFilter))
+  show(folder, await todoFinished(s, p, askFor(p.sessionId)))
   laterSync(folder, s)
 }
 
@@ -1332,7 +1361,8 @@ export async function chatFinished(p: ChatProgress): Promise<void> {
 export async function chatEnded(p: ChatProgress): Promise<void> {
   if (p.state === 'done') return
   const folder = projectOf(p.cwd), s = await storeOf(folder)
-  show(folder, await todoEnded(s, p, askFilter))
+  // Read before the model calls: the resume drops its retry.
+  show(folder, await todoEnded(s, p, askFor(p.sessionId), hub.retryIds().includes(p.sessionId)))
   laterSync(folder, s)
 }
 
@@ -1348,7 +1378,8 @@ export async function chatResumed(p: ChatProgress): Promise<void> {
   nextTurn(p.sessionId)
   const folder = projectOf(p.cwd)
   // Most chats left nothing on the list: no write and no sync for those.
-  if (!hub.get().todos?.[folder]?.todo.some(l => l.from === p.sessionId && !l.chat)) return
+  const l = hub.get().todos?.[folder]
+  if (![...l?.todo ?? [], ...l?.suggested ?? []].some(x => ownLeft(x, p.sessionId))) return
   await changeTodo(folder, d => backInChat(d, p.sessionId))
 }
 
@@ -1369,15 +1400,24 @@ export async function replaceRemoteTodo(folder: string, seen: string): Promise<s
 /** A handoff to a fresh Claude chat: an item in progress on the old one follows it. */
 export async function moveTodoChat(cwd: string, from: string, to: string): Promise<void> {
   const folder = projectOf(cwd)
-  if (hub.get().todos?.[folder]?.todo.some(t => t.chat === from)) await changeTodo(folder, d => moveChat(d, from, to))
+  if ([...hub.get().todos?.[folder]?.todo ?? [], ...heldTray.get(folder) ?? []].some(t => t.chat === from)) await changeTodo(folder, d => moveChat(d, from, to))
 }
 
+// When a chat holding items or Left lines was first seen gone: a resume from another window takes a moment to show as live.
+const goneAt = new Map<string, number>()
 /** After the chat list loads: items whose chat is gone from this machine stop showing in progress. */
 /** keep: chats to treat as live, such as one waiting on its usage limit or just resumed from it. */
 export async function clearGoneChats(keep: Iterable<string> = [], now = Date.now()): Promise<void> {
   const live = new Set([...hub.get().chats.filter(c => c.live).map(c => c.sessionId), ...keep])
+  const held = [...new Set([...heldTray.values(), ...Object.values(hub.get().todos ?? {}).map(l => l.todo)].flat().flatMap(s => (s.chat && s.host === hostId() && !live.has(s.chat) ? [s.chat] : [])))]
+  const waits = new Set(held.length ? hub.allRetryIds(now) : [])
+  for (const id of goneAt.keys()) if (!held.includes(id) || waits.has(id)) goneAt.delete(id)
+  for (const id of held) {
+    if (!waits.has(id) && !goneAt.has(id)) goneAt.set(id, now)
+    if (waits.has(id) || now - goneAt.get(id)! <= START_GRACE_MS) live.add(id)
+  }
   for (const [folder, l] of Object.entries(hub.get().todos ?? {})) {
-    const doc: TodoDoc = { version: 1, todo: l.todo, removed: {} }
+    const doc: TodoDoc = { version: 1, todo: l.todo, removed: {}, suggested: heldTray.get(folder) }
     if (clearGone(doc, live, now) !== doc) await changeTodo(folder, d => clearGone(d, live, now))
   }
 }

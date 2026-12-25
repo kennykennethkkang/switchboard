@@ -9,11 +9,11 @@ import { indefiniteOn, readProfiles } from './tools'
 import { newestPlanFile } from './local'
 import { logLoop, readSettings } from './smart-select'
 import { tuneOf } from './smart-tune'
-import { setLoop, type ChatStart, codexClaims, openCodexFolders, bindCodexTerminals, codexExited, closeCodexChat, codexTied, sendToCodex, continueInFreshChat, headBranch, newChat, fixUpMerges, restartInPlace, resumeChat, indefiniteDone, setCheckBack, noteCheckBack, type RunOpts } from './actions'
+import { setLoop, type ChatStart, codexClaims, openCodexFolders, bindCodexTerminals, codexExited, closeCodexChat, codexTied, sendToCodex, continueInFreshChat, headBranch, newChat, fixUpMerges, restartInPlace, resumeChat, indefiniteDone, noteLoopEnd, setCheckBack, noteCheckBack, type RunOpts } from './actions'
 import { readDoneCheck, stampedChats } from './approve'
 import { revivedChats, syncTerminals } from './terminals'
 import { codexFiles, endedCodex, lastCodexPrompt, lastCodexTurn, readAis, rolloutLines } from './ais'
-import { AUTOPILOT_DIR, autopilotEnd, budgetEnd, codexAutopilot, codexRound, wrapRound, goalCheck, goalFor, goalHandoffLine, roundText, runGate, usageLine, type GateExec } from './indefinite'
+import { AUTOPILOT_DIR, autopilotEnd, budgetEnd, codexAutopilot, codexRound, unfinished, wrapMore, wrapRound, AUTOPILOT_DONE, goalCheck, goalFor, goalHandoffLine, roundText, runGate, usageLine, type GateExec } from './indefinite'
 import { archiveRow, backAgain, codexQuit, dueForHandoff, fullCodex, idleHandedOff, readArchive, recordArchive, removeArchive } from './chains'
 import { chainVersion, codexNote, handoffFile, planLabel, projectName, repoTop } from './projects'
 import { execFile } from 'child_process'
@@ -24,7 +24,9 @@ import { autoMergeOn, cleanWorktree, endedMerges, endedWorktrees, gitOp, liveIn,
 import { learnTick, usageOk } from './learn'
 import { codexFull } from './picker'
 import { CLAUDE_AFTER_MS, codexWait } from './limit-pause'
-import { holdForLoad, releaseHeld } from './load'
+import { holdForLoad, overloaded, releaseHeld } from './load'
+import { RESTARTED } from './cut-off'
+import { onCodex } from './nemotron'
 import { rememberChats } from './reap'
 import { codeTask } from './smart-pick'
 import { autoStartPlan, changeTodo, claimTodo, holdReason, holdShown, START_GRACE_MS, clearGoneChats, loadTodos, moveTodoChat, runLabel, runMessage, projectOf, startTodo } from './todo'
@@ -36,6 +38,7 @@ import { readMemoryPressure } from './memory-pressure'
 import { staleCodexAsks } from './true-state'
 
 const log = createLogger('Hub')
+const HAND_AGAIN_MS = 3 * 60_000
 
 const under = (dir: string, cwd: string) => cwd === dir || cwd.startsWith(dir + path.sep)
 /** A live chat or an open Codex terminal, any window's, at or under this folder. */
@@ -102,7 +105,9 @@ export function codexPanel(d: {
     const fast: string[] = []
     const roots = hub.get().projects.map(p => p.path)
     const held = chats.filter(c => c.ai === 'codex' && !c.live && codexTied(c.sessionId))
-    if (open) for (const w of [...endedWorktrees(wtSeen, sweepChats(chats, [...hub.get().progress, ...held, ...open]), Date.now(), worktreeDirs(chats.map(c => c.cwd), roots), fast), ...fast]) {
+    // A chat a crash cut off is not done: its worktree is neither merged nor removed until it is back.
+    const cut = hub.waitingFolders().map(cwd => ({ cwd, live: true }))
+    if (open) for (const w of [...endedWorktrees(wtSeen, sweepChats(chats, [...hub.get().progress, ...held, ...open, ...cut]), Date.now(), worktreeDirs(chats.map(c => c.cwd), roots), fast), ...fast]) {
       void cleanWorktree(w).then(gone => { if (gone) log.info(`Removed merged worktree ${w}`); else queueEnded(mergeOnEnd, w, auto && autoMergeOn(mainOf(w))) }).catch(err => log.warn('Worktree cleanup failed:', err))
     }
     if (Date.now() - boxSweptAt > 30_000) {
@@ -124,9 +129,9 @@ export function codexPanel(d: {
         })
         .catch(err => log.warn('Merge back failed:', err))
     }
-    if (auto) {
+    if (auto && !overloaded()) {
       for (const r of mergeDue(mergeClock, chats, roots.filter(autoMergeOn))) {
-        void gitOp(r, { op: 'merge-all', confirmed: true }, undefined, false, wt => liveWorktree(hub.get().chats)(wt))
+        void gitOp(r, { op: 'merge-all', confirmed: true }, undefined, false, wt => liveWorktree(hub.get().chats)(wt) || liveIn(cut)(wt))
           .then(m => {
             log.info(`Auto merge in ${r}: ${m.text}`); if (m.ok || !/^(No worktrees|Every worktree|A merge is already running)/.test(m.text)) notifyMerged(projectName(r), m.text)
             return fixUpMerges(m).then(p => { if (p.length) log.warn(`Merge fix-up chat not started: ${p.join('; ')}`) })
@@ -135,12 +140,15 @@ export function codexPanel(d: {
       }
     }
     refreshStages(chats)
+    const ws = workspace(), home = ws && projectOf(ws)
+    hub.noteOpen(chats.filter(c => c.live && !c.container && (c.kind ?? 'interactive') === 'interactive' && !hub.get().archive.some(a => a.sessionId === c.sessionId) && projectOf(c.cwd) === home)
+      .map(c => ({ sessionId: c.sessionId, cwd: c.cwd, ...(onCodex(c.ai) ? { ai: 'codex' as const } : {}), ...(c.status === 'idle' ? {} : { busy: true as const }) })))
     void syncTerminals(chats).then(() => revivedChats(chats)).then(list => { for (const [t, c] of list) void restartInPlace(t, c) })
       .catch(err => log.warn('Terminal list failed:', err))
     const archived = (c: ChatRow) => hub.get().archive.some(a => a.sessionId === c.sessionId)
     const quit = endedCodex(chats, codexTied, codexExited)
     // Codex sends no SessionEnd, so its progress goes here. During a pause only the window it closed in knows whether it resumes.
-    const drop = new Set(quit.filter(c => !hub.get().codexPause || codexExited.has(c.sessionId)).map(c => c.sessionId))
+    const drop = new Set(quit.filter(c => c.nemotron || !hub.get().codexPause || codexExited.has(c.sessionId)).map(c => c.sessionId))
     // An approved chat keeps its row, so its mark goes once the rollout is quiet too.
     for (const c of listed) if (!c.live && archived(c)) codexExited.delete(c.sessionId)
     const ended = quit.filter(c => !archived(c))
@@ -172,7 +180,7 @@ export function codexPanel(d: {
   async function codexLimits(chats: ChatRow[]): Promise<void> {
     for (const c of chats) {
       const file = codexFiles.get(c.sessionId)
-      if (c.ai !== 'codex' || !c.live || c.status !== 'idle' || c.updatedAt === undefined || !file || limitRead.get(c.sessionId) === c.updatedAt) continue
+      if (c.ai !== 'codex' || c.nemotron || !c.live || c.status !== 'idle' || c.updatedAt === undefined || !file || limitRead.get(c.sessionId) === c.updatedAt) continue
       limitRead.set(c.sessionId, c.updatedAt)
       const { limit } = lastCodexTurn(await rolloutLines(file, c.updatedAt))
       if (!limit || d.state().handedOff.has(c.sessionId)) continue
@@ -186,16 +194,21 @@ export function codexPanel(d: {
 
   // Run indefinitely for Codex chats this window holds: the usage-meter mod does it for Claude (Stop block), Codex has no such hook.
   const roundSent = new Map<string, number>()
-  const wrapped = new Map<string, number>()
-  async function sendCodexWrap(c: ChatRow, text: string, on = indefiniteOn(c.sessionId)) {
-    if (on === undefined || wrapped.get(c.sessionId) === on) return
-    wrapped.set(c.sessionId, on)
+  // Wrap-up turns sent, for the run that began at on.
+  const wraps = new Map<string, { on: number; n: number }>()
+  const wrapsOf = (id: string, on: number) => (wraps.get(id)?.on === on ? wraps.get(id)!.n : 0)
+  /** The first wrap-up goes out once, however many ask for it; more: the last wrap-up turn ended unfinished. */
+  async function sendCodexWrap(c: ChatRow, end: string, on = indefiniteOn(c.sessionId), more = false) {
+    if (on === undefined) return
+    const n = wrapsOf(c.sessionId, on)
+    if (n && !more) return
+    wraps.set(c.sessionId, { on, n: n + 1 })
     if (c.updatedAt !== undefined) roundSent.set(c.sessionId, c.updatedAt)
     try {
-      const problem = await sendToCodex(c, text)
+      const problem = await sendToCodex(c, n ? wrapMore(end) : wrapRound(end))
       if (problem) throw new Error(problem)
     } catch (err) {
-      wrapped.delete(c.sessionId)
+      wraps.set(c.sessionId, { on, n })
       roundSent.delete(c.sessionId)
       throw err
     }
@@ -208,14 +221,16 @@ export function codexPanel(d: {
       if (on === undefined) continue
       const file = codexFiles.get(c.sessionId)
       const turn = file && c.updatedAt !== undefined ? lastCodexTurn(await rolloutLines(file, c.updatedAt)) : { aborted: false, answer: undefined }
-      const held = d.state().closingCodex.has(c.sessionId) || !!hub.get().pause || !!hub.get().codexPause || hub.get().archive.some(a => a.sessionId === c.sessionId)
+      const held = d.state().closingCodex.has(c.sessionId) || !!hub.get().pause || (!c.nemotron && !!hub.get().codexPause) || hub.get().archive.some(a => a.sessionId === c.sessionId)
       const end = budget?.autopilot ? autopilotEnd(budget, on, Date.now(), c.costUsd) : undefined
+      // More time was given after the wrap-up went out.
+      if (budget?.autopilot && !end) wraps.delete(c.sessionId)
       const act = codexRound(c, hub.get().progress.find(p => p.sessionId === c.sessionId), {
-        on, held, ...turn, autopilot: budget?.autopilot, wrapped: wrapped.get(c.sessionId) === on,
+        on, held, ...turn, autopilot: budget?.autopilot, end, wraps: wrapsOf(c.sessionId, on),
       }, roundSent)
       // A goal Check must pass too: the done line alone sends it through the gate.
       const goalGate = act === 'done' && !budget?.autopilot && !budget?.gate && goalCheck(goalFor(c.cwd, c.sessionId)?.text ?? '')
-      if (act === 'done' && !goalGate) finishCodexRun(c, on, budget?.autopilot ? end ?? 'stopped' : undefined)
+      if (act === 'done' && !goalGate) finishCodexRun(c, on, end && !AUTOPILOT_DONE.test(turn.answer ?? '') ? unfinished(end) : end)
       else if (act === 'send' || goalGate) {
         roundSent.set(c.sessionId, c.updatedAt!)
         void codexNextRound(c, on, budget, end)
@@ -225,9 +240,11 @@ export function codexPanel(d: {
 
   // Ends a Codex run through the same path the mod's finish uses: the flag off, then the notice with the usage line.
   function finishCodexRun(c: ChatRow, on: number, reason?: string): void {
-    wrapped.delete(c.sessionId)
+    wraps.delete(c.sessionId)
+    const usage = usageLine(on, Date.now(), c.costUsd)
+    noteLoopEnd({ sessionId: c.sessionId, usage, reason })
     indefiniteDone(c.sessionId)
-    notifyIndefiniteDone(c.sessionId, usageLine(on, Date.now(), c.costUsd), reason)
+    notifyIndefiniteDone(c.sessionId, usage, reason)
   }
 
   const sh: GateExec = (cmd, cwd, timeout) => new Promise(resolve =>
@@ -243,7 +260,7 @@ export function codexPanel(d: {
     if (gating.has(c.sessionId)) { roundSent.delete(c.sessionId); return }
     gating.add(c.sessionId)
     try {
-      if (wrap) { await sendCodexWrap(c, wrapRound(wrap), on); return }
+      if (wrap) { await sendCodexWrap(c, wrap, on, true); return }
       let failed = ''
       const goal = budget?.autopilot ? undefined : goalFor(c.cwd, c.sessionId)
       const check = budget?.gate ? undefined : goal && goalCheck(goal.text)
@@ -259,9 +276,9 @@ export function codexPanel(d: {
         const file = path.join(repoTop(c.cwd) ?? c.cwd, AUTOPILOT_DIR, 'log.md')
         const rounds = await fs.promises.readFile(file, 'utf8').catch(() => undefined)
         const current = readProfiles([c.sessionId])[c.sessionId]
-        if (current?.indefinite !== on || !current.budget?.autopilot || wrapped.get(c.sessionId) === on) return
+        if (current?.indefinite !== on || !current.budget?.autopilot || wrapsOf(c.sessionId, on)) return
         const end = autopilotEnd(current.budget, on, Date.now(), c.costUsd)
-        if (end) { await sendCodexWrap(c, wrapRound(end), on); return }
+        if (end) { await sendCodexWrap(c, end, on); return }
         text = codexAutopilot(rounds, current.budget, on, Date.now(), failed)
       } else {
         const end = budgetEnd(budget, on, Date.now(), c.costUsd)
@@ -354,19 +371,20 @@ export function codexPanel(d: {
   async function keepGoing(): Promise<void> {
     const s = hub.get()
     const pressure = await readMemoryPressure()
-    // A tied Codex terminal takes its continue typed in, so it counts as gone here.
-    const live = (id: string) => s.chats.some(c => c.sessionId === id && c.live) && !codexTied(id)
+    // A tied Codex terminal takes its continue typed in, so it counts as gone here; after a crash it is just running.
+    const live = (id: string, restarted: boolean) => s.chats.some(c => c.sessionId === id && c.live) && (restarted || !codexTied(id))
     hub.pauseTick()
     releaseHeld()
     void learnTick()
-    for (const r of hub.goneDue(live)) {
-      const text = (r.paused ? pauseText : continueText)(r.agents), chat = s.chats.find(c => c.sessionId === r.sessionId)
-      if (r.ai === 'codex' && chat && codexTied(r.sessionId)) {
+    for (const r of hub.goneDue(live, Date.now(), hub.reopening() && holdForLoad('Reopening your chats'))) {
+      if (r.restarted && approved(r.sessionId)) continue
+      const text = r.restarted ? (r.restarted === 'busy' ? RESTARTED : undefined) : (r.paused ? pauseText : continueText)(r.agents), chat = s.chats.find(c => c.sessionId === r.sessionId)
+      if (text && r.ai === 'codex' && chat && codexTied(r.sessionId)) {
         void sendToCodex(chat, text).then(problem => { if (problem) log.warn(`Could not continue Codex ${r.sessionId.slice(0, 8)} after its usage limit: ${problem}`) })
         continue
       }
       resumed.set(r.sessionId, { at: Date.now(), folder: projectOf(r.cwd) })
-      void resumeChat(r.sessionId, r.ai ?? 'claude', text, r.cwd).then(problem => { if (problem) log.warn(`Could not resume ${r.sessionId.slice(0, 8)} after its usage limit: ${problem}`) })
+      void resumeChat(r.sessionId, r.ai ?? 'claude', text, r.cwd).then(problem => { if (problem) log.warn(`Could not resume ${r.sessionId.slice(0, 8)} after ${r.restarted ? 'the restart' : 'its usage limit'}: ${problem}`) })
     }
     // Read fresh: another window may have turned it off since this one started.
     const on = d.store()?.get<{ autoStart?: boolean }>(d.controlsKey)?.autoStart !== false
@@ -429,20 +447,25 @@ export function codexPanel(d: {
     for (const c of due) {
       d.state().codexBusySince.delete(c.sessionId)
       // A full context with Codex near its limit too: the fresh chat would stop on the limit, so Claude takes it.
-      await handCodexOff(c, codexFull([...hub.get().live.flatMap(l => l.limits), ...(hub.get().codexKept ?? [])], resetMs) ? 'claude' : 'codex')
+      await handCodexOff(c, !c.nemotron && codexFull([...hub.get().live.flatMap(l => l.limits), ...(hub.get().codexKept ?? [])], resetMs) ? 'claude' : 'codex')
     }
   }
 
   // Approved is done: no fresh chat. Read from disk, as another window may have taken the approval.
   const approved = (id: string) => readArchive().some(a => a.sessionId === id && a.approvedAt)
 
+  const handAgainAt = new Map<string, number>()
   /** Continues a Codex chat in a fresh chat on ai from a handoff note; the old one closes once idle. */
   async function handCodexOff(c: ChatRow, ai: 'codex' | 'claude', why?: string): Promise<boolean> {
     // The context-full and limit paths both run each refresh: the first one wins.
     if (d.state().handedOff.has(c.sessionId)) return false
-    if (approved(c.sessionId)) return false
-    d.state().handedOff.add(c.sessionId)
-    void d.store()?.update(d.handedKey, [...d.state().handedOff].slice(-200))
+    if (approved(c.sessionId) || (handAgainAt.get(c.sessionId) ?? 0) > Date.now()) return false
+    const mark = (on: boolean) => {
+      if (on) d.state().handedOff.add(c.sessionId)
+      else d.state().handedOff.delete(c.sessionId)
+      void d.store()?.update(d.handedKey, [...d.state().handedOff].slice(-200))
+    }
+    mark(true)
     const project = projectName(c.cwd)
     const plan = await newestPlanFile(c.cwd)
     const file = codexFiles.get(c.sessionId)
@@ -454,11 +477,20 @@ export function codexPanel(d: {
       await fs.promises.writeFile(note, codexNote({ project, cwd: c.cwd, branch: headBranch(c.cwd) ?? 'unknown', plan, prompt, why }) + (goal ? `\n${goalHandoffLine(goal)}\n` : ''))
     } catch (err) {
       // Unmarked, so the next refresh tries again.
-      d.state().handedOff.delete(c.sessionId)
+      mark(false)
       log.warn('A Codex handoff note could not be written:', err)
       return false
     }
-    if (!(await continueInFreshChat({ sessionId: c.sessionId, cwd: c.cwd, note, plan, name: c.name, ai }, workspace()))) return false
+    const started = await continueInFreshChat({ sessionId: c.sessionId, cwd: c.cwd, note, plan, name: c.name, ai }, workspace()).catch(err => {
+      log.warn('A Codex handoff could not start its fresh chat:', err)
+      return false
+    })
+    if (!started) {
+      // Ollama off or a key removed: tried again later, not on every refresh, as each try shows its warning.
+      handAgainAt.set(c.sessionId, Date.now() + HAND_AGAIN_MS)
+      mark(false)
+      return false
+    }
     d.state().closingCodex.add(c.sessionId)
     // A retry would resume the old chat at the reset and run the task twice.
     hub.dropRetry(c.sessionId)

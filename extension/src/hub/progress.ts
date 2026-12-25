@@ -659,8 +659,8 @@ export function step(prev: ChatProgress | undefined, payload: Payload, now: numb
       if (mine) delete named[mine]
       const open = p.tasks.some(t => t.status !== 'completed')
       const report = standup(String(payload.last_assistant_message ?? ''))
-      // A standup with Done items counts too: a chat with nothing to change has no commit block.
-      const finishing = !open && (!!(own ?? self) || p.tasks.length > 0 || !!report?.done.length) ? true as const : undefined
+      // A standup with Done items counts too: a chat with nothing to change has no commit block. In a usage pause it only says where the chat stopped.
+      const finishing = !open && (!!(own ?? self) || (!payload.paused && (p.tasks.length > 0 || !!report?.done.length))) ? true as const : undefined
       const fresh = (at: number) => now - at <= RUNNING_CAP_MS
       // Fresh by its last call, so a long busy subagent is not dropped an hour after it started.
       const bg = new Set(p.running?.filter(id => { const r = p.roles.find(r => r.id === id); return !!r && fresh(r.at ?? r.startedAt) }))

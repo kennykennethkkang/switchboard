@@ -8,6 +8,9 @@ import * as os from 'os'
 import * as path from 'path'
 import { upperDrive, writeJsonAtomic } from '../fs-utils'
 import type { AiId, Project } from './types'
+import { keyCommand } from './key-command'
+import { isNemotron, NVIDIA_URL, OLLAMA_URL } from './nemotron'
+import { CONTEXT, HOSTED_CONTEXT, localCopy, NVIDIA, OLLAMA } from './nemotron-provider'
 
 // Cached for the window's life, so a folder git-inited later keeps its old name until reload.
 const tops = new Map<string, string | undefined>()
@@ -128,13 +131,60 @@ export const ask = {
 /** Codex profile (~/.codex/switchboard.config.toml, setup.ts writeCodexProfile) every Switchboard Codex run loads: GATED plugins off. */
 export const CODEX_PROFILE = 'switchboard'
 export const CODEX_NO_UPDATE = 'check_for_update_on_startup=false'
+/** Table names in Codex's config.toml: [plugins."id"], [mcp_servers.name], not their subtables. */
+export function codexTables(config: string, key: string): string[] {
+  // Text inside a multi-line string can look like a table.
+  const toml = config.replace(/"""(?:\\[\s\S]|[^\\])*?"""(?!")|'''[\s\S]*?'''(?!')|#.*|"(?:\\.|[^"\\\n])*"|'[^'\n]*'/g, m => /^("""|''')/.test(m) ? '""' : m[0] === '#' ? '' : m)
+  const name = `${key}\\s*\\.\\s*("(?:[^"\\\\\\n]|\\\\.)+"|'[^'\\n]+'|[\\w-]+)\\s*`
+  // Dotted keys count above the first table only: under one they belong to it.
+  const top = toml.split(/^\s*\[/m, 1)[0]
+  const found = [...top.matchAll(new RegExp(`^\\s*${name}[.=]`, 'gm')), ...toml.matchAll(new RegExp(`^[ \\t]*\\[\\s*${name}\\]\\s*(?:#.*)?$`, 'gm'))].map(([, k]) => {
+    if (!/^["']/.test(k)) return k
+    // TOML has escapes JSON lacks. A name read wrong would be a new, broken table to Codex, so it is left out.
+    try { return k[0] === '"' ? JSON.parse(k) as string : k.slice(1, -1) } catch { return '' }
+  })
+  return [...new Set(found)].filter(Boolean)
+}
+
+/** The system prompt of a Nemotron chat (ask/nemotron.md, copied there at start). Codex's own for a model it does not know names an apply_patch tool it then does not give. */
+export const NEMOTRON_PROMPT = path.join(os.homedir(), '.claude', 'switchboard', 'ask', 'nemotron.md')
+/**
+ * Codex sends every tool with each message to a provider that is not OpenAI: the ChatGPT apps alone can pass 100,000 tokens.
+ * Code mode adds a tool of type custom, and NVIDIA answers that with a 400.
+ * A model on this machine also goes without plugins, subagents and every MCP server but ours, or its window is full at the start.
+ */
+function nemotronStart(local: boolean): string[] {
+  const flags = ['features.apps=false', 'features.code_mode=false']
+  if (local) {
+    let toml = ''
+    try { toml = fs.readFileSync(path.join(process.env.CODEX_HOME || path.join(os.homedir(), '.codex'), 'config.toml'), 'utf8') } catch { /* none yet */ }
+    flags.push('features.plugins=false', 'features.multi_agent=false')
+    // One table: Codex takes no quoted name in a dotted -c key.
+    const servers = codexTables(toml, 'mcp_servers').filter(n => n !== 'switchboard').map(n => `${/^[\w-]+$/.test(n) ? n : JSON.stringify(n)}={enabled=false}`)
+    if (servers.length) flags.push(`mcp_servers={${servers.join(',')}}`)
+  }
+  if (fs.existsSync(NEMOTRON_PROMPT)) flags.push('model_instructions_file=' + JSON.stringify(NEMOTRON_PROMPT))
+  return flags.flatMap(c => ['-c', c])
+}
 // run: this chat's own pick (picker.ts), which beats the gear's; a resume keeps to the gear, Codex restores the session's own model.
 const codexFlags = (run: { model?: string; effort?: string } = {}, projects?: string) => {
   const model = run.model ?? ask.codexModel, effort = run.effort ?? ask.codexEffort
   const permissions = ask.codexMode === 'bypass' ? ['--dangerously-bypass-approvals-and-sandbox'] : ['-a', 'on-request', '-s', 'workspace-write', ...(ask.codexMode === 'auto' ? ['-c', 'approvals_reviewer=auto_review'] : [])]
-  return [...permissions, '--dangerously-bypass-hook-trust', '-p', CODEX_PROFILE, '-c', CODEX_NO_UPDATE, ...(projects ? ['-c', projects] : []), ...(model ? ['-m', model] : []), ...(effort ? ['-c', `model_reasoning_effort=${effort}`] : [])]
+  const flags = [...permissions, '--dangerously-bypass-hook-trust', '-p', CODEX_PROFILE, '-c', CODEX_NO_UPDATE, ...(projects ? ['-c', projects] : [])]
+  if (isNemotron(run.model)) {
+    const local = run.model.startsWith('local:'), provider = local ? OLLAMA : NVIDIA, key = keyCommand('NVIDIA_API_KEY')
+    const table = local ? `{name="Ollama",base_url="${OLLAMA_URL}/v1",wire_api="responses"}`
+      : `{name="NVIDIA",base_url="${NVIDIA_URL}",wire_api="responses",auth={command=${JSON.stringify(key.command)},args=${JSON.stringify(key.args)}}}`
+    const id = local ? localCopy(run.model.slice(6)) : run.model.replace('nvidia:', 'nvidia/')
+    return [...flags, '-c', `model_providers.${provider}=${table}`, '-c', `model_provider=${provider}`, '-c', `model_context_window=${local ? CONTEXT : HOSTED_CONTEXT}`,
+      // OpenAI runs this tool on its own servers; nobody would answer it here.
+      '-c', 'web_search="disabled"', ...nemotronStart(local),
+      // config.toml may hold an effort only OpenAI knows, such as xhigh.
+      '-c', 'model_reasoning_effort=high', '-m', id]
+  }
+  return [...flags, ...(model ? ['-m', model] : []), ...(effort ? ['-c', `model_reasoning_effort=${effort}`] : [])]
 }
-export const codexArgs = (args: string[], run?: { model?: string; effort?: string }, projects?: string) => args[0] === 'resume' ? ['resume', ...codexFlags(undefined, projects), ...args.slice(1)] : [...codexFlags(run, projects), ...args]
+export const codexArgs = (args: string[], run?: { model?: string; effort?: string }, projects?: string) => args[0] === 'resume' ? ['resume', ...codexFlags(isNemotron(run?.model) ? run : undefined, projects), ...args.slice(1)] : [...codexFlags(run, projects), ...args]
 export const codexCommand = (bin: string, args: string[], textFile?: string, shell: Shell = SHELL) =>
   `${shell === 'posix' ? 'exec ' : ''}${[bin, ...args].map(a => shellQuote(a, shell)).join(' ')}${textFile ? ` "$(cat ${shellQuote(textFile, shell)})"` : ''}`
 
@@ -259,7 +309,7 @@ const stamp = (now: number) => new Date(now).toISOString().slice(0, 16)
 export const handoffFile = (project: string, label: string, sessionId: string, now = Date.now()) =>
   `${stamp(now).replace('T', '-').replace(':', '')}-${slug(project)}-${slug(label)}-${sessionId.slice(0, 8)}.md`
 
-const AI_NAME: Record<AiId, string> = { claude: 'Claude', codex: 'Codex', hermes: 'Hermes' }
+const AI_NAME: Record<AiId, string> = { claude: 'Claude', codex: 'Codex', nemotron: 'Nemotron', hermes: 'Hermes' }
 const EDITS = /^(Edit|Write|MultiEdit|NotebookEdit|apply_patch)$/
 
 /** The first message of a chat handed to the other AI: goal, last summary, files touched. */

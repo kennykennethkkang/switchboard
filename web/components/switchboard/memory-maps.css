@@ -11,8 +11,10 @@
 .mm-count { font: 400 13px/1 var(--hub-sans); color: var(--hub-mute); font-variant-numeric: tabular-nums; }
 .mm-break { display: none; }
 .mm-find { position: relative; flex: 1 1 220px; max-width: 360px; margin-left: auto; }
-.mm-hits { position: absolute; z-index: 6; top: calc(100% + 4px); left: 0; right: 0; margin: 0; padding: 4px; list-style: none; border-radius: 10px; border: 1px solid var(--hub-hair); background: var(--hub-elev); box-shadow: var(--hub-shadow-pop); }
+/* 129px and, upright, 198px: where the list starts plus an 8px gap */
+.mm-hits { position: absolute; z-index: 6; top: calc(100% + 4px); left: 0; right: 0; max-height: calc(100dvh - 129px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 4px; list-style: none; border-radius: 10px; border: 1px solid var(--hub-hair); background: var(--hub-elev); box-shadow: var(--hub-shadow-pop); }
 .mm-hits button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border: 0; border-radius: 6px; background: none; text-align: left; font: 400 14px/1.3 var(--hub-sans); }
+.mm-hits button:focus-visible { outline-offset: -2px; }
 .mm-hits span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--hub-ink); }
 .mm-hits small { font-size: 12px; color: var(--hub-ash); }
 .mm-issues { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--hub-hair); background: none; font: 500 13px/1.2 var(--hub-sans); color: var(--hub-body); }
@@ -26,14 +28,14 @@
 .mm-zoom { position: absolute; right: 16px; bottom: 16px; display: grid; border-radius: 10px; border: 1px solid var(--hub-hair); background: var(--hub-surface); overflow: hidden; }
 .mm-zoom button { display: grid; place-items: center; width: 36px; height: 36px; border: 0; background: none; font: 500 16px/1 var(--hub-sans); color: var(--hub-body); }
 .mm-zoom button + button { border-top: 1px solid var(--hub-hair); }
-.mm-legend { position: absolute; left: 16px; bottom: 16px; max-width: 300px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--hub-hair); background: color-mix(in oklab, var(--hub-surface) 92%, transparent); font: 400 12px/1.5 var(--hub-sans); color: var(--hub-mute); }
+.mm-legend { position: absolute; left: 16px; bottom: 16px; max-width: 300px; max-height: calc(100% - 24px); overflow-y: auto; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--hub-hair); background: color-mix(in oklab, var(--hub-surface) 92%, transparent); font: 400 12px/1.5 var(--hub-sans); color: var(--hub-mute); }
 .mm-legend summary { cursor: pointer; font-weight: 500; color: var(--hub-body); }
 .mm-legend ul { display: grid; grid-template-columns: auto auto; gap: 3px 14px; margin: 8px 0 0; padding: 0; list-style: none; }
 .mm-legend li { display: flex; align-items: center; gap: 8px; }
 .mm-legend p { margin-top: 8px; color: var(--hub-ash); }
 .mm-ln { flex: none; }
 
-.mm-panel { position: absolute; z-index: 5; top: 12px; right: 12px; bottom: 12px; width: calc(400px - 24px); overflow-y: auto; overscroll-behavior: contain; border-radius: 14px; border: 1px solid var(--hub-hair); background: var(--hub-surface); box-shadow: var(--hub-shadow-pop); }
+.mm-panel { position: absolute; z-index: 5; top: 12px; right: 12px; bottom: 12px; width: min(376px, 52%); overflow-y: auto; overscroll-behavior: contain; border-radius: 14px; border: 1px solid var(--hub-hair); background: var(--hub-surface); box-shadow: var(--hub-shadow-pop); }
 /* the panel scrolls, not the article, so the sticky close has a scroller to stick in */
 .mm-panel .mnb-read { padding: 16px 20px 32px; overflow: visible; }
 .mm-panel .mnb-read h1 { font-size: 22px; }
@@ -49,19 +51,25 @@
 @media (pointer: coarse), (max-width: 760px) {
   .mm-switch button, .mm-issues, .mm-hits button { min-height: 44px; }
   .mm-x, .mm-close, .mm-zoom button { width: 44px; height: 44px; }
+  .mm-legend summary { padding: 13px 0; }
 }
 @media (max-width: 1080px) { .mnb-places header .mm-switch { margin: 0 0 0 8px; } }
 @media (max-width: 760px) {
   .mm-bar { padding: 8px 16px; }
   .mm-count { display: none; }
-  .mm-x { order: 1; margin-left: auto; }
-  .mm-break { display: block; order: 2; flex-basis: 100%; height: 0; }
-  .mm-find { order: 3; flex: 1 1 0; min-width: 0; max-width: none; margin-left: 0; }
-  .mm-issues { order: 4; }
+  .mm-find { flex: 1 1 0; min-width: 0; max-width: none; margin-left: 0; }
   .mm-legend { top: 12px; bottom: auto; left: 12px; }
   .mm-zoom { right: 12px; bottom: 12px; }
+}
+/* upright phone: a two-row bar and the note as a bottom sheet; on its side it keeps one row and the side card */
+@media (max-width: 760px) and (min-height: 520.02px), (max-width: 760px) and (orientation: portrait) {
+  .mm-x { order: 1; margin-left: auto; }
+  .mm-break { display: block; order: 2; flex-basis: 100%; height: 0; }
+  .mm-find { order: 3; }
+  .mm-hits { max-height: calc(100dvh - 198px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+  .mm-issues { order: 4; }
   .mm-panel { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 58%; border-radius: 16px 16px 0 0; border-bottom: 0; }
   .mm-panel .mnb-read { padding: 12px 16px 28px; }
 }
-@media (max-width: 760px) and (prefers-reduced-motion: no-preference) { .mm-panel { animation-name: mm-up; } }
+@media (prefers-reduced-motion: no-preference) and (max-width: 760px) and (min-height: 520.02px), (prefers-reduced-motion: no-preference) and (max-width: 760px) and (orientation: portrait) { .mm-panel { animation-name: mm-up; } }
 @keyframes mm-up { from { transform: translateY(24px); opacity: 0; } }

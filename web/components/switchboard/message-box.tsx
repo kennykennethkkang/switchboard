@@ -10,8 +10,10 @@ import { chip } from './tool-chips'
 import { useDraft } from '@/hooks/use-draft'
 import { useDismiss } from './use-popover'
 import { useTidy, type Tidy } from './tidy-button'
-import { everyText, namedPick } from '@/lib/loop'
+import { loopText, namedPick } from '@/lib/loop'
 import { MODES } from './chat-loop'
+import { chatAi } from '@/lib/main-ai'
+import { isLocal } from '@/lib/nemotron'
 
 const OFF: Keywords = { ultrathink: false, ultracode: false }
 // Both only append the word to this one send; withKeywords in lib/message-box.
@@ -74,7 +76,7 @@ export function MessageBox({ chat, send, upload, problem, tools, tidy }: { chat:
   // Saved as typed, so a refresh, switch or reload keeps it; dropped on send, put back from memory if it fails.
   const [text, setText, clearText, restoredDraft] = useDraft(`msg:${chat.sessionId}`)
   const [kept, setKept] = useState(false)
-  const td = useTidy(text, tidy, (word, means) => send({ type: 'hub-vocab', word, means }))
+  const td = useTidy(text, isLocal(chat.nemotron) ? undefined : tidy, (word, means) => send({ type: 'hub-vocab', word, means }))
   // Claude's prompt keywords, for the next send only.
   const [kw, setKw] = useState(OFF)
   // raw and items: what was in the box, put back if the send fails.
@@ -119,8 +121,9 @@ export function MessageBox({ chat, send, upload, problem, tools, tidy }: { chat:
   const msg = message(text)
   const over = msg.length - MAX
   // "timer mode", "switch to goal" and the like also switch this chat's loop.
-  const named = namedPick(text)
-  const loopNote = named && `Also switches this chat to ${MODES.find(([m]) => m === named.mode)?.[1]}${named.everyMin ? `, ${everyText(named.everyMin)}` : ''}`
+  const active = chat.budget?.autopilot ? 'autopilot' : chat.checkBack ? 'timer' : undefined
+  const named = namedPick(text, active)
+  const loopNote = named && (named.stop ? 'Also stops Autopilot once its item is finished' : `Also ${active === named.mode ? 'sets' : 'switches'} this chat to ${MODES.find(([m]) => m === named.mode)?.[1]}${loopText(named)}`)
   const go = async () => {
     if (!msg || note || files.busy || over > 0 || td.busy) return
     const tidied = await td.final(text)
@@ -145,7 +148,7 @@ export function MessageBox({ chat, send, upload, problem, tools, tidy }: { chat:
             <ToolsPop kw={kw} setKw={setKw} codex>{tools}</ToolsPop>
           </div>
         : <>
-            <textarea id="say" aria-label={`Message to ${codex ? 'Codex' : 'Claude'}`} rows={2} maxLength={MAX} value={text} readOnly={td.busy} onChange={e => setText(e.target.value)} onPaste={files.onPaste} placeholder={`Message this chat. Sent to ${codex ? 'Codex' : 'Claude'} as if you typed it`}
+            <textarea id="say" aria-label={`Message to ${chatAi(chat)}`} rows={2} maxLength={MAX} value={text} readOnly={td.busy} onChange={e => setText(e.target.value)} onPaste={files.onPaste} placeholder={`Message this chat. Sent to ${chatAi(chat)} as if you typed it`}
               onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); go() } }}
               className="cp-say" />
             <AttachChips items={files.items} onRemove={files.remove} />

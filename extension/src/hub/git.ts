@@ -597,6 +597,7 @@ export const fixUpPrompt = (f: MergeFix) => f.wt === f.main ? [
   'Fix it so the next merge goes through:',
   `- Each file that clashes: write one copy that keeps both the main checkout's current changes and this worktree's, and save it to both ${f.main}/<file> and this worktree's <file>, byte for byte. The merge skips a file that already matches.`,
   "- A file that merges clean but that a merged copy needs (it uses a symbol only that file adds): write its git merge-file result to both trees too, so main's checks stay green until the merge.",
+  `- Each file you write to ${f.main}: give the same bytes to every other worktree in ${f.main}/.claude/worktrees that still holds main's old copy (compare before you write), or it clashes next. If a chat is live in that worktree, message it the file list instead.`,
   "- Checks that fail with this worktree merged: find the cause with main's current files and fix it in this worktree.",
   'Do not commit, push or remove the worktree, and leave the rest of the main checkout alone. Switchboard merges again when this chat ends.',
 ].join('\n')
@@ -641,21 +642,70 @@ async function otherFork(main: string, wt: string): Promise<string | undefined> 
   return (await git(wt, ['merge-base', '--is-ancestor', sha, 'HEAD'])).ok ? sha : undefined
 }
 
-/** The worktree's work as one binary patch against where it forked from main's HEAD (or started, see otherFork): its commits plus every uncommitted and new file. */
+/**
+ * fork, but with main's uncommitted copy of each file that copy-main.mjs (extension/ask) brought in, so those copies are not the
+ * worktree's own edits. It saves them as a tree under the fork they were copied at. A file the worktree edited has its copy as base
+ * only when it was built on that copy: main's change is whole in it, or git never wrote the file again since, by the note
+ * copy-main.mjs keeps of its index entry. One put back to fork and edited again was not, and a patch from the copy would take
+ * main's change out.
+ */
+async function startTree(wt: string, fork: string, tree: string, inIdx: (args: string[], input?: string) => Promise<Ran>): Promise<string> {
+  const saved = (await git(wt, ['rev-parse', '-q', '--verify', `refs/worktree/switchboard-base/${fork}^{tree}`])).out.trim()
+  if (!saved) return fork
+  const diff = (...args: string[]) => inIdx([LIT, 'diff-tree', '-r', '--no-renames', '--no-ext-diff', ...args])
+  const [copied, ...stats] = await Promise.all([diff('-z', '--raw', fork, saved), diff('-z', '--numstat', fork, tree), diff('-z', '--numstat', saved, tree)])
+  if (![copied, ...stats].every(r => r.ok)) return fork
+  let noted: Record<string, string> = {}
+  try { noted = JSON.parse((await git(wt, ['cat-file', 'blob', `refs/worktree/switchboard-copied/${fork}`])).out) } catch { /* copied in by a copy-main.mjs that kept no note */ }
+  // Lines changed by file. A binary one counts none ("-"), so only an untouched copy of it is taken.
+  const [toFork, toSaved] = stats.map(r => new Map(r.out.split('\0').filter(Boolean).map(l => { const [a, d, ...f] = l.split('\t'); return [f.join('\t'), a === '-' ? Infinity : Number(a) + Number(d)] as const })))
+  /** A -U0 diff's hunks: the lines each takes out and puts in, and its span of saved's lines, on the diff's old (1) or new (3) side, as gaps between lines; a pure insert or delete is one gap. */
+  const hunks = (out: string, side: 1 | 3) => out.split('\n@@ ').slice(1).map(h => {
+    const lines = h.split('\n'), m = /^-(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(lines[0])!, at = Number(m[side]), n = Number(m[side + 1] ?? 1)
+    const by = (sign: string) => lines.filter((l, i) => i && l[0] === sign).map(l => l.slice(1))
+    return { from: n ? at - 1 : at, to: n ? at - 1 + n : at, gone: by('-'), came: by('+') }
+  })
+  const builtOn = async (f: string, isNew: boolean, chmod: boolean) => {
+    const [theirs, own] = await Promise.all([diff('-p', '-U0', fork, saved, '--', f), diff('-p', '-U0', saved, tree, '--', f)])
+    if (!theirs.ok || !own.ok || (chmod && /^old mode /m.test(own.out))) return false
+    // Edits that only touch main's count too: repeated lines slide.
+    const mine = hunks(own.out, 1), met = hunks(theirs.out, 3).flatMap(h => mine.filter(k => k.from <= h.to && h.from <= k.to).map(k => ({ h, k })))
+    // A file new in main has no fork to go back to, so being mostly the copy is enough.
+    if (isNew || !met.length) return toSaved.get(f)! < (toFork.get(f) ?? 0)
+    // Put back by hand leaves the index alone, but brings main's old lines back or takes its new ones out.
+    if (met.some(({ h, k }) => k.came.length ? k.came.some(l => /[\p{L}\p{N}]/u.test(l) && h.gone.includes(l)) : k.from <= h.from && h.to <= k.to)) return false
+    const entry = /^ {2}mtime: .*$/m.exec((await git(wt, [LIT, 'ls-files', '--debug', '--', f])).out)?.[0]
+    return !!entry && entry === noted[f]
+  }
+  const raw = copied.out.split('\0'), take: string[] = []
+  for (let i = 0; i + 1 < raw.length; i += 2) {
+    const [was, mode, , sha] = raw[i].split(' '), f = raw[i + 1]
+    if (!toSaved.has(f) || await builtOn(f, was === ':000000', was !== `:${mode}`)) take.push(`${mode} ${sha}\t${f}\0`)
+  }
+  for (const [args, input] of [[['read-tree', fork]], [['update-index', '--replace', '-z', '--index-info'], take.join('')]] as [string[], string?][]) if (!(await inIdx(args, input)).ok) return fork
+  const r = await inIdx(['write-tree'])
+  return r.ok ? r.out.trim() : fork
+}
+
+/** The worktree's work as one binary patch against where it forked from main's HEAD (or started, see otherFork and startTree): its commits plus every uncommitted and new file. */
 async function worktreePatch(main: string, wt: string): Promise<Ran & { base?: string }> {
   const head = (await git(wt, ['rev-parse', 'HEAD'])).out.trim()
   const base = await otherFork(main, wt) ?? (await git(main, ['merge-base', 'HEAD', head])).out.trim()
   if (!head || !base) return { ok: false, out: '', err: 'no common commit with main' }
   // A throwaway index, so the worktree's own index is never touched.
   const idx = path.join(os.tmpdir(), `sb-merge-${process.pid}-${Date.now()}`)
-  const inIdx = (args: string[]) => new Promise<Ran>(done => execFile('git', ['-C', wt, ...args], { timeout: SLOW, maxBuffer: 512 << 20, windowsHide: true, env: { ...ENV, GIT_INDEX_FILE: idx } },
-    (err, out, e) => done({ ok: !err, out: String(out), err: String(e) || err?.message || '' })))
+  const inIdx = (args: string[], input?: string) => new Promise<Ran>(done => {
+    const c = execFile('git', ['-C', wt, ...args], { timeout: SLOW, maxBuffer: 512 << 20, windowsHide: true, env: { ...ENV, GIT_INDEX_FILE: idx } },
+      (err, out, e) => done({ ok: !err, out: String(out), err: String(e) || err?.message || '' }))
+    if (input !== undefined) { c.stdin?.on('error', () => {}); c.stdin?.end(input) }
+  })
   try {
     for (const args of [['read-tree', 'HEAD'], ['add', '-A']]) { const r = await inIdx(args); if (!r.ok) return r }
     const tree = await inIdx(['write-tree'])
     if (!tree.ok) return tree
+    const from = await startTree(wt, base, tree.out.trim(), inIdx)
     // inIdx, not git(): a big patch overflows git()'s 8 MB buffer.
-    return { ...await inIdx(['diff', '--binary', base, tree.out.trim()]), base }
+    return { ...await inIdx(['diff', '--binary', from, tree.out.trim()]), base: from }
   } finally { fs.rmSync(idx, { force: true }) }
 }
 
@@ -701,7 +751,7 @@ async function mergeThreeWay(main: string, wt: string, base: string, patch: stri
       let m = await gitBuf(['merge-file', '-p', o, a, t])
       // Every chat bumps the version and tops the changelog, so parallel chats always clash there: keep both entries and the higher version.
       if (m.code && /^changelog\.md$/i.test(path.basename(f))) m = await gitBuf(['merge-file', '-p', '--union', o, a, t])
-      else if (m.code && path.basename(f) === 'package.json') m = higherVersion(m.out)
+      else if (m.code && /^(package|plugin)\.json$/.test(path.basename(f))) m = higherVersion(m.out)
       if (m.code) clash.push(f)
       else plan.push({ f, was: mine, next: { buf: m.out, mode: mine.mode } })
     }
@@ -732,7 +782,7 @@ async function mergeThreeWay(main: string, wt: string, base: string, patch: stri
 }
 
 const newer = (a: string, b: string) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0) ? a : b; return a }
-/** A package.json merge whose only conflicts are the version line on both sides, settled to the higher version; code 1 if anything else clashes. */
+/** A package.json or plugin.json merge whose only conflicts are the version line on both sides, settled to the higher version; code 1 if anything else clashes. */
 function higherVersion(out: Buffer): { code: number; out: Buffer } {
   const v = /^\s*"version": "([\d.]+)",?\n/
   const text = out.toString('utf8').replace(/^<{7} .*\n(.*\n)(?:\|{7} .*\n[\s\S]*?)?={7}\n(.*\n)>{7} .*\n/gm, (hunk, mine: string, theirs: string) => {

@@ -2,12 +2,12 @@
 // to every open Switchboard window, and carries back what was typed in any of them (a
 // message, Remote Control, a compaction). Draws nothing in the terminal.
 import type { EngineInterface, Register } from 'claude-code'
-import { budgetDenial, pausedDenial, readCompany, startsToday } from './company'
+import { budgetDenial, heavy, memoryHold, pausedDenial, readCompany, startsToday } from './company'
 import { askHome, count, midTurnNote, ownerOf, poll, postLive, readNote, settle, start } from './feed'
-import { ASK, ASK_RULE, EDITS, ERRORS_KEPT, FRESH, KEEP, KEPT_TOOLS, OWN, RECALL, RESULTS_KEPT, afterTool, asksApproval, checkFresh, errorEntry, freshStart, handedOff, handoff, heldBack, notePlan, noteTasks, restoreFeed, saveFeed, stagesRule, unanswered, wrapUp } from './handoff'
+import { ASK, ASK_RULE, EDITS, FRESH, KEEP, KEPT_TOOLS, OWN, RECALL, RESULTS_KEPT, afterTool, asksApproval, checkFresh, errorEntry, freshStart, keepError, handedOff, handoff, heldBack, notePlan, noteTasks, restoreFeed, saveFeed, stagesRule, unanswered, wrapUp } from './handoff'
 import { POLL_MS, cwdOf, homeDir, norm, post } from './hub'
-import { carryGoal, indefiniteAsk, indefiniteDenial, indefiniteStop, noteWrap } from './indefinite'
-import { fiveHour, heldNow, holdTick, noteActive } from './limits'
+import { carryGoal, indefiniteAsk, indefiniteDenial, indefiniteStop, noteCut, noteWrap, retryCut, saysStop } from './indefinite'
+import { cutAgain, fiveHour, heldNow, holdTick, noteActive, takeResume } from './limits'
 import { LADDER, additive, agentModel, alias, endRun, level, pickRun, pickable, readLearn, roleModels, spawnModel } from './model'
 import { redact } from './redact'
 import { ROLE_OPTIONS, appendRows, classify, finalRow, pickRow, readSmart, smartPick } from './smart'
@@ -33,7 +33,7 @@ async function smartModel($: EngineInterface, e: { prompt: string; model?: strin
   if (!now) return undefined
   if (!smart || !base || level(base) < 0 || !pickable(role)) return { task, pick: alias(now), why: 'model from the agent file' }
   const why = pickRun({ text: e.prompt, role, ai: 'claude', base }).reason
-  const p = smartPick('model', task, alias(now), why, roleModels(role), await readSmart($))
+  const p = smartPick('model', task, alias(now), why, roleModels(role, base), await readSmart($))
   return { task, pick: p.pick, why: p.why, model: p.pick !== alias(now) ? p.pick : undefined }
 }
 
@@ -73,6 +73,7 @@ export const register: Register = on => {
       const work = timerWork(++st.quietTicks, Boolean(held.hold))
       if (work.poll) void poll($).then(delivered => { if (delivered) st.quietTicks = 0 }).catch(() => undefined)
       if (work.hold) void holdTick($).catch(() => undefined)
+      if (st.cut) void retryCut($).catch(() => undefined)
     })
     return started
   })
@@ -104,11 +105,18 @@ export const register: Register = on => {
   })
 
   on('prompt.submit', async ($, e, next) => {
-    await noteWrap($, e.text).catch(() => undefined)
+    // An agent's or a mod's text may quote a stop, so only a person's is read clause by clause.
+    const typed = !e.command && (e.origin?.kind === 'composer' || e.origin?.kind === 'bridge')
+    await noteWrap($, typed && saysStop(e.text) ? 'stop' : e.text).catch(() => undefined)
+    // A chat Switchboard reopened starts on its prompt with the old hold still saved.
+    await takeResume($, e.text).catch(() => undefined)
+    // Whatever starts a turn takes the place of the retry.
+    if (st.cut) st.cut.due = Infinity
     shellsDone(e.text)
     await noteActive($)
     // Notifications and this mod's own wrap-up are no requests of the user's.
     if (e.isMeta || e.command || e.origin?.kind === 'task-notification' || e.text.startsWith(OWN) || e.text.startsWith('<task-notification>')) return next(e)
+    st.spin = { at: 0, n: 0, rests: 0 }
     await restoreFeed($).catch(() => undefined)
     feed.nudge = undefined
     feed.approval = false
@@ -140,7 +148,7 @@ export const register: Register = on => {
   on('agent.spawn', async ($, e, next) => {
     st.quietTicks = 0
     if (e.resume) return next(e)
-    const held = await heldBack($)
+    const held = (await heldBack($)) ?? (await memoryHold($))
     if (held) return { deny: held }
     const role = e.subagentType
     const { budgets, smart, windows } = await readCompany($)
@@ -183,6 +191,10 @@ export const register: Register = on => {
       const held = await heldBack($)
       if (held) return { deny: held }
     }
+    if (tool === 'Bash' && heavy(String((e as { command?: unknown }).command))) {
+      const low = await memoryHold($, 'test run, build, dev server or browser').catch(() => undefined)
+      if (low) return { deny: low }
+    }
     const file = (e as { file_path?: unknown; notebook_path?: unknown }).file_path ?? (e as { notebook_path?: unknown }).notebook_path
     notePlan(file)
     if (tool.startsWith('mcp__')) await count($, ownerOf(tool)).catch(() => undefined)
@@ -206,7 +218,7 @@ export const register: Register = on => {
       noteTasks(tool, e as Record<string, unknown>, ran.result)
       noteShell(tool, e as Record<string, unknown>, ran.result, ran.text ?? '')
     }
-    if (ran.isError && ran.text) feed.errors = [...feed.errors, errorEntry(tool, ran.text)].slice(-ERRORS_KEPT)
+    if (ran.isError && ran.text) feed.errors = keepError(feed.errors, errorEntry(tool, ran.text))
     if (KEPT_TOOLS.has(tool) || (tool === 'Bash' && (e as { run_in_background?: unknown }).run_in_background === true) || ran.isError) await saveFeed($).catch(() => undefined)
     const command = (e as { command?: unknown }).command
     if (tool === 'Bash' && typeof command === 'string' && command.includes('jev.py') && ran.deny === undefined) {
@@ -236,6 +248,7 @@ export const register: Register = on => {
       if (line) feed.results = [...feed.results.filter(r => r.id !== e.agentId), { id: e.agentId, line }].slice(-RESULTS_KEPT)
       if (live.get(e.agentId)?.role.endsWith('-codex') && LIMIT_TEXT.test(e.answer)) st.codexLimitAt = await $.clock.now()
       if (company.smart) await endRun($, e.agentId, e.answer).catch(() => undefined)
+      live.delete(e.agentId)
     } else if (e.reason === 'answer') {
       st.lastAnswer = e.answer
       await checkFresh($).catch(() => undefined)
@@ -248,6 +261,13 @@ export const register: Register = on => {
     const block = await indefiniteStop($, (e as { last_assistant_message?: string }).last_assistant_message ?? st.lastAnswer)
     return block ? { block } : next(e)
   }).catch(($, e, next) => next(e))
+
+  on('classic.StopFailure', async ($, e, next) => {
+    const { error, agent_id } = e as { error?: string; agent_id?: string }
+    if (!agent_id) await noteCut($, error ?? 'unknown').catch(() => undefined)
+    if (!agent_id && error === 'rate_limit') cutAgain()
+    return next(e)
+  })
 
   on('skill.prompt', async ($, e, next) => {
     await count($, e.pluginName ?? e.skill).catch(() => undefined)

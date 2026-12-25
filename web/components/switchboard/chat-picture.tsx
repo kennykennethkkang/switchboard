@@ -8,6 +8,8 @@ import { optionSmart, smartMarkText } from '@/lib/smart'
 import { hookNotes, limitLine, testsPrompt } from '@/lib/checks'
 import { eta, say, sayLeft, timeLeft, type Eta } from '@/lib/eta'
 import { projectName } from '@/lib/archive'
+import { aiOf, chatAi } from '@/lib/main-ai'
+import { nemotronLabel, type NemotronRef } from '@/lib/nemotron'
 import { ago, almostDone, coverage } from '@/lib/look'
 import { OrbitView } from './orbits'
 import { Switch } from './gear'
@@ -262,13 +264,14 @@ export function ChatPicture({ chat, progress, stuckItems, all = [], live, instan
     <section aria-labelledby="pic-name" className="hub-pic cp">
       <div className="cp-head">
         <div style={{ minWidth: 0 }}>
-          <h1 id="pic-name" className="cp-title">{name}</h1>
+          <h1 id="pic-name" className="cp-title" tabIndex={-1}>{name}</h1>
           <p className="cp-sub">
             <span><i aria-hidden className="cp-dot" style={{ background: wait ? 'var(--hub-mute)' : s.color }} />{wait ? cap(wait) : approve ? 'Ready for your OK' : s.label}</span>
             <span>
               {place && <span title={`In the ${place.name} window`} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: place.color, marginRight: place.name === projectName(chat) ? 0 : 6 }}><i aria-hidden style={{ width: 8, height: 8, borderRadius: 2, background: 'currentColor' }} />{place.name}{place.name === projectName(chat) && <span className="sr-only"> window</span>}</span>}
               {place?.name === projectName(chat) ? '' : projectName(chat)}
             </span>
+            {aiOf(chat) !== 'claude' && <span>{chat.nemotron ? nemotronLabel(chat.nemotron as NemotronRef) : chatAi(chat)}</span>}
             {role && <span>{role}</span>}
             {e && <span>{e.done} of {e.total} tasks</span>}
             <span>{since}</span>

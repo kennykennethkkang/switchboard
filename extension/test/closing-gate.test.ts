@@ -56,6 +56,15 @@ describe('closingGate', () => {
     const notes = ['/u/.claude/projects/-p/memory/x.md', '/u/Documents/vault/wiki/log.md', '/p/.switchboard/changes/2026-12-06-x.md'].map(file_path => use('Write', { file_path }))
     assert.equal(gate([prompt('fix it'), edit, result(), use('Skill', { skill: 'aar' }), result(), ...notes, prompt('Approve'), say('Asking.')]), undefined)
   })
+  it('ignores scratch writes under /tmp after the aar', () => {
+    const closed = [prompt('fix it'), edit, result(), use('Skill', { skill: 'aar' }), result()]
+    for (const file_path of ['/tmp/cm.mjs', '/private/tmp/cm.mjs']) {
+      assert.equal(gate([...closed, use('Write', { file_path }), result()]), undefined, file_path)
+      assert.equal(gate([prompt('fix it'), edit, result(), use('Write', { file_path }), result()]), CLOSING_DENY, `${file_path}, no aar`)
+    }
+    for (const file_path of ['/Users/x/repo/a.ts', '/Users/x/repo/tmp/a.ts'])
+      assert.equal(gate([...closed, use('Write', { file_path }), result()]), CLOSING_DENY, file_path)
+  })
   it('does not treat tool results or task notices as a prompt', () => {
     assert.equal(gate([prompt('fix it'), edit, use('Skill', { skill: 'aar' }), result(), { type: 'user', message: { content: '<task-notification>qa done</task-notification>' } }, say(STANDUP)]), undefined)
   })

@@ -125,7 +125,7 @@ export function syncRules(o: { home: string; kit: string; write: boolean }): Syn
   const shipped = JSON.parse(read(path.join(o.kit, 'shipped.json')) ?? '[]') as string[]
   const changed: string[] = [], edited: string[] = [], failed: string[] = [], personal: string[] = [], broken: string[] = []
   // Hermes has no rules file here, so its chats always get the pointer.
-  const ready = { claude: false, codex: false, hermes: false }
+  const ready = { claude: false, codex: false, nemotron: false, hermes: false }
   const put = (p: string, text: string) => { if (o.write) fs.writeFileSync(p, text) }
   const prules = pathRules(o.kit)
   const targets = [['claude', path.join(o.home, '.claude', 'CLAUDE.md')], ['codex', path.join(o.home, '.codex', 'AGENTS.md')]] as const
@@ -184,6 +184,7 @@ export function syncRules(o: { home: string; kit: string; write: boolean }): Syn
     failed.length ? `could not write ${failed.join(', ')}` : '',
     broken.length ? `${broken.join(', ')} has a switchboard rules start line with no end line; fix it by hand, left as is` : '',
   ].filter(Boolean)
+  ready.nemotron = ready.codex
   return { note: `Rules and roles: ${parts.length ? parts.join('; ') : 'up to date'}`, ready, changed }
 }
 
@@ -195,7 +196,7 @@ export function kitHash(kit: string): string {
 }
 
 /** After the last sync: whether each tool's rules file holds the rules. Until then, assume so. */
-export const rulesState: { ready: Record<AiId, boolean>; kit: string } = { ready: { claude: true, codex: true, hermes: false }, kit: '' }
+export const rulesState: { ready: Record<AiId, boolean>; kit: string } = { ready: { claude: true, codex: true, nemotron: true, hermes: false }, kit: '' }
 
 /** A chat whose rules file could not be written is pointed at the bundled copy; an empty message stays empty. */
 export const withPointer = (text: string, ready: boolean, kit: string) =>

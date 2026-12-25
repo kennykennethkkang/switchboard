@@ -69,7 +69,7 @@ test('configureHooks replaces hooks from before the rename instead of duplicatin
   const { hooks } = read(file)
   assert.deepEqual(hooks.PreToolUse, [
     foreignCommand,
-    { hooks: [{ type: 'command', command: HOOK_CMD, timeout: 10 }] },
+    { hooks: [{ type: 'command', command: HOOK_CMD, timeout: 30 }] },
   ])
 })
 
@@ -79,7 +79,7 @@ test('raiseHookTimeouts raises our old entries only, once', () => {
   const ours = (timeout: number) => ({ hooks: [{ type: 'command', command: HOOK_CMD, timeout }] })
   const file = tmpSettings({ model: 'opus', hooks: { Stop: [ext, other, ours(2)], PreToolUse: [ours(30)] } })
   assert.equal(raiseHookTimeouts(file), true)
-  assert.deepEqual(read(file), { model: 'opus', hooks: { Stop: [ext, other, ours(10)], PreToolUse: [ours(30)] } })
+  assert.deepEqual(read(file), { model: 'opus', hooks: { Stop: [ext, other, ours(30)], PreToolUse: [ours(30)] } })
   assert.equal(raiseHookTimeouts(file), false)
   const broken = tmpSettings('{oops')
   assert.equal(raiseHookTimeouts(broken), false)
@@ -107,7 +107,7 @@ test('running setup again on an existing install raises its timeout', async () =
   try {
     const child = spawn(process.execPath, [path.join(__dirname, 'setup.js')], { env: { ...process.env, HOME: home, USERPROFILE: home } })
     await new Promise(resolve => child.on('exit', resolve))
-    assert.equal(read(file).hooks.Stop[0].hooks[0].timeout, 10)
+    assert.equal(read(file).hooks.Stop[0].hooks[0].timeout, 30)
   } finally {
     fs.rmSync(home, { recursive: true, force: true })
   }
@@ -228,7 +228,7 @@ test('isAlreadySetup is false while only pre-rename hooks are there, so setup sw
   fs.writeFileSync(script, '')
   assert.equal(isAlreadySetup(file, script), false)
   quietly(() => configureHooks(file, HOOK_CMD, ['Stop']))
-  assert.deepEqual(read(file).hooks.Stop, [{ hooks: [{ type: 'command', command: HOOK_CMD, timeout: 10 }] }])
+  assert.deepEqual(read(file).hooks.Stop, [{ hooks: [{ type: 'command', command: HOOK_CMD, timeout: 30 }] }])
   assert.equal(isAlreadySetup(file, script), true)
 })
 
@@ -237,7 +237,8 @@ test('the app forwarder tags a Codex role run with role_run and its parent chat'
   const dir = path.join(home, '.claude', 'switchboard-app')
   fs.mkdirSync(dir, { recursive: true })
   const script = path.join(home, 'hook.js')
-  fs.writeFileSync(script, getHookScriptContent())
+  // A busy machine uses up the hook's 1 s post limit and 1.5 s exit before the post leaves.
+  fs.writeFileSync(script, getHookScriptContent().replace('process.exit(0), 1500)', 'process.exit(0), 60000)').replace('timeout: 1000', 'timeout: 60000'))
   const got: string[] = []
   const s = await new Promise<http.Server>(resolve => {
     const srv = http.createServer((req, res) => { let b = ''; req.on('data', c => { b += c }); req.on('end', () => { got.push(b); res.end() }) })

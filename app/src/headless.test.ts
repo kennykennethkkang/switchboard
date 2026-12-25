@@ -43,6 +43,8 @@ describe('newChatHeadless', () => {
     assert.equal(newChatHeadless({ path: '/u/p', ai: 'codex' }, run, '/t/tmux'), true)
     assert.match(runs[0].args.at(-1)!, /(^|; )claude .*'fix it'$/)
     assert.match(runs[1].args.at(-1)!, /(^|; )codex -c check_for_update_on_startup=false$/)
+    for (const ai of ['nemotron', 'codex']) assert.match(String(newChatHeadless({ path: '/u/p', ai, model: 'local:nemotron-test' }, run, '/t/tmux')), /editor window.*Nemotron/)
+    assert.equal(runs.length, 2)
     assert.match(String(newChatHeadless({ path: '/u/p', ai: 'hermes' }, run, '/t/tmux')), /editor/)
   })
 })

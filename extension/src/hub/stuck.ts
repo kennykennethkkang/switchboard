@@ -20,7 +20,7 @@ export const STUCK = {
 }
 
 // Dev servers and watchers print nothing while idle, so quiet is not stuck; CPU and memory still catch them.
-const SERVER = /\b(next|vite|nuxt|astro|remix|webpack(-dev-server)?|nodemon|uvicorn|gunicorn|flask) (dev|run|serve|start|--|-p|--port|app|\S+:\S+)|\b(npm|pnpm|yarn|bun)( run)? (dev|start|serve|backend|frontend|watch)\b|\bhttp\.server\b|\b(dev|preview) server\b/i
+const SERVER = /\b(next|vite|nuxt|astro|remix|webpack(-dev-server)?|nodemon|uvicorn|gunicorn|flask)((?<=node_modules\S+)\.m?js)? (dev|run|serve|start|--|-p|--port|app|\S+:\S+)|\b(npm|pnpm|yarn|bun)( run)? (dev|start|serve|backend|frontend|watch)\b|\bhttp\.server\b|\b(dev|preview) server\b/i
 const isServer = (j: BgJob) => SERVER.test(`${j.command ?? ''} ${j.label ?? ''}`)
 
 /** One ps row. rss in bytes, start in ms since the epoch. */

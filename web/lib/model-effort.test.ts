@@ -21,6 +21,14 @@ test('runFields: other AIs get nothing', () => {
   assert.deepEqual(runFields({ auto: false, model: 'opus' }, 'hermes'), {})
 })
 
+test('runFields: a Nemotron run carries its model and nothing else, and no other AI takes it', () => {
+  const v = { auto: false, model: 'local:nemotron-3.5-bolt:e2b', effort: 'high', ultracode: true, advisor: 'opus' }
+  assert.deepEqual(runFields(v, 'nemotron'), { model: 'local:nemotron-3.5-bolt:e2b' })
+  assert.deepEqual(runFields({ auto: true }, 'nemotron'), {})
+  assert.deepEqual(runFields({ auto: false, model: 'opus' }, 'nemotron'), {})
+  for (const ai of ['claude', 'codex'] as const) assert.equal(runFields(v, ai).model, undefined, ai)
+})
+
 test('advisorsFor: only advisors ranked at or above the model', () => {
   const names = (m?: string) => advisorsFor(m).map(([a]) => a)
   assert.deepEqual(names(undefined), ['fable', 'opus', 'sonnet'])

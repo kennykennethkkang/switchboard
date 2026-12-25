@@ -12,12 +12,16 @@ import { codexRolloutFile, recentSessionDirs } from '../codex-session-watcher'
 import { isCodexRoleRun } from '../codex-rollout-parser'
 import { readChains, withChains } from './chains'
 import { withoutBrief } from './progress'
-import { CODEX_NO_UPDATE, codexArgs, newChatCommand, noteTo, shellQuote, type Shell } from './projects'
+import { CODEX_NO_UPDATE, SHELL, codexArgs, newChatCommand, noteTo, shellQuote, type Shell } from './projects'
+import { keyStatus } from './keys'
+import { fitLocal, HOSTED, hostedRefs, isLocal, isNemotron, localRefs, nemotronSetup, NVIDIA_URL, OLLAMA_MIN, OLLAMA_URL } from './nemotron'
+import { rememberSource, rolloutRef } from './nemotron-provider'
 import { readChats } from './sessions'
 import { isTempDir } from './temp'
 import { resumeSettingsArg } from './tools'
 import type { AiId, AiStatus, ChatRow } from './types'
 import { createLogger } from '../logger'
+import { compareVersions } from './updater-pure'
 import { cliCall } from './windows'
 
 const log = createLogger('Ais')
@@ -94,13 +98,13 @@ export const cliPath = (cli: string) => new Promise<string | undefined>(done => 
 
 export type Ai = {
   name: string
-  detect: () => Promise<{ installed: boolean; detail?: string; signedIn?: boolean }>
+  detect: () => Promise<Omit<AiStatus, 'id' | 'name' | 'chats'>>
   /** Run in a terminal to sign in. */
   loginCommand: string
   /** open: sessions listed whatever their age. */
   chats: (open?: ReadonlySet<string>) => Promise<ChatRow[]>
-  startCommand: (o: { text?: string; name?: string }, shell: Shell) => string
-  /** extra: a system note for this resume (the name note); starred digests leave it out. */
+  startCommand: (o: { text?: string; name?: string; model?: string }, shell: Shell) => string
+  /** extra: Claude's name note or a Nemotron model ref. */
   resumeCommand: (sessionId: string, extra?: string) => string
   /** Left out of the hub entirely until its CLI is on PATH. */
   optional?: true
@@ -143,7 +147,7 @@ const onPath = (cli: string) => {
   return on
 }
 
-type Line = { type?: string; payload?: { id?: string; cwd?: string; type?: string; message?: string; last_agent_message?: string; role?: string; content?: { text?: string }[]; info?: { last_token_usage?: { input_tokens?: number }; model_context_window?: number } } }
+type Line = { type?: string; payload?: { id?: string; model_provider?: string; model?: string; cwd?: string; type?: string; message?: string; last_agent_message?: string; role?: string; content?: { text?: string }[]; info?: { last_token_usage?: { input_tokens?: number }; model_context_window?: number } } }
 const parse = (line: string): Line | undefined => { try { return JSON.parse(line) } catch { return undefined } }
 const HANDOFFS = path.join(os.homedir(), '.claude', 'handoffs')
 const CONTINUE = /Continue from (.+?\.md): read it first/
@@ -196,10 +200,12 @@ function readHandoff(p: string): string | undefined {
  */
 export function codexRow(lines: string[], mtime: number, now = Date.now(), read = readHandoff, titles?: Map<string, string>, own?: Map<string, string>): ChatRow | undefined {
   if (isCodexRoleRun(lines)) return undefined
+  let provider: string | undefined, model: string | undefined
   let id: string | undefined, cwd = '', first: string | undefined, responded: string | undefined, fill: number | undefined, status: string | undefined
   for (const line of lines) {
     const r = parse(line)
-    if (r?.type === 'session_meta' && typeof r.payload?.id === 'string') { id = r.payload.id; cwd = r.payload.cwd ?? '' }
+    if (r?.type === 'session_meta' && typeof r.payload?.id === 'string') { id = r.payload.id; cwd = r.payload.cwd ?? ''; provider ??= r.payload.model_provider }
+    if (r?.type === 'turn_context' && typeof r.payload?.model === 'string') model = r.payload.model
     if (first === undefined && r?.type === 'event_msg' && r.payload?.type === 'user_message' && r.payload.message) first = withoutBrief(r.payload.message)
     if (responded === undefined && r?.type === 'response_item' && r.payload?.type === 'message' && r.payload.role === 'user') {
       const text = (r.payload.content ?? []).map(c => c.text ?? '').join('\n')
@@ -220,7 +226,8 @@ export function codexRow(lines: string[], mtime: number, now = Date.now(), read 
   const name = (note && noteTo(read(note) ?? '')) || short(own?.get(id)) || short(text) || short(titles?.get(id))
   codexFirst.set(id, (note && noteTo(read(note) ?? '')) || text?.replace(/\s+/g, ' ').trim() || '')
   const live = now - mtime < LIVE_MS
-  return { pid: 0, sessionId: id, name, cwd, updatedAt: mtime, link: '', live, why: [], ai: 'codex', ...(fill === undefined ? {} : { fill }), ...(status ? { status } : {}) }
+  const nemotron = rolloutRef(provider, model)
+  return { pid: 0, sessionId: id, name, cwd, updatedAt: mtime, link: '', live, why: [], ai: 'codex', ...(nemotron ? { nemotron } : {}), ...(fill === undefined ? {} : { fill }), ...(status ? { status } : {}) }
 }
 
 /**
@@ -272,11 +279,12 @@ export async function rolloutLines(file: string, mtime?: number): Promise<string
 
 function compactRollout(lines: string[]): string[] {
   const keep = new Map<number, string>()
-  let firstMeta = true, lastMeta = -1, firstEventPrompt = true, firstResponsePrompt = true
+  let firstMeta = true, lastMeta = -1, lastModel = -1, firstEventPrompt = true, firstResponsePrompt = true
   let lastStatus = -1, lastToken = -1, lastAgent = -1, lastPrompt = -1, lastRole = -1, lastAnswerEnd = -1
   for (let i = 0; i < lines.length; i++) {
     const r = parse(lines[i])
     const p = r?.payload
+    if (r?.type === 'turn_context' && typeof p?.model === 'string') lastModel = i
     if (r?.type === 'session_meta') { if (firstMeta) keep.set(i, lines[i]); firstMeta = false; lastMeta = i }
     if (r?.type === 'event_msg') {
       if (p?.type === 'user_message' && p.message) {
@@ -295,7 +303,7 @@ function compactRollout(lines: string[]): string[] {
       if (text.trim() && !INJECTED.test(text)) { keep.set(i, lines[i]); firstResponsePrompt = false; if (lastRole < 0 && /^\s*You are (?:the engineer|qa)\./.test(text)) lastRole = i }
     }
   }
-  for (const i of [lastMeta, lastStatus, lastToken, lastAgent, lastPrompt, lastRole, lastAnswerEnd]) if (i >= 0) keep.set(i, lines[i])
+  for (const i of [lastMeta, lastModel, lastStatus, lastToken, lastAgent, lastPrompt, lastRole, lastAnswerEnd]) if (i >= 0) keep.set(i, lines[i])
   return keep.size ? [...keep].sort((a, b) => a[0] - b[0]).map(([, line]) => Buffer.from(line).toString()) : lines.map(line => Buffer.from(line).toString())
 }
 
@@ -347,6 +355,76 @@ async function codexChats(open: ReadonlySet<string> = new Set()): Promise<ChatRo
   return rows
 }
 
+export async function savedNemotron(id: string) {
+  const file = codexFiles.get(id) ?? await codexRolloutFile(id)
+  return file ? codexRow(await rolloutLines(file), 0)?.nemotron : undefined
+}
+
+/** The Nemotron model a row kept, for when the rollout does not say it. */
+export const keptNemotron = (s: Record<'chats' | 'archive' | 'starred', { sessionId: string; nemotron?: string }[]>, id: string) =>
+  [...s.chats, ...s.archive, ...s.starred].find(c => c.sessionId === id && c.nemotron)?.nemotron
+
+/** A chat on a local model: nothing Switchboard runs by itself may send its text to another AI. */
+export const staysHere = (s: Parameters<typeof keptNemotron>[0], id: string) => isLocal(keptNemotron(s, id))
+
+const codexMissing = () => fs.existsSync(process.env.CODEX_HOME || path.join(os.homedir(), '.codex')) ? 'CLI not installed: npm i -g @openai/codex' : 'Not set up'
+/** The largest NVIDIA card's memory in GB. A Mac has none, so nothing is run there. */
+const cardGb = () => process.platform === 'darwin' ? Promise.resolve(0) : new Promise<number>(ok =>
+  execFile('nvidia-smi', ['--query-gpu=memory.total', '--format=csv,noheader,nounits'], { timeout: 3000, windowsHide: true }, (err, out) =>
+    ok(err ? 0 : Math.max(0, ...out.split('\n').map(l => Number(l) / 1024).filter(Number.isFinite)))))
+let fit: Promise<string> | undefined
+/** The Bolt model for this machine, read once: memory does not change while the window is open. */
+export const fitHere = () => fit ??= cardGb().then(gb => fitLocal(gb || os.totalmem() / 2 ** 30, gb > 0))
+
+export function detectNemotron(cli: () => Promise<boolean>, saved: () => boolean, get: typeof fetch = fetch, best = fitHere): Ai['detect'] {
+  // NVIDIA can be slow and the chat list waits for detect: the bundled list answers until the real one is in.
+  let hostedList: string[] = HOSTED, hostedAt = -Infinity
+  const readHosted = async () => {
+    const r = await get(NVIDIA_URL + '/models', { signal: AbortSignal.timeout(5000) })
+    const refs = r.ok ? hostedRefs((await r.json() as { data: { id: string }[] }).data.map(m => m.id)) : []
+    if (refs.length) hostedList = refs
+  }
+  const hosted = () => {
+    if (Date.now() - hostedAt >= 86_400_000) { hostedAt = Date.now(); void readHosted().catch(() => { hostedAt -= 86_400_000 - PATH_MS }) }
+    return hostedList
+  }
+  let setup = ''
+  const oldOllama = () => get(OLLAMA_URL + '/api/version', { signal: AbortSignal.timeout(1000) })
+    .then(async r => compareVersions((await r.json() as { version: string }).version, OLLAMA_MIN) < 0).catch(() => false)
+  const readLocal = async (): Promise<string[]> => {
+    try {
+      const r = await get(OLLAMA_URL + '/api/tags', { signal: AbortSignal.timeout(1000) })
+      if (r.ok) {
+        const refs = localRefs((await r.json() as { models: { name: string }[] }).models.map(m => m.name))
+        for (const ref of refs) rememberSource(ref.slice(6))
+        const first = 'local:' + await best()
+        if (refs.length) return refs.sort((a, b) => Number(b === first) - Number(a === first))
+      }
+    } catch { /* Ollama is off */ }
+    setup = nemotronSetup(await best(), await oldOllama())
+    return []
+  }
+  let localList: Promise<string[]> = Promise.resolve([]), localUntil = 0
+  const local = () => {
+    if (Date.now() >= localUntil) {
+      localUntil = Date.now() + PATH_MS
+      // An empty list is asked again soon, so a fresh ollama pull shows up.
+      localList = readLocal().then(refs => { if (!refs.length) localUntil = Date.now() + 30_000; return refs })
+    }
+    return localList
+  }
+  return async () => {
+    if (!await cli()) return { installed: false, detail: codexMissing(), models: [] }
+    const models = (await Promise.all([saved() ? hosted() : [], local()])).flat()
+    return models.length ? { installed: true, models } : { installed: false, detail: setup, models }
+  }
+}
+
+const codexResume = (id: string, model?: string) => {
+  const args = codexArgs(['resume', id], { model })
+  return ['codex', ...args.map(a => /^[\w@%+=:,./-]+$/.test(a) ? a : shellQuote(a, SHELL))].join(' ')
+}
+
 export const AIS: Record<AiId, Ai> = {
   claude: {
     name: 'Claude Code',
@@ -361,14 +439,21 @@ export const AIS: Record<AiId, Ai> = {
     name: 'Codex',
     detect: async () => {
       if (await onPath('codex')) return { installed: true, signedIn: await loginState('codex', ['login', 'status']) }
-      const home = fs.existsSync(process.env.CODEX_HOME || path.join(os.homedir(), '.codex'))
-      return { installed: false, detail: home ? 'CLI not installed: npm i -g @openai/codex' : 'Not set up' }
+      return { installed: false, detail: codexMissing() }
     },
     // One command so PowerShell 5.1 runs it; the Sign in button's tooltip names --device-auth for a remote machine.
     loginCommand: 'codex login',
     chats: codexChats,
     startCommand: (o, shell) => `codex -c ${CODEX_NO_UPDATE}${o.text?.trim() ? ` ${shellQuote(o.text, shell)}` : ''}`,
-    resumeCommand: id => ['codex', ...codexArgs(['resume', id])].join(' '),
+    resumeCommand: codexResume,
+  },
+  nemotron: {
+    name: 'Nemotron',
+    detect: detectNemotron(() => onPath('codex'), () => keyStatus().some(k => k.name === 'NVIDIA_API_KEY' && k.saved)),
+    loginCommand: '',
+    chats: async () => [],
+    startCommand: (o, shell) => isNemotron(o.model) ? 'codex ' + codexArgs(o.text ? [o.text] : [], { model: o.model }).map(a => shellQuote(a, shell)).join(' ') : '',
+    resumeCommand: codexResume,
   },
   // Nous Research's hermes-agent: any model (OpenRouter, local endpoint), cron, phone gateway. Started and resumed in a plain terminal.
   // ponytail: no chat rows yet, its sessions sit in ~/.hermes/state.db (sqlite); read them when Hermes chats need the board.
@@ -431,6 +516,6 @@ export async function readAis(open: ReadonlySet<string> = new Set()): Promise<{ 
   const found = all.filter(f => f.d.installed || !AIS[f.id].optional)
   return {
     chats: withChains(found.flatMap(f => f.chats), readChains()),
-    ais: found.map(f => ({ id: f.id, name: AIS[f.id].name, installed: f.d.installed, detail: f.d.detail, signedIn: f.d.signedIn, chats: f.chats.filter(c => c.live).length })),
+    ais: found.map(f => ({ id: f.id, name: AIS[f.id].name, ...f.d, chats: f.chats.filter(c => c.live).length })),
   }
 }

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -130,13 +130,27 @@ test('a hung agent run is stopped at its timeout, children too', { timeout: 40e3
   assert.ok(await until(() => !h.pids().some(alive)))
 })
 
+test('children started while the stop is running are stopped too', { timeout: 40e3, skip: process.platform === 'win32' }, async t => {
+  const h = hung(root => `exec perl -e '$SIG{CHLD} = "IGNORE"; open F, ">>", "${root}/pids"; for (;;) { if (!fork) { setpgrp(0, 0); syswrite F, "$$ "; exec "sleep", "300" } select undef, undef, undef, 0.05 }'\n`)
+  const PATH = process.env.PATH
+  process.env.PATH = h.env.PATH
+  t.after(() => { process.env.PATH = PATH; for (const p of h.pids()) try { process.kill(p, 'SIGKILL') } catch {} })
+  await claude(['-p', 'x'], h.root, 6000)
+  assert.ok(h.pids().length > 5)
+  await until(() => !h.pids().some(alive))
+  assert.deepEqual(h.pids().filter(alive), [])
+})
+
 // the bench on one stand-in task, as its own process
-const bench = h => {
+const bench = (h, load = 0) => {
   fs.writeFileSync(path.join(h.root, 'tasks/t1/TASK.md'), 'x')
   fs.writeFileSync(path.join(h.root, 'agents/engineer.md'), '---\nmodel: x\n---\n')
-  const calm = 'data:text/javascript,import os from "node:os"; os.loadavg = () => [0, 0, 0]'
-  const p = spawn('node', ['--import', calm, path.join(import.meta.dirname, 'bench.mjs'), '--tasks-dir', path.join(h.root, 'tasks'), '--agents', path.join(h.root, 'agents'), '--out', path.join(h.root, 'out'), '--roles', 'engineer', '--models', 'haiku'], { env: h.env, stdio: 'ignore' })
-  return { p, ended: new Promise(r => p.on('exit', (code, sig) => r(code ?? sig))) }
+  // timers under Switchboard's 30 minute silence limit run 1000 times faster
+  const pre = `data:text/javascript,import os from "node:os"; os.loadavg = () => [${load}, 0, 0]; const every = setInterval; globalThis.setInterval = (f, ms) => every(f, ms < 18e5 ? ms / 1000 : ms)`
+  const p = spawn('node', ['--import', pre, path.join(import.meta.dirname, 'bench.mjs'), '--tasks-dir', path.join(h.root, 'tasks'), '--agents', path.join(h.root, 'agents'), '--out', path.join(h.root, 'out'), '--roles', 'engineer', '--models', 'haiku'], { env: h.env, stdio: ['ignore', 'ignore', 'pipe'] })
+  let err = ''
+  p.stderr.on('data', d => { err += d })
+  return { p, lines: re => err.split('\n').filter(l => re.test(l)).length, ended: new Promise(r => p.on('exit', (code, sig) => r(code ?? sig))) }
 }
 
 test('Ctrl-C on the bench stops the agent run it started', { timeout: 20e3, skip: process.platform === 'win32' }, async t => {
@@ -146,6 +160,22 @@ test('Ctrl-C on the bench stops the agent run it started', { timeout: 20e3, skip
   p.kill('SIGINT')
   assert.equal(await ended, 130)
   assert.ok(await until(() => !h.pids().some(alive)))
+})
+
+test('the bench keeps printing while a run is held for load', { timeout: 20e3, skip: process.platform === 'win32' }, async t => {
+  const { p, lines } = bench(hung(), 9999)
+  t.after(() => p.kill('SIGKILL'))
+  assert.ok(await until(() => lines(/^still going: 1 held for load \(9999 on \d+ cores\), 0 running$/) > 1))
+})
+
+test('the bench keeps printing while a run is going', { timeout: 20e3, skip: process.platform === 'win32' }, async t => {
+  const h = hung(), { p, ended, lines } = bench(h)
+  t.after(async () => { p.kill('SIGINT'); await ended; for (const q of h.pids()) try { process.kill(q, 'SIGKILL') } catch {} })
+  assert.ok(await until(() => lines(/^still going: 0 held for load, 1 running$/) > 1))
+})
+
+test('--report ends by itself', () => {
+  assert.equal(spawnSync('node', [path.join(import.meta.dirname, 'bench.mjs'), '--report', '--out', mkdirs()], { timeout: 15e3 }).status, 0)
 })
 
 test('Ctrl-C while a run is scored ends at once and saves no row', { timeout: 20e3, skip: process.platform === 'win32' }, async t => {

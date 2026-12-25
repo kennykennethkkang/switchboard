@@ -11,6 +11,7 @@ import * as os from 'node:os'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { CONTINUE, HubService, PAUSE_CONTINUE, continueText, pauseText } from '../src/hub/hub-service'
+import { askedText } from '../src/hub/progress'
 import { commandProblem, handleHub as route, handleHubRequest, type HubReply } from '../src/hub/routes'
 import { board, suggest } from '../src/hub/brain'
 
@@ -169,10 +170,10 @@ describe('handoff', () => {
     const seen: unknown[] = []
     h.onHandoff(x => seen.push(x))
     const home = os.homedir().replace(/\\/g, '/')
-    assert.ok(h.ingest({ token: h.token, kind: 'handoff', sessionId: 's1', cwd: '/u/Armasu', note: `${home}/.claude/handoffs/Armasu/202610231015-s1.md`, branch: 'claude/x' }))
+    assert.ok(h.ingest({ token: h.token, kind: 'handoff', sessionId: 's1', cwd: '/u/Armasu', note: `${home}/.claude/handoffs/Armasu/202610231015-s1.md`, branch: 'claude/x', stopping: true }))
     assert.equal(h.ingest({ token: h.token, kind: 'handoff', sessionId: 's1', cwd: '/u/Armasu', note: '/etc/passwd' }), false)
     assert.equal(h.ingest({ token: h.token, kind: 'handoff', sessionId: 's1', cwd: '/u/Armasu', note: `${home}/.claude/handoffs/../../x.md` }), false)
-    assert.deepEqual(seen, [{ sessionId: 's1', cwd: '/u/Armasu', note: `${home}/.claude/handoffs/Armasu/202610231015-s1.md`, branch: 'claude/x' }])
+    assert.deepEqual(seen, [{ sessionId: 's1', cwd: '/u/Armasu', note: `${home}/.claude/handoffs/Armasu/202610231015-s1.md`, branch: 'claude/x', stopping: true }])
   })
 })
 
@@ -825,6 +826,10 @@ describe('usage limit retry', () => {
     assert.ok(!h.retrying())
   })
 
+  it('reads its own resume prompts as Switchboard\'s, so an agent name in one cannot set a loop', () => {
+    for (const text of [continueText, pauseText]) for (const agents of [undefined, [{ id: 'a1', type: 'autopilot:100h' }], [{ id: 'autopilot', type: 'workflow-subagent' }]]) assert.equal(askedText(text(agents)), undefined)
+  })
+
   it('names workflow agents apart: they rerun through Workflow resumeFromRunId, not SendMessage', () => {
     const t = continueText([{ id: 'a1', type: 'engineer' }, { id: 'w1', type: 'workflow-subagent' }])
     assert.match(t, /Subagents cut off by the limit: a1 \(engineer\)\. .*SendMessage/)
@@ -1063,6 +1068,40 @@ describe('usage limit pause', () => {
     assert.equal(h.get().pause, undefined)
   })
 
+  it('knows the chats other windows will resume, not ones long past due', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-retries-'))
+    try {
+      const h = new HubService()
+      h.keepRetries(path.join(dir, 'retries-a.json'))
+      fs.writeFileSync(path.join(dir, 'retries-b.json'), JSON.stringify({ x: { due: now, cwd: '/p' }, old: { due: now - 30 * 86_400_000, cwd: '/p' } }))
+      fs.writeFileSync(path.join(dir, 'retries-c.json'), '{')
+      assert.deepEqual(h.allRetryIds(now), ['x'])
+      assert.deepEqual(h.retryIds(), [])
+      // A window with no folder never called keepRetries.
+      const home = path.join(dir, '.claude', 'switchboard')
+      fs.mkdirSync(home, { recursive: true })
+      fs.renameSync(path.join(dir, 'retries-b.json'), path.join(home, 'retries-b.json'))
+      const { HOME, USERPROFILE } = process.env
+      try {
+        process.env.HOME = process.env.USERPROFILE = dir
+        assert.deepEqual(new HubService().allRetryIds(now), ['x'])
+      } finally { for (const [k, v] of Object.entries({ HOME, USERPROFILE })) if (v === undefined) delete process.env[k]; else process.env[k] = v }
+    } finally { fs.rmSync(dir, { recursive: true, force: true }) }
+  })
+
+  it('a paused chat that stops with a standup is not finished until it carries on', () => {
+    const { h } = setup(null)
+    const at = { session_id: 'b', cwd: '/r' }
+    const hold = (on: boolean) => h.ingest({ token: h.token, kind: 'hold', sessionId: 'b', hold: on ? { kind: 'five_hour', percent: 99, resetsAt: reset } : null }, now)
+    const stop = (text: string) => { h.hook({ ...at, hook_event_name: 'UserPromptSubmit', prompt: 'go' }, now); return h.hook({ ...at, hook_event_name: 'Stop', last_assistant_message: text }, now)?.to.state }
+    const standup = 'Nothing is released yet.\n\n**Done**\n- The mod matches in all 20 files.\n\n**Left**\n- To-do item 02ba5c6c stays open until the install is done.'
+    hold(true)
+    assert.equal(stop(standup), 'idle')
+    assert.equal(stop(`${standup}\n\nCommit message:\n\n\`\`\`\nAdd a thing\n\`\`\``), 'done', 'a commit message comes only after Approve')
+    hold(false)
+    assert.equal(stop(standup), 'done')
+  })
+
   it('skips a chat whose last reply is final', () => {
     const { h, feed } = setup()
     h.hook({ session_id: 'b', cwd: '/u/w', hook_event_name: 'UserPromptSubmit', prompt: 'x' }, 6)
@@ -1162,6 +1201,102 @@ describe('usage limit pause', () => {
     assert.equal(file.pauseOff, reset + 60_000)
     assert.equal(file.paused, undefined)
     assert.equal(file.pause, undefined)
+  })
+
+  // One Claude feed holding both windows, as Claude Code sends them.
+  const both = (h: HubService, five: [number, number], week: [number, number], at: number, more: object = {}) => h.ingest({ token: h.token, kind: 'live', sessionId: 'a', cwd: '/u/w', model: 'claude-opus-5-6', limits: [
+    { kind: 'five_hour', percentUsed: five[0], resetsAt: new Date(five[1]).toISOString() }, { kind: 'seven_day', percentUsed: week[0], resetsAt: new Date(week[1]).toISOString() }], ...more }, at)
+  const weekReset = now + 34 * 3_600_000
+
+  it('Resume now on a weekly pause leaves the 5-hour pause on', t => {
+    const { h, dir } = setup()
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+    both(h, [40, reset], [99, weekReset], now)
+    assert.equal(h.get().pause?.kind, 'seven_day')
+    h.endPause(true, now + 1)
+    both(h, [60, reset], [99, weekReset], now + 2)
+    assert.equal(h.get().pause, undefined, 'the week stays resumed')
+    both(h, [99, reset], [99, weekReset], now + 3)
+    assert.equal(h.get().pause?.kind, 'five_hour')
+    assert.equal(h.get().pause?.resumeAt, reset + 60_000)
+    h.pauseTick(reset + 60_000)
+    both(h, [5, reset + 5 * 3_600_000], [99, weekReset], reset + 61_000)
+    assert.equal(h.get().pause, undefined, 'the week is still resumed after the 5-hour pause ends')
+    const b = new HubService()
+    b.keepRetries(path.join(dir, 'retries-y.json'))
+    both(b, [5, reset + 5 * 3_600_000], [99, weekReset], reset + 62_000)
+    assert.equal(b.get().pause, undefined, 'and in a window that loads later')
+  })
+
+  it('Resume now with both windows full resumes both', t => {
+    const { h, dir } = setup()
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+    both(h, [99, reset], [99, weekReset], now)
+    h.endPause(true, now + 1)
+    both(h, [99, reset], [99, weekReset], now + 2)
+    assert.equal(h.get().pause, undefined)
+  })
+
+  it('lifts early once a feed shows a new window under the threshold, and the held chats go on', t => {
+    const { h, dir } = setup()
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+    both(h, [10, reset], [99, weekReset], now)
+    assert.ok(h.get().pause)
+    both(h, [12, reset], [2, weekReset + 5 * 86_400_000], now + 1)
+    assert.equal(h.get().pause, undefined)
+    assert.match(JSON.stringify(h.take('b', now + 2)), /Usage limit reset/)
+  })
+
+  it('pauses the 5-hour window earlier the more agents run, the week at the set %', t => {
+    const { h, dir } = setup()
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+    const read = () => JSON.parse(fs.readFileSync(path.join(dir, 'limits.json'), 'utf8'))
+    for (let i = 0; i < 12; i++) h.hook({ session_id: 'a', cwd: '/u/w', hook_event_name: 'SubagentStart', agent_id: `x${i}`, agent_type: 'engineer' }, now - 70_000)
+    const agents = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`x${i}`, 'claude-opus-5-6']))
+    // Two dollars a percent, read off the feeds themselves.
+    both(h, [50, reset], [20, weekReset], now - 60_000, { agents, costUsd: 100 })
+    both(h, [60, reset], [97, weekReset], now - 50_000, { agents, costUsd: 120 })
+    assert.equal(read().pauseAt, 99)
+    const five = read().pauseAtFiveHour
+    assert.ok(five < 98 && five >= 95, `${five}`)
+    assert.equal(h.get().pause, undefined, 'the week waits for 99')
+    for (let i = 0; i < 30; i++) h.hook({ session_id: 'cx', cwd: '/u/c', hook_event_name: 'SubagentStart', agent_id: `c${i}`, agent_type: 'engineer' }, now - 40_000)
+    h.ingest({ token: h.token, kind: 'live', sessionId: 'cx', cwd: '/u/c', limits: [] }, now - 40_000)
+    assert.equal(read().pauseAtFiveHour, five, 'Codex agents spend another limit')
+    both(h, [five, reset], [97, weekReset], now, { agents, costUsd: 190 })
+    assert.equal(h.get().pause?.kind, 'five_hour')
+    // The agents stop: the threshold in the file must not rise above the pause while it holds.
+    for (let i = 0; i < 12; i++) h.hook({ session_id: 'a', cwd: '/u/w', hook_event_name: 'SubagentStop', agent_id: `x${i}` }, now + 1)
+    both(h, [five, reset], [97, weekReset], now + 2)
+    assert.equal(read().pauseAtFiveHour, five)
+    assert.equal(read().paused, true)
+  })
+
+  it('a resume from a window on an older build ends that pause here and no other', t => {
+    const { h, dir } = setup()
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+    const file = path.join(dir, 'limits.json')
+    both(h, [99, reset], [50, weekReset], now)
+    assert.equal(h.get().pause?.kind, 'five_hour')
+    const { pause: _, paused: __, resumed: ___, ...old } = JSON.parse(fs.readFileSync(file, 'utf8'))
+    fs.writeFileSync(file, JSON.stringify({ ...old, pauseOff: reset + 60_000 }))
+    both(h, [99, reset], [51, weekReset], now + 1000)
+    assert.equal(h.get().pause, undefined)
+    // The week resumed there: the next 5-hour window still pauses.
+    fs.writeFileSync(file, JSON.stringify({ ...old, windows: [{ kind: 'five_hour', percentUsed: 20, resetsAt: new Date(reset + 5 * 3_600_000).toISOString() }, { kind: 'seven_day', percentUsed: 99, resetsAt: new Date(weekReset).toISOString() }], pauseOff: weekReset + 60_000 }))
+    both(h, [99, reset + 5 * 3_600_000], [99, weekReset], now + 2000)
+    assert.equal(h.get().pause?.kind, 'five_hour')
+  })
+
+  it('a pause queues no resume for a chat waiting on the user', t => {
+    const { h, dir } = setup()
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+    h.hook({ session_id: 'a', cwd: '/u/w', hook_event_name: 'UserPromptSubmit', prompt: 'x' }, now - 5000)
+    h.hook({ session_id: 'a', cwd: '/u/w', hook_event_name: 'PreToolUse', tool_name: 'AskUserQuestion', tool_use_id: 'q', tool_input: { questions: [{ question: 'Which?', header: 'h', options: [], multiSelect: false }] } }, now - 4000)
+    assert.equal(h.get().progress.find(p => p.sessionId === 'a')?.state, 'needs-you')
+    both(h, [99, reset], [50, weekReset], now)
+    assert.equal(h.get().pause?.kind, 'five_hour')
+    assert.deepEqual(h.get().pause?.chats.map(c => c.sessionId), ['b', 'c'])
   })
 
   it('a kept 5h limit read after its reset loads as over', () => {
@@ -1423,6 +1558,14 @@ describe('Codex usage limit', () => {
     return b
   }
 
+  it('leaves a busy Nemotron chat running at the OpenAI limit', () => {
+    const { h } = setup()
+    h.set({ chats: h.get().chats.map(c => ({ ...c, nemotron: 'local:nemotron-3.5-bolt:e2b' })) })
+    codex99(h)
+    assert.deepEqual(h.get().codexPause?.chats, [])
+    assert.equal(h.retrying(), false)
+  })
+
   it('pauses owned busy Codex chats at pauseAt in their own slot, through codex-limits.json only', () => {
     const { h, dir } = setup()
     h.hook({ session_id: 'k', cwd: '/r', hook_event_name: 'SessionStart' }, 1)
@@ -1457,6 +1600,19 @@ describe('Codex usage limit', () => {
     assert.equal(read(dir, 'codex-limits.json').pauseOff, reset + 60_000, 'a Claude Resume now never touches the Codex file')
     codex99(h, now + 5, now + 4 * 3_600_000)
     assert.ok(h.get().codexPause, 'a later Codex window pauses again')
+  })
+
+  it('Resume now on a weekly Codex pause leaves the 5-hour one on', () => {
+    const { h } = setup()
+    const week = now + 34 * 3_600_000
+    const feed = (five: number, at: number) => h.noteCodex([{ kind: 'codex_five_hour', percentUsed: five, resetsAt: new Date(reset).toISOString() }, { kind: 'codex_seven_day', percentUsed: 99, resetsAt: new Date(week).toISOString() }], at)
+    feed(40, now)
+    assert.equal(h.get().codexPause?.kind, 'codex_seven_day')
+    h.endCodexPause(true, now + 1)
+    feed(41, now + 2)
+    assert.equal(h.get().codexPause, undefined)
+    feed(99, now + 3)
+    assert.equal(h.get().codexPause?.kind, 'codex_five_hour')
   })
 
   it("two windows' Codex pauses both stay listed", () => {

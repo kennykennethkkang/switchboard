@@ -1,5 +1,5 @@
 import type { EngineInterface } from 'claude-code'
-import { feed, runs } from './state'
+import { feed, live, runs } from './state'
 
 /** Background shells this chat started and has not seen end: Bash run_in_background, or any Bash moved there by its timeout (Code Mode's way), ended by TaskStop or its notification. */
 export function noteShell(tool: string, e: Record<string, unknown>, result: unknown, text: string) {
@@ -13,6 +13,7 @@ export function noteShell(tool: string, e: Record<string, unknown>, result: unkn
     // Stopped or already gone; either way nothing runs under that id now.
     const id = e.task_id ?? e.shell_id
     const type = (result as { task_type?: unknown } | undefined)?.task_type
+    if (tool === 'TaskStop') live.delete(String(id))
     if (typeof id === 'string' && !feed.shells.delete(id) && tool === 'TaskStop' && type !== 'local_bash' && !feed.stopped.includes(id)) feed.stopped.push(id)
   }
 }

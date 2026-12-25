@@ -7,6 +7,8 @@ import { liveChats } from './archive'
 import { ORDER, almostDone, missedCount } from './look'
 import type { MemoryGraph } from './memory-graph'
 import { limitTag } from './budget-ui'
+import { aiOf } from './main-ai'
+import { onCodex } from './nemotron'
 import { chatSmart } from './smart'
 import { chatRun, raiseLine, raisesFor, stageView } from './stages-ui'
 import { liveDrafts } from './research-draft'
@@ -36,7 +38,7 @@ type P = [number, number]
 const COUNCIL = { w: 240, h: 160 }, ISLE = { w: 160, h: 120 }
 // ROOM: under every desk row, so a plate (46px + 2px drop, at zoom 1 or more) never lands on the row below or off the island.
 const DESK = { w: 96, h: 56 }, DGAP = 16, ROOM = PLATE.h + 10, PAD = 24, TOP = 28, COLS = 3, MARGIN = 24, GAP = 96
-const NAMES: Record<string, string> = { claude: 'Claude', codex: 'Codex', hermes: 'Hermes', gemini: 'Gemini', jev: 'Jev', perplexity: 'Perplexity', research: 'Research' }
+const NAMES: Record<string, string> = { claude: 'Claude', codex: 'Codex', nemotron: 'Nemotron', hermes: 'Hermes', gemini: 'Gemini', jev: 'Jev', perplexity: 'Perplexity', research: 'Research' }
 // DOCK: sky between yard box and realm, where board.tsx hangs the gate; RGAP clears a realm's rock and spikes.
 // PLQ: sky kept beside the realms for their plaques at zoom 0.5 (realmPlaque); RGAP grows with the tallest realm so halos and rocks clear.
 const REALM = { w: 140, h: 72 }, RGAP = 100, DOCK = 72, PLQ = 448
@@ -92,7 +94,7 @@ export function buildCourt(h: HubState, stage?: { w: number; h: number }, mem?: 
   const link = (a: CourtNode, b: CourtNode) => links.push({ from: a.id, to: b.id, points: [mid(a), mid(b)] })
 
   // Claude and Codex run chats so they always show; the rest only when the hub has them.
-  const ids = ['claude', 'codex', ...h.ais.filter(a => a.installed || a.chats).map(a => a.id), ...live.map(c => c.ai ?? 'claude')]
+  const ids = ['claude', 'codex', ...h.ais.filter(a => a.installed || a.chats).map(a => a.id), ...live.map(aiOf)]
   if (h.signIns.keys?.some(k => k.name === 'GEMINI_API_KEY' && k.saved)) ids.push('gemini')
   if (h.jev.length || Object.keys(h.jevProjects ?? {}).length || h.crowdAb) ids.push('jev')
   // Research pseudo-island: always on the ring, launches a deep-research chat.
@@ -168,15 +170,15 @@ export function buildCourt(h: HubState, stage?: { w: number; h: number }, mem?: 
   let petition: Court['petition']
   // Plaque sky beside each yard's realms: later islands treat it as taken.
   const reserved: CourtNode[] = []
-  const homeKey = (c: typeof live[number]) => realmOf.has(c.sessionId) ? `win:${realmOf.get(c.sessionId)}` : `ai:${c.ai ?? 'claude'}`
+  const homeKey = (c: typeof live[number]) => realmOf.has(c.sessionId) ? `win:${realmOf.get(c.sessionId)}` : `ai:${aiOf(c)}`
   // Courtyards per home, so a chat the home has no straight sky for can hang off a sibling yard.
   const yardsOf = new Map<string, CourtNode[]>()
   for (const c of live) {
-    const ai = c.ai ?? 'claude', from = movedFrom(h, c), key = homeKey(c), { n: home, a: angle } = homes.get(key)!, p = progress.get(c.sessionId), state = chatShown(p, h.stuck)
+    const ai = aiOf(c), from = movedFrom(h, c), key = homeKey(c), { n: home, a: angle } = homes.get(key)!, p = progress.get(c.sessionId), state = chatShown(p, h.stuck)
     const runs = p?.roles ?? [], tasks = p?.tasks ?? []
     const all = [...new Set(runs.map(r => r.role))].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b))
     // engineer-codex / qa-codex desks go in the Codex realm, not the yard; a Codex chat has no Codex realm.
-    const codexRoles = ai === 'codex' ? [] : all.filter(isCodex), roles = all.filter(r => !codexRoles.includes(r))
+    const codexRoles = onCodex(ai) ? [] : all.filter(isCodex), roles = all.filter(r => !codexRoles.includes(r))
     // The yard is the chat's own AI realm: lead and own subagents sit in it.
     const deskRoles = (x: string) => x === 'codex' ? codexRoles : []
     const runsIn = (x: string) => x === 'codex' ? runs.filter(s => isCodex(s.role)) : []

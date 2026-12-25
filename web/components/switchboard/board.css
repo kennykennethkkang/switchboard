@@ -9,7 +9,7 @@
 .board-sub { color: var(--hub-mute); font: 400 11px/1 var(--b-font); letter-spacing: 0.04em; margin-left: -4px; }
 .board-plain { color: var(--hub-ash); font: 400 12px/1 var(--hub-sans); }
 @media (max-width: 1100px) { .board-plain { display: none; } }
-.board-meta { color: var(--hub-mute); font-size: 12px; margin-right: auto; display: flex; gap: 4px 10px; flex-wrap: wrap; }
+.board-meta { color: var(--hub-mute); font-size: 12px; margin-right: auto; display: flex; align-items: baseline; gap: 4px 10px; flex-wrap: wrap; }
 .board-meta b { color: var(--b-gold); font: 400 11px/1 var(--b-font); margin-right: -6px; }
 @media (max-width: 760px) { .board-meta b { font-size: 12px; } }
 .board-skin { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--hub-mute); }
@@ -38,7 +38,7 @@
 .board-z { min-width: 36px; justify-content: center; }
 /* Zoom stack on the canvas corner, same spot and shape as the Code map's controls. */
 .board-zoom { position: absolute; right: 16px; bottom: 56px; z-index: 3; display: flex; flex-direction: column; border: 1px solid var(--hub-hair-strong); border-radius: 10px; background: var(--hub-card); box-shadow: var(--hub-shadow-pop); overflow: hidden; }
-.board-zoom .hub-btn { display: inline-flex; min-width: 44px; min-height: 40px; justify-content: center; border: 0; border-radius: 0; background: none; }
+.board-zoom .hub-btn { display: inline-flex; align-items: center; min-width: 44px; min-height: 40px; justify-content: center; border: 0; border-radius: 0; background: none; }
 .board-zoom .hub-btn + .hub-btn { border-top: 1px solid var(--hub-hair); }
 .board:has(.bp) .board-zoom { right: 408px; }
 @media (pointer: coarse) { .board-head .hub-btn, .board-skin select { min-height: 44px; min-width: 44px; } }

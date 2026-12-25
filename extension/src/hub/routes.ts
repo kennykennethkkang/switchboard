@@ -26,7 +26,7 @@
  * POST /hub/question       the ask tool's question {sessionId, id, questions}; GET ?id= holds 25 s for its answer (204: ask again, 410: gone);
  *      /hub/question/done  ?id=: answered in the terminal (token in the x-switchboard-token header or the query)
  * POST /hub/idea    the ask server's idea_add {cwd, title, note?, link?, project?}
- * POST /hub/todo    the ask server's todo_add or todo_done {op, cwd, text?, id?, before?, session?}; answers a line for the chat (token in the x-switchboard-token header or the query)
+ * POST /hub/todo    the ask server's todo_add or todo_done {op, cwd, text?, id?, before?, beforeId?, session?}; answers a line for the chat (token in the x-switchboard-token header or the query)
  * POST /hub/tool-on the ask server's tool_on {session, name}: a plugin or skill on for that chat; answers a line for it (token in the x-switchboard-token header or the query)
  * POST /hub/sweep   the ask server's sweep {name?}: rescan one tool, or start Sweep all; answers a line. Never approves: that is hub-sweep-approve, Kenneth's click (token in the x-switchboard-token header or the query)
  * POST /hub/upload  ?cwd=&name=&session=: the body streamed to uploads/ (handleUpload, not handleHub); answers {path} (token in the x-switchboard-token header or the query)
@@ -39,6 +39,7 @@ import { touch } from './idle'
 import type { HubService } from './hub-service'
 import type { WebviewToExtensionMessage } from '../protocol'
 import type { GitOp, SettingKey, SwitchboardKey } from './types'
+import { validAiSetting } from './nemotron-provider'
 import { isAi } from './ais'
 import { isLoopPick, isSmartLoop } from './loop'
 import { isRepoAsk, projectName } from './projects'
@@ -115,7 +116,7 @@ const SPLIT_MAX = 8000
 const paths: Check = v => Array.isArray(v) && v.length <= MAX_PATHS && v.every(x => typeof x === 'string')
 // Typed by Kenneth; todo.ts cuts it to 2000 after cleaning, this only stops a huge body.
 const todoText: Check = v => typeof v === 'string' && v.length <= 2000
-const SWITCHBOARD_KEYS: SwitchboardKey[] = ['hooks', 'statusBar', 'idleMinutes', 'brief', 'askBrain', 'syncRules', 'accessNote', 'autoStart', 'autoFix', 'autoResume', 'stopServers', 'name', 'askClaude', 'claudeMode', 'askCodex', 'codexMode', 'keepApp', 'hardenBuild', 'pauseAt', 'learn', 'oneWindow', 'showBrowsers', 'toasts', 'notices', 'noticeSpot', 'phone', 'smartModelSwitch', 'codexFirst', 'codexModel', 'codexEffort', 'autoPick', 'autoMerge', 'codeWorktrees']
+export const SWITCHBOARD_KEYS: SwitchboardKey[] = ['hooks', 'statusBar', 'idleMinutes', 'brief', 'askBrain', 'syncRules', 'accessNote', 'autoStart', 'autoFix', 'autoResume', 'stopServers', 'name', 'askClaude', 'claudeMode', 'askCodex', 'codexMode', 'keepApp', 'hardenBuild', 'pauseAt', 'learn', 'oneWindow', 'showBrowsers', 'toasts', 'notices', 'noticeSpot', 'phone', 'smartModelSwitch', 'codexFirst', 'mainAi', 'nemotronModel', 'codexModel', 'codexEffort', 'autoPick', 'autoMerge', 'codeWorktrees']
 
 /** Every field of every hub command, as protocol.ts declares it; the runner trusts these types. */
 const SHAPES: { [T in HubCommand['type']]: { [K in Exclude<keyof Extract<HubCommand, { type: T }>, 'type'>]-?: Check } } = {
@@ -182,6 +183,7 @@ const SHAPES: { [T in HubCommand['type']]: { [K in Exclude<keyof Extract<HubComm
   'hub-advanced': { path: str, on: bool },
   'hub-coder-view': { on: bool },
   'hub-first-run': { dismissed: bool },
+  'hub-loop-seen': { id: str },
   'hub-stage': { path: str, run: str, n: num, status: oneOf('done', 'redo') },
   'hub-escalation-reset': { project: str, role: str, files: paths },
   'hub-chat-tools': { sessionId: str, tools: profile },
@@ -285,6 +287,7 @@ export function commandProblem(c: unknown): string | undefined {
   const shape = Object.hasOwn(SHAPES, c.type) ? (SHAPES as Record<string, Record<string, Check>>)[c.type] : undefined
   if (!shape) return `unknown command ${c.type}`
   if (Array.isArray(c.files) && c.files.length > MAX_PATHS) return `More than ${MAX_PATHS} files changed: commit these from a terminal`
+  if (c.type === 'hub-switchboard' && (c.key === 'mainAi' || c.key === 'nemotronModel') && !validAiSetting(c.key, c.value)) return 'hub-switchboard: invalid value'
   const bad = Object.entries(shape).find(([k, ok]) => !ok(c[k]))
   return bad ? `${c.type}: ${bad[0]} is missing or the wrong type` : undefined
 }
@@ -298,7 +301,7 @@ const PANEL_ONLY = new Set([
   'hub-env-setup', 'hub-tool-add', 'hub-auto-merge', 'hub-update-reload', 'hub-research-reveal', 'hub-research-pdf', 'hub-test-local',
   'hub-answer', 'hub-budget', 'hub-learn', 'hub-spend', 'hub-switchboard', 'hub-adjust-apply', 'hub-adjust-undo', 'hub-chat-tools', 'hub-toggle', 'hub-setup', 'hub-rules-sync',
   'hub-login-app-add', 'hub-login-app-delete', 'hub-login-add', 'hub-login-open', 'hub-login-agent', 'hub-login-delete',
-  'hub-aws-add', 'hub-aws-login', 'hub-aws-delete', 'hub-health-fix', 'hub-loop', 'hub-snapshot-restore',
+  'hub-aws-add', 'hub-aws-login', 'hub-aws-delete', 'hub-health-fix', 'hub-loop', 'hub-loop-seen', 'hub-snapshot-restore',
 ])
 
 // The header keeps the token out of URLs; ?token= stays for older windows and mods. A header, when sent, is the only one read.
@@ -571,8 +574,8 @@ export function handleHub(hub: HubService, method: string | undefined, url: stri
     let b: unknown
     try { b = JSON.parse(body) } catch { return { status: 400, body: '' } }
     const field = (v: unknown) => v === undefined || (typeof v === 'string' && v.length <= 2000)
-    if (!obj(b) || (b.op !== 'add' && b.op !== 'done') || typeof b.cwd !== 'string' || !b.cwd || !['text', 'id', 'before', 'session'].every(k => field(b[k]))) return { status: 400, body: 'op, cwd and string fields only' }
-    const c = Object.fromEntries(['op', 'cwd', 'text', 'id', 'before', 'session'].filter(k => b[k] !== undefined).map(k => [k, b[k]])) as TodoCall & { cwd: string }
+    if (!obj(b) || (b.op !== 'add' && b.op !== 'done') || typeof b.cwd !== 'string' || !b.cwd || !['text', 'id', 'before', 'beforeId', 'session'].every(k => field(b[k]))) return { status: 400, body: 'op, cwd and string fields only' }
+    const c = Object.fromEntries(['op', 'cwd', 'text', 'id', 'before', 'beforeId', 'session'].filter(k => b[k] !== undefined).map(k => [k, b[k]])) as TodoCall & { cwd: string }
     return todo(c).then(text, err => ({ status: 400, body: (err as Error).message }))
   }
 

@@ -8,7 +8,7 @@ import * as path from 'path'
 import type { ApiKey } from './types'
 import { readJsonOr } from '../fs-utils'
 import { cliCall } from './windows'
-import { CODEX_PROFILE } from './projects'
+import { CODEX_PROFILE, codexTables } from './projects'
 import { GATED } from './tools'
 
 const CLAUDE_ONLY = 'openai-codex'
@@ -69,8 +69,8 @@ const ASK = '~/.claude/switchboard/ask/ask-server.mjs'
  * wait: seconds after which a still running command counts as done. ~/ is the home folder. */
 export type SetupStep = { label?: string; say?: string; needs?: string[]; unless?: string; then?: string[]; wait?: number; ifExists?: string; copy?: { from: string; to: string }; run?: string[]; quiet?: true; key?: { name: string; url: string; header: string }; skills?: SkillRepo; own?: { from: string; names: string[] } }
 
-const KEY_LABEL: Record<ApiKey['name'], string> = { GEMINI_API_KEY: 'Gemini', OPENROUTER_API_KEY: 'OpenRouter (Jev, MiroFish)', PERPLEXITY_API_KEY: 'Perplexity', FIRECRAWL_API_KEY: 'Firecrawl', ZEP_API_KEY: 'Zep (MiroFish)' }
-const KEY_URL: Partial<Record<ApiKey['name'], string>> = { OPENROUTER_API_KEY: 'https://openrouter.ai/keys', FIRECRAWL_API_KEY: 'https://www.firecrawl.dev/app/api-keys', ZEP_API_KEY: 'https://app.getzep.com' }
+const KEY_LABEL: Record<ApiKey['name'], string> = { GEMINI_API_KEY: 'Gemini', OPENROUTER_API_KEY: 'OpenRouter (Jev, MiroFish)', PERPLEXITY_API_KEY: 'Perplexity', FIRECRAWL_API_KEY: 'Firecrawl', ZEP_API_KEY: 'Zep (MiroFish)', NVIDIA_API_KEY: 'NVIDIA' }
+const KEY_URL: Partial<Record<ApiKey['name'], string>> = { OPENROUTER_API_KEY: 'https://openrouter.ai/keys', FIRECRAWL_API_KEY: 'https://www.firecrawl.dev/app/api-keys', ZEP_API_KEY: 'https://app.getzep.com', NVIDIA_API_KEY: 'https://build.nvidia.com/settings/api-keys' }
 const paste = (n: ApiKey['name']) => `${KEY_URL[n] ? `Get one at ${KEY_URL[n]} and paste` : 'Paste'} it in Switchboard: Settings, Accounts, API keys.`
 const keyLine = (k: ApiKey) => `${KEY_LABEL[k.name]} key: ${!k.saved ? `missing. ${paste(k.name)}` : `saved (ends ${k.last4})${k.checked ? (k.checked.ok ? ', works' : `, failed its test (${k.checked.reason ?? 'no reason'})`) : ''}.`}`
 
@@ -166,13 +166,11 @@ const names = (file: string, pick: (j: Record<string, unknown>) => unknown) => {
 const plain = (m: unknown) => Object.values((m as { headers?: object })?.headers ?? {}).some(v => typeof v === 'string' && !v.includes('${'))
 
 
-/** Table names from Codex's config.toml: [plugins."id"], [marketplaces.name], [mcp_servers.name] (not its .env subtables). */
 export function codexState(file: string): CodexState {
   let toml = ''
   try { toml = fs.readFileSync(file, 'utf8') } catch { /* no Codex */ }
-  const tables = (key: string) => [...toml.matchAll(new RegExp(`^\\[${key}\\.(?:"([^"]+)"|([^\\]."]+))\\]\\s*$`, 'gm'))].map(m => m[1] ?? m[2])
   const ask = toml.match(/^\[mcp_servers\.switchboard\]\s*\n((?:(?!\[).*\n?)*)/m)?.[1]
-  return { plugins: tables('plugins'), marketplaces: tables('marketplaces'), mcps: tables('mcp_servers'), ...(ask && !/^args\s*=.*--codex/m.test(ask) ? { askOld: true as const } : {}) }
+  return { plugins: codexTables(toml, 'plugins'), marketplaces: codexTables(toml, 'marketplaces'), mcps: codexTables(toml, 'mcp_servers'), ...(ask && !/^args\s*=.*--codex/m.test(ask) ? { askOld: true as const } : {}) }
 }
 
 /** Enable the Switchboard footer and turn off installed GATED plugins. */

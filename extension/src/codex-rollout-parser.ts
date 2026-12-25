@@ -30,6 +30,7 @@
  * single orchestrator. Map spawn_agent / wait_agent calls here to show them.
  */
 
+import { NVIDIA, OLLAMA } from './hub/nemotron-provider'
 import { AgentEvent } from './protocol'
 import {
   ORCHESTRATOR_NAME, HASH_PREFIX_MAX, MESSAGE_MAX, PREVIEW_MAX, RESULT_MAX,
@@ -79,6 +80,7 @@ export interface PendingCodexToolCall {
 }
 
 export interface CodexRolloutState {
+  nemotron?: boolean
   /** Model id from the most recent turn_context. Authoritative. */
   model: string | null
   /** Cwd from session_meta, updated by turn_context. */
@@ -182,6 +184,7 @@ interface WebSearchCallPayload {
 }
 
 interface SessionMetaPayload {
+  model_provider?: string
   id?: string
   cwd?: string
   cli_version?: string
@@ -356,6 +359,7 @@ export class CodexRolloutParser {
   private handleSessionMeta(payload: SessionMetaPayload | undefined, state: CodexRolloutState): void {
     if (!payload) return
     if (typeof payload.cwd === 'string') state.cwd = payload.cwd
+    if (payload.model_provider) state.nemotron = payload.model_provider === NVIDIA || payload.model_provider === OLLAMA
     // Estimate system-prompt tokens from base_instructions if present
     const sys = payload.base_instructions?.text
     if (typeof sys === 'string' && sys.length > 0) {
@@ -597,7 +601,7 @@ export class CodexRolloutParser {
    *    for billing, not context fill.
    *  - `model_context_window` = authoritative tokensMax for this model. */
   private handleTokenCount(payload: Record<string, unknown>, state: CodexRolloutState): void {
-    this.emitLimits(payload.rate_limits)
+    if (!state.nemotron) this.emitLimits(payload.rate_limits)
     const info = payload.info
     if (!isRecord(info)) return
 

@@ -1,7 +1,7 @@
 'use client'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useFlash } from '@/hooks/use-flash'
-import type { AiId, ArchivedChat, CacheKeep, ChatSummary, ChatProgress, ChatRow, ChatState, TaskRow, HandoffWait, NoteSearch, StuckItem, WindowInfo } from '@/lib/hub-types'
+import type { AiId, ArchivedChat, CacheKeep, ChatSummary, ChatProfile, ChatProgress, ChatRow, ChatState, TaskRow, HandoffWait, NoteSearch, StuckItem, WindowInfo } from '@/lib/hub-types'
 import type { HubCommand } from '@/lib/vscode-bridge'
 import { stuckTone } from '@/lib/stuck'
 import { chatShown, isBusy } from '@/lib/chat-state'
@@ -18,6 +18,8 @@ import { chipText, type LinkChip } from '@/lib/wait-links'
 import type { TodoChip } from '@/lib/todo'
 import { replyAge, waiting } from '@/lib/rail'
 import { WorktreeMark } from './worktree-merge'
+import { aiOf, chatAi } from '@/lib/main-ai'
+import { loopRunning, type LoopRun } from '@/lib/indefinite'
 
 type WindowTabs = { mac: boolean; live: boolean }
 type TabOp = Extract<HubCommand, { type: 'hub-window-tab' }>['op']
@@ -117,18 +119,103 @@ export function CopyCommit({ text, onCopy, small }: { text: string; onCopy: (tex
   </span>
 }
 
+const OFF_MS = 12_000
+/**
+ * One off control. label: what it turns off, undefined once nothing runs. pending holds until the hub answers; off is the
+ * label that just went off, for the status line. No answer in OFF_MS brings the control back.
+ * focusTo: where focus goes when the control leaves the page under it; box goes on the wrapper.
+ */
+export function useLoopOff<T extends HTMLElement>(label: string | undefined, send: () => void, focusTo: (box: T) => HTMLElement | null | undefined) {
+  const [sent, setSent] = useState<string>()
+  const [gone, setGone] = useState<string>()
+  const box = useRef<T>(null)
+  const on = !!label
+  useEffect(() => {
+    if (on) { setGone(undefined); return }
+    if (!sent) return
+    setGone(sent); setSent(undefined)
+    if (box.current && document.activeElement === document.body) focusTo(box.current)?.focus({ preventScroll: true })
+  }, [on, sent])
+  useEffect(() => {
+    if (!sent && !gone) return
+    const t = setTimeout(() => { setSent(undefined); setGone(undefined) }, OFF_MS)
+    return () => clearTimeout(t)
+  }, [sent, gone])
+  return { box, pending: on && !!sent, off: on ? undefined : gone ?? sent, turnOff: () => { if (!label || sent) return; setSent(label); send() } }
+}
+
+const LoopIcon = () => <svg aria-hidden className="hub-loop-ic" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><path d="M1.8 5.4A4.3 4.3 0 0 1 9.6 3.6M9.9 1.4v2.4H7.5M10.2 6.6a4.3 4.3 0 0 1-7.8 1.8M2.1 10.6V8.2h2.4" /></svg>
+
+/** Beside the switch, which has the name: "2.4 h left". Once off, the line that says so. */
+export function LoopWhat({ run, off, id }: { run?: LoopRun; off?: string; id?: string }) {
+  return <span id={id} className="hub-loop-what">
+    {run ? !run.stopping && run.detail : <LoopIcon />}
+    <span role="status">{off ? `${off} is off. The chat finishes ${off === 'Goal loop' ? 'what it is on' : 'its reply'}, then waits for you.` : run?.stopping ? run.detail : ''}</span>
+  </span>
+}
+
+export function LoopSwitch({ run, chat, pending, turnOff, describedBy }: { run: LoopRun; chat: string; pending: boolean; turnOff: () => void; describedBy: string }) {
+  return <button type="button" role="switch" className="hub-switch hub-loop-switch" aria-checked={!pending && !run.stopping} aria-disabled={pending || run.stopping || undefined} aria-label={`${run.name} in ${chat}`} aria-describedby={describedBy} title={run.stopping ? 'Finishing its item, then it stops' : loopOffText(run.kind)} onClick={() => { if (!run.stopping) turnOff() }}><span aria-hidden />{run.name}</button>
+}
+
+/** What switching a loop off does. */
+export const loopOffText = (kind: LoopRun['kind']) => kind === 'timer' ? 'Switch it off and the chat finishes its current reply, then waits for you.'
+  : `Switch it off and the chat finishes the item it is on and what belongs to it, runs the checks, then ${kind === 'autopilot' ? 'stops' : 'waits for you'}.`
+
+/** Under a chat in any list, while it runs on its own: which loop, how far, and the switch that ends it. */
+export function LoopRow({ run, chat, tinted, onOff }: { run?: LoopRun; chat: string; /** The card has a window dot, so its text starts further in. */ tinted?: boolean; onOff: () => void }) {
+  const { box, pending, off, turnOff } = useLoopOff<HTMLDivElement>(run?.name, onOff, el => el.closest('li')?.querySelector<HTMLElement>('.hub-card, .now-row, .nb-open'))
+  const id = useId()
+  if (!run && !off) return null
+  return (
+    <div ref={box} className="hub-loop-row" data-tint={tinted || undefined}>
+      {run && <LoopSwitch run={run} chat={chat} pending={pending} turnOff={turnOff} describedBy={id} />}
+      <LoopWhat id={id} run={run} off={off} />
+    </div>
+  )
+}
+
+/** Over the list while any of its chats runs on its own, so no box means none does. One chat has its own switch. */
+function LoopStrip({ ids, onOff }: { ids: string[]; onOff: (id: string) => void }) {
+  const [ask, setAsk] = useState(false)
+  const all = useRef<HTMLButtonElement>(null)
+  const n = ids.length, many = n > 1
+  const { box, pending, off, turnOff } = useLoopOff<HTMLDivElement>(n ? `${n} loops` : undefined, () => ids.forEach(onOff), el => el.parentElement?.querySelector<HTMLElement>('.hub-card'))
+  // Some of them answered and some did not: the buttons go, so focus moves on.
+  useEffect(() => { if (many) return; setAsk(false); if (ask && document.activeElement === document.body) box.current?.parentElement?.querySelector<HTMLElement>('.hub-card')?.focus({ preventScroll: true }) }, [many]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!n && !off) return null
+  const close = () => { setAsk(false); requestAnimationFrame(() => all.current?.focus()) }
+  return (
+    <div ref={box} role="group" aria-label="Chats running on their own" className="hub-loop-strip" onKeyDown={e => { if (ask && e.key === 'Escape') { e.stopPropagation(); close() } }}>
+      <span role="status" className="hub-loop-what"><LoopIcon />{n > 0 && (ask ? <>Turn all {n} off? Each chat finishes what it is on, then waits for you.</> : <b>{many ? `${n} chats run on their own` : '1 chat runs on its own'}</b>)}
+        {off && `${off} are off. Each chat finishes what it is on, then waits for you.`}
+      </span>
+      {many && (ask
+        ? <span className="hub-loop-acts">
+          <button key="yes" type="button" className="hub-btn sm primary" aria-disabled={pending || undefined} onClick={turnOff}>{pending ? 'Turning off' : 'Turn all off'}</button>
+          <button key="no" type="button" className="hub-btn sm" autoFocus onClick={close}>Keep them on</button>
+        </span>
+        : <button key="ask" ref={all} type="button" className="hub-btn sm" onClick={() => setAsk(true)}>Turn all off</button>)}
+    </div>
+  )
+}
+
 /** onSelect's key: the pick came from the keyboard, so the picture swaps with no crossfade. */
 /** windows: grouped under each VS Code window, here (the panel's own) first. */
 /** starred: session ids with a star. menu: each card's actions, beside it (a card is one button, so the menu cannot sit inside it). */
 /** all: every chat's progress (hub.progress), the history behind the estimates, so the cards and the chat page agree. */
 /** stuck: hub.stuck, for the Stuck note in the meta line. cache: hub.cache, for the warm/cold chip. */
 /** held: chats the usage pause holds. links: a chat's wait chips; onUnlink: the x on a Waiting on chip. */
-export function ChatCards({ looping = [], cards, all = [], waits = [], held = [], links, onUnlink, todoChips, stuck, cache, selected, windows = [], here, empty = 'No chats yet. Start one with New chat.', starred = [], menu, extra, top, onSelect, tabs, onTab, summaries, onSummary, onCopy, send, editor = 'VS Code', simple }: { simple?: boolean; looping?: string[]; send?: (c: HubCommand) => void; editor?: string; cards: Card[]; summaries?: Record<string, ChatSummary>; onSummary?: (id: string, refresh: boolean) => void; onCopy?: (text: string) => Promise<boolean>; all?: ChatProgress[]; waits?: HandoffWait[]; selected?: string; windows?: WindowInfo[]; here?: string; empty?: string; starred?: string[]; held?: string[]; links?: (id: string) => LinkChip[]; onUnlink?: (from: string, to: string) => void; /** The To-do run and Left chips of a chat: todo.ts todoChips. */ todoChips?: (id: string) => TodoChip[]; menu?: (chat: ChatRow) => ReactNode; /** Under a card, outside its button: the Approve bar. */ extra?: (card: Card) => ReactNode; /** Right under the card, above Summary: the stage line. */ top?: (card: Card) => ReactNode; onSelect: (id: string, key: boolean) => void; stuck?: StuckItem[]; cache?: CacheKeep[]; tabs?: WindowTabs; onTab?: (op: TabOp, workspace?: string) => void }) {
+/** profiles: saved per-chat profiles (hub.tools.chats), where Goal and Autopilot live. */
+export function ChatCards({ fresh, profiles = {}, cards, all = [], waits = [], held = [], links, onUnlink, todoChips, stuck, cache, selected, windows = [], here, empty = 'No chats yet. Start one with New chat.', starred = [], menu, extra, top, onSelect, tabs, onTab, summaries, onSummary, onCopy, send, editor = 'VS Code', simple }: { /** Chats just started. */ fresh?: string[]; simple?: boolean; profiles?: Record<string, ChatProfile>; send?: (c: HubCommand) => void; editor?: string; cards: Card[]; summaries?: Record<string, ChatSummary>; onSummary?: (id: string, refresh: boolean) => void; onCopy?: (text: string) => Promise<boolean>; all?: ChatProgress[]; waits?: HandoffWait[]; selected?: string; windows?: WindowInfo[]; here?: string; empty?: string; starred?: string[]; held?: string[]; links?: (id: string) => LinkChip[]; onUnlink?: (from: string, to: string) => void; /** The To-do run and Left chips of a chat: todo.ts todoChips. */ todoChips?: (id: string) => TodoChip[]; menu?: (chat: ChatRow) => ReactNode; /** Under a card, outside its button: the Approve bar. */ extra?: (card: Card) => ReactNode; /** Right under the card, above Summary: the stage line. */ top?: (card: Card) => ReactNode; onSelect: (id: string, key: boolean) => void; stuck?: StuckItem[]; cache?: CacheKeep[]; tabs?: WindowTabs; onTab?: (op: TabOp, workspace?: string) => void }) {
   if (!cards.length) return <p style={{ color: 'var(--hub-ash)', margin: 0, padding: 4 }}>{empty}</p>
   const groups = byWindow(cards, windows, here)
   const now = Date.now()
-  const more = { simple, looping, send, waits, held, links, onUnlink, todoChips, stuck, cache, selected, starred, menu, extra, top, onSelect, all, now, summaries, onSummary, onCopy }
-  if (!groups.some(g => g.window)) return <CardList cards={cards} label="Chats" {...more} />
+  const loops: Record<string, LoopRun | undefined> = Object.fromEntries(cards.map(({ chat }) => [chat.sessionId, loopRunning(chat, profiles[chat.sessionId], now)]))
+  const endLoop = send && ((sessionId: string) => send({ type: 'hub-loop', sessionId, loop: { mode: 'turn' } }))
+  const strip = endLoop && <LoopStrip ids={Object.keys(loops).filter(id => loops[id] && !loops[id]!.stopping)} onOff={endLoop} />
+  const more = { fresh, simple, loops, endLoop, waits, held, links, onUnlink, todoChips, stuck, cache, selected, starred, menu, extra, top, onSelect, all, now, summaries, onSummary, onCopy }
+  if (!groups.some(g => g.window)) return <>{strip}<CardList cards={cards} label="Chats" {...more} /></>
   // Native tabs only work on a Mac with One window on since VS Code started.
   const tabOff = !tabs?.mac ? 'Windows as tabs need macOS' : !tabs.live ? `Turn on One window in Settings, then quit and reopen ${editor}` : undefined
   const tabBtn = (op: TabOp, text: string, aria: string, workspace?: string) => onTab && (
@@ -136,6 +223,7 @@ export function ChatCards({ looping = [], cards, all = [], waits = [], held = []
   )
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 14 }}>
+      {strip}
       {onTab && <div role="group" aria-label="Windows" style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
         {tabBtn('merge', 'Merge all', 'Merge every window into one as tabs')}
         {tabBtn('split', 'Split all', 'Split every tab into its own window')}
@@ -167,7 +255,7 @@ export function ChatCards({ looping = [], cards, all = [], waits = [], held = []
 
 /** stripe: the window color down each card's left edge. grouped: the group heading names the project, so the card does not. */
 /** all: every chat's progress, the history behind each estimate. */
-function CardList({ simple, looping, cards, label, stripe, grouped, waits, held, links, onUnlink, todoChips, stuck, cache, selected, starred, menu, extra, top, onSelect, all, now, summaries, onSummary, onCopy }: { simple?: boolean; send?: (c: HubCommand) => void; looping: string[]; cards: Card[]; summaries?: Record<string, ChatSummary>; onSummary?: (id: string, refresh: boolean) => void; onCopy?: (text: string) => Promise<boolean>; label: string; stripe?: string; grouped?: boolean; waits: HandoffWait[]; held: string[]; links?: (id: string) => LinkChip[]; onUnlink?: (from: string, to: string) => void; todoChips?: (id: string) => TodoChip[]; stuck?: StuckItem[]; cache?: CacheKeep[]; selected?: string; starred: string[]; menu?: (chat: ChatRow) => ReactNode; extra?: (card: Card) => ReactNode; top?: (card: Card) => ReactNode; onSelect: (id: string, key: boolean) => void; all: ChatProgress[]; now: number }) {
+function CardList({ fresh, simple, loops, endLoop, cards, label, stripe, grouped, waits, held, links, onUnlink, todoChips, stuck, cache, selected, starred, menu, extra, top, onSelect, all, now, summaries, onSummary, onCopy }: { fresh?: string[]; simple?: boolean; loops: Record<string, LoopRun | undefined>; endLoop?: (id: string) => void; cards: Card[]; summaries?: Record<string, ChatSummary>; onSummary?: (id: string, refresh: boolean) => void; onCopy?: (text: string) => Promise<boolean>; label: string; stripe?: string; grouped?: boolean; waits: HandoffWait[]; held: string[]; links?: (id: string) => LinkChip[]; onUnlink?: (from: string, to: string) => void; todoChips?: (id: string) => TodoChip[]; stuck?: StuckItem[]; cache?: CacheKeep[]; selected?: string; starred: string[]; menu?: (chat: ChatRow) => ReactNode; extra?: (card: Card) => ReactNode; top?: (card: Card) => ReactNode; onSelect: (id: string, key: boolean) => void; all: ChatProgress[]; now: number }) {
   return (
     <ul role="list" aria-label={label} style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 6 }}>
       {cards.map(({ chat, progress }) => {
@@ -185,11 +273,11 @@ function CardList({ simple, looping, cards, label, stripe, grouped, waits, held,
         const left = progress && timeLeft(progress, all, now), leftText = left && left !== 'estimating' && sayLeft(left)
         const warm = finished ? undefined : cacheChip(cache, chat.sessionId, now)
         const outs = chips.filter(c => c.dir === 'out'), paused = held.includes(chat.sessionId)
-        const meta = [grouped ? '' : projectName(chat), finished || simple ? '' : active, progress ? replyAge(progress.at, now) : ''].filter(Boolean).join(' · ')
+        const meta = [grouped ? '' : projectName(chat), aiOf(chat) === 'claude' ? '' : chatAi(chat), finished || simple ? '' : active, progress ? replyAge(progress.at, now) : ''].filter(Boolean).join(' · ')
         return (
           <li key={chat.sessionId} className="hub-card-li" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 6, position: 'relative' }}>
             <div style={{ position: 'relative', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)' }}>
-            <button type="button" className="hub-card" onClick={e => onSelect(chat.sessionId, e.detail === 0)} aria-pressed={on} style={stripe ? { borderLeft: `3px solid ${stripe}`, ['--tint' as string]: stripe } : undefined}>
+            <button type="button" className="hub-card" data-fresh={fresh?.includes(chat.sessionId) || undefined} onClick={e => onSelect(chat.sessionId, e.detail === 0)} aria-pressed={on} style={stripe ? { borderLeft: `3px solid ${stripe}`, ['--tint' as string]: stripe } : undefined}>
               <span className="hub-card-top" style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'baseline', paddingRight: menu ? 30 : 0 }}>
                 <span style={{ display: 'flex', gap: 6, alignItems: 'baseline', minWidth: 0 }}>
                   {starred.includes(chat.sessionId) && <span title="Starred" style={{ color: 'var(--hub-yellow)', flex: 'none' }}>★<span className="sr-only"> starred</span></span>}
@@ -202,9 +290,6 @@ function CardList({ simple, looping, cards, label, stripe, grouped, waits, held,
               </span>
               {/* Stuck and cache warm ride in the meta line, so the name keeps the room beside the one chip. */}
               <span style={{ font: '400 12px/1.5 var(--hub-mono)', color: 'var(--hub-ash)' }}>
-                {!simple && looping.includes(chat.sessionId) && (chat.budget?.autopilot
-                  ? <span title="Autopilot: it improves the app on its own until the time is up or you stop it" style={{ color: 'var(--hub-blue)', fontWeight: 500 }}>Autopilot{meta ? ' · ' : ''}</span>
-                  : <span title="Goal loop: it keeps going until the goal is met or nothing is left" style={{ color: 'var(--hub-blue)', fontWeight: 500 }}>Goal loop{meta ? ' · ' : ''}</span>)}
                 {meta}
                 {!simple && warm && <span title={warm.title}>{meta ? ' · ' : ''}<span style={{ whiteSpace: 'nowrap' }}>{warm.label}</span></span>}
               </span>
@@ -233,6 +318,7 @@ function CardList({ simple, looping, cards, label, stripe, grouped, waits, held,
             </span>}
             </div>
             {tasks.length > 0 && !finished && <div className="sr-only"><TaskBar done={done} total={tasks.length} label={`Tasks done in ${origin || projectName(chat)}`} /></div>}
+            {endLoop && <LoopRow run={loops[chat.sessionId]} chat={origin || projectName(chat)} tinted={!!stripe} onOff={() => endLoop(chat.sessionId)} />}
             {todoChips && todoChips(chat.sessionId).length > 0 && <span style={{ display: 'flex', flexWrap: 'wrap', gap: 6, padding: '0 4px' }}>
               {todoChips(chat.sessionId).map(c => <button key={`${c.k}${c.item}`} type="button" className="hub-chip" data-k={c.k} style={{ cursor: 'pointer', color: c.k === 'run' ? 'var(--hub-blue)' : 'var(--hub-mute)' }}
                 onClick={() => { const el = document.querySelector<HTMLElement>(`[data-item="${CSS.escape(c.item)}"]`); el?.scrollIntoView({ block: 'center' }); el?.querySelector<HTMLElement>('.tdx-title')?.focus({ preventScroll: true }) }}>{c.text}</button>)}

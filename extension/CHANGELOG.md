@@ -1,5 +1,151 @@
 # Changelog
 
+## 0.21.316
+
+- Memory notebook: Escape clears the search first, wherever the focus is. It used to close the whole view
+- To-do: a chat stopped by a usage limit keeps its Left lines to itself until it resumes. They come back to Suggested only if its next Done still lists them, or if it never returns
+- To-do: a finished chat you write to again takes its Left lines out of Suggested until it is done again
+
+## 0.21.315
+
+- Memory map: the Find a note results stay on the screen and scroll. On a phone on its side the last ones were below the edge
+- Memory map: Escape on a search result clears the search. It used to close the whole map
+
+## 0.21.314
+
+- Approve: a scratch file in /tmp written after the aar no longer blocks the Approve question
+
+## 0.21.313
+
+- After a crash or a restart, the chats that were open come back on their own, one at a time once the computer has settled. One cut off mid-work is told to carry on, an idle one just reopens. They used to vanish from every list
+- Ship no longer merges the worktree of a chat a crash cut off. It did after 10 minutes, half-done work included
+- Low memory: once macOS reports pressure, swap past three quarters of the RAM counts as low. Autopilot, Learn, merges, new subagents, and the test runs, builds and browsers a chat starts then wait. On Windows and Linux, under 6% free counts
+- A busy computer no longer blocks every tool call in a chat: Switchboard's hooks get 30 seconds instead of 10
+- Memory map: Escape closes only the open note, every time. Before, after two or three searches it could close the whole view
+- Memory map: on a phone on its side the header is one row, the map is taller, and an open note is a card on the right
+- Code map: on a phone on its side, the title and Find stay clear of the side notches and the Memory button
+- Code map: a long project name no longer runs under Find
+- Sync: Switchboard's switches, ideas, your words and the test styles now reach your other computers
+- Sync: Workbench changes show on your other computers with the device they were made on. Their commands, output and Undo stay on that device
+- Sync: ideas, words or test styles with a key in them are not sent, and Settings says which. Ideas added on two computers are joined
+- Sync: the permission modes (Bypass, Ask, Auto) are now set on each computer. A link or a hidden file in the sync repo is ignored
+
+## 0.21.312
+
+- Memory map: on a phone, the Legend and note labels sit in the middle of their boxes
+- Memory map: on a phone on its side the map shows, and the panels open over it
+- Memory map: picking a search result shuts the panels on small screens
+- Agents board: the yellow counts are whole and in line with their words
+- Code map: the title and Find line up with the switch under a top inset
+- Autopilot: switched off, or out of time, it finishes the item it is on and what belongs to it, then stops. End now stops it at once
+- Goal loop: switched off mid-item, the chat finishes that item
+- New chat and Home: Auto reads what you ask for, so writing about autopilot does not start it. Turn mode always wins
+- New chat: a loop picked, or Cancel pressed, while Start waits on Tidy now counts
+- Autopilot: "cancel autopilot" or "stop autopilot and fix the header" typed in a Claude chat's own terminal now stops it, the same as in the message box
+- Autopilot and Goal: a message you send from Switchboard reaches the chat when its current round ends, and the run goes on after it
+- Autopilot: a chat that waits out a usage pause keeps its to-do item, so no second chat starts on it
+- Ship: a worktree that edited lines main had changed merges when main left those lines alone since the copy
+- Ship: two version bumps of a mod's plugin.json no longer clash
+- Kit: usage-meter 0.6.33, and Set up installs the newer rules. The designer role starts on Sonnet, and a short qa brief never goes below the model in the qa role file
+- Kit: model-bench and self-improve print a line while they wait or run, so Switchboard no longer stops them as silent
+
+## 0.21.311
+
+- Kit: risk-assess says to score in a clean clone when a worktree also holds main's uncommitted files
+- Kit: risk-assess runs faster in a repo with installed packages, and leaves installed, built and worktree copies out of its counts
+- Kit: the risk-assess and bug-groups skills carry Switchboard's mark, so a copy installed from this version on gets later updates
+
+## 0.21.310
+
+- A chat restarted during a usage pause carries on after the reset
+- Resume now ends only the pauses that are on
+- The 5-hour limit pauses earlier when many agents run, by their models
+- Run costs use the right prices for Opus 5.6 and Sonnet 5.6
+- Autopilot: a time or loop you type in a Claude chat's own terminal ("2 more hours", "run autopilot for 5 hours") now counts, the same as in the message box
+- Map: on a phone or tablet, the Agents, Code, Memory switch fits inside its bar
+- To-do: marking an item done by its id never closes another item that names that id
+- Set up: other computers get changed working rules every time, also after Ship merged them
+
+## 0.21.309
+
+- Home: the card of an ended loop stays away when you press Got it in the first 3 seconds
+
+## 0.21.308
+
+- Agents board: the +, - and Fit labels sit in the middle of their buttons
+
+## 0.21.307
+
+- Phone Home: the Show all label under Needs you sits in the middle of its button
+- Home: the card of an ended loop also says about how much of a 5 hour limit the run took
+- Ship: a worktree that copied main's uncommitted files in merges from those copies, so later edits to them in main no longer clash
+- Ship: a merge fix-up chat also updates the other worktrees that hold main's old copy of a file it changed, so they no longer clash next
+- Kit: chats copy main into a worktree with ~/.claude/switchboard/ask/copy-main.mjs in place of rsync
+
+## 0.21.306
+
+- Home: a card shows when a Goal or Autopilot loop ends, with the time, each change kept or taken back and its check, and what waits for you. Autopilot also shows its rounds. Got it takes it away
+- New chat: a note says Started once the chat is in the list, and Show it jumps to its card
+- Keyboard: focus moves to the next card after Approve, an answer or Got it, and into a chat you pick from the list
+- Claude chats write what the card shows with usage-meter 0.6.29
+- Kit: on a machine set up from a claude-mods clone, the skills in ~/.claude/skills are brought up to the clone's last commit when a window starts. A skill you edited stays as it is
+- Kit: risk-assess no longer counts an edited if, for, while, switch or catch line as a changed function
+
+## 0.21.305
+
+- Nemotron: chats on NVIDIA's servers answer again. Codex sent a tool type that NVIDIA refuses, so every hosted chat stopped at its first message
+
+## 0.21.304
+
+- Learn: a tested kit edit is offered only when its gain on the held-out checks is more than chance (its 95% interval stays above zero). The rest go to the to-do with the interval in the text
+- Learn: a result file whose rows do not pair up is refused
+
+## 0.21.303
+
+- Kit: Set up installs the newer rules. In Code Mode a chat reads another worktree by its full path, because a `cd` moved the whole chat to that folder
+- Kit: aar writes straight to the vault page. A scratch file written after it used to block the Approve question
+- Kit: model-bench stops every process of a hung run, also one that starts while the run is being stopped
+
+## 0.21.302
+
+- Autopilot: the time you name is the time it runs. "Autopilot for 5 hours", "a 3 hour autopilot session", "until 6am" and "until I tell it to stop" used to start a 3 hour run every time. The time shows before you start, and with none named it is now 8 hours
+- Autopilot: a message to a running chat changes its time ("run autopilot for 5 hours", "2 more hours", "until I stop it") or stops it after the round ("stop autopilot", or just "stop", which a Codex chat used to ignore). Set time on the chat page does the same. Naming a new time takes back a Stop
+- Autopilot: a time or a "stop" that belongs to the task ("add a 14 day trial", "the stop autopilot button is broken") does not touch the run, and "fix the autopilot bug" or "don't use autopilot" no longer starts one
+- Autopilot: it no longer ends early because the chat wrote its closing line with time left. "Stop" typed in the terminal ends it after a last check
+- Autopilot and Goal: a turn cut off by a lost connection, a server error or a sleeping Mac is tried again after 1 minute, then 2, up to 30. The loop used to sit idle until you came back
+- Autopilot and Goal: a chat that answers a few rounds in a row within seconds, for example because it thinks a usage limit is on, rests 5 minutes and tries again by itself, then 10, up to 30. Claude Code used to end such a loop for good after 9 answers
+- Autopilot and Goal: a usage pause that lands between two rounds resumes after the reset. It could stay paused
+- New chat: a message that asks for autopilot stays one chat instead of being split
+- Claude chats get the run fixes with usage-meter 0.6.28
+
+## 0.21.301
+
+- Nemotron: a chat starts when Codex has ChatGPT apps, plugins or many MCP servers. Codex sent all their tools with every message, over 160,000 tokens on one Mac, which no local model takes. Nemotron chats now start without the ChatGPT apps, and on this Mac also without plugins, subagents and other MCP servers
+- Nemotron: chats can edit files. Codex's own instructions named an edit tool that it does not give these models. They get short instructions of their own now
+- Nemotron: setup names the Bolt size that fits the NVIDIA card or the memory of this machine (the 2B for a Mac with 16 GB, where the 4B took all free memory in a test), and says when Ollama is too old for it. With two local models the one that fits comes first
+- Nemotron: the hosted model's note says that NVIDIA may use your text to improve its models
+
+## 0.21.300
+
+- Nemotron: NVIDIA's open models are a third AI beside Claude and Codex. Save an NVIDIA key in Sign-ins to run them on NVIDIA's servers, or pull one with Ollama to run it on this Mac. The chats run in the Codex CLI, so they get its terminal, footer, loops, worktrees and handoff, and use none of your Codex limits
+- Settings: Main AI also offers Nemotron, with its model in the row below. New chat picks the AI per chat, and the AI info card says what each one is best for
+- Nemotron on this Mac: the chat's title comes from your first words, and Tidy, the split check and the to-do check at the end stay off, because those send text to Claude. A full chat is shortened by Codex and gets no fresh chat, since a new one starts partly full
+- Usage: Nemotron tokens show in the Breakdown without a price and are left out of the Codex card
+
+## 0.21.299
+
+- Stuck job check: an idle Vite server started as `node node_modules/vite/bin/vite.js --port 5173` is left running. It used to be stopped after 30 minutes without output
+
+## 0.21.298
+
+- Loop: a chat that runs on its own (Goal, Autopilot or Timer) shows it under its card on Home, Chats and the Coder board, with a switch that turns it off. Turn all off over the chat list stops every one of them and asks once. A reply in progress is finished first
+- Loop: a Codex chat keeps its loop on screen after a window reload. It used to show none while the rounds went on
+- Settings: Main AI picks Claude or Codex for New chat and Home, when Codex is installed. Research, Workbench and to-do runs still start on Claude
+- Codex: the footer shows the model and effort, how full the context is, and the loop with its time left, as the Claude terminal does. Words in it no longer run together
+- Handoff: when the context fills, the fresh chat also gets the rules that still hold, what is done with its check, what is not done, dead ends, files and results. A worktree chat's branch is no longer "unknown". Claude chats get it with usage-meter 0.6.27
+- Codex: when the fresh chat for a full Codex chat fails to start, Switchboard tries again after 3 minutes. It used to give up
+- Kit: self-improve shows each gain with its 95% interval and says when it could be chance
+
 ## 0.21.297
 
 - Kit: Set up installs the newer rules. A to-do that waits on a Ship merge reads Ship's own row, qa and designer starts check which model they got, and an unanswered Left question goes on to Approve instead of being asked again

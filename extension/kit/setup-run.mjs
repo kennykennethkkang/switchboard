@@ -334,10 +334,35 @@ export function installOwnSkills(k, { home = homedir(), log = console.log, root 
 // Claude's and Codex's, in the order mirrorAllSkills wants them.
 const OWN_ROOTS = [join('.claude', 'skills'), join('.agents', 'skills')]
 
+/** On a machine whose mods come from a claude-mods clone, unmarked copies in ~/.claude/skills follow its committed kit/skills. None is added;
+ * an edited copy stays, and so does one whose source has uncommitted changes. */
+function followClone(home, log) {
+  let clone
+  try { clone = JSON.parse(readFileSync(join(home, '.claude', 'plugins', 'known_marketplaces.json'), 'utf8'))['kenneth-mods'].source.path } catch { return }
+  const src = typeof clone === 'string' && join(clone, 'kit', 'skills')
+  if (!src || !existsSync(src)) return
+  let known
+  for (const n of readdirSync(src).sort()) {
+    const from = join(src, n), to = join(home, '.claude', 'skills', n), key = join('.claude', 'skills', n)
+    try {
+      if (!existsSync(join(from, 'SKILL.md')) || !lstatSync(to, { throwIfNoEntry: false })?.isDirectory() || isOurs(to)) continue
+      const had = digestOf(to, true), last = recorded(OWN, home)[key]
+      if (had === digestOf(from)) { if (last !== had) record(OWN, key, had, home); continue }
+      const dirty = spawnSync('git', ['--no-optional-locks', '-C', clone, 'status', '--porcelain', '--', `kit/skills/${n}`, ':(exclude)*/__pycache__/*'], { encoding: 'utf8', windowsHide: true, timeout: 15_000 })
+      if (dirty.status !== 0 || dirty.stdout) continue
+      if (last !== had && !unedited(to, known ??= historyIds(clone))) { log(`${n}: has edits claude-mods never had, kept.`); continue }
+      replaceDir(from, to, { filter: f => !JUNK.has(basename(f)) })
+      record(OWN, key, digestOf(to), home)
+      log(`Updated skill ${n} from claude-mods`)
+    } catch (e) { log(`${n}: could not copy from claude-mods (${e.message}), the old copy stays.`) }
+  }
+}
+
 /** A window start: refresh unedited copies and add synced skills not copied before. */
 export function refreshSkills(kit = dirname(fileURLToPath(import.meta.url)), home = homedir(), log = console.log) {
   const names = JSON.parse(readFileSync(join(kit, 'setup.json'), 'utf8')).own ?? []
   for (const root of OWN_ROOTS) installOwnSkills({ from: join(kit, 'skills'), names }, { home, log, root, existing: true })
+  followClone(home, log)
   mirrorAllSkills(home, log, true)
 }
 

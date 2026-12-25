@@ -42,5 +42,13 @@
 @media (hover: hover) and (pointer: fine) {
   .c1-space .mm-zoom button:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
 }
-@media (min-width: 761px) { .c1-space:has(.mm-panel) .mm-zoom { right: 412px; } }
+/* beside an open note: zoom sits left of the card, the Legend left of zoom */
+@media (min-width: 761px), (max-height: 520px) and (orientation: landscape) { .c1-space:has(.mm-panel) .mm-zoom { right: calc(min(376px, 52%) + 36px); } }
+@media (min-width: 761px) { .c1-space:has(.mm-panel) .mm-legend { max-width: min(300px, calc(100% - 484px)); } }
+@media (min-width: 801px) and (max-height: 520px) { .c1-space:has(.mm-panel) .mm-legend { max-width: min(300px, calc(100% - 576px)); } }
+/* no room for both: the open Legend takes the place of zoom */
+@media (max-width: 800px) and (max-height: 520px) and (orientation: landscape) {
+  .c1-space:has(.mm-panel) .mm-legend { max-width: min(300px, calc(48% - 36px)); }
+  .c1-space:has(.mm-panel):has(.mm-legend[open]) .mm-zoom { visibility: hidden; }
+}
 @media (max-width: 760px) { .c1-n, .c1-key-h { font-size: 12px; } }

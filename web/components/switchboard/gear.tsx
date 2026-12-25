@@ -11,8 +11,10 @@ import type { HubState, SettingKey, SwitchboardKey } from '@/lib/hub-types'
 import { editorName } from '@/lib/editor'
 import { chatGroups, benchPrompt, blockHits, gearRows, modelsLine, pauseValue, sweepBadge, sweptNow } from '@/lib/gear-rows'
 import { withFamilies } from '@/lib/model-effort'
+import { AI_NAME, aiChoices, nemotronModels, nemotronNote, nemotronPick, startAi } from '@/lib/main-ai'
+import { nemotronLabel, type NemotronRef } from '@/lib/nemotron'
 import type { HubCommand } from '@/lib/vscode-bridge'
-import { SignIns } from './sign-ins'
+import { SignIns, showNvidiaKey } from './sign-ins'
 import { UpdateButton, updateLine, updateOf, versionLabel } from './account'
 import { Credits } from './credits'
 import { Health } from './health'
@@ -56,7 +58,7 @@ const SECTIONS = ['Chats', 'Models', 'Accounts', 'Integrations', 'Installed'] as
 export type Section = typeof SECTIONS[number]
 // Simple view: these sections and rows only; Coder view shows them all.
 const SIMPLE_SECTIONS: readonly Section[] = ['Chats', 'Accounts']
-const SIMPLE_ROWS = ['Your name', 'Continue at usage limit', 'Auto resume after usage limit', 'Pause near the limit', 'Phone mode', 'Updates']
+const SIMPLE_ROWS = ['Your name', 'Main AI', 'Nemotron model', 'Continue at usage limit', 'Auto resume after usage limit', 'Pause near the limit', 'Phone mode', 'Updates']
 // Simple view names; Coder view keeps the section names.
 const SIMPLE_NAMES: Partial<Record<Section, string>> = { Chats: 'General', Accounts: 'Sign-ins', Installed: 'About' }
 // group: rows the panel sets apart under their own heading.
@@ -169,8 +171,19 @@ export function Gear({ hub, send, problem, start = 'Chats', folder }: { hub: Hub
     ? [{ section: 'Chats', label: `Advanced mode in ${adv[0].name}`, hint: ADVANCED_HINT, control: advSwitch(adv[0]) }]
     : adv.map(r => ({ section: 'Chats' as const, group: 'advanced' as const, label: r.name, control: advSwitch(r) }))
 
+  // The Simple view has no Models page, so these two sit under General there.
+  const ais = aiChoices(hub), main = startAi(hub), nemo = ais.find(a => a.id === 'nemotron'), nemoRef = nemotronPick(hub), aiSection: Section = coder ? 'Models' : 'Chats'
+  const mains = ais.filter(a => !a.step && a.id !== 'hermes')
+  const aiRows: Row[] = [
+    ...(mains.length > 1 ? [{ section: aiSection, label: 'Main AI', hint: `Claude, Codex or Nemotron. New chat and Home start with it; you can still pick per chat. Research, Workbench and to-do runs start on Claude.${sb.mainAi && sb.mainAi !== main ? ` ${AI_NAME[sb.mainAi]} is not set up, so chats start on Claude for now.` : ''}`,
+      control: <Pick label="Main AI" options={mains.map(a => [a.id, a.name])} value={main} onChange={v => own('mainAi', v === 'claude' ? null : v)} /> }] : []),
+    ...(nemo ? [{ section: aiSection, label: 'Nemotron model', hint: nemoRef ? `New Nemotron chats. ${nemotronNote(nemoRef)}` : `Free to try, open weights, for small tasks and drafts. It runs in Codex. ${hub.ais.find(a => a.id === 'nemotron')?.detail}. NVIDIA may use text you send to its servers to improve its models.`,
+      control: nemo.step ? <button type="button" className="hub-link" onClick={() => { setAt('Accounts'); setQ(''); showNvidiaKey(hub) }}>{nemo.step}</button>
+        : <Pick label="Nemotron model" options={nemotronModels(hub).map(r => [r, nemotronLabel(r as NemotronRef)])} value={nemoRef ?? ''} onChange={v => own('nemotronModel', v)} /> }] : []),
+  ]
   const rows: Row[] = [
     updRow,
+    ...(coder ? [] : aiRows),
     { section: 'Chats', label: 'Your name', hint: 'Chats call you by this name. Leave it empty to skip it.',
       // Keyed by the saved name, so a save from another window shows here.
       control: <input key={sb.name} className="hub-select" aria-label="Your name" placeholder="Name" maxLength={40} defaultValue={sb.name} style={{ cursor: 'text' }}
@@ -182,7 +195,7 @@ export function Gear({ hub, send, problem, start = 'Chats', folder }: { hub: Hub
       control: <Switch label="Continue at usage limit" on={hub.keep.autoContinue} onChange={next => set('autoContinueAtUsageLimit', next)} /> },
     { section: 'Chats', label: 'Auto resume after usage limit', hint: 'A chat the limit cut off, even at 100%, resumes a minute after it resets, every time. Its cut-off subagents are resumed by id and its workflows rerun from their saved runs. Off, only Claude Code\'s own Continue at usage limit brings the chat back, and subagents stay stopped. A pause set by Pause near the limit always resumes.',
       control: <Switch label="Auto resume after usage limit" on={sb.autoResume !== false} onChange={next => own('autoResume', next)} /> },
-    { section: 'Chats', label: 'Pause near the limit', hint: 'When the 5-hour or weekly limit reaches this %, every chat is told to stop and wait; Switchboard resumes them in order a minute after it resets. Applies to the 5-hour and weekly limits alike. Terminals stay open.',
+    { section: 'Chats', label: 'Pause near the limit', hint: 'When the 5-hour or weekly limit reaches this %, every chat is told to stop and wait; Switchboard resumes them in order a minute after it resets. With several agents running, the 5-hour limit pauses a little earlier, by how many run and on which models, down to 90%, so their last replies still fit. Terminals stay open.',
       control: <span style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>
         <Switch label="Pause near the limit" on={sb.pauseAt !== null} onChange={next => own('pauseAt', pauseValue(next, lastPause))} />
         {sb.pauseAt !== null && <input key={sb.pauseAt ?? 99} type="number" min={50} max={100} className="hub-select" aria-label="Pause chats at %" title="50 to 100" defaultValue={sb.pauseAt ?? 99} style={{ width: 64, cursor: 'text' }}
@@ -194,7 +207,7 @@ export function Gear({ hub, send, problem, start = 'Chats', folder }: { hub: Hub
       control: <Switch label="Auto-start chats" on={sb.autoStart !== false} onChange={next => own('autoStart', next)} /> },
     { section: 'Chats', label: 'Fix stuck items', hint: 'Something stuck for twice its limit gets Fix once: a quiet subagent is checked on, a stuck job or process is stopped and the chat told. A chat waiting on you is paused instead.',
       control: <Switch label="Fix stuck items" on={sb.autoFix !== false} onChange={next => own('autoFix', next)} /> },
-    { section: 'Chats', label: 'Learn automatically', hint: 'Twice a week, under the pause threshold, a background run reviews recent chats and tests rule and role edits; one that beats the old version on held-out cases is applied to claude-mods with an Undo note in the to-do, the rest become to-do proposals. Long chats that end get an after action review. Never commits.',
+    { section: 'Chats', label: 'Learn automatically', hint: 'Twice a week, under the pause threshold, a background run reviews recent chats and tests rule and role edits; one that beats the old version on held-out cases by more than chance is applied to claude-mods with an Undo note in the to-do, the rest become to-do proposals. Long chats that end get an after action review. Never commits.',
       control: <Switch label="Learn automatically" on={sb.learn !== false} onChange={next => own('learn', next)} /> },
     { section: 'Chats', label: 'Stop dev servers and close tabs when a chat ends', hint: 'When a chat ends for good, the dev servers and test browsers it started stop too. On macOS the Chrome tabs it opened close once it finishes, ends, or gets the answer that named the page; one you are looking at waits. Never port 3000 or 3131, a chat waiting out a usage limit, or anything another live chat uses.',
       control: <Switch label="Stop dev servers and close tabs when a chat ends" on={sb.stopServers !== false} onChange={next => own('stopServers', next)} /> },
@@ -236,6 +249,7 @@ export function Gear({ hub, send, problem, start = 'Chats', folder }: { hub: Hub
     ...advanced,
     { section: 'Chats', label: 'Notify when a chat needs input', hint: 'Claude Code sends a push to your phone when a chat stops to ask you something.', control: <Switch label="Notify when a chat needs input" on={c.needInput} onChange={next => set('inputNeededNotifEnabled', next)} /> },
 
+    ...(coder ? aiRows : []),
     { section: 'Models', label: 'Auto pick per task', hint: 'New chats and To-do Start runs pick their model and effort from the task, and hold xhigh, max and ultracode once the 5h window passes 60%. Off starts the picker on the settings below; you can still pick per chat.',
       control: <Switch label="Auto pick per task" on={sb.autoPick !== false} onChange={next => own('autoPick', next)} /> },
     { section: 'Models', label: 'Lead model', hint: 'The main chat, and every role set to Inherit.',

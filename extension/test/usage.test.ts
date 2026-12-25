@@ -1,4 +1,4 @@
-import { it } from 'node:test'
+import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { HistoryScanner } from '../src/hub/history'
 import { projectOf, UsageScanner } from '../src/hub/usage'
@@ -115,4 +115,34 @@ it('reads a same-size rewrite again, drops bad cache entries and prunes old reco
     fs.writeFileSync(cache, JSON.stringify({ ...bad, files: { [file]: { ...bad.files[file], ...broken } } }))
     assert.equal((await new UsageScanner(projects, 30, path.join(root, 'codex'), cache).report(now)).rows[0].input, 22)
   }
+})
+
+describe('limitShare', () => {
+  const H = 3_600_000, now = Date.now(), end = now - 60_000
+  const setup = () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'usage-share-')), repo = path.join(root, 'projects', 'repo'), codex = path.join(root, 'codex')
+    fs.mkdirSync(path.join(repo, 'loop', 'subagents'), { recursive: true }); fs.mkdirSync(codex)
+    const call = (id: string, at: number, output: number) => JSON.stringify({ type: 'assistant', timestamp: new Date(at).toISOString(), cwd: '/tmp/repo', message: { id, model: 'claude-opus-4-1', usage: { input_tokens: 0, output_tokens: output } } }) + '\n'
+    // The loop: 1000 before it began, 1000 in the last window, 1000 in this one, 1000 by a subagent.
+    fs.writeFileSync(path.join(repo, 'loop.jsonl'), call('l0', end - 7 * H, 1000) + call('l1', end - 4 * H, 1000) + call('l2', end - H, 1000))
+    fs.writeFileSync(path.join(repo, 'loop', 'subagents', 'agent-1.jsonl'), call('s1', end - H, 1000))
+    fs.writeFileSync(path.join(repo, 'other.jsonl'), call('o1', end - H, 2000) + call('o2', end + 30_000, 9000))
+    // A fork sorts first and repeats a call of the loop.
+    fs.writeFileSync(path.join(repo, 'a-fork.jsonl'), call('l2', end - H, 1000))
+    return new UsageScanner(path.join(root, 'projects'), 30, codex, path.join(root, 'cache.json'))
+  }
+  // 4000 tokens are 40% of this window, so 1000 are 10%.
+  const w = { percentUsed: 40, resetsAt: end + 3 * H }
+  const near = (n: number | undefined, want: number) => assert.ok(n !== undefined && Math.abs(n - want) < 0.001, `${n} is not ${want}`)
+  it('counts the run, its subagents and an earlier window, not what came before or after', async () => {
+    near(await setup().limitShare(['loop'], 'claude', end - 6 * H, end, w), 30)
+    near(await setup().limitShare(['loop', 'other'], 'claude', end - 6 * H, end, w), 50)
+  })
+  it('says nothing for a window too new or closed, a chat with no calls, or the other AI', async () => {
+    const s = setup()
+    assert.equal(await s.limitShare(['loop'], 'claude', end - 6 * H, end, { ...w, percentUsed: 4 }), undefined)
+    assert.equal(await s.limitShare(['loop'], 'claude', end - 6 * H, end, { ...w, resetsAt: end - 1 }), undefined)
+    assert.equal(await s.limitShare(['gone'], 'claude', end - 6 * H, end, w), undefined)
+    assert.equal(await s.limitShare(['loop'], 'codex', end - 6 * H, end, w), undefined)
+  })
 })

@@ -127,8 +127,8 @@ describe('SliceUploads', () => {
     assert.equal(fs.readFileSync(pa, 'utf8'), 'A1A2')
     const c = up.start('c', { cwd: ROOT, name: 'c.txt', root, now })
     up.abortAll()
-    await assert.rejects(b, /cancelled/)
-    await assert.rejects(c, /cancelled/)
+    // Together: c can end before b, and a rejection with no handler yet fails the test.
+    await Promise.all([assert.rejects(b, /cancelled/), assert.rejects(c, /cancelled/)])
     assert.deepEqual(fs.readdirSync(day(root)), [path.basename(pa)])
   })
 })

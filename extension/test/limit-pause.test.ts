@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { CLAUDE_AFTER_MS, codexWait, endedOnLimit, limitReset, pauseDue, printRun, resumeOrder } from '../src/hub/limit-pause'
+import { CLAUDE_AFTER_MS, codexWait, endedOnLimit, fiveHourAt, limitReset, pauseDue, printRun, resumeOrder } from '../src/hub/limit-pause'
 
 const resetMs = (v = '') => Date.parse(v)
 
@@ -75,6 +75,36 @@ describe('pauseDue', () => {
   it('off, or a window already reset, never fires', () => {
     assert.equal(pauseDue([{ kind: 'five_hour', percentUsed: 100, resetsAt: iso(2) }], null, resetMs, now), undefined)
     assert.equal(pauseDue([{ kind: 'five_hour', percentUsed: 100, resetsAt: iso(-1) }], 99, resetMs, now), undefined)
+  })
+})
+
+describe('fiveHourAt', () => {
+  const many = (n: number, model?: string) => Array<string | undefined>(n).fill(model)
+  it('drops with the number of agents, and faster for a dearer model', () => {
+    const at = (n: number, model: string) => fiveHourAt(99, many(n, model), 2)
+    assert.deepEqual([1, 5, 10, 20].map(n => at(n, 'claude-opus-5-6')), [99, 99, 98, 96])
+    assert.deepEqual([1, 5, 10, 20].map(n => at(n, 'claude-fable-5-2')), [99, 98, 97, 94])
+    assert.deepEqual([1, 5, 10, 20].map(n => at(n, 'claude-sonnet-5-6')), [99, 99, 99, 98])
+    assert.deepEqual([1, 5, 10, 20].map(n => at(n, 'claude-haiku-5-5')), [99, 99, 99, 99])
+  })
+  // What each pause or limit hit since Nov 24 went on to spend, from the transcripts: [Opus threads, Sonnet threads, dollars a percent, % spent after].
+  it('would have left room for the spend after every real pause', () => {
+    for (const [opus, sonnet, usd, spent] of [[1, 1, 1.14, 0.56], [6, 0, 1.15, 1.41], [32, 0, 1.14, 3.66], [5, 8, 1.15, 2.39], [4, 1, 1.17, 1.68], [4, 0, 1.17, 0.41], [3, 0, 2.19, 0.55]] as const) {
+      const at = fiveHourAt(99, [...many(opus, 'claude-opus-5-5'), ...many(sonnet, 'claude-sonnet-5-5')], usd)!
+      assert.ok(at + spent <= 100, `${opus} Opus, ${sonnet} Sonnet: paused at ${at}, spent ${spent} more`)
+    }
+  })
+  it('never over the set %, never under 90, off stays off', () => {
+    assert.equal(fiveHourAt(95, [], 2), 95)
+    assert.equal(fiveHourAt(99, many(200, 'claude-fable-5-2'), 1), 90)
+    assert.equal(fiveHourAt(80, many(200, 'claude-fable-5-2'), 1), 80)
+    assert.equal(fiveHourAt(null, many(5, 'claude-opus-5-6'), 2), null)
+  })
+  it('one chat still pauses at the set % when most of the spend came from elsewhere', () => {
+    assert.equal(fiveHourAt(99, ['claude-opus-5-6'], 0.04), 99)
+  })
+  it('counts an unknown model as Opus and an unknown rate as a dollar a percent', () => {
+    assert.equal(fiveHourAt(99, many(8), undefined), fiveHourAt(99, many(8, 'opus'), 1))
   })
 })
 

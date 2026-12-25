@@ -144,12 +144,18 @@ export function Shell({ className, onClose, onEsc, findRef, children }: { classN
   useDialog(dlg, d => d.focus())
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Browsers do not let every dialog cancel be stopped, so Esc is taken here. A dialog on top keeps its own.
+      if (e.key === 'Escape' && !e.isComposing && !e.defaultPrevented && document.querySelectorAll('dialog:modal').length === 1) {
+        e.preventDefault()
+        if (!onEsc?.()) onClose()
+        return
+      }
       if (e.key !== '/' || e.metaKey || e.ctrlKey || (e.target as Element).closest?.('input, textarea')) return
       findRef?.current?.focus(); e.preventDefault()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [findRef])
+  })
   return (
     <dialog ref={dlg} tabIndex={-1} className={`hub mem mk ${className}`} aria-label="Memory"
       onCancel={e => { e.preventDefault(); if (!onEsc?.()) onClose() }}>

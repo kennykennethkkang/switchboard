@@ -16,7 +16,7 @@ type Tag = { id: number; owner: 'switchboard' | 'user'; sessionId?: string; pref
 export type TermMemo = { sessionId: string; at: number }
 
 // Chat terminals are named `<AI>: <chat>` (actions.ts); AIS names include "Claude Code".
-export const CHAT_PREFIX = /^(Claude Code|Claude|Codex|Hermes): /
+export const CHAT_PREFIX = /^(Claude Code|Claude|Codex|Nemotron|Hermes): /
 /** A terminal VS Code revived after a reload: the icon comes back as a plain { id }, so match the id, or the chat name if the icon was dropped. */
 export const restoredOurs = (icon: unknown, name: string, iconId = 'radio-tower') => (icon as { id?: unknown } | undefined)?.id === iconId || CHAT_PREFIX.test(name)
 

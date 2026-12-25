@@ -9,6 +9,8 @@ import type { Idea } from '../src/hub/types'
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-pilot-'))
 process.env.HOME = process.env.USERPROFILE = home
 process.env.TMPDIR = process.env.TMP = process.env.TEMP = home
+// Tests move the clock forward; Codex records older than the last restart are dropped.
+Object.assign(require('node:os'), { uptime: () => 86_400 })
 after(() => fs.rmSync(home, { recursive: true, force: true }))
 const id = '0f8fad5b-d9cb-469f-a165-70867728950e'
 const fresh = '1f8fad5b-d9cb-469f-a165-70867728950e'
@@ -20,13 +22,18 @@ const state = {
 }
 const hub = {
   get: () => state, set: (patch: object) => Object.assign(state, patch), isToken: (v: string) => v === 'tok',
-  takes: () => true, link() {}, trueUp() {}, retryIds: () => [], setCodexWaits() {}, pauseTick() {}, goneDue: () => [], retrying: () => false,
+  takes: () => true, queue: (_id: string, d: { text: string }) => { queued.push(d.text) }, link() {}, trueUp() {}, retryIds: () => [], setCodexWaits() {}, pauseTick() {}, goneDue: () => [], reopening: () => false, noteOpen() {}, waitingFolders: () => [], retrying: () => false,
 }
-const sent: string[] = []
+const homed: object[] = []
+let homeTakes = false
+const sent: string[] = [], queued: string[] = []
 const repo = path.join(home, 'project'), tree = path.join(repo, '.claude', 'worktrees', 'fix')
 fs.mkdirSync(tree, { recursive: true })
 fs.mkdirSync(path.join(repo, '.git'))
-const launched: { cwd: string; command: string }[] = [], cleaned: string[] = [], keys: string[] = [], notices: string[] = []
+let nvidiaKey: string | undefined
+const titleAsked: boolean[] = []
+let codexBin: string | undefined = 'codex'
+const launched: { cwd: string; command: string; name: string; prefix: string; env: Record<string, string> }[] = [], cleaned: string[] = [], keys: string[] = [], notices: string[] = []
 let listed = new Set<string>()
 let shellPid: number | undefined, closeShell: (() => void) | undefined, lastTerm: unknown
 const Module = require('module') as { _load: (...args: any[]) => any }
@@ -34,7 +41,7 @@ const original = Module._load
 let main: Parameters<typeof import('../src/hub/hub-panel-codex').codexPanel>[0]
 const stubbed = Module._load = function (name, ...args) {
   if (name === 'vscode') return { window: { showWarningMessage: (m: string) => { notices.push(m) } }, workspace: { isTrusted: true, workspaceFolders: [{ uri: { fsPath: repo } }] } }
-  if (name === './dev' && args[0].filename.endsWith('hub-panel.ts')) return { sendHome: async () => false, readWindows: () => [], needsWindow: () => false }
+  if (name === './dev' && args[0].filename.endsWith('hub-panel.ts')) return { sendHome: async (_: string, m: object) => { homed.push(m); return homeTakes }, readWindows: () => [], needsWindow: () => false }
   if (name === './hub-service') return { hub }
   if (name === './hub-panel-codex') {
     const mod = original.call(this, name, ...args)
@@ -43,15 +50,16 @@ const stubbed = Module._load = function (name, ...args) {
   if (name === './actions' && args[0].filename.endsWith('hub-panel.ts')) return { ...original.call(this, name, ...args), sendToCodex: async (_chat: unknown, text: string) => { sent.push(text) } }
   const panel = args[0].filename.endsWith('hub-panel-codex.ts')
   if (!panel && !args[0].filename.endsWith('actions.ts')) return original.call(this, name, ...args)
-  if (name === './title') return { titleFor: async () => 'Fix' }
+  if (name === './keys') return { keyStore: () => ({ get: (name: string) => name === 'NVIDIA_API_KEY' ? nvidiaKey : undefined }) }
+  if (name === './title') return { titleFor: async (_goal: string, ask?: unknown) => { titleAsked.push(!!ask); return 'Fix' } }
   if (name === './git') return { ...original.call(this, name, ...args),
     addWorktree: async () => ({ ok: true, dir: tree }), cleanWorktree: async (w: string) => { cleaned.push(w); return true } }
-  if (name === './ais') return { ...original.call(this, name, ...args), codexReady: async () => undefined, cliPath: async () => 'codex', readAis: async (open: Set<string>) => { listed = open; return { chats: state.chats } } }
+  if (name === './ais') return { ...original.call(this, name, ...args), codexReady: async () => undefined, cliPath: async () => { if (codexBin === 'throws') throw Error('gone'); return codexBin }, readAis: async (open: Set<string>) => { listed = open; return { chats: state.chats } } }
   if (name === './terminals') return {
-    openChatTerminal: ({ cwd, shellArgs }: { cwd: string; shellArgs?: string[] }, _prefix: string, chat?: string) => {
-      const launch = { cwd, command: shellArgs?.join(' ') ?? '' }
+    openChatTerminal: ({ cwd, name, env, shellArgs }: { cwd: string; name: string; env: Record<string, string>; shellArgs?: string[] }, prefix: string, chat?: string) => {
+      const launch = { cwd, name, env, prefix, command: shellArgs?.join(' ') ?? '' }
       launched.push(launch)
-      const term = { show() {}, sendText(s: string) { launch.command = s; keys.push(s) }, processId: Promise.resolve(shellPid), exitStatus: undefined as unknown, chat }
+      const term = { show() {}, sendText(s: string) { const file = /^\. '(.+\.sh)'$/.exec(s)?.[1]; launch.command = file ? fs.readFileSync(file, 'utf8') : s; keys.push(s) }, processId: Promise.resolve(shellPid), exitStatus: undefined as unknown, chat }
       closeShell = () => { term.exitStatus = { code: 0 }; lastTerm = term }
       return term
     }, tags: { host() {}, ourOf() {}, chatOf: (t: { chat?: string }) => t.chat },
@@ -71,8 +79,9 @@ const { codexPanel, liveWorktree } = require('../src/hub/hub-panel-codex') as ty
 const { handleHub } = require('../src/hub/routes') as typeof import('../src/hub/routes')
 const { readIdeas } = require('../src/hub/ideas-file') as typeof import('../src/hub/ideas-file')
 const { rulesState } = require('../src/hub/rules') as typeof import('../src/hub/rules')
-const { handleHubMessage } = require('../src/hub/hub-panel') as typeof import('../src/hub/hub-panel')
+const { handleHubMessage, typedLoop } = require('../src/hub/hub-panel') as typeof import('../src/hub/hub-panel')
 const { codexRow, codexFiles } = require('../src/hub/ais') as typeof import('../src/hub/ais')
+const { transcriptOf } = require('../src/hub/sessions') as typeof import('../src/hub/sessions')
 const { readSmartRows } = require('../src/hub/smart-select') as typeof import('../src/hub/smart-select')
 Module._load = original
 
@@ -88,6 +97,23 @@ test('binding a Codex handoff moves the original start, budget and pending Stop 
   assert.deepEqual(savedProfile(fresh), profile)
   assert.equal(savedProfile(id)?.indefinite, undefined)
   assert.deepEqual(JSON.parse(fs.readFileSync(INDEFINITE, 'utf8')), { [fresh]: { onAt: 1, ...budget } })
+})
+
+test('a stop typed in the terminal goes with a handoff', async () => {
+  const note = path.join(home, 'handoff2.md')
+  fs.writeFileSync(note, 'Continue')
+  saveProfile(id, { plugins: {}, skills: {}, indefinite: 1, budget: { autopilot: true } })
+  assert.equal(await continueInFreshChat({ sessionId: id, name: 'Pilot', cwd: home, branch: 'main', note, ai: 'codex', stopping: true }, home), true)
+  assert.ok(savedProfile(id)?.budget?.stopAt)
+  clearIndefinite(id)
+})
+
+test('Main AI saves Claude or Codex, refuses the rest, and null clears it', () => {
+  const set = (value: string | null) => { handleHubMessage({ type: 'hub-switchboard', key: 'mainAi', value } as never); return (state.controls as { switchboard: { mainAi?: string } }).switchboard.mainAi }
+  assert.equal(set('claude'), 'claude')
+  assert.equal(set('codex'), 'codex')
+  assert.equal(set('hermes'), 'codex')
+  assert.equal(set(null), undefined)
 })
 
 test('Codex waits until a pause lifts to send a pending wrap once', async t => {
@@ -137,6 +163,69 @@ test('a full Codex chat approved in another window gets no fresh chat', async t 
   assert.deepEqual([...handedOff], ['full'])
 })
 
+test('a full Codex chat whose fresh chat cannot start is handed off again later', async t => {
+  const { chats } = state
+  t.after(() => { state.chats = chats; codexBin = 'codex' })
+  let now = Date.now()
+  t.mock.method(Date, 'now', () => now)
+  codexBin = undefined
+  const chat = () => ({ sessionId: 'full-stuck', ai: 'codex', name: 'Full', cwd: home, status: 'idle', live: true, updatedAt: now, fill: 0.95 })
+  const handedOff = new Set<string>(), saved: string[][] = []
+  Object.assign(hub, { dropRetry() {}, setCodexWaits() {} })
+  const panel = codexPanel({
+    state: () => ({ closingCodex: new Set(), handedOff, codexBusySince: new Map() }) as never,
+    store: () => ({ get: () => undefined, update: async (_: string, v: string[]) => { saved.push(v) } }) as never, workspace: () => home, pendingWaits: new Map(), refuse: p => p,
+    sendToChat: () => true, startWaits() {}, refreshStages() {}, controlsKey: 'c', handedKey: 'h',
+  })
+  const n = launched.length, told = notices.length
+  for (let i = 0; i < 3; i++) { state.chats = [chat()]; await panel.refreshChats() }
+  assert.equal(launched.length, n)
+  assert.equal(notices.length, told + 1)
+  assert.deepEqual([...handedOff], [])
+  assert.deepEqual(saved.at(-1), [])
+  // A start that throws is tried again too.
+  codexBin = 'throws'
+  now += 3 * 60_000
+  state.chats = [chat()]
+  await panel.refreshChats()
+  assert.deepEqual([...handedOff], [])
+  assert.deepEqual(saved.at(-1), [])
+  codexBin = 'codex'
+  now += 3 * 60_000
+  state.chats = [chat()]
+  await panel.refreshChats()
+  assert.equal(launched.length, n + 1)
+  assert.deepEqual([...handedOff], ['full-stuck'])
+})
+
+test('a full Nemotron chat that cannot start is handed off again later', async t => {
+  const { chats } = state
+  t.after(() => { state.chats = chats; nvidiaKey = undefined })
+  let now = Date.now()
+  t.mock.method(Date, 'now', () => now)
+  nvidiaKey = undefined
+  const chat = () => ({ sessionId: 'full-nemo', ai: 'codex', nemotron: 'nvidia:nemotron-test', name: 'Full', cwd: home, status: 'idle', live: true, updatedAt: now, fill: 0.95 })
+  const handedOff = new Set<string>(), saved: string[][] = []
+  Object.assign(hub, { dropRetry() {}, setCodexWaits() {} })
+  const panel = codexPanel({
+    state: () => ({ closingCodex: new Set(), handedOff, codexBusySince: new Map() }) as never,
+    store: () => ({ get: () => undefined, update: async (_: string, v: string[]) => { saved.push(v) } }) as never, workspace: () => home, pendingWaits: new Map(), refuse: p => p,
+    sendToChat: () => true, startWaits() {}, refreshStages() {}, controlsKey: 'c', handedKey: 'h',
+  })
+  const n = launched.length, told = notices.length
+  for (let i = 0; i < 3; i++) { state.chats = [chat()]; await panel.refreshChats() }
+  assert.equal(launched.length, n)
+  assert.equal(notices.length, told + 1)
+  assert.deepEqual([...handedOff], [])
+  assert.deepEqual(saved.at(-1), [])
+  nvidiaKey = 'saved'
+  now += 3 * 60_000
+  state.chats = [chat()]
+  await panel.refreshChats()
+  assert.equal(launched.length, n + 1)
+  assert.deepEqual([...handedOff], ['full-nemo'])
+})
+
 test('Autopilot replaces a timer, updates only hours and hands off a pending Stop with the original start', async () => {
   await setLoop(id, { mode: 'timer', everyMin: 30 })
   await setBudget(id, { maxCostUsd: 5, gate: 'make test' })
@@ -146,15 +235,95 @@ test('Autopilot replaces a timer, updates only hours and hands off a pending Sto
   assert.ok(onAt)
   assert.equal(savedProfile(id)!.checkBack, undefined)
   assert.equal(await setLoop(id, { mode: 'autopilot' }), undefined)
-  assert.deepEqual(savedProfile(id)!.budget, { maxCostUsd: 5, gate: 'make test', autopilot: true })
+  const { setAt, ...budget } = savedProfile(id)!.budget!
+  assert.ok(setAt! >= onAt)
+  assert.deepEqual(budget, { maxCostUsd: 5, gate: 'make test', autopilot: true })
   await setLoop(id, { mode: 'autopilot', hours: 8 })
   assert.equal(await setLoop(id, { mode: 'autopilot', stop: true }), undefined)
   const profile = savedProfile(id)!
-  const stopAt = profile.budget?.stopAt
+  const { stopAt, maxHours, setAt: changed } = profile.budget!
   assert.ok(stopAt)
   handoffSettings(id, fresh, profile)
   clearIndefinite(id)
-  assert.deepEqual(JSON.parse(fs.readFileSync(INDEFINITE, 'utf8')), { [fresh]: { onAt, autopilot: true, maxHours: 8, maxCostUsd: 5, gate: 'make test', stopAt } })
+  assert.deepEqual(JSON.parse(fs.readFileSync(INDEFINITE, 'utf8')), { [fresh]: { onAt, autopilot: true, maxHours, maxCostUsd: 5, gate: 'make test', stopAt, setAt: changed } })
+})
+
+test('A time named while Autopilot runs counts from now, more adds to it, and both take back a pending Stop', async t => {
+  const H = 3_600_000, start = Date.now()
+  await setLoop(id, { mode: 'turn' })
+  await setLoop(id, { mode: 'autopilot', hours: 3 })
+  t.mock.method(Date, 'now', () => start + 2 * H)
+  await setLoop(id, { mode: 'autopilot', stop: true })
+  assert.ok(savedProfile(id)!.budget?.stopAt)
+  assert.equal(await setLoop(id, { mode: 'autopilot', hours: 5 }), undefined)
+  assert.ok(Math.abs(savedProfile(id)!.budget!.maxHours! - 7) < 0.02)
+  assert.equal(savedProfile(id)!.budget?.stopAt, undefined)
+  await setLoop(id, { mode: 'autopilot', hours: 2, more: true })
+  assert.ok(Math.abs(savedProfile(id)!.budget!.maxHours! - 9) < 0.03)
+  assert.ok(savedProfile(id)!.indefinite! <= start + 1000)
+  await setLoop(id, { mode: 'turn' })
+})
+
+test('2 more hours adds two, from the message box or typed in the terminal', async t => {
+  const { chats } = state
+  t.after(() => { state.chats = chats })
+  const chat = { sessionId: id, cwd: repo, status: 'busy', live: true }
+  Object.assign(state, { chats: [chat] })
+  const file = transcriptOf(chat), hours = () => Math.round(savedProfile(id)!.budget!.maxHours!)
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  const prompt = (kind: string) => {
+    fs.appendFileSync(file, `${JSON.stringify({ type: 'user', uuid: randomUUID(), timestamp: new Date().toISOString(), origin: { kind }, message: { content: '2 more hours' } })}\n`)
+    typedLoop({ session_id: id, hook_event_name: 'UserPromptSubmit', prompt: '2 more hours' })
+  }
+  await setLoop(id, { mode: 'turn' })
+  await setLoop(id, { mode: 'autopilot', hours: 3 })
+  fs.writeFileSync(file, `${JSON.stringify({ type: 'assistant', message: { content: [] } })}\n`)
+  handleHubMessage({ type: 'hub-loop', sessionId: id, loop: { mode: 'autopilot', hours: 2, more: true } } as never)
+  prompt('plugin')
+  await new Promise(r => setTimeout(r, 1_500))
+  assert.equal(hours(), 5)
+  prompt('human')
+  for (let i = 0; i < 100 && hours() === 5; i++) await new Promise(r => setTimeout(r, 100))
+  assert.equal(hours(), 7)
+  await setLoop(id, { mode: 'turn' })
+})
+
+test("a loop switched on mid-turn starts at the turn's end, with no first-round text left over for after its last round", async t => {
+  const { chats } = state, was = progress.state
+  const turns = async (n: number) => { for (let i = 0; i < n; i++) await new Promise(r => setImmediate(r)) }
+  const wait = async (ms: number) => { await turns(20); t.mock.timers.tick(ms); await turns(500) }
+  // Claude Code's own status, read fresh: the rows above can be seconds old.
+  const row = path.join(home, '.claude', 'sessions', `${process.pid}.json`)
+  const status = (s: string) => { fs.mkdirSync(path.dirname(row), { recursive: true }); fs.writeFileSync(row, JSON.stringify({ pid: process.pid, sessionId: id, cwd: repo, status: s })) }
+  t.after(async () => { fs.rmSync(row, { force: true }); state.chats = chats; progress.state = was; await setLoop(id, { mode: 'turn' }) })
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  Object.assign(state, { chats: [{ sessionId: id, cwd: repo, status: 'idle', live: true }] })
+  const start = async (loop: object, at: string) => { await setLoop(id, { mode: 'turn' }); queued.length = 0; progress.state = at; handleHubMessage({ type: 'hub-loop', sessionId: id, loop } as never); await wait(0) }
+
+  await start({ mode: 'autopilot', hours: 3 }, 'idle')
+  assert.equal(queued.length, 1)
+  status('busy')
+  await start({ mode: 'autopilot', hours: 3 }, 'working')
+  await wait(10_000)
+  assert.deepEqual(queued, [])
+  // The turn ended just before the loop was on, so no round came.
+  await start({ mode: 'autopilot', hours: 3 }, 'working')
+  status('idle')
+  await wait(10_000)
+  assert.match(queued[0], /Start round 1 now/)
+  // Off and on again meanwhile: only the last one's text.
+  await start({ mode: 'autopilot', hours: 3 }, 'working')
+  await start({ mode: 'autopilot', hours: 1 }, 'working')
+  await wait(10_000)
+  assert.equal(queued.length, 1)
+  // Switched off again meanwhile.
+  await start({ mode: 'autopilot', hours: 3 }, 'working')
+  await setLoop(id, { mode: 'turn' })
+  await wait(10_000)
+  assert.deepEqual(queued, [])
+  // The goal itself is in this text.
+  await start({ mode: 'goal', doneWhen: 'tests pass' }, 'working')
+  assert.match(queued[0], /tests pass/)
 })
 
 test('Stop wraps an idle chat immediately and Goal clears the Autopilot flags', async () => {
@@ -165,6 +334,92 @@ test('Stop wraps an idle chat immediately and Goal clears the Autopilot flags', 
   assert.ok(savedProfile(id)?.indefinite)
   assert.equal(savedProfile(id)?.budget?.autopilot, undefined)
   assert.equal(savedProfile(id)?.budget?.stopAt, undefined)
+})
+
+test('switched off, Autopilot finishes its item first; End now does not wait; a Goal loop gets one finishing turn', async t => {
+  const { chats } = state, was = progress.state
+  t.after(async () => { state.chats = chats; progress.state = was; await setLoop(id, { mode: 'turn' }) })
+  const loop = async (l: object) => { handleHubMessage({ type: 'hub-loop', sessionId: id, loop: l } as never); await new Promise(r => setTimeout(r, 50)) }
+  const begin = async (l: Parameters<typeof setLoop>[1], at: string, live = true) => { Object.assign(state, { chats: [{ sessionId: id, cwd: repo, status: at === 'idle' ? 'idle' : 'busy', live }] }); progress.state = at; await setLoop(id, { mode: 'turn' }); await setLoop(id, l); queued.length = 0 }
+
+  await begin({ mode: 'autopilot', hours: 3 }, 'working')
+  await loop({ mode: 'turn' })
+  const stopAt = savedProfile(id)?.budget?.stopAt
+  assert.ok(savedProfile(id)?.indefinite && stopAt)
+  assert.deepEqual(queued, [])
+  // Off twice changes nothing.
+  await loop({ mode: 'turn' })
+  assert.equal(savedProfile(id)?.budget?.stopAt, stopAt)
+  await loop({ mode: 'turn', now: true })
+  assert.equal(savedProfile(id)?.indefinite, undefined)
+  assert.deepEqual(queued, [])
+
+  await begin({ mode: 'autopilot', hours: 3 }, 'idle')
+  await loop({ mode: 'turn' })
+  assert.match(queued[0], /Autopilot is stopping \(stopped by you\)/)
+
+  // Nothing would ever finish it.
+  await begin({ mode: 'autopilot', hours: 3 }, 'idle', false)
+  await loop({ mode: 'turn' })
+  assert.equal(savedProfile(id)?.indefinite, undefined)
+
+  // Another window holds it: that one gets the command and this one leaves the chat alone.
+  homeTakes = true
+  homed.length = 0
+  const takes = hub.takes
+  hub.takes = () => false
+  await begin({ mode: 'autopilot', hours: 3 }, 'idle')
+  await loop({ mode: 'turn' })
+  assert.deepEqual(homed, [{ type: 'hub-loop', sessionId: id, loop: { mode: 'turn' } }])
+  assert.ok(savedProfile(id)?.indefinite && !savedProfile(id)?.budget?.stopAt)
+  await begin({ mode: 'goal' }, 'working')
+  await loop({ mode: 'turn' })
+  assert.equal(homed.length, 2)
+  assert.ok(savedProfile(id)?.indefinite)
+  await begin({ mode: 'autopilot', hours: 3 }, 'idle')
+  homeTakes = false
+  // No window can type to this Codex chat, so no wrap-up would ever go out.
+  Object.assign(state.chats[0], { ai: 'codex', status: 'busy' })
+  await loop({ mode: 'autopilot', stop: true })
+  assert.equal(savedProfile(id)?.indefinite, undefined)
+  hub.takes = takes
+
+  await begin({ mode: 'autopilot', hours: 3 }, 'working')
+  await loop({ mode: 'timer', everyMin: 30 })
+  assert.match(queued[0], /Finish the item you were on/)
+  assert.ok(savedProfile(id)?.checkBack)
+
+  await begin({ mode: 'goal' }, 'working')
+  await loop({ mode: 'turn' })
+  assert.equal(queued.length, 1)
+  assert.match(queued[0], /Finish the item you were on/)
+  assert.equal(savedProfile(id)?.indefinite, undefined)
+
+  await begin({ mode: 'goal' }, 'idle')
+  await loop({ mode: 'turn' })
+  assert.deepEqual(queued, [])
+})
+
+test('Codex gets a second wrap-up when the first turn ended without the closing line', async t => {
+  const { chats, pause } = state
+  t.after(() => { Object.assign(state, { chats, pause }); clearIndefinite(fresh) })
+  const row = (updatedAt: number) => [{ sessionId: fresh, ai: 'codex', cwd: home, status: 'idle', live: true, updatedAt }]
+  saveProfile(fresh, { plugins: {}, skills: {}, indefinite: 2, budget: { autopilot: true, stopAt: 5 } })
+  Object.assign(state, { chats: row(20), pause: false })
+  const panel = codexPanel({
+    state: () => ({ closingCodex: new Set(), handedOff: new Set(), codexBusySince: new Map() }) as never,
+    store: () => undefined, workspace: () => undefined, pendingWaits: new Map(), refuse: p => p,
+    sendToChat: () => true, startWaits() {}, refreshStages() {}, controlsKey: 'c', handedKey: 'h',
+  })
+  sent.length = 0
+  const poll = async () => { await panel.refreshChats(); await new Promise(r => setTimeout(r, 30)) }
+  await poll()
+  await poll()
+  state.chats = row(30) as never
+  await poll()
+  assert.equal(sent.length, 2)
+  assert.match(sent[0], /Autopilot is stopping/)
+  assert.match(sent[1], /Autopilot is still stopping/)
 })
 
 test('idea_add requires the hub token, defaults to the repo name and updates the board on disk and in memory', async () => {
@@ -715,4 +970,98 @@ test('a To-do run on Codex keeps its item while Codex starts, then hands it to t
   assert.equal(item()?.chat, sessionId)
   assert.equal(item()?.stopped, undefined)
   assert.deepEqual(plan().held, [])
+})
+
+test('Nemotron picks the saved model, keeps its key in the terminal and resumes from History or a star', async t => {
+  const sessionId = randomUUID(), model = 'nvidia:nemotron-test'
+  const set = (key: 'mainAi' | 'nemotronModel', value: string | null) => handleHubMessage({ type: 'hub-switchboard', key, value })
+  const controls = () => state.controls.switchboard as { mainAi?: string; nemotronModel?: string }
+  Object.assign(state, { projects: [{ path: repo, name: 'Project' }], chats: [], starred: [], archive: [], ais: [{ id: 'nemotron', models: [], detail: 'Save a key' }] })
+  const start = () => newChat(repo, undefined, false, undefined, 'nemotron')
+  const n = launched.length
+  assert.equal(await start(), 'Save a key')
+  set('mainAi', 'nemotron')
+  set('mainAi', 'hermes')
+  assert.equal(controls().mainAi, 'nemotron')
+  set('nemotronModel', model)
+  set('nemotronModel', 'bad')
+  assert.equal(controls().nemotronModel, model)
+  Object.assign(state, { ais: [{ id: 'nemotron', installed: true, models: ['nvidia:other', model] }] })
+  assert.match(await start() ?? '', /Sign-ins/)
+  assert.equal(launched.length, n)
+  nvidiaKey = 'fake-nvidia-secret'
+  t.after(() => { nvidiaKey = undefined })
+  assert.equal(await start(), undefined)
+  set('mainAi', null)
+  set('nemotronModel', null)
+  assert.equal(controls().mainAi, undefined)
+  assert.equal(controls().nemotronModel, undefined)
+  const chat = { sessionId, cwd: repo, ai: 'codex' }
+  const file = path.join(home, 'star.jsonl')
+  fs.writeFileSync(file, [JSON.stringify({ type: 'session_meta', payload: { ...chat, id: sessionId, model_provider: 'switchboard_nvidia' } }),
+    JSON.stringify({ type: 'turn_context', payload: { model: 'nvidia/nemotron-test' } })].join('\n'))
+  codexFiles.set(sessionId, file)
+  for (const list of ['starred', 'archive']) {
+    Object.assign(state, { starred: [], [list]: [chat] })
+    assert.equal(await resumeChat(sessionId, 'codex'), undefined)
+  }
+  Object.assign(state, { chats: [{ ...chat, nemotron: model }] })
+  const note = path.join(home, 'nemotron.md')
+  fs.writeFileSync(note, 'Continue')
+  assert.ok(await continueInFreshChat({ sessionId, cwd: repo, note, ai: 'codex' }, repo))
+  assert.equal(launched.length, n + 4)
+  for (const l of launched.slice(n)) {
+    assert.match(l.name, /^Nemotron: /)
+    assert.equal(l.prefix, 'Nemotron')
+    assert.match(l.command, /model_provider=switchboard_nvidia/)
+    assert.match(l.command, /nvidia\/nemotron-test/)
+    assert.ok(!l.command.includes(nvidiaKey))
+    assert.ok(!JSON.stringify(l.env).includes(nvidiaKey))
+    assert.match(l.command, /auth=\{command=.*NVIDIA_API_KEY/)
+  }
+  assert.ok(!JSON.stringify(state).includes(nvidiaKey))
+})
+
+test('a local Codex pick creates one 32K manifest, resumes it and refuses an offline Ollama', async t => {
+  const sessionId = randomUUID(), model = 'local:nemotron-3.5-bolt:e2b'
+  Object.assign(state, { projects: [{ path: repo, name: 'Project' }], chats: [{ sessionId, cwd: repo, ai: 'codex', nemotron: model }] })
+  const requests: unknown[] = []
+  let offline = false
+  t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
+    if (offline) throw Error('offline')
+    if (url.endsWith('/api/create')) requests.push(JSON.parse(String(init.body)))
+    return Response.json({ status: 'success', parameters: requests.length ? 'num_ctx 32768' : '' })
+  })
+  const n = launched.length
+  assert.equal(await newChat(repo, undefined, false, undefined, 'codex', undefined, undefined, false, undefined, undefined, undefined, false, { model, effort: 'xhigh' as never }), undefined)
+  assert.equal(await resumeChat(sessionId, 'codex'), undefined)
+  assert.deepEqual(requests, [{ model: 'switchboard-nemotron-3.5-bolt-e2b', from: model.slice(6), parameters: { num_ctx: 32768 }, stream: false }])
+  offline = true
+  assert.equal(await resumeChat(sessionId, 'codex'), 'Ollama is not running. Start it, then try again')
+  assert.equal(launched.length, n + 2)
+  for (const l of launched.slice(n)) {
+    assert.match(l.command, /switchboard-nemotron-3.5-bolt-e2b/)
+    assert.match(l.command, /model_reasoning_effort=high/)
+    assert.doesNotMatch(l.command, /xhigh/)
+    assert.equal(l.env.NVIDIA_API_KEY, undefined)
+    assert.match(l.env.NO_PROXY, /127\.0\.0\.1,localhost$/)
+    assert.match(l.command, /^export NO_PROXY="\$NO_PROXY,127\.0\.0\.1,localhost"$/m)
+  }
+  if (process.platform !== 'win32') assert.ok(keys.slice(-2).every(k => k.startsWith('. ')), 'the long command is in a file')
+})
+
+test('only a chat on this Mac gets its title without asking Claude, and an archived one resumes on its model', async t => {
+  t.after(() => { nvidiaKey = undefined; Object.assign(state, { archive: [] }) })
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ parameters: 'num_ctx 32768' }))
+  nvidiaKey = 'saved'
+  const local = 'local:nemotron-3.5-bolt:e2b', gone = randomUUID()
+  Object.assign(state, { projects: [{ path: repo, name: 'Project' }], chats: [], archive: [{ sessionId: gone, ai: 'codex', cwd: repo, nemotron: local }] })
+  const start = (model: string) => newChat(repo, 'sort my notes', false, undefined, 'nemotron', undefined, undefined, false, undefined, undefined, undefined, false, { model })
+  titleAsked.length = 0
+  assert.equal(await start(local), undefined)
+  assert.equal(await start('nvidia:nemotron-test'), undefined)
+  assert.deepEqual(titleAsked, [false, true])
+  assert.equal(launched.at(-1)!.env.NO_PROXY, undefined)
+  assert.equal(await resumeChat(gone, 'codex'), undefined)
+  assert.match(launched.at(-1)!.command, /switchboard-nemotron-3.5-bolt-e2b/)
 })

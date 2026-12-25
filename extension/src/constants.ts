@@ -61,7 +61,7 @@ export const HOOK_SERVER_NOT_STARTED = -1
 export const HOOK_MAX_BODY_SIZE = 1024 * 1024 // 1 MB
 
 /** Hook timeout value written to settings.json (seconds) */
-export const HOOK_TIMEOUT_S = 10
+export const HOOK_TIMEOUT_S = 30
 
 /** The hook exits this long after node boots (ms). Far under HOOK_TIMEOUT_S, since boot alone can take seconds
  *  on a loaded machine and Code Mode refuses a call whose hook times out. */

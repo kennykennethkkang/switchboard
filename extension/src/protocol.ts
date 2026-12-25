@@ -5,7 +5,7 @@ import type { UsageReport } from './hub/usage'
 import type { FlowMap } from './hub/flowmap'
 import type { ChatOutputs, ChatTranscript } from './hub/chat-view'
 import type { ScreenSnap } from './hub/screen'
-import type { LoopPick, SmartLoop } from './hub/loop'
+import type { LoopMode, LoopPick, SmartLoop } from './hub/loop'
 import type { IdeaOp } from './hub/ideas'
 /**
  * Message protocol between VS Code extension host and webview.
@@ -66,7 +66,7 @@ export type ExtensionToWebviewMessage =
   /** The asks hub-split found, same reqId; [text] on timeout or error. */
   | { type: 'hub-split-result'; reqId: string; asks: string[] }
   /** hub-tidy's answer, same reqId: the tidied text, or the text kept with a note saying why. */
-  | { type: 'hub-tidy-result'; reqId: string; text: string; note?: string; unknown?: string[]; learned?: string[] }
+  | { type: 'hub-tidy-result'; reqId: string; text: string; loop?: LoopMode; note?: string; unknown?: string[]; learned?: string[] }
   /** The view was hidden or shown: a hidden view stops its animation (VS Code keeps it alive but sets no document.hidden). */
   | { type: 'hub-visible'; visible: boolean }
   /** One 'upload-chunk' is on disk; the webview sends the next only after this. */
@@ -185,6 +185,8 @@ export type WebviewToExtensionMessage =
   | { type: 'hub-coder-view'; on: boolean }
   /** Hides or brings back the first-run checklist card. */
   | { type: 'hub-first-run'; dismissed: boolean }
+  /** Takes an ended loop's card off Home. */
+  | { type: 'hub-loop-seen'; id: string }
   /** Looks good or Redo on one stage of an Advanced mode run (a folder under <path>/.switchboard/stages). */
   | { type: 'hub-stage'; path: string; run: string; n: number; status: 'done' | 'redo' }
   /** Clears a smart model switch escalation: its model-learn.json rows go. */

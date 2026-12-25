@@ -14,7 +14,8 @@ import * as path from 'path'
 import { TypedEventEmitter } from '../typed-event-emitter'
 import { addAsk, dropAsk, dropHeld, finishedJobs, LIMITS, settle, step, TOOLS_MAX } from './progress'
 import { chainVersion } from './projects'
-import { endedOnLimit, limitReset, pauseDue, printRun, resumeOrder } from './limit-pause'
+import { BACK_MS, claimReopen, cutOff, KEEP_MS, readOpen, waitingFolders, type OpenChat } from './cut-off'
+import { endedOnLimit, fiveHourAt, limitReset, pauseDue, printRun, resumeOrder } from './limit-pause'
 import { phonePause } from './phone'
 import { fixDue, snoozed, waitsOnUser, type OwnedStuck } from './stuck'
 import { FLAGGED } from './tools'
@@ -95,6 +96,8 @@ const idList = (v: unknown) => (Array.isArray(v) && v.length && v.length <= 20 &
 const CACHE_KEPT_MS = 4 * 60 * 60 * 1000
 // A limited chat is told to carry on a minute after its reset, or every half hour when none is known.
 const RETRY_MS = 30 * 60 * 1000
+// Long enough after the start to see which chats still run.
+const REOPEN_MS = 60_000
 // The last 64 KB of a transcript, enough for its final entries; empty when unreadable.
 const tailOf = (file: unknown): string => {
   if (typeof file !== 'string') return ''
@@ -147,7 +150,7 @@ export const emptyHub = (): HubState => ({
 const str = (v: unknown) => (typeof v === 'string' ? v : undefined)
 
 /** A full chat handing over to a fresh one: its note, written by the usage feed (or by hub-panel.ts for Codex). */
-export type Handoff = { sessionId: string; cwd: string; note: string; branch?: string; task?: string; name?: string; plan?: string; ai?: AiId; /** Subagents still running when the wait cap let it go: `<role> <id>`. */ running?: string[] }
+export type Handoff = { sessionId: string; cwd: string; note: string; branch?: string; task?: string; name?: string; plan?: string; ai?: AiId; /** Subagents still running when the wait cap let it go: `<role> <id>`. */ running?: string[]; /** Autopilot was told to stop in the terminal, which no profile holds. */ stopping?: true }
 // The feed writes notes only here; anything else is refused before a terminal reads it.
 const HANDOFFS = `${os.homedir().replace(/\\/g, '/')}/.claude/handoffs/`
 // Forward slashes, no trailing slash, case folded on Windows.
@@ -164,6 +167,20 @@ export const resetMs = (v = '') => {
 }
 // Codex windows feed the meter only; they never pause chats or reach limits.json.
 const isClaudeLimit = (l: Limit) => !l.kind.startsWith('codex_')
+/** Window kind to the time a pause on it was resumed up to. By kind: a weekly pause resumed by hand must not switch off the 5-hour one. */
+type Resumed = Record<string, number>
+const resumedOf = (k: { resumed?: unknown; pauseOff?: unknown; windows?: unknown }, p?: LimitPause): Resumed => {
+  if (k.resumed && typeof k.resumed === 'object') return Object.fromEntries(Object.entries(k.resumed).filter(([, t]) => num(t) !== undefined))
+  // A window on an older build writes the time alone: it is for the limit that resets then.
+  const off = num(k.pauseOff) ?? NaN
+  const ends: [string, number][] = [...limitsOf(k.windows).map((w): [string, number] => [w.kind, resetMs(w.resetsAt) + 60_000]), ...(p ? [[p.kind, p.resumeAt ?? NaN] as [string, number]] : [])]
+  return Object.fromEntries(ends.filter(([, at]) => Math.abs(at - off) < 5 * 60_000).map(([kind]) => [kind, off]))
+}
+const laterOf = (a: Resumed, b: Resumed): Resumed => ({ ...a, ...Object.fromEntries(Object.entries(b).map(([k, t]) => [k, Math.max(t, a[k] ?? t)])) })
+const covered = (r: Resumed, kind: string, until: number) => until <= (r[kind] ?? -Infinity)
+// pauseOff: what usage-meter up to 0.6.29 reads, in chats still open.
+const resumedJson = (r: Resumed) => (Object.keys(r).length ? { resumed: r, pauseOff: Math.max(...Object.values(r)) } : {})
+const stringsOf = (v: unknown): Record<string, string> | undefined => (v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([, x]) => typeof x === 'string').slice(0, 200)) : undefined)
 const limitsOf = (v: unknown): Limit[] =>
   Array.isArray(v)
     ? v.flatMap(l => (l && typeof l === 'object' && str((l as Limit).kind) && num((l as Limit).percentUsed) !== undefined
@@ -177,17 +194,25 @@ export class HubService {
   private readonly inboxes = new Map<string, InboxItem[]>()
   private readonly polled = new Map<string, number>()
   // When each limited chat gets its continue prompt, and its folder for a resume; kept in retriesFile so a window reload still sends it.
-  private readonly retries = new Map<string, { due: number; cwd?: string; agents?: CutAgent[]; paused?: boolean; at?: number; ai?: 'codex' }>()
+  // restarted: a crash took it down (cut-off.ts), busy or idle at the time; at is then when it was last seen open or resumed, tries how often it was.
+  private readonly retries = new Map<string, { due: number; cwd?: string; agents?: CutAgent[]; paused?: boolean; at?: number; ai?: 'codex'; restarted?: 'busy' | 'idle'; tries?: number }>()
+  private openFile?: string
+  private openNow: { at: number; text: string } = { at: 0, text: '' }
   private limitsFile?: string
   private codexFile?: string
   // Chats this window put in the Codex pause, so a save drops its own that left and keeps other windows'.
   private readonly codexMine = new Set<string>()
   /** Whether this window owns a Codex chat's terminal; the panel sets it to codexTied. */
   codexOwns: (sessionId: string) => boolean = id => this.owned.has(id)
-  // A pause ended by hand: no new one until this reset passes.
-  private pauseOff = -Infinity
-  // The same for a Codex pause, kept in codex-limits.json so it never reaches the usage-meter mod.
-  private codexOff = -Infinity
+  // Pauses that ended: no new one on that window until its reset passes.
+  private resumed: Resumed = {}
+  // The same for Codex pauses, kept in codex-limits.json so they never reach the usage-meter mod.
+  private codexResumed: Resumed = {}
+  // Dollars the feeds added up to, and where the open 5-hour window stood when this window first saw it.
+  private spent = 0
+  private opened?: { resetsAt: number; percent: number; spent: number }
+  private usdPerPercent?: number
+  private savedFive?: number | null
   private readonly changed = new TypedEventEmitter<HubState>()
   readonly onChange = this.changed.event
   private readonly handoffs = new TypedEventEmitter<Handoff>()
@@ -289,13 +314,19 @@ export class HubService {
       // One from an older window (a bare due time, no folder) cannot be resumed, and would hold auto-start: dropped.
       for (const [id, v] of Object.entries(JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown>)) {
         this.retryKeys.add(id)
-        const r = (v ?? {}) as { due?: unknown; cwd?: unknown; agents?: unknown; paused?: unknown; at?: unknown; ai?: unknown }
+        const r = (v ?? {}) as { due?: unknown; cwd?: unknown; agents?: unknown; paused?: unknown; at?: unknown; ai?: unknown; restarted?: unknown; tries?: unknown }
         const agents = Array.isArray(r.agents) ? (r.agents as CutAgent[]).filter(a => typeof a?.id === 'string') : []
         // A retry saved with no folder gets it from the chat's transcript; with none found it is dropped, and the chat's History row has Resume.
         const cwd = typeof r.cwd === 'string' ? r.cwd : cwdFromTranscript(projects, id)
-        if (typeof r.due === 'number' && cwd && Date.now() - r.due < PROGRESS_STALE_MS) this.retries.set(id, { due: r.due, cwd, ...(agents.length ? { agents } : {}), ...(r.paused === true ? { paused: true, at: num(r.at) ?? r.due } : {}), ...(r.ai === 'codex' ? { ai: 'codex' as const } : {}) })
+        const restarted = r.restarted === 'busy' || r.restarted === 'idle' ? r.restarted : undefined
+        if (typeof r.due === 'number' && cwd && (restarted ? Date.now() - (num(r.at) ?? r.due) < KEEP_MS : Date.now() - r.due < PROGRESS_STALE_MS)) this.retries.set(id, { due: r.due, cwd, ...(agents.length ? { agents } : {}), ...(r.paused === true ? { paused: true, at: num(r.at) ?? r.due } : {}), ...(r.ai === 'codex' ? { ai: 'codex' as const } : {}), ...(restarted ? { restarted, at: num(r.at) ?? r.due, tries: num(r.tries) } : {}) })
       }
     } catch { /* none yet, or broken: start empty */ }
+    this.openFile = path.join(path.dirname(file), `open-${path.basename(file).replace(/^retries-/, '')}`)
+    const last = readOpen(this.openFile), cut = cutOff(last).filter(c => !this.retries.has(c.sessionId))
+    for (const c of cut) this.retries.set(c.sessionId, { due: Date.now() + REOPEN_MS, cwd: c.cwd, at: last!.at, restarted: c.busy ? 'busy' : 'idle', ...(c.ai ? { ai: c.ai } : {}) })
+    if (cut.length) { log.info(`${cut.length} chat(s) were cut off; they come back if they are not running`) }
+    if (cut.length || this.retries.size < this.retryKeys.size) this.saveRetries()
     // Links and Kenneth's unlinks beside it, so a reload does not read as an unlink to a waiting chat.
     this.linksFile = path.join(path.dirname(file), `links-${path.basename(file).replace(/^retries-/, '')}`)
     try {
@@ -311,14 +342,15 @@ export class HubService {
     // Codex limits are account-wide: kept apart from limits.json so they never reach a pause.
     this.codexFile = path.join(path.dirname(file), 'codex-limits.json')
     try {
-      const k = JSON.parse(fs.readFileSync(this.codexFile, 'utf8')) as { windows?: unknown; pause?: LimitPause; paused?: unknown; pauseOff?: unknown }
-      this.codexOff = num(k.pauseOff) ?? -Infinity
+      const k = JSON.parse(fs.readFileSync(this.codexFile, 'utf8')) as { windows?: unknown; pause?: LimitPause; paused?: unknown; resumed?: unknown; pauseOff?: unknown }
+      this.codexResumed = resumedOf(k)
       this.state = { ...this.state, codexKept: limitsOf(k.windows).filter(l => !isClaudeLimit(l)) }
       if (k.paused === true && k.pause && Array.isArray(k.pause.chats)) this.state = { ...this.state, codexPause: k.pause }
     } catch { /* none yet */ }
     this.approveLog = path.join(path.dirname(file), 'approve.log')
     try {
-      const k = JSON.parse(fs.readFileSync(this.limitsFile, 'utf8')) as { at?: unknown; windows?: unknown; out?: KeptLimits['out']; pause?: LimitPause }
+      const k = JSON.parse(fs.readFileSync(this.limitsFile, 'utf8')) as { at?: unknown; windows?: unknown; out?: KeptLimits['out']; pause?: LimitPause; usdPerPercent?: unknown }
+      this.usdPerPercent = num(k.usdPerPercent)
       // Re-read the reset from the message: an older build rolled a stale 5h reset a day ahead. The earlier time wins.
       const told = k.out && typeof k.at === 'number' && typeof k.out.text === 'string' ? limitReset(k.out.text, k.at) : undefined
       const out = k.out && told !== undefined ? { ...k.out, resetsAt: Math.min(told, k.out.resetsAt ?? Infinity) } : k.out
@@ -328,21 +360,19 @@ export class HubService {
     this.syncOff()
   }
 
-  /** Keep the newest meter and pauseOff independently, dropping a pause ended elsewhere. */
+  /** Keep the newest meter and resumed times independently, dropping a pause ended elsewhere. */
   private syncOff(): void {
     if (!this.limitsFile) return
-    let k: Partial<KeptLimits> & { pauseOff?: unknown; paused?: unknown } = {}
+    let k: Partial<KeptLimits> & { resumed?: unknown; pauseOff?: unknown; paused?: unknown } = {}
     try { k = JSON.parse(fs.readFileSync(this.limitsFile, 'utf8')) } catch { return }
     // A clock that jumped ahead must not hold back every later reading.
     if (typeof k.at === 'number' && k.at <= Date.now() + 60_000 && k.at > (this.state.limitsKept?.at ?? -Infinity)) {
       this.state = { ...this.state, limitsKept: { at: k.at, windows: limitsOf(k.windows), ...(k.out ? { out: k.out } : {}) } }
     }
-    const off = num(k.pauseOff)
-    if (off === undefined) return
-    const news = off > this.pauseOff
-    this.pauseOff = Math.max(this.pauseOff, off)
-    const p = this.state.pause
-    if (!p || !((news && k.paused !== true) || (p.resumeAt ?? Infinity) <= this.pauseOff)) return
+    const p = this.state.pause, theirs = resumedOf(k, p)
+    const news = !!p && (theirs[p.kind] ?? -Infinity) > (this.resumed[p.kind] ?? -Infinity)
+    this.resumed = laterOf(this.resumed, theirs)
+    if (!p || !((news && k.paused !== true) || covered(this.resumed, p.kind, p.resumeAt ?? Infinity))) return
     // Ended elsewhere: this window's held chats go on now, same as a resume here.
     const now = Date.now()
     for (const r of this.retries.values()) if (r.paused && !r.ai) r.due = Math.min(r.due, now)
@@ -356,10 +386,9 @@ export class HubService {
     try {
       withLock(`${file}.lock`, () => {
         this.syncOff()
-        // The usage-meter mod reads paused, pauseAt (null off) and pauseOff. Phone mode reads phone.
-        const pauseAt = this.state.controls.switchboard.pauseAt === undefined ? 99 : this.state.controls.switchboard.pauseAt
-        const off = Number.isFinite(this.pauseOff) ? { pauseOff: this.pauseOff } : {}
-        writeJsonAtomic(file, { ...this.state.limitsKept, pauseAt, phone: this.state.controls.switchboard.phone === true, ...off, ...(this.state.pause ? { pause: this.state.pause, paused: true } : {}) })
+        // The usage-meter mod reads paused, pauseAt (null off), pauseAtFiveHour and resumed. Phone mode reads phone.
+        const rate = this.usdPerPercent === undefined ? {} : { usdPerPercent: this.usdPerPercent }
+        writeJsonAtomic(file, { ...this.state.limitsKept, pauseAt: this.pauseAt(), pauseAtFiveHour: this.fiveHourAt(), ...rate, phone: this.state.controls.switchboard.phone === true, ...resumedJson(this.resumed), ...(this.state.pause ? { pause: this.state.pause, paused: true } : {}) })
       })
     } catch (err) { log.warn('Limits not kept:', err) }
   }
@@ -367,14 +396,12 @@ export class HubService {
   /** syncOff for a Codex pause, from codex-limits.json: another window's Resume now or Cancel lifts it here too. */
   private syncCodex(now = Date.now()): { pause?: LimitPause; paused?: unknown } {
     if (!this.codexFile) return {}
-    let k: { pauseOff?: unknown; paused?: unknown; pause?: LimitPause } = {}
+    let k: { resumed?: unknown; pauseOff?: unknown; windows?: unknown; paused?: unknown; pause?: LimitPause } = {}
     try { k = JSON.parse(fs.readFileSync(this.codexFile, 'utf8')) } catch { return {} }
-    const off = num(k.pauseOff)
-    if (off === undefined) return k
-    const news = off > this.codexOff
-    this.codexOff = Math.max(this.codexOff, off)
-    const p = this.state.codexPause
-    if (!p || !((news && k.paused !== true) || (p.resumeAt ?? Infinity) <= this.codexOff)) return k
+    const p = this.state.codexPause, theirs = resumedOf(k, p)
+    const news = !!p && (theirs[p.kind] ?? -Infinity) > (this.codexResumed[p.kind] ?? -Infinity)
+    this.codexResumed = laterOf(this.codexResumed, theirs)
+    if (!p || !((news && k.paused !== true) || covered(this.codexResumed, p.kind, p.resumeAt ?? Infinity))) return k
     for (const r of this.retries.values()) if (r.paused && r.ai === 'codex') r.due = Math.min(r.due, now)
     this.saveRetries()
     this.codexMine.clear()
@@ -383,17 +410,16 @@ export class HubService {
     return k
   }
 
-  /** codex-limits.json: the Codex windows and the Codex pause the Codex PreToolUse guard holds on. Synced first, so it never lowers pauseOff or revives an ended pause. */
+  /** codex-limits.json: the Codex windows and the Codex pause the Codex PreToolUse guard holds on. Synced first, so it never forgets a resume or revives an ended pause. */
   private saveCodex(now = Date.now()): void {
     if (!this.codexFile) return
     const disk = this.syncCodex(now)
     const mine = this.state.codexPause
     // Another window's pause still running on disk keeps its chats; this window's own come from its state.
-    const theirs = disk.paused === true && Array.isArray(disk.pause?.chats) && (disk.pause!.resumeAt ?? Infinity) > Math.max(now, this.codexOff) && !this.codexOver(disk.pause!, now) ? disk.pause : undefined
+    const theirs = disk.paused === true && Array.isArray(disk.pause?.chats) && (disk.pause!.resumeAt ?? Infinity) > now && !covered(this.codexResumed, disk.pause!.kind, disk.pause!.resumeAt ?? Infinity) && !this.resetEarly(disk.pause!, this.state.codexKept, now) ? disk.pause : undefined
     const pause = mine ?? theirs
     const chats = [...(theirs?.chats ?? []).filter(c => !this.codexMine.has(c.sessionId) && !mine?.chats.some(m => m.sessionId === c.sessionId)), ...(mine?.chats ?? [])]
-    const off = Number.isFinite(this.codexOff) ? { pauseOff: this.codexOff } : {}
-    try { writeJsonAtomic(this.codexFile, { windows: this.state.codexKept ?? [], ...off, ...(pause ? { pause: { ...pause, chats }, paused: true } : {}) }) } catch (err) { log.warn('Codex limits not kept:', err) }
+    try { writeJsonAtomic(this.codexFile, { windows: this.state.codexKept ?? [], ...resumedJson(this.codexResumed), ...(pause ? { pause: { ...pause, chats }, paused: true } : {}) }) } catch (err) { log.warn('Codex limits not kept:', err) }
   }
 
   /** A chat's own usage hold from the mod: it joins the pause the panel shows, or leaves it. */
@@ -404,7 +430,7 @@ export class HubService {
     if (o) {
       this.syncOff()
       // Resumed by hand up to then: a late hold from the mod must not pause again.
-      if ((num(o.resetsAt) ?? Infinity) <= this.pauseOff) return
+      if (covered(this.resumed, str(o.kind) ?? 'usage', num(o.resetsAt) ?? Infinity)) return
       const name = this.state.chats.find(c => c.sessionId === sessionId)?.name
       // Same minute of grace as startPause, so both paths claim one phone key.
       const reset = num(o.resetsAt), resumeAt = p?.resumeAt ?? (reset === undefined ? undefined : reset + 60_000)
@@ -424,14 +450,48 @@ export class HubService {
     this.state = { ...this.state, codexKept }
     this.syncCodex(now)
     this.codexResetEarly(now)
-    const due = !this.state.codexPause && pauseDue(codexKept, this.state.controls.switchboard.pauseAt === undefined ? 99 : this.state.controls.switchboard.pauseAt, resetMs, now)
-    if (due && (due.resetsAt ?? Infinity) > this.codexOff) this.startCodexPause(due, now)
+    const due = !this.state.codexPause && this.dueIn(codexKept, this.codexResumed, now)
+    if (due) this.startCodexPause(due, now)
     else this.saveCodex(now)
   }
 
   noteCodexAccount(account: { windows: Limit[]; daily: { day: string; tokens: number }[]; resets?: number }): void {
     this.noteCodex(account.windows)
     this.set({ codexDaily: account.daily, ...(account.resets === undefined ? {} : { codexResets: account.resets }) })
+  }
+
+  private pauseAt(): number | null {
+    const at = this.state.controls.switchboard.pauseAt
+    return at === undefined ? 99 : at
+  }
+
+  /** pauseAt for the 5-hour window, lower the more chats and subagents run and the dearer their models. Kept at a running pause's own %: the agents it stops would raise it. */
+  private fiveHourAt(): number | null {
+    // shortcut: `claude -p` runs and temp-folder chats send no feed, so they are not counted. Upgrade if benches keep hitting the limit.
+    const models = this.state.live.flatMap(s => {
+      // A Codex row carries no model, and spends another limit.
+      if (!s.model) return []
+      const p = this.state.progress.find(x => x.sessionId === s.sessionId)
+      // Both lists: a window that reloaded missed the starts, a mod that reloaded lost its agents.
+      const running = [...new Set([...(p?.running ?? []), ...Object.keys(s.agents ?? {})])]
+      return p?.state === 'working' || running.length ? [s.model, ...running.map(id => s.agents?.[id] ?? s.model)] : []
+    })
+    const at = fiveHourAt(this.pauseAt(), models, this.usdPerPercent), p = this.state.pause
+    return at !== null && p?.kind === 'five_hour' ? Math.min(at, p.percent) : at
+  }
+
+  /** The window a pause is due on, one already resumed left out. */
+  private dueIn(windows: Limit[], resumed: Resumed, now: number): ReturnType<typeof pauseDue> {
+    return pauseDue(windows.filter(w => !covered(resumed, w.kind, resetMs(w.resetsAt))), this.pauseAt(), resetMs, now, this.fiveHourAt())
+  }
+
+  /** What one percent of the 5-hour window costs, off the feeds' own dollars and percent; under 5 points the whole-number percent is too coarse. */
+  private noteRate(windows: Limit[]): void {
+    const w = windows.find(l => l.kind === 'five_hour'), at = resetMs(w?.resetsAt)
+    if (!w || !Number.isFinite(at)) return
+    if (!this.opened || Math.abs(at - this.opened.resetsAt) > 5 * 60_000) this.opened = { resetsAt: at, percent: w.percentUsed, spent: this.spent }
+    const points = w.percentUsed - this.opened.percent, usd = this.spent - this.opened.spent
+    if (points >= 5 && usd > 0) this.usdPerPercent = Math.round((usd / points) * 100) / 100
   }
 
   /** After a feed: keeps the highest % per window, and pauses this window's running chats at the threshold. */
@@ -447,19 +507,27 @@ export class HubService {
     // A feed below 100% after the reset ends the out state.
     const out = was?.out && (was.out.resetsAt ?? Infinity) > now && !windows.every(w => w.percentUsed < 100 && resetMs(w.resetsAt) > (was.out!.resetsAt ?? 0)) ? { out: was.out } : {}
     const kept: KeptLimits = { at: now, windows, ...out }
-    const changed = JSON.stringify({ ...kept, at: 0 }) !== JSON.stringify({ ...was, at: 0 })
+    this.noteRate(windows)
+    const five = this.fiveHourAt()
+    const changed = five !== this.savedFive || JSON.stringify({ ...kept, at: 0 }) !== JSON.stringify({ ...was, at: 0 })
+    this.savedFive = five
     this.state = { ...this.state, limitsKept: kept }
     this.syncOff()
-    const due = !this.state.pause && pauseDue(windows, this.state.controls.switchboard.pauseAt === undefined ? 99 : this.state.controls.switchboard.pauseAt, resetMs, now)
-    if (due && (due.resetsAt ?? Infinity) > this.pauseOff) this.startPause(due, now)
+    if (this.state.pause && this.resetEarly(this.state.pause, windows, now)) this.endPause(true, now)
+    const due = !this.state.pause && this.dueIn(windows, this.resumed, now)
+    if (due) this.startPause(due, now)
     else if (changed || now - (was?.at ?? 0) > 60_000) this.saveLimits()
+  }
+
+  /** A pause cuts this chat's work off: not one whose last reply is final, or that waits on the user. Subagents run inside it and get named on resume. */
+  private cutOff(id: string): boolean {
+    const p = this.state.progress.find(x => x.sessionId === id)
+    return !p || p.state === 'working' || !!p.limited || !!p.running?.length
   }
 
   private startPause(due: { kind: string; percent: number; resetsAt?: number }, now: number): void {
     const resumeAt = (due.resetsAt ?? now + RETRY_MS) + 60_000
-    // Every live chat this window owns, but one whose last reply is final; subagents run inside them and get named on resume.
-    const busy = (id: string) => { const p = this.state.progress.find(x => x.sessionId === id); return !p || (p.state !== 'done' && p.state !== 'idle') || !!p.running?.length }
-    const chats = this.state.chats.filter(c => c.live && c.ai !== 'codex' && this.owned.has(c.sessionId) && busy(c.sessionId))
+    const chats = this.state.chats.filter(c => c.live && c.ai !== 'codex' && this.owned.has(c.sessionId) && this.cutOff(c.sessionId))
     for (const c of chats) this.retries.set(c.sessionId, { due: resumeAt, cwd: c.cwd, ...cutAgents(this.state.progress.find(p => p.sessionId === c.sessionId)), paused: true, at: now })
     this.saveRetries()
     this.state = { ...this.state, pause: { kind: due.kind, percent: Math.floor(due.percent), resumeAt, chats: chats.map(c => ({ sessionId: c.sessionId, ...(c.name ? { name: c.name } : {}) })) } }
@@ -481,7 +549,7 @@ export class HubService {
   /** Resume now (true) or cancel: either way the pause lifts and stays off until this reset. */
   endPause(resume: boolean, now = Date.now()): void {
     if (resume) this.ringPause(true)
-    this.pauseOff = this.state.pause?.resumeAt ?? now
+    this.resumed = laterOf(this.resumed, this.resumedNow(this.state.pause, this.state.limitsKept?.windows, now))
     for (const [id, r] of this.retries) if (r.paused && !r.ai) { if (resume) r.due = now; else this.retries.delete(id) }
     this.saveRetries()
     this.state = { ...this.state, pause: undefined }
@@ -489,19 +557,24 @@ export class HubService {
     this.emit(now)
   }
 
+  /** What a resume covers: the pause's own window, and every other one full right now. */
+  private resumedNow(p: LimitPause | undefined, windows: Limit[] | undefined, now: number): Resumed {
+    const full = (windows ?? []).map(w => ({ w, at: resetMs(w.resetsAt) })).filter(({ w, at }) => at > now && pauseDue([w], this.pauseAt(), resetMs, now, this.fiveHourAt()))
+    return laterOf(Object.fromEntries(full.map(({ w, at }) => [w.kind, at + 60_000])), p ? { [p.kind]: p.resumeAt ?? now } : {})
+  }
+
   /** Lifts the pause once its reset passed; the retries send the prompts. */
   pauseTick(now = Date.now()): void {
-    if (this.state.pause && now >= (this.state.pause.resumeAt ?? Infinity)) { this.ringPause(true); this.pauseOff = this.state.pause.resumeAt!; this.state = { ...this.state, pause: undefined }; this.saveLimits(); this.emit(now) }
+    if (this.state.pause && now >= (this.state.pause.resumeAt ?? Infinity)) { this.ringPause(true); this.resumed = laterOf(this.resumed, { [this.state.pause.kind]: this.state.pause.resumeAt! }); this.state = { ...this.state, pause: undefined }; this.saveLimits(); this.emit(now) }
     if (this.state.codexPause) { this.syncCodex(now); this.codexResetEarly(now) }
     const cp = this.state.codexPause
-    if (cp && now >= (cp.resumeAt ?? Infinity)) { this.ringPause(true, cp); this.codexOff = cp.resumeAt!; this.codexMine.clear(); this.state = { ...this.state, codexPause: undefined }; this.saveCodex(now); this.emit(now) }
+    if (cp && now >= (cp.resumeAt ?? Infinity)) { this.ringPause(true, cp); this.codexResumed = laterOf(this.codexResumed, { [cp.kind]: cp.resumeAt! }); this.codexMine.clear(); this.state = { ...this.state, codexPause: undefined }; this.saveCodex(now); this.emit(now) }
   }
 
   /** startPause for Codex windows: this window's busy Codex chats, held through codex-limits.json. */
   private startCodexPause(due: { kind: string; percent: number; resetsAt?: number }, now: number): void {
     const resumeAt = (due.resetsAt ?? now + RETRY_MS) + 60_000
-    const busy = (id: string) => { const p = this.state.progress.find(x => x.sessionId === id); return !p || (p.state !== 'done' && p.state !== 'idle') || !!p.running?.length }
-    const chats = this.state.chats.filter(c => c.live && c.ai === 'codex' && c.status !== 'idle' && this.codexOwns(c.sessionId) && busy(c.sessionId))
+    const chats = this.state.chats.filter(c => c.live && c.ai === 'codex' && !c.nemotron && c.status !== 'idle' && this.codexOwns(c.sessionId) && this.cutOff(c.sessionId))
     for (const c of chats) { this.retries.set(c.sessionId, { due: resumeAt, cwd: c.cwd, paused: true, at: now, ai: 'codex' }); this.codexMine.add(c.sessionId) }
     this.saveRetries()
     this.state = { ...this.state, codexPause: { kind: due.kind, percent: Math.floor(due.percent), resumeAt, chats: chats.map(c => ({ sessionId: c.sessionId, ...(c.name ? { name: c.name } : {}) })) } }
@@ -513,21 +586,22 @@ export class HubService {
   /** Codex can reset before the pause's resumeAt: once the paused window reads under pauseAt, resume now. */
   private codexResetEarly(now: number): void {
     const cp = this.state.codexPause
-    if (!cp || !this.codexOver(cp, now)) return
+    if (!cp || !this.resetEarly(cp, this.state.codexKept, now)) return
     this.state = { ...this.state, codexPause: { ...cp, resumeAt: now } }
     this.endCodexPause(true, now)
   }
 
-  private codexOver(p: LimitPause, now: number): boolean {
-    const kept = this.state.codexKept ?? [], w = kept.find(l => l.kind === p.kind)
+  /** The provider reset the window before the pause's resumeAt. */
+  private resetEarly(p: LimitPause, kept: Limit[] = [], now: number): boolean {
+    const w = kept.find(l => l.kind === p.kind)
     // Only a new window (later reset) counts: an old low reading from before the pause must not end it.
-    return !!w && p.resumeAt !== undefined && resetMs(w.resetsAt) > p.resumeAt && !pauseDue(kept, this.state.controls.switchboard.pauseAt === undefined ? 99 : this.state.controls.switchboard.pauseAt, resetMs, now)
+    return !!w && p.resumeAt !== undefined && resetMs(w.resetsAt) > p.resumeAt && !pauseDue(kept, this.pauseAt(), resetMs, now, this.fiveHourAt())
   }
 
-  /** endPause for the Codex pause; its pauseOff stays in codex-limits.json. */
+  /** endPause for the Codex pause; what it resumed stays in codex-limits.json. */
   endCodexPause(resume: boolean, now = Date.now()): void {
     if (resume) this.ringPause(true, this.state.codexPause)
-    this.codexOff = Math.max(this.codexOff, this.state.codexPause?.resumeAt ?? now)
+    this.codexResumed = laterOf(this.codexResumed, this.resumedNow(this.state.codexPause, this.state.codexKept, now))
     for (const [id, r] of this.retries) if (r.paused && r.ai === 'codex') { if (resume) r.due = now; else this.retries.delete(id) }
     this.saveRetries()
     this.codexMine.clear()
@@ -671,7 +745,7 @@ export class HubService {
     else if (!mirror) this.owned.add(id)
     const input = payload.tool_input as Record<string, unknown> | undefined
     if (payload.hook_event_name === 'PreToolUse' && payload.tool_name === 'Bash' && String(input?.command ?? '').includes('jev.py')) this.jevAsked.set(id, now)
-    const next = step(was, this.withEnded(payload, was), now)
+    const next = step(was, { ...this.withEnded(payload, was), paused: this.state.pause?.chats.some(c => c.sessionId === id) }, now)
     const rest = this.state.progress.filter(p => p.sessionId !== id)
     // A `claude -p` run (panel voters, benches) is no chat row: resuming it would leave an idle terminal. A phone chat is a row.
     const printOnly = () => !this.state.chats.some(c => c.sessionId === id) && printRun(tailOf(payload.transcript_path))
@@ -681,7 +755,11 @@ export class HubService {
     const said = `${str(payload.last_assistant_message) ?? ''} ${str(payload.error_details) ?? ''}`, codex = payload.ai === 'codex'
     if (payload.hook_event_name === 'StopFailure' && next?.limited && LIMITS.has(next.limited.error) && !codex) this.limitHit(said, now)
     if (payload.hook_event_name === 'StopFailure' && next?.limited && LIMITS.has(next.limited.error)) { if (!mirror && !printOnly() && (this.resumeOn() || (codex ? this.state.codexPause : this.state.pause))) { this.retries.set(id, { due: this.resetAt(now, codex ? said : undefined), cwd: payload.cwd, ...cutAgents(next), ...(codex ? { ai: 'codex' as const } : {}) }); this.saveRetries() } }
-    else if (!next?.limited && (payload.hook_event_name !== 'SessionEnd' || payload.reason === 'clear' || payload.reason === 'logout') && this.retries.delete(id)) this.saveRetries()
+    else if (!next?.limited && (payload.hook_event_name !== 'SessionEnd' || payload.reason === 'clear' || payload.reason === 'logout') && this.retries.has(id)) {
+      const r = this.retries.get(id)!
+      if (r.restarted) this.isBack(id, r.at)
+      this.retries.delete(id); this.saveRetries()
+    }
     // Claude Code can exit at the limit with no StopFailure: an end whose transcript stops on the limit error queues it too.
     // A closed tab or /exit is the user's.
     if (payload.hook_event_name === 'SessionEnd' && !mirror && !this.retries.has(id) && !this.handedOff.has(id) && !QUITS.has(String(payload.reason)) && (this.state.pause || (this.resumeOn() && this.outNow(now))) && endedOnLimit(tailOf(payload.transcript_path)) && !printOnly()) {
@@ -855,10 +933,12 @@ export class HubService {
         const file = str(b.file)?.slice(0, 400) ?? was?.file
         const next: SessionLive = {
           sessionId, cwd: str(b.cwd) ?? '', label: str(b.label), model: str(b.model),
-          tokens: num(b.tokens), compactAt: num(b.compactAt), limits: limitsOf(b.limits), costUsd: num(b.costUsd),
+          tokens: num(b.tokens), compactAt: num(b.compactAt), limits: limitsOf(b.limits), costUsd: num(b.costUsd), agents: stringsOf(b.agents),
           prompt: str(b.prompt)?.slice(0, 200) ?? was?.prompt, file, fileAt: file && file === was?.file ? was.fileAt : file ? now : undefined, at: now,
         }
         if (isTempDir(next.cwd)) return true
+        // A total that comes back after a restart (0, then the old sum) is not new spend.
+        this.spent += Math.max(0, (next.costUsd ?? 0) - (was?.costUsd || (next.costUsd ?? 0)))
         this.state = { ...this.state, live: [next, ...this.state.live.filter(s => s.sessionId !== sessionId)] }
         // Only a session's first post is the fresh chat; one already open in the folder is not.
         // A fresh chat that never posts leaves the old one in the list to close by hand.
@@ -920,7 +1000,7 @@ export class HubService {
         const name = this.state.chats.find(c => c.sessionId === sessionId)?.name
         // The close is armed by closeAfterFresh once the fresh chat's terminal exists, never here.
         // Held while a subagent of the chat runs; emit passes it on once none does.
-        const h: Handoff = { sessionId, cwd, note, ...(branch ? { branch } : {}), ...(task ? { task } : {}), ...(name ? { name } : {}), ...(plan ? { plan } : {}) }
+        const h: Handoff = { sessionId, cwd, note, ...(branch ? { branch } : {}), ...(task ? { task } : {}), ...(name ? { name } : {}), ...(plan ? { plan } : {}), ...(b.stopping === true ? { stopping: true as const } : {}) }
         // force: Kenneth asked for it, maybe in another window.
         if (b.force === true) this.forced.add(sessionId)
         this.waiting = [...this.waiting.filter(w => w.h.sessionId !== sessionId), { h, since: now }]
@@ -1162,21 +1242,73 @@ export class HubService {
     const list = this.inboxes.get(sessionId) ?? []
     this.inboxes.delete(sessionId)
     const r = this.retries.get(sessionId)
-    if (!r || now < r.due) return list
+    if (!r || (now < r.due && !r.tries)) return list
+    // It polls, so nothing cut it off, or it is back already.
+    if (r.restarted) this.isBack(sessionId, r.at)
     this.retries.delete(sessionId)
     this.saveRetries()
+    if (r.restarted) return list
     // Claude Code's own autoContinueAtUsageLimit sends one already; a second would run the turn twice. It knows nothing of subagents, so those still get a note.
     if (r.paused) return [...list, { kind: 'prompt', text: pauseText(r.agents), id: crypto.randomBytes(6).toString('hex') }]
     const text = this.state.keep.autoContinue ? (r.agents?.length ? `Switchboard: ${agentsNote(r.agents)}` : undefined) : continueText(r.agents)
     return text ? [...list, { kind: 'prompt', text, id: crypto.randomBytes(6).toString('hex') }] : list
   }
 
-  /** Due retries of chats with no live process and a quiet mod: dropped here, so the caller resumes each once. */
-  goneDue(live: (sessionId: string) => boolean, now = Date.now()): { sessionId: string; cwd: string; agents?: CutAgent[]; paused?: boolean; ai?: 'codex' }[] {
-    const out = [...this.retries].filter(([id, r]) => r.cwd && now >= r.due && !live(id) && now - (this.polled.get(id) ?? -Infinity) >= POLL_GONE_MS)
-    for (const [id] of out) this.retries.delete(id)
-    if (out.length) this.saveRetries()
-    return out.map(([sessionId, r]) => ({ sessionId, cwd: r.cwd!, ...(r.agents ? { agents: r.agents } : {}), ...(r.paused ? { paused: true } : {}), ...(r.ai ? { ai: r.ai } : {}) }))
+  /** Due retries of chats with no live process and a quiet mod: dropped here, so the caller resumes each once.
+   * After a crash the chats come back one a call, and none while hold: all at once would take the computer down again. */
+  goneDue(live: (sessionId: string, restarted: boolean) => boolean, now = Date.now(), hold = false): { sessionId: string; cwd: string; agents?: CutAgent[]; paused?: boolean; ai?: 'codex'; restarted?: 'busy' | 'idle' }[] {
+    const up = [...this.retries].filter(([id, r]) => r.restarted && (r.tries || now >= r.due) && live(id, true))
+    const due = [...this.retries].filter(([id, r]) => r.cwd && now >= r.due && !live(id, !!r.restarted) && now - (this.polled.get(id) ?? -Infinity) >= POLL_GONE_MS)
+    for (const [id, r] of up) { this.isBack(id, r.at); this.retries.delete(id) }
+    let next: (typeof due)[number] | undefined
+    for (const x of hold ? [] : due) {
+      const [id, r] = x
+      if (!r.restarted || next) continue
+      const got = this.isBack(id, r.at)
+      // Another window that had it open brings it back; no answer (a full disk) waits for the next tick.
+      if (got === false) this.retries.delete(id)
+      if (!got) continue
+      next = x
+      const tries = (r.tries ?? 0) + 1
+      // Kept until it shows as live, so a failed start or a second crash gets another try, three in all.
+      if (tries < 3) this.retries.set(id, { ...r, tries, due: now + BACK_MS, at: Date.now() + 1 })
+      else this.retries.delete(id)
+    }
+    const out = due.filter(x => !x[1].restarted || x === next)
+    for (const [id, r] of out) if (!r.restarted) this.retries.delete(id)
+    if (up.length || due.length) this.saveRetries()
+    return out.map(([sessionId, r]) => ({ sessionId, cwd: r.cwd!, ...(r.agents ? { agents: r.agents } : {}), ...(r.paused ? { paused: true } : {}), ...(r.ai ? { ai: r.ai } : {}), ...(r.restarted ? { restarted: r.restarted } : {}) }))
+  }
+
+  /** Tells every window that this chat is back since at: true when this one is first, false when another was. */
+  private isBack(sessionId: string, at = 0): boolean | undefined {
+    // Written again soon, so a crash after this one finds a newer list.
+    this.openNow.at = 0
+    return claimReopen(path.dirname(this.openFile!), sessionId, at)
+  }
+
+  /** Chats a crash took down still wait to come back. */
+  reopening(now = Date.now()): boolean {
+    return [...this.retries.values()].some(r => r.restarted && now >= r.due)
+  }
+
+  /** Saves this window's open chats for the next start; written when they change, and hourly so the file never looks old. */
+  noteOpen(chats: OpenChat[], now = Date.now()): void {
+    const text = JSON.stringify(chats)
+    if (!this.openFile || (text === this.openNow.text && now - this.openNow.at < 60 * 60_000)) return
+    this.openNow = { at: now, text }
+    try { writeJsonAtomic(this.openFile, { at: now, chats }) } catch (err) { log.warn('Open chats not kept:', err) }
+  }
+
+  /** The window closes by itself: its chats end with it, or live on through a reload. */
+  closeOpen(now = Date.now()): void {
+    const was = this.openFile && readOpen(this.openFile)
+    if (was) try { writeJsonAtomic(this.openFile!, { ...was, at: now, clean: true }) } catch { /* the next start checks what runs */ }
+  }
+
+  /** Folders of cut-off chats, any window's, that are not back yet. */
+  waitingFolders(): string[] {
+    return this.openFile ? waitingFolders(path.dirname(this.openFile)) : []
   }
 
   /** A chat handed to a fresh one: resuming it after the reset would run the task twice. */
@@ -1192,6 +1324,19 @@ export class HubService {
   /** Chats waiting on their reset: their to-do items stay theirs, since the resume keeps the id. */
   retryIds(): string[] {
     return [...this.retries.keys()]
+  }
+
+  /** retryIds of every window on this machine, from their files. */
+  allRetryIds(now = Date.now()): string[] {
+    const ids = new Set(this.retryIds())
+    // A window with no folder keeps no file of its own.
+    const dir = this.retriesFile ? path.dirname(this.retriesFile) : path.join(os.homedir(), '.claude', 'switchboard')
+    try {
+      for (const f of fs.readdirSync(dir)) if (/^retries-.*\.json$/.test(f)) try {
+        for (const [id, r] of Object.entries(JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')) as Record<string, { due?: unknown }>)) if (typeof r?.due === 'number' && now - r.due < PROGRESS_STALE_MS) ids.add(id)
+      } catch { /* mid-write or not JSON */ }
+    } catch { /* no folder yet */ }
+    return [...ids]
   }
 
   /** Whether the message box reaches this chat: a Codex chat through its tied terminal, a Claude chat through its polling mod. */

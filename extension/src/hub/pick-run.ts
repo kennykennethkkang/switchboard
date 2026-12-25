@@ -36,7 +36,7 @@ type RoleRule = { base: string; floor: string; ceil: string; eMin: Effort; eMax:
 const ROLES: Record<string, RoleRule> = {
   lead: { base: 'opus', floor: 'sonnet', ceil: 'fable', eMin: 'medium', eMax: 'max' },
   engineer: { base: 'sonnet', floor: 'haiku', ceil: 'fable', eMin: 'low', eMax: 'max' },
-  qa: { base: 'sonnet', floor: 'haiku', ceil: 'opus', eMin: 'medium', eMax: 'xhigh' },
+  qa: { base: 'sonnet', floor: 'sonnet', ceil: 'opus', eMin: 'medium', eMax: 'xhigh' },
   researcher: { base: 'haiku', floor: 'haiku', ceil: 'opus', eMin: 'medium', eMax: 'high' },
   Explore: { base: 'haiku', floor: 'haiku', ceil: 'sonnet', eMin: 'medium', eMax: 'medium' },
   designer: { base: 'opus', floor: 'sonnet', ceil: 'fable', eMin: 'medium', eMax: 'xhigh' },
@@ -117,8 +117,8 @@ export function pickRun(i: PickInput): RunPick {
   const f = scoreTask(i), { C, T } = f
   // Model: the role's base moved by C; fable only for the hardest (C >= 6).
   let m = clamp(at(LADDER, role.base) + (C <= -2 ? -1 : C <= 2 ? 0 : C <= 5 ? 1 : 2), at(LADDER, role.floor), at(LADDER, role.ceil))
-  // qa follows Kenneth's rule: opus for risk or shared state or a big diff, haiku for a small one, else sonnet.
-  if (name === 'qa') m = f.risk || f.shared || f.files >= 10 ? 2 : T <= 1 ? 0 : 1
+  // qa follows Kenneth's rule: opus for risk or shared state or a big diff, else its base model, sonnet at least from T 2.
+  if (name === 'qa') m = f.risk || f.shared || f.files >= 10 ? 2 : Math.min(2, Math.max(at(LADDER, role.base), T <= 1 ? 0 : 1))
   if (m === 3 && C < 6) m = 2
   // Effort from T, lifted by C, held to the role's range; max only for unattended work that is hard and wide.
   let e = T <= 0 ? 0 : T === 1 ? 1 : T <= 4 ? 2 : 3

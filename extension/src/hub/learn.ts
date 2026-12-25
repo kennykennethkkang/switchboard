@@ -8,6 +8,7 @@ import { createHash, randomUUID } from 'crypto'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
+import { gainOf, gainText, perItem } from '../../kit/skills/self-improve/scripts/gain.mjs'
 import { tryLock } from '../fs-utils'
 import { writeJsonAtomic } from '../hook-entries'
 import { createLogger } from '../logger'
@@ -45,10 +46,9 @@ type Results = { target?: unknown; judged?: Judged[]; verdict?: { baseline?: num
 const pc = (x: number) => `${Math.round(x * 100)}%`
 /** Same floor as self-improve.mjs MIN_APPROVED: a new version needs 30 passed checklist items. */
 export const MIN_APPROVED = 30
-/** Passes per checklist item; pass holds repeated runs back to back, items long each. */
-const perItem = (j: Judged) => { const n = j.items || j.pass.length, c = new Array<number>(n).fill(0); j.pass.forEach((p, i) => { if (p) c[i % n]++ }); return c }
 
-/** Applied only when the candidate's held-out pass rate is higher, no judged item lost passes beyond noise (2 fewer with 2+ runs, as in self-improve.mjs), it has 30 approved results, and the source still matches baseline. */
+/** Applied only when the candidate's held-out pass rate is higher, no judged item lost passes beyond noise (2 fewer with 2+ runs, as in self-improve.mjs), it has 30 approved results, the gain's 95% interval stays above zero, and the source still matches baseline.
+ * The gain comes from the judged rows, not verdict.gain: an older installed self-improve writes none. */
 export function betterOrNot(r: Results, baseline: string, source: string | undefined): { apply: boolean; why: string } {
   const no = (why: string) => ({ apply: false, why })
   const v = r.verdict
@@ -57,14 +57,18 @@ export function betterOrNot(r: Results, baseline: string, source: string | undef
   const side = (s: string) => new Map((r.judged ?? []).filter(j => j.side === s).map(j => [j.id, j]))
   const b = side('baseline'), c = side('candidate')
   if (!b.size || [...b.keys()].some(id => !c.has(id))) return no('candidate runs incomplete')
+  if (r.judged!.length !== 2 * b.size || [...b].some(([id, j]) => perItem(j).length !== perItem(c.get(id)!).length)) return no('judged rows do not pair up')
   const fewer = (id: string, j: Judged) => { const k = perItem(c.get(id)!), drop = Math.min(2, j.pass.length / (j.items || j.pass.length)); return perItem(j).some((n, i) => n - (k[i] ?? 0) >= drop) }
   const lost = [...new Set([...(v.regressed ?? []), ...[...b].filter(([id, j]) => fewer(id, j)).map(([id]) => id)])]
   if (lost.length) return no(`regressed on ${lost.join(', ')}`)
   const approved = [...c.values()].reduce((n, j) => n + j.pass.filter(Boolean).length, 0)
   if (approved < MIN_APPROVED) return no(`${approved} approved results, need ${MIN_APPROVED}`)
+  const gain = gainOf(Object.fromEntries(b), Object.fromEntries(c))
+  const why = `pass rate ${pc(v.baseline)} -> ${pc(v.candidate)}${gain ? gainText(gain) : ', no interval for the gain'}`
+  if (!(gain && gain.low > 0)) return no(why)
   if (source === undefined) return no('target not found in claude-mods')
   if (source !== baseline) return no('target changed since the run')
-  return { apply: true, why: `pass rate ${pc(v.baseline)} -> ${pc(v.candidate)}` }
+  return { apply: true, why }
 }
 
 const read = (f: string) => { try { return fs.readFileSync(f, 'utf8') } catch { return undefined } }

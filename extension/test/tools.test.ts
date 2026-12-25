@@ -5,7 +5,7 @@ import * as os from 'os'
 import * as path from 'path'
 import type { Installed } from '../src/hub/types'
 import { ask, askMode } from '../src/hub/projects'
-import { FLAGGED, clearIndefinite, isNoCodeMode, indefiniteOn, syncIndefinite, chatSettings, cleanName, handoffSettings, isNoRemote, nameNote, cleanProfile, defaultProfile as makeDefaultProfile, startProfile, profileSettings as makeProfileSettings, onDemandExtras, readProfiles, resumeSettingsArg, saveProfile, toolsNote, turnOn, uiSdkNote, withLibrary, TOOLS_NOTE, onlyKept } from '../src/hub/tools'
+import { FLAGGED, clearIndefinite, isNoCodeMode, indefiniteOn, syncIndefinite, chatSettings, cleanName, handoffSettings, isNoRemote, nameNote, cleanProfile, defaultProfile as makeDefaultProfile, startProfile, profileSettings as makeProfileSettings, onDemandExtras, readProfiles, resumeSettingsArg, saveProfile, savedProfiles, toolsNote, turnOn, uiSdkNote, withLibrary, TOOLS_NOTE, onlyKept } from '../src/hub/tools'
 
 askMode.file = path.join(os.tmpdir(), `ask-mode-${process.pid}.json`)
 const testClaude = path.join(os.tmpdir(), `tools-claude-${process.pid}`)
@@ -466,6 +466,15 @@ test('resume: library copies saved on in an old profile go off and out of the no
   assert.match(arg, /design-md\/mine\/DESIGN\.md, docs\/design\/raycast-DESIGN\.md\./)
   assert.doesNotMatch(arg, /airbnb|zapier/)
   assert.equal(readProfiles([id], dir)[id].assets!['design-md/airbnb/DESIGN.md'], false)
+})
+
+test('savedProfiles: a Codex row gets its loop back from disk, with the looks added', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-tools-')), id = '11111111-2222-4333-8444-555555555555'
+  saveProfile(id, { plugins: {}, skills: {}, indefinite: 5, budget: { autopilot: true } }, dir)
+  const got = savedProfiles([{ sessionId: id }, { sessionId: 'gone' }], [], dir)
+  assert.deepEqual(Object.keys(got), [id])
+  assert.equal(got[id].indefinite, 5)
+  assert.equal(got[id].budget?.autopilot, true)
 })
 
 test('withLibrary: a profile saved before the library gets every look, off; ones it has stay as set', () => {

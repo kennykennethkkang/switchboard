@@ -112,7 +112,10 @@ describe('merge back uncommitted worktree work', () => {
     assert.equal(r.fix[0].wt, wt)
     assert.match(r.fix[0].why, /clashes with main .*same lines in a\.txt/)
     // git gives the main path with forward slashes on Windows too.
-    assert.ok(fixUpPrompt(r.fix[0]).includes(`both ${main.split(path.sep).join('/')}/<file> and this worktree's <file>`))
+    const prompt = fixUpPrompt(r.fix[0]), at = main.split(path.sep).join('/')
+    assert.ok(prompt.includes(`both ${at}/<file> and this worktree's <file>`))
+    assert.ok(prompt.includes(`every other worktree in ${at}/.claude/worktrees that still holds main's old copy`))
+    assert.match(prompt, /If a chat is live in that worktree, message it the file list instead/)
     sh(main, 'checkout', '--', 'a.txt')
   })
 
@@ -247,23 +250,24 @@ describe('merge back uncommitted worktree work', () => {
     sh(main, 'checkout', '--', 'list.txt')
   })
 
-  it('settles release clashes: both changelog entries and the higher version', async () => {
+  it('settles release clashes: both changelog entries and the higher version of a package and a plugin', async () => {
     const pkg = (v: string) => `{\n  "name": "x",\n  "version": "${v}",\n  "license": "MIT"\n}\n`
     fs.writeFileSync(path.join(main, 'CHANGELOG.md'), '# Changelog\n\n## 1.0.0\n\n- first\n')
-    fs.writeFileSync(path.join(main, 'package.json'), pkg('1.0.0'))
+    fs.writeFileSync(path.join(main, 'package.json'), pkg('1.0.0')); fs.writeFileSync(path.join(main, 'plugin.json'), pkg('1.0.0'))
     sh(main, 'add', '.'); sh(main, 'commit', '-qm', 'release files')
     const wt = add('release')
     fs.writeFileSync(path.join(wt, 'CHANGELOG.md'), '# Changelog\n\n## 1.0.1\n\n- wt\n\n## 1.0.0\n\n- first\n')
-    fs.writeFileSync(path.join(wt, 'package.json'), pkg('1.0.1'))
+    fs.writeFileSync(path.join(wt, 'package.json'), pkg('1.0.1')); fs.writeFileSync(path.join(wt, 'plugin.json'), pkg('1.0.3'))
     fs.writeFileSync(path.join(main, 'CHANGELOG.md'), '# Changelog\n\n## 1.0.2\n\n- main\n\n## 1.0.0\n\n- first\n')
-    fs.writeFileSync(path.join(main, 'package.json'), pkg('1.0.2'))
+    fs.writeFileSync(path.join(main, 'package.json'), pkg('1.0.2')); fs.writeFileSync(path.join(main, 'plugin.json'), pkg('1.0.2'))
     const r = await gitOp(wt, { op: 'merge-back', confirmed: true }, undefined, false, idle)
     assert.equal(r.ok, true, r.text)
     assert.equal(fs.readFileSync(path.join(main, 'package.json'), 'utf8'), pkg('1.0.2'))
+    assert.equal(fs.readFileSync(path.join(main, 'plugin.json'), 'utf8'), pkg('1.0.3'))
     const log = fs.readFileSync(path.join(main, 'CHANGELOG.md'), 'utf8')
     assert.match(log, /- main/); assert.match(log, /- wt/); assert.doesNotMatch(log, /<{7}/)
     assert.ok(!fs.existsSync(wt))
-    sh(main, 'checkout', '--', 'CHANGELOG.md', 'package.json')
+    sh(main, 'checkout', '--', 'CHANGELOG.md', 'package.json', 'plugin.json')
   })
 
   it('still clashes on package.json when more than the version differs', async () => {

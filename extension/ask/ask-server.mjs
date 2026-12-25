@@ -168,6 +168,7 @@ async function readFooter(snapshot) {
     claudeLimits: readJson('.claude', 'switchboard', 'limits.json'),
     rateLimits: account?.rate_limits, codexLimits: readJson('.claude', 'switchboard', 'codex-limits.json'),
     ponytail: readPonytail(thread?.id),
+    model: thread?.model, context: thread?.usage?.context, loop: readJson('.claude', 'switchboard', 'indefinite.json')?.[thread?.id],
     mods: [...(Array.isArray(guard) ? guard : []), 'chat-wait', 'side-pane', 'smart-select'], now: Date.now(),
   })
 }
@@ -355,7 +356,7 @@ async function todo(msg) {
   if (add ? !s(a.text) : !s(a.id) && !s(a.text)) return reply(msg.id, add ? 'Not added: text is empty.' : 'Not changed: give the id or text of the item.', true)
   const win = findWindow()
   if (!win) return reply(msg.id, 'Switchboard is not running here, so the to-do was not changed.', true)
-  const body = { op: add ? 'add' : 'done', cwd: s(a.project) ?? process.env.CLAUDE_PROJECT_DIR ?? process.cwd(), text: s(a.text), id: add ? undefined : s(a.id), before: add ? s(a.before_id) ?? s(a.before_text) : undefined, session: sessionId(msg) || undefined }
+  const body = { op: add ? 'add' : 'done', cwd: s(a.project) ?? process.env.CLAUDE_PROJECT_DIR ?? process.cwd(), text: s(a.text), id: add ? undefined : s(a.id), before: add ? s(a.before_id) ?? s(a.before_text) : undefined, beforeId: add ? s(a.before_id) : undefined, session: sessionId(msg) || undefined }
   const r = await fetch(`http://127.0.0.1:${win.port}/hub/todo?token=${encodeURIComponent(win.hubToken)}`, { method: 'POST', body: JSON.stringify(body), signal: AbortSignal.timeout(5000) })
   const text = await r.text()
   return r.ok ? reply(msg.id, text) : reply(msg.id, `Not changed: ${text || `status ${r.status}`}`, true)

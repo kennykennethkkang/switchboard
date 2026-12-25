@@ -3,8 +3,9 @@ import type { CourtColors as C } from '@/lib/skins'
 import { bakeOnce, cloud, ell, glowAt, lantern, puff, puffs, rect, ridgeBand, tile, type G } from '../board-art'
 import type { ArtKit, Realm } from './types'
 
+const CODEX: Realm = { top: '#2a3550', rim: '#48608e', dk: '#141b2c', hi: '#5ad1ff', glow: '#c4f2ff' }
 export const REALM: Record<string, Realm> = {
-  codex: { top: '#2a3550', rim: '#48608e', dk: '#141b2c', hi: '#5ad1ff', glow: '#c4f2ff' },
+  codex: CODEX, nemotron: CODEX,
   jev: { top: '#3b2d5e', rim: '#6c55a6', dk: '#1d1533', hi: '#b6f26e', glow: '#e6ffc4' },
   perplexity: { top: '#0e4a50', rim: '#1f8a92', dk: '#072a2e', hi: '#7ff0e6', glow: '#d8fffa' },
   gemini: { top: '#232a6e', rim: '#4b5fd0', dk: '#121640', hi: '#a9c1ff', glow: '#fff3c4' },

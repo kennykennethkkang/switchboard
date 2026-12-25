@@ -84,12 +84,19 @@ const WIN = process.platform === 'win32'
 const live = new Map() // process -> its run folder
 function killTree(p, cwd) {
   if (WIN) { spawnSync('taskkill', ['/pid', String(p.pid), '/t', '/f']); return }
-  const rows = (spawnSync('ps', ['-axo', 'pid=,ppid='], { encoding: 'utf8' }).stdout || '').trim().split('\n').map(l => l.trim().split(/\s+/).map(Number))
-  // a background child whose shell has ended hangs under launchd or init: find it by its working folder
-  const lost = cwd ? (spawnSync('lsof', ['-a', '-d', 'cwd', '-u', String(process.getuid()), '-Fpn'], { encoding: 'utf8' }).stdout || '').split(/^p/m).filter(s => s.split('\n').some(l => l === `n${cwd}` || l.startsWith(`n${cwd}/`))).map(s => parseInt(s)).filter(id => rows.some(r => r[0] === id && r[1] === 1)) : []
-  const pids = [p.pid, ...lost]
-  for (const id of pids) pids.push(...rows.filter(r => r[1] === id).map(r => r[0]))
-  for (const id of [-p.pid, ...pids]) try { process.kill(id, 'SIGKILL') } catch {}
+  const seen = new Set()
+  // a child started after the ps read is missed by that pass, so look again until nothing new turns up
+  for (let pass = 0; pass < 5; pass++) {
+    const rows = (spawnSync('ps', ['-axo', 'pid=,ppid='], { encoding: 'utf8' }).stdout || '').trim().split('\n').map(l => l.trim().split(/\s+/).map(Number))
+    // a background child whose shell has ended hangs under launchd or init: find it by its working folder
+    const lost = cwd ? (spawnSync('lsof', ['-a', '-d', 'cwd', '-u', String(process.getuid()), '-Fpn'], { encoding: 'utf8' }).stdout || '').split(/^p/m).filter(s => s.split('\n').some(l => l === `n${cwd}` || l.startsWith(`n${cwd}/`))).map(s => parseInt(s)).filter(id => rows.some(r => r[0] === id && r[1] === 1)) : []
+    const pids = [...new Set([p.pid, ...seen, ...lost])]
+    for (const id of pids) pids.push(...rows.filter(r => r[1] === id && !pids.includes(r[0])).map(r => r[0]))
+    const fresh = pids.filter(id => !seen.has(id))
+    for (const id of [-p.pid, ...fresh]) try { process.kill(id, 'SIGKILL') } catch {}
+    if (!fresh.length) return
+    for (const id of fresh) seen.add(id)
+  }
 }
 function track(p, ms, onTimeout, runDir) {
   const cwd = runDir && fs.realpathSync(runDir)
@@ -115,13 +122,15 @@ export const runEnv = (extra = {}, from = process.env) => ({ ...Object.fromEntri
   /^(ANTHROPIC|CLAUDE|OPENAI|CODEX)_/.test(k) || !/(SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|_KEY$|^AWS_)/i.test(k))), ...extra })
 
 // Load guard: hold new claude runs while the Mac is overloaded (1-minute load over 2x cores).
+let held = 0
+const loadNow = () => `(${os.loadavg()[0].toFixed(0)} on ${os.cpus().length} cores)`
 async function loadOk() {
   let told = false
   while (os.loadavg()[0] > os.cpus().length * 2) {
-    if (!told) { console.error(`held for load (${os.loadavg()[0].toFixed(0)} on ${os.cpus().length} cores)`); told = true }
+    if (!told) { console.error(`held for load ${loadNow()}`); told = true; held++ }
     await new Promise(r => setTimeout(r, 15e3))
   }
-  if (told) console.error('load dropped, going on')
+  if (told) { held--; console.error('load dropped, going on') }
 }
 
 // input goes over stdin so big judge prompts never hit the argv limit
@@ -343,6 +352,8 @@ function report() {
 
 if (IS_MAIN) {
 for (const [sig, code] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]]) process.on(sig, () => { for (const [p, cwd] of live) killTree(p, cwd); process.exit(code) })
+// Switchboard stops a background job after 30 minutes with no output
+setInterval(() => console.error(`still going: ${held} held for load${held ? ` ${loadNow()}` : ''}, ${live.size} running`), 600e3).unref()
 fs.mkdirSync(OUT, { recursive: true })
 fs.mkdirSync(RUNS, { recursive: true })
 // --rescore re-judges finished rubric runs from their kept run dirs, no new sessions

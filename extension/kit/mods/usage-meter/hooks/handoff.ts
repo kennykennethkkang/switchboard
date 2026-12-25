@@ -1,10 +1,9 @@
 import type { EngineInterface } from 'claude-code'
 import { creditsIn, jevRun, keepOf, readNote, settle, start } from './feed'
-import { decisions } from './handoff-note'
-import type { Summary, Task } from './handoff-note'
+import { LISTS, type Summary, type Task } from './handoff-note'
 import { branchFor, planWords, words } from './branch-name'
 import { fetchSoon, norm, post } from './hub'
-import { indefiniteOn } from './indefinite'
+import { indefiniteOn, typedStop } from './indefinite'
 import { holding } from './limits'
 import { level } from './model'
 import { redact } from './redact'
@@ -69,6 +68,8 @@ export const freshStart = (note: string) => `Read ${note} fully before acting. R
 export const FRESH = /^Continue from (.+?\.md): read it first/
 export const ERRORS_KEPT = 3
 export const ERROR_MAX = 500
+/** The last errors, a repeated one once. */
+export const keepError = (errors: string[], e: string) => [...errors.filter(x => x !== e), e].slice(-ERRORS_KEPT)
 export const errorEntry = (tool: string, text: string) => `${tool}: ${redact(text).slice(0, ERROR_MAX)}${text.length > ERROR_MAX ? ' (truncated, see transcript)' : ''}`
 // This mod's own prompts start so; they are no requests of the user's.
 export const OWN = 'Switchboard: '
@@ -78,8 +79,8 @@ export const pausePrompt = (shells: Shell[]) => [
   'SendMessage each running subagent to stop new edits, leave its files type-clean and report done vs not done; wait for the reports, and TaskStop only one that does not answer.',
   shells.length ? `Stop these background shells with TaskStop before you end: ${shells.map(x => `${x.id} (${x.command})`).join(', ')}.` : 'Stop any background shell you started with TaskStop before you end.',
   'Update the task list so every open task has its real status; mark one completed only if a check proved it.',
-  'Then end your reply with these lines and nothing after them:',
-  'Goal: <the goal in one line>', 'Tests: <last test command and its result, or not run>', 'Decisions:', '- <pick>: <why>', 'Next: <the next action>',
+  'Then end your reply with these lines and nothing after them. The fresh chat knows only what they say, so name real paths, numbers and names; one "- " line per item, up to 700 words, no keys or passwords:',
+  'Goal: <the goal in one line>', ...LISTS.flatMap(([, line, row]) => [`${line}:`, row]), 'Tests: <last test command and its result, or not run>', 'Next: <the next action>',
 ].join('\n')
 export const stagesRule = (id: string) => `Advanced mode is on for this project: for a multi-step task, follow the \`stages\` skill and keep each step in its stage folder under .switchboard/stages/; this chat's id is ${id}.`
 export const ASK_RULE = 'When you need the user to answer or act, ask with the AskUserQuestion tool so it pops up in the terminal and Switchboard. Never end a turn with open tasks you can do yourself.'
@@ -157,6 +158,13 @@ export async function checkFresh($: EngineInterface) {
   await $.prompt.submit({ text: `Switchboard: these open tasks from ${path} are not in your task list yet. Recreate each with the task tools now: ${missing.join('; ')}` })
 }
 export function liveAgents($: EngineInterface) { return Promise.resolve().then(() => $.agent.list()).then(list => list.filter(a => LIVE.has(a.status))).catch(() => []) }
+/** git's own answer: in a worktree .git is a file, so .git/HEAD cannot be read. */
+export async function branchOf($: EngineInterface, cwd: string): Promise<string | undefined> {
+  try {
+    const r = await $.process.run(['git', 'branch', '--show-current'], { cwd, timeoutMs: 5_000 })
+    return (r.exitCode === 0 && r.stdout.trim()) || undefined
+  } catch { return undefined }
+}
 /** Subagents and shells still at work, each with where its output is, and the working tree's changes; either may be out of reach (a test, no git). */
 export async function whatIsLive($: EngineInterface, cwd: string, subagents: string) {
   const running = [
@@ -186,13 +194,13 @@ export async function handoff($: EngineInterface, force: boolean) {
     const kept = force && done ? await keepOf($) : undefined
     if (kept) await fetchSoon($, `http://127.0.0.1:${kept.home.port}/hub`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token: kept.home.token, kind: 'handoff', sessionId: id, cwd, note: done, force: true }),
+      body: JSON.stringify({ token: kept.home.token, kind: 'handoff', sessionId: id, cwd, note: done, force: true, ...((await typedStop($).catch(() => false)) ? { stopping: true } : {}) }),
     })
     return
   }
   const kept = await keepOf($)
   if (!kept || (!force && kept.keep.onFull !== 'fresh')) return
-  const { home, keep } = kept
+  const { home, keep } = kept, stopping = await typedStop($).catch(() => false)
   const now = await $.clock.now()
   if (!force && st.handoffFailedAt !== undefined && now - st.handoffFailedAt < HANDOFF_RETRY_MS) return
   feed.handedOff = id
@@ -209,7 +217,7 @@ export async function handoff($: EngineInterface, force: boolean) {
   await $.fs.write(path, note)
   const sent = await fetchSoon($, `http://127.0.0.1:${home.port}/hub`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ token: home.token, kind: 'handoff', sessionId: id, cwd, note: path, plan: planPath, task: firstTask, branch: keep.freshBranch ? branchFor(planPath, firstTask, new Date(now)) : undefined, ...(force ? { force: true } : {}) }),
+    body: JSON.stringify({ token: home.token, kind: 'handoff', sessionId: id, cwd, note: path, plan: planPath, task: firstTask, branch: keep.freshBranch ? branchFor(planPath, firstTask, new Date(now)) : undefined, ...(force ? { force: true } : {}), ...(stopping ? { stopping } : {}) }),
   })
   // No successor opened: keep working, and the next settle or hub ask tries again.
   if (!sent?.ok) {

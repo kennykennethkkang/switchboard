@@ -285,6 +285,15 @@ describe('CodexRolloutParser rate limits', () => {
     return got
   }
 
+  it('ignores OpenAI limits in Switchboard provider sessions', () => {
+    for (const model_provider of ['switchboard_nvidia', 'switchboard_ollama']) {
+      const parser = new CodexRolloutParser({ emit: () => {}, elapsed: () => 0, limits: () => assert.fail('unexpected limit') })
+      const state = createCodexRolloutState()
+      parser.processLine(JSON.stringify({ type: 'session_meta', payload: { model_provider } }), state)
+      parser.processLine(line({ primary: { used_percent: 99, window_minutes: 300 } }), state)
+    }
+  })
+
   it('maps windows by window_minutes to codex kinds', () => {
     const got = run(line({ limit_id: 'codex', primary: { used_percent: 40, window_minutes: 300, resets_at: 1794494830 }, secondary: { used_percent: 6, window_minutes: 10080, resets_at: 1795081630 } }))
     assert.deepEqual(got, [[

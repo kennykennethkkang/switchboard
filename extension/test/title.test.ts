@@ -21,6 +21,10 @@ test('titleFor: model answer when it comes, fallback when it fails or is slow', 
   assert.equal(await titleFor('fix the login loop', () => new Promise(r => setTimeout(() => r('Late'), 50)), 10), 'Fix the login loop')
 })
 
+test('titleFor: with nobody to ask, the name comes from the goal alone', async () => {
+  assert.equal(await titleFor('fix the login loop', undefined), 'Fix the login loop')
+})
+
 test('titleFor: hands its wait to ask, so the model call can die with it', async () => {
   let got: number | undefined
   await titleFor('fix it', async (_p, ms) => { got = ms; return 'Fix it' }, 1234)

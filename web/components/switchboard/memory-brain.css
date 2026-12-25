@@ -1,7 +1,7 @@
 /* Brain panels round the memory map. Tokens only (look.ts panel and caps inline), so each look restyles them. */
 .mem.mk.mm.c1[open] { grid-template-rows: auto auto minmax(0, 1fr) auto auto; }
 /* the stage keeps the map row while the strip and deck come and go */
-.mm.c1 > .c1-space { grid-row: 3; }
+.mm.c1 > .c1-space { grid-area: 3 / 1; }
 
 .br-stats { display: flex; margin: 0; padding: 0 16px; border-bottom: 1px solid var(--hub-hair); background: var(--hub-surface); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 .br-stats::-webkit-scrollbar { display: none; }
@@ -63,6 +63,8 @@
 @media (pointer: coarse) {
   .br-list button, .br-run button, .br-tuck { min-height: 44px; }
 }
+/* the row keeps its text baseline, so padding centers it in the 44px */
+@media (pointer: coarse), (max-width: 760px) { .br-run button { padding-block: 13px; } }
 /* narrower: the deck scrolls sideways so it keeps its height */
 @media (max-width: 1080px) {
   .br-deck { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(280px, 1fr); overflow-x: auto; overscroll-behavior-x: contain; }
@@ -78,6 +80,14 @@
   .br-chart { height: 84px; }
   .br-tick { padding-left: 12px; gap: 8px; }
   .br-tick-h { display: none; }
+}
+/* open panels leave room for the Legend and a one-row zoom; a short screen opens them over the map instead */
+@media (max-width: 760px) and (min-height: 520.02px) {
+  .mem.mk.mm.c1[open] { grid-template-rows: auto auto minmax(86px, 1fr) auto auto; }
+  .mm.c1:has(.br-deck:not([hidden])) .mm-legend { max-width: calc(100% - 170px); }
+  .mm.c1:has(.br-deck:not([hidden])) .mm-legend ul { grid-template-columns: auto; }
+  .mm.c1:has(.br-deck:not([hidden])) .mm-zoom { grid-auto-flow: column; }
+  .mm.c1:has(.br-deck:not([hidden])) .mm-zoom button + button { border-top: 0; border-left: 1px solid rgba(255, 255, 255, 0.1); }
 }
 
 @media (max-width: 480px) {
@@ -97,3 +107,10 @@
 .br-list button { border-radius: 8px; }
 .br-tuck { border-color: var(--ion-edge, var(--hub-hair)); border-radius: 10px; }
 
+/* short screen (a phone on its side): the deck opens over the map, so the map keeps its height */
+@media (max-height: 520px) {
+  .br-deck { grid-area: 3 / 1; align-self: end; z-index: 4; max-height: 100%; overflow-y: auto; background: var(--hub-surface); }
+  .mm.c1:has(.br-deck:not([hidden])) :is(.mm-zoom, .mm-legend) { visibility: hidden; }
+  .mm-zoom { grid-auto-flow: column; }
+  .c1-space .mm-zoom button + button { border-top: 0; border-left: 1px solid rgba(255, 255, 255, 0.1); }
+}

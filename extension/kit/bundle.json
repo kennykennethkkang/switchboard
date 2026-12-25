@@ -1,5 +1,6 @@
 {
-  "rulesVersion": "2026-12-23T00:37:03Z",
+  "rulesVersion": "2026-12-24T07:17:21Z",
+  "rulesSha": "d9cb32bc3244",
   "generic": true,
   "history": {
     "Explore.md": [
@@ -27,7 +28,8 @@
       "37608419bfda",
       "b8b6828d846f",
       "450571719eca",
-      "e23c02300e62"
+      "e23c02300e62",
+      "92b4e573e071"
     ],
     "engineer.md": [
       "f067ddefd984",

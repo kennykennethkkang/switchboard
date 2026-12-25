@@ -79,7 +79,7 @@ export const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max']
 const ROLES: Record<string, { base: string; floor: string; ceil: string; eMin: string; eMax: string }> = {
   lead: { base: 'opus', floor: 'sonnet', ceil: 'fable', eMin: 'medium', eMax: 'max' },
   engineer: { base: 'sonnet', floor: 'haiku', ceil: 'fable', eMin: 'low', eMax: 'max' },
-  qa: { base: 'sonnet', floor: 'haiku', ceil: 'opus', eMin: 'medium', eMax: 'xhigh' },
+  qa: { base: 'sonnet', floor: 'sonnet', ceil: 'opus', eMin: 'medium', eMax: 'xhigh' },
   researcher: { base: 'haiku', floor: 'haiku', ceil: 'opus', eMin: 'medium', eMax: 'high' },
   Explore: { base: 'haiku', floor: 'haiku', ceil: 'sonnet', eMin: 'medium', eMax: 'medium' },
   designer: { base: 'opus', floor: 'sonnet', ceil: 'fable', eMin: 'medium', eMax: 'xhigh' },
@@ -87,8 +87,10 @@ const ROLES: Record<string, { base: string; floor: string; ceil: string; eMin: s
   growth: { base: 'opus', floor: 'sonnet', ceil: 'opus', eMin: 'medium', eMax: 'high' },
 }
 export const pickable = (role: string) => role in ROLES
-export function roleModels(role: string) {
-  const { floor, ceil } = ROLES[Object.hasOwn(ROLES, role) ? role : 'lead']!
+/** The models a learned pick may choose; qa's start at its role file's. */
+export function roleModels(role: string, base: string) {
+  const { floor: low, ceil } = ROLES[Object.hasOwn(ROLES, role) ? role : 'lead']!
+  const floor = role === 'qa' ? base : low
   return LADDER.slice(level(floor), level(ceil) + 1)
 }
 const HARD = [
@@ -171,7 +173,7 @@ export function pickRun(t: PickInput): RunPick {
   const T = Math.max(scope, f.size) + (f.verify && !f.easy ? 2 : 0) + (f.risk ? 2 : 0) + (f.parts >= 3 ? 2 : 0) + (t.unattended ? 1 : 0) + Math.min(2, t.sentBack ?? 0) - (f.easy ? 1 : 0)
   const step = C <= -2 ? -1 : C <= 2 ? 0 : C <= 5 ? 1 : 2
   let m = clampTo(at(LADDER, base) + step, at(LADDER, role.floor), at(LADDER, role.ceil))
-  if (t.role === 'qa') m = f.risk || f.shared || f.files >= 10 ? 2 : T <= 1 ? 0 : 1
+  if (t.role === 'qa') m = f.risk || f.shared || f.files >= 10 ? 2 : Math.min(2, Math.max(at(LADDER, base), T <= 1 ? 0 : 1))
   if (m === 3 && C < 6) m = 2
   let e = T <= 0 ? 0 : T === 1 ? 1 : T <= 4 ? 2 : 3
   if (C >= 3) e = Math.max(e, 1)

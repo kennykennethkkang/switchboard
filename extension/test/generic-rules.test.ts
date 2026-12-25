@@ -51,6 +51,56 @@ describe('build stamp', () => {
   })
 })
 
+describe('the rules version in the bundle', () => {
+  const { bundleKit } = require('../esbuild.js') as { bundleKit: (src: string, out: string) => void }
+  const fs = require('fs') as typeof import('fs')
+  const os = require('os') as typeof import('os')
+  const path = require('path') as typeof import('path')
+  const DAY1 = new Date('2026-01-01T00:00:00Z'), DAY2 = new Date('2026-01-02T00:00:00Z')
+
+  function kit() {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'kit-')), src = path.join(root, 'src'), out = path.join(root, 'out')
+    const put = (name: string, text: string, at: Date) => {
+      const p = path.join(src, name)
+      fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, text); fs.utimesSync(p, at, at)
+    }
+    const build = () => { bundleKit(src, out); return JSON.parse(fs.readFileSync(path.join(out, 'bundle.json'), 'utf8')).rulesVersion as string }
+    put('rules.md', 'Kenneth: one', DAY1); put('rules/tests.md', 'Run them.', DAY1); put('agents/qa.md', 'Check it.', DAY1)
+    return { root, src, out, put, build }
+  }
+
+  for (const [name, text] of [['rules.md', 'Kenneth: two'], ['rules/tests.md', 'Run them all.']]) {
+    it(`is new when a merge already brought the new ${name} into the bundle`, () => {
+      const k = kit()
+      assert.equal(k.build(), '2026-01-01T00:00:00Z')
+      k.put(name, text, DAY2)
+      const merged = genericRules(text)
+      fs.writeFileSync(path.join(k.out, name), name === 'rules.md' ? `${merged}\n\n${GENERIC}\n` : merged)
+      assert.equal(k.build(), '2026-01-02T00:00:00Z')
+      fs.rmSync(k.root, { recursive: true, force: true })
+    })
+  }
+
+  it('stays when the text did not change', () => {
+    const k = kit()
+    k.build()
+    k.put('rules.md', 'Kenneth: one', DAY2)
+    assert.equal(k.build(), '2026-01-01T00:00:00Z')
+    fs.rmSync(k.root, { recursive: true, force: true })
+  })
+
+  it('moves on when the text changed but no file time did', () => {
+    const k = kit()
+    const first = k.build()
+    fs.rmSync(path.join(k.src, 'rules', 'tests.md'))
+    const second = k.build()
+    assert.ok(second > first, second)
+    k.put('rules.md', 'Kenneth: an old backup', new Date('2025-01-01T00:00:00Z'))
+    assert.ok(k.build() >= second)
+    fs.rmSync(k.root, { recursive: true, force: true })
+  })
+})
+
 describe('own skills in the bundle', () => {
   const { bundleSkills } = require('../esbuild.js') as { bundleSkills: (src: string, out: string, own: string[]) => void }
   const fs = require('fs') as typeof import('fs')

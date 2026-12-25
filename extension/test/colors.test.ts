@@ -6,17 +6,20 @@ import * as path from 'path'
 import { spawn } from 'child_process'
 import { PALETTE, assignColors, titleBar, windowColors } from '../src/hub/colors'
 
-/** Another window: holds file's lock until go() is called, then writes body and lets go. Resolves once it holds the lock.
- * Not on a timer: withLock gives up after 100 ms, and a 50 ms hold left a stalled child too little room under the full suite. */
+/** Another window: holds file's lock until 50 ms after go(), then writes body and lets go. Resolves once it holds the lock.
+ * The hold makes a write that skips the wait lose. Slow the clock first: withLock gives up after 100 ms. */
 async function otherWindow(file: string, body: string) {
   const lock = `${file}.lock`, go = `${file}.go`
-  const child = spawn(process.execPath, ['-e', `const fs=require('fs');const [l,f,b,g]=process.argv.slice(1);fs.writeFileSync(l,'x',{flag:'wx'});const i=setInterval(()=>{if(!fs.existsSync(g))return;clearInterval(i);fs.writeFileSync(f,b);fs.rmSync(l)},1)`, lock, file, body, go])
+  const child = spawn(process.execPath, ['-e', `const fs=require('fs');const [l,f,b,g]=process.argv.slice(1);fs.writeFileSync(l,'x',{flag:'wx'});const i=setInterval(()=>{if(!fs.existsSync(g))return;clearInterval(i);setTimeout(()=>{fs.writeFileSync(f,b);fs.rmSync(l)},50)},1)`, lock, file, body, go])
   while (!fs.existsSync(lock)) await new Promise(r => setTimeout(r, 5))
   return { exited: new Promise(r => child.on('exit', r)), go: () => fs.writeFileSync(go, '') }
 }
 
 describe('window colors', () => {
-  it('waits for another window\'s write instead of losing it', async () => {
+  it('waits for another window\'s write instead of losing it', async t => {
+    // withLock's 100 ms limit reads Date.now, and a busy Mac can hold the child up for longer. At a hundredth of the speed it waits up to 10 s.
+    const real = Date.now, start = real()
+    t.mock.method(Date, 'now', () => start + (real() - start) / 100)
     const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'colors-')), 'colors.json')
     const { exited: done, go } = await otherWindow(file, JSON.stringify({ '/a': 'violet' }))
     go()

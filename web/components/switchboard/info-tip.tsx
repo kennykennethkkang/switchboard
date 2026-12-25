@@ -1,5 +1,5 @@
 'use client'
-import { INFO_ROWS, NEW_CHAT_INFO, type InfoKey } from '@/lib/new-chat-info'
+import { NEW_CHAT_INFO, infoRows, type InfoKey } from '@/lib/new-chat-info'
 import { useEscape, usePopover } from './use-popover'
 
 /** Keeps an open card inside the dialog around it: shifted sideways, and above its button when there is no room below. */
@@ -24,7 +24,7 @@ export function InfoTip({ k, end }: { k: InfoKey; end?: boolean }) {
       {p.open && <div ref={keepInside} id={p.id} role="tooltip" className={end ? 'hub-tip nc-info-end' : 'hub-tip'}>
         <div className="nc-info-card">
           <b>{info.title}</b>
-          <dl>{INFO_ROWS.map(([t, row]) => info[row] && <div key={row}><dt>{t}</dt><dd>{info[row]}</dd></div>)}</dl>
+          <dl>{infoRows(info).map(([t, line]) => <div key={t}><dt>{t}</dt><dd>{line}</dd></div>)}</dl>
         </div>
       </div>}
     </span>
