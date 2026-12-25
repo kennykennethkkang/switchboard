@@ -23,17 +23,6 @@
    "stopped": true
   },
   {
-   "id": "48fd7953",
-   "text": "Phone (from chat 'Instagram reel switchboard integration'): the 'Research finished' notice (.rl-toast-host in research-library.css) covers the last rows above the tab bar until closed. Make it auto-dismiss or leave room under it on touch phones. Coordinate with any running research chat that holds research files.",
-   "at": 1797021720837,
-   "from": "7fd8a271-388c-404f-9bd2-ba5e3623d27b",
-   "name": "Instagram reel switchboard integration",
-   "short": "Phone (from chat 'Instagram reel switchboard integration'):",
-   "run": 315,
-   "auto": true,
-   "stopped": true
-  },
-  {
    "id": "68dcd1f9",
    "text": "When a Codex chat next hits its usage limit (read ~/.claude/switchboard/codex-limits.json percentUsed first; under 90% means not yet, end without changes), check Switchboard 0.21.267 live: the Codex card shows the limit warning with the Codex reset, the chat gets its continue about a minute after the reset, the Codex pause banner shows at the pause threshold, and the guard in ~/.codex/switchboard-guard holds only the paused chats (codex-limits.json pause.chats). From chat 'To-do 331' (release 0.21.267); change note .switchboard/changes/2026-12-12-to-do-331-release-0-21-267.md.",
    "at": 1797116467579,
@@ -168,10 +157,10 @@
    "id": "1a0ece05",
    "text": "Approve before applying: risk-assess skill, repo with no commits (from Learn AAR of 1abac777). Proof, two chats: 1abac777 (autopilot-scratch, 2026-12-25) and c2dacd4e (Clearcard autopilot, /tmp/ap-score, 2026-12-21) both got \"Invalid base ref: HEAD\"; in c2dacd4e --base <tree id> then scored normally with no commit. Target: Switchboard/extension/kit/skills/risk-assess/SKILL.md (this skill has no folder in claude-mods). Add after the paragraph that starts \"In a worktree that also holds main's uncommitted files\": \"In a repo with no commits the script exits 2 with `Invalid base ref: HEAD`. When `git log -1` fails, save a base before the first edit: `GIT_INDEX_FILE=/tmp/<name>-index git add -A`, then `GIT_INDEX_FILE=/tmp/<name>-index git write-tree` prints a tree id. After the edits run the same `git add -A` again, then the script with the same `GIT_INDEX_FILE` and `--base <tree id>`. No commit is needed.\" Before applying: run that exact sequence once in a mktemp repo with no commits; the tree base and the temporary index were each proven alone, not together.",
    "at": 1798205185122,
-   "from": "64ac65df-ade2-4221-bd32-8abdece416ae",
-   "short": "Approve before applying:",
    "chat": "6ce6d4c3-2a50-4170-ba95-711ddea7d1cb",
    "host": "62903adf5e340f87",
+   "from": "64ac65df-ade2-4221-bd32-8abdece416ae",
+   "short": "Approve before applying:",
    "run": 445,
    "auto": true
   }
@@ -1117,7 +1106,8 @@
   "c72ff51a": 1798172762971,
   "7f8601f3": 1798174524957,
   "04f970aa": 1798174525274,
-  "cdx1": 1798184998539
+  "cdx1": 1798184998539,
+  "48fd7953": 1798209307948
  },
  "order": {
   "ids": [
@@ -1134,7 +1124,42 @@
  },
  "seq": 445,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "2d023cd6",
+   "text": "Change notes and design rounds stay on the computer that wrote them.",
+   "at": 1798202666572,
+   "chat": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
+   "host": "62903adf5e340f87",
+   "from": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
+   "name": "3hr Autopilot Windows device sync",
+   "why": "later",
+   "short": "Sync change notes and design rounds across computers"
+  },
+  {
+   "id": "ea777e82",
+   "text": "Perplexity and Firecrawl do not start on Windows yet.",
+   "at": 1798203672799,
+   "chat": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
+   "host": "62903adf5e340f87",
+   "from": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
+   "name": "3hr Autopilot Windows device sync",
+   "why": "later"
+  }
+ ],
  "ticked": [
+  {
+   "id": "48fd7953",
+   "text": "Phone (from chat 'Instagram reel switchboard integration'): the 'Research finished' notice (.rl-toast-host in research-library.css) covers the last rows above the tab bar until closed. Make it auto-dismiss or leave room under it on touch phones. Coordinate with any running research chat that holds research files.",
+   "from": "7fd8a271-388c-404f-9bd2-ba5e3623d27b",
+   "name": "Instagram reel switchboard integration",
+   "short": "Phone (from chat 'Instagram reel switchboard integration'):",
+   "run": 315,
+   "auto": true,
+   "stopped": true,
+   "at": 1798209307948,
+   "by": "1815a43e-7b60-4aab-8ef5-fa9a7cb9f312"
+  },
   {
    "id": "89066915",
    "text": "Release Switchboard 0.21.318 once Ship has merged the worktree i-want-to-run-autopilot-6c45 (from chat \"I want to run Autopilot\", fa312c52). Gate: the worktree is gone from trees in /hub/state?fields=ship; if 0.21.317 (Windows sync chat) or the 48 h chat's work is merged by then, ship them together. Read memory release-and-reload.md first. Steps: 1. bump extension/package.json to 0.21.318 (CHANGELOG section is written). 2. copy extension/kit/mods/usage-meter/hooks/indefinite.ts into claude-mods/usage-meter/hooks (keep its one comment that says Kenneth) and bump usage-meter plugin.json 0.6.35 to 0.6.36 in both; without this, runs end in last-run.json. 3. copy claude-mods/kit/skills/claude-x-jev/scripts/jev.py to ~/.claude/skills/claude-x-jev/scripts. 4. both suites and pnpm run typecheck, package, diff the unzipped vsix with the last one, install, then claude plugin update usage-meter@kenneth-mods. 5. measure 60 s of 127.0.0.1:3131/hub/state with X-Base and X-Patch (expect about 7 KB after the first load) and drop \"status: unproven\" from memory phone-traffic-measure. 6. start one short Autopilot run in a scratch repo and check run-<start>.json, the report on the chat page and the end alert. For Kenneth at the end: sign in on the phone's home screen app, turn on Phone alerts, tap an alert.",
@@ -1225,40 +1250,6 @@
    "short": "Release the Approve gate scratch file fix (from To-do...",
    "run": 437,
    "auto": true
-  },
-  {
-   "id": "7337b788",
-   "text": "Left lines of a chat that pauses for the usage limit become to-dos, and nothing closes them when that chat resumes and does them itself. Seen 2026-12-24: chat af2623f1 (Clear Card UI UX overhaul, clearcard) paused 2026-12-23 23:45 UTC with six Left lines, resumed about 25 minutes later and finished them. The saved lines then started To-do 123 (93762a04-ok), 124 (83fd980e-ok) and 125 (5015f15f-ok), and each found its work already done; 125 closed the last two, d34063cf-ok and 66db3c0c-ok, by hand. Wanted: while the source chat is paused for a limit and will resume, do not start a chat on its Left lines, and drop or recheck them once it resumes. Cause not read in the code yet: find where Left lines are saved with why \"later\" and a from chat id. Test: a paused chat with Left lines that resumes leaves no open to-do from that pause.",
-   "at": 1798153846926,
-   "by": "a707f7db-d855-41d5-ab16-16f8a53f79ea",
-   "from": "d3b5f759-e4ed-4355-8ccc-f438e5064394",
-   "name": "To-do 125: Finish the notes on similar apps.",
-   "short": "Left lines of a chat that pauses for the usage limit...",
-   "run": 436,
-   "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "2d023cd6",
-   "text": "Change notes and design rounds stay on the computer that wrote them.",
-   "at": 1798202666572,
-   "chat": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
-   "host": "62903adf5e340f87",
-   "from": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
-   "name": "3hr Autopilot Windows device sync",
-   "why": "later",
-   "short": "Sync change notes and design rounds across computers"
-  },
-  {
-   "id": "ea777e82",
-   "text": "Perplexity and Firecrawl do not start on Windows yet.",
-   "at": 1798203672799,
-   "chat": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
-   "host": "62903adf5e340f87",
-   "from": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
-   "name": "3hr Autopilot Windows device sync",
-   "why": "later"
   }
  ]
 }
