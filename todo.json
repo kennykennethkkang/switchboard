@@ -163,6 +163,14 @@
    "run": 438,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "89066915",
+   "text": "Release Switchboard 0.21.318 once Ship has merged the worktree i-want-to-run-autopilot-6c45 (from chat \"I want to run Autopilot\", fa312c52). Gate: the worktree is gone from trees in /hub/state?fields=ship; if 0.21.317 (Windows sync chat) or the 48 h chat's work is merged by then, ship them together. Read memory release-and-reload.md first. Steps: 1. bump extension/package.json to 0.21.318 (CHANGELOG section is written). 2. copy extension/kit/mods/usage-meter/hooks/indefinite.ts into claude-mods/usage-meter/hooks (keep its one comment that says Kenneth) and bump usage-meter plugin.json 0.6.35 to 0.6.36 in both; without this, runs end in last-run.json. 3. copy claude-mods/kit/skills/claude-x-jev/scripts/jev.py to ~/.claude/skills/claude-x-jev/scripts. 4. both suites and pnpm run typecheck, package, diff the unzipped vsix with the last one, install, then claude plugin update usage-meter@kenneth-mods. 5. measure 60 s of 127.0.0.1:3131/hub/state with X-Base and X-Patch (expect about 7 KB after the first load) and drop \"status: unproven\" from memory phone-traffic-measure. 6. start one short Autopilot run in a scratch repo and check run-<start>.json, the report on the chat page and the end alert. For Kenneth at the end: sign in on the phone's home screen app, turn on Phone alerts, tap an alert.",
+   "at": 1798200149256,
+   "from": "fa312c52-1ec7-4144-92c0-7fc5de4e4e0e",
+   "name": "I want to run Autopilot",
+   "short": "Release Switchboard 0.21.318 once Ship has merged the..."
   }
  ],
  "removed": {
@@ -1126,9 +1134,9 @@
   {
    "id": "cdx1",
    "text": "Fix the parser",
-   "run": 443,
    "at": 1798184998539,
-   "by": "1815a43e-7b60-4aab-8ef5-fa9a7cb9f312"
+   "by": "1815a43e-7b60-4aab-8ef5-fa9a7cb9f312",
+   "run": 443
   },
   {
    "id": "04f970aa",
