@@ -182,6 +182,14 @@
    "name": "3hr Autopilot Windows device sync",
    "why": "later",
    "short": "Sync change notes and design rounds across computers"
+  },
+  {
+   "id": "ea777e82-ok",
+   "text": "Perplexity and Firecrawl do not start on Windows yet.",
+   "at": 1798234098270,
+   "from": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
+   "name": "3hr Autopilot Windows device sync",
+   "why": "later"
   }
  ],
  "removed": {
@@ -1134,7 +1142,8 @@
   "3715e094": 1798226415788,
   "1a0ece05": 1798226586141,
   "f3ea65f4": 1798233737570,
-  "2d023cd6": 1798234091157
+  "2d023cd6": 1798234091157,
+  "ea777e82": 1798234098270
  },
  "order": {
   "ids": [
@@ -1259,16 +1268,6 @@
    "short": "Memory Notebook tab:",
    "run": 442,
    "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "ea777e82",
-   "text": "Perplexity and Firecrawl do not start on Windows yet.",
-   "at": 1798203672800,
-   "from": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
-   "name": "3hr Autopilot Windows device sync",
-   "why": "later"
   }
  ]
 }
