@@ -163,6 +163,11 @@
    "run": 438,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "cdx1",
+   "text": "Fix the parser",
+   "at": 1798184472496
   }
  ],
  "removed": {
@@ -1125,14 +1130,14 @@
   {
    "id": "04f970aa",
    "text": "Ship held Left lines to users (from To-do 436, worktree to-do-436-left-lines-of-a-chat-that-paus-c5ad). Start only when that worktree is gone from trees in Ship's row of /hub/state?fields=ship, then use the next patch version, or hand this to a chat already releasing. CHANGELOG lines: \"- To-do: a chat stopped by a usage limit keeps its Left lines to itself until it resumes. They come back to Suggested only if its next Done still lists them, or if it never returns\" and \"- To-do: a finished chat you write to again takes its Left lines out of Suggested until it is done again\". Check the installed dist/extension.js.map holds \"allRetryIds\". No kit file changed.",
+   "at": 1798174525274,
+   "by": "acf0e2bf-bded-4a89-b0fb-3f49cfebce35",
    "from": "a707f7db-d855-41d5-ab16-16f8a53f79ea",
    "name": "To-do 436: Left lines of a chat that pauses for the usage limit.",
    "short": "Ship held Left lines to users (from To-do 436, worktree...",
    "run": 440,
    "auto": true,
-   "stopped": true,
-   "at": 1798174525274,
-   "by": "acf0e2bf-bded-4a89-b0fb-3f49cfebce35"
+   "stopped": true
   },
   {
    "id": "7f8601f3",
