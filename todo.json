@@ -135,11 +135,11 @@
    "id": "3afdf756",
    "text": "Queue heavy test runs while the Mac is flat out (backlog item 95): five chats testing at once filled 8 cores, load average 37 to 111 on 2026-12-25. Extend the low memory hold in the usage-meter mod, ../claude-mods, and bump it. Wait for the two worktree merges listed in f3ea65f4.",
    "at": 1798240054939,
+   "chat": "e3b3cd47-80e5-4a47-91a1-9098ff171e92",
+   "host": "62903adf5e340f87",
    "from": "ef193adb-7cf1-4d5d-b40d-5e54498fd4fd",
    "name": "Fix Branches Merge Switchboard Revamp v2",
    "short": "Queue heavy test runs while the Mac is flat out (backlog...",
-   "chat": "e3b3cd47-80e5-4a47-91a1-9098ff171e92",
-   "host": "62903adf5e340f87",
    "run": 450,
    "auto": true
   },
@@ -183,6 +183,14 @@
    "name": "Https www instagram com reel",
    "short": "Not before 2026-12-29, Enhancements and optimizations:",
    "notBefore": 1798531200000
+  },
+  {
+   "id": "2d9992f3",
+   "text": "Live: runs of a Codex chat show under \"No chat\" and have no Stop button (left from chat To-do 449, Live Stop button, 0.21.322; start after its worktree to-do-449 is merged on Ship). Cause: codexRow in extension/src/hub/ais.ts gives every Codex chat pid 0, so sortRows in mac-load.ts has no root for it, and stopStuck in stuck-sampler.ts reads only Claude chats through readChats(). Find the process of each live Codex chat (its process record, see openCodexFolders in hub-panel-codex.ts), use it for both, and keep the checks in canStop. Check that a pid on a Codex row changes nothing where pid 0 means \"no process\" (closing, idle cleanup, reload restart).",
+   "at": 1798240564730,
+   "from": "d70e2f46-1b04-4e20-8e5a-b1463c6026e8",
+   "name": "To-do 449: Live page needs a Stop button for each run of a chat.",
+   "short": "Live: runs of a Codex chat show under \"No chat\" and have..."
   }
  ],
  "removed": {
