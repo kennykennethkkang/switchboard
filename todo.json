@@ -179,11 +179,11 @@
    "id": "7f8601f3",
    "text": "Memory Notebook tab: Escape pressed from the map bar (or any control outside the field) while Search notes has text closes the whole view. It should clear the search first, as the Memory map does since 0.21.315 (onEsc in web/components/switchboard/memory-c1.tsx; the Notebook one is in memory-notebook.tsx:44). Found by qa in To-do 439. Start after Ship merged worktree to-do-439.",
    "at": 1798172381927,
+   "chat": "acf0e2bf-bded-4a89-b0fb-3f49cfebce35",
+   "host": "62903adf5e340f87",
    "from": "ebc69ccf-bcb2-4732-bc13-d804e3bacada",
    "name": "To-do 439: Make Find a note results scroll on the Memory map",
    "short": "Memory Notebook tab:",
-   "chat": "acf0e2bf-bded-4a89-b0fb-3f49cfebce35",
-   "host": "62903adf5e340f87",
    "run": 442,
    "auto": true
   }
@@ -1124,7 +1124,8 @@
   "50e5cbc4-ok": 1798155645729,
   "94f43609": 1798171498557,
   "bf84f63b": 1798172171313,
-  "08519dd0": 1798172379756
+  "08519dd0": 1798172379756,
+  "c72ff51a": 1798172762971
  },
  "order": {
   "ids": [
@@ -1246,5 +1247,6 @@
    "auto": true,
    "stopped": true
   }
- ]
+ ],
+ "cleared": 1
 }
