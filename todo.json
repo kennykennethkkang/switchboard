@@ -135,10 +135,10 @@
    "id": "2d6684d3",
    "text": "Approve before applying: kit rule from Learn AAR (chats acf0e2bf on 2026-12-25 and ef193adb on 2026-12-25, both wrote \"the Approve question is open\" while the answer was landing; ef193adb closed with no commit message). File claude-mods/kit/rules.md line 40. Replace \"with no answer, put the question in the reply, end the turn, read it later with `await ask`.\" with \"with no answer, read it once more in a new script (`await Promise.race([ask, sleep(5000)])`), since an answer landing while you write closes the chat with no final message; still none: put the question in the reply, end the turn, read it later with `await ask`.\" Not tested: that the second read catches it. Evidence: memory note approve-taken-by-early-stop.",
    "at": 1798246928455,
-   "from": "c61ccd06-d57a-4ef3-a019-dbeb68148893",
-   "short": "Approve before applying:",
    "chat": "5c7e1e63-1db3-468c-b262-8c9244c001f6",
    "host": "62903adf5e340f87",
+   "from": "c61ccd06-d57a-4ef3-a019-dbeb68148893",
+   "short": "Approve before applying:",
    "run": 452,
    "auto": true
   },
@@ -183,15 +183,6 @@
    "from": "8f492eb0-0f04-4900-ba7b-2b4786ff5ac8",
    "name": "Zellizard App Autopilot Revamp",
    "short": "Auto pause starts too early."
-  },
-  {
-   "id": "cbf50345",
-   "text": "Two older faults in the lock that brings back cut-off chats, plus the changelog lines (left from chat \"Switchboard could not merge this\", ed244cee, the To-do 449 merge fix; note .switchboard/changes/2026-12-25-to-do-449-merge-check-fix.md). Gate: the worktree to-do-449-live-page-needs-a-stop-button-b18c is merged, since these lines change there; read Ship's row in /hub/state?fields=ship, never poll main. 1. claimReopen in extension/src/hub/cut-off.ts returns false (\"another window took it\") when a mark from before at exists and nothing can be written (full disk, folder set to mode 555), so goneDue in hub-service.ts deletes the retry and the chat never comes back from that window. It must return undefined there, and false only when the mark's file time is later than at. Reproduced by a reviewer on a full 20 MB disk image. 2. tryLock in extension/src/fs-utils.ts: a holder of the takeover gate that stalls over 10 s between its second stale check and fs.rmSync(lock) deletes the mark a second window wrote meanwhile, so both win. Reproduced with two processes (25 s stall, second claim at 11 s). Very rare; if no small fix holds, say so and leave it. Keep the one clock reading (the now parameter) and the test \"a mark stands when the Mac stalls between two looks at the clock\". 3. CHANGELOG line for the next version, for the fix already merged: \"A chat cut off by a crash that was open in two windows comes back once, also when the Mac stalls at that moment. It could open in both\"; add one for fault 1 when it is fixed.",
-   "at": 1798245608153,
-   "from": "ed244cee-f1a2-4009-82d8-374a0c04b38e",
-   "before": "f2b90cd4",
-   "name": "Switchboard could not merge this",
-   "short": "Two older faults in the lock that brings back cut-off..."
   }
  ],
  "removed": {
@@ -1152,7 +1143,8 @@
   "181d2d68": 1798245944227,
   "1dc95559": 1798246913759,
   "f2b90cd4": 1798246913990,
-  "e930a5ce": 1798246914188
+  "e930a5ce": 1798246914188,
+  "cbf50345": 1798247522495
  },
  "order": {
   "ids": [
@@ -1170,6 +1162,16 @@
  "seq": 452,
  "streak": 130,
  "ticked": [
+  {
+   "id": "cbf50345",
+   "text": "Two older faults in the lock that brings back cut-off chats, plus the changelog lines (left from chat \"Switchboard could not merge this\", ed244cee, the To-do 449 merge fix; note .switchboard/changes/2026-12-25-to-do-449-merge-check-fix.md). Gate: the worktree to-do-449-live-page-needs-a-stop-button-b18c is merged, since these lines change there; read Ship's row in /hub/state?fields=ship, never poll main. 1. claimReopen in extension/src/hub/cut-off.ts returns false (\"another window took it\") when a mark from before at exists and nothing can be written (full disk, folder set to mode 555), so goneDue in hub-service.ts deletes the retry and the chat never comes back from that window. It must return undefined there, and false only when the mark's file time is later than at. Reproduced by a reviewer on a full 20 MB disk image. 2. tryLock in extension/src/fs-utils.ts: a holder of the takeover gate that stalls over 10 s between its second stale check and fs.rmSync(lock) deletes the mark a second window wrote meanwhile, so both win. Reproduced with two processes (25 s stall, second claim at 11 s). Very rare; if no small fix holds, say so and leave it. Keep the one clock reading (the now parameter) and the test \"a mark stands when the Mac stalls between two looks at the clock\". 3. CHANGELOG line for the next version, for the fix already merged: \"A chat cut off by a crash that was open in two windows comes back once, also when the Mac stalls at that moment. It could open in both\"; add one for fault 1 when it is fixed.",
+   "from": "ed244cee-f1a2-4009-82d8-374a0c04b38e",
+   "before": "f2b90cd4",
+   "name": "Switchboard could not merge this",
+   "short": "Two older faults in the lock that brings back cut-off...",
+   "at": 1798247522495,
+   "by": "48e2316d-03fa-45de-befe-c6360a797788"
+  },
   {
    "id": "e930a5ce",
    "text": "Bug round over smaller findings, items 96 to 113 in .switchboard/autopilot/backlog.md (main checkout). Order: 96 (git runs a repo's own fsmonitor, filter and textconv programs), 108, 109, 110, 111, 113, then the rest; 103 and 104 need a separate UI round. Only once f3ea65f4's gate holds.",
@@ -1263,18 +1265,6 @@
    "short": "Approve before applying:",
    "run": 445,
    "auto": true
-  },
-  {
-   "id": "6a4bff78",
-   "text": "New chat opened over the Memory map (key n with focus off the fields): Escape in its text box closes New chat and also the open note, or leaves Memory when no note is open. The form's onKeyDown at web/components/switchboard/new-chat.tsx:243 calls cancel() without e.preventDefault(), unlike line 212, so the same press reaches the dialog below. Seen by the To-do 423 review in Chromium and WebKit; older than that change. Try e.preventDefault() there and check it with a note open and with none.",
-   "at": 1798209308556,
-   "by": "1815a43e-7b60-4aab-8ef5-fa9a7cb9f312",
-   "from": "9870414c-8660-4f14-9dca-ed2cfa45f397",
-   "name": "To-do 423: Memory map: after a second search, Escape can close t",
-   "short": "New chat opened over the Memory map (key n with focus...",
-   "run": 431,
-   "auto": true,
-   "stopped": true
   }
  ]
 }
