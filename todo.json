@@ -143,10 +143,14 @@
   {
    "id": "ed4c65bf",
    "text": "A new chat that is refused after its first second or two shows why on the Mac only, not on a phone (backlog row 114). hub-new-chat answers before the chat is made (extension/src/hub/hub-panel.ts). Do not just answer later: sendHome in dev.ts would read the refusal as \"not mine\" and start the chat in another window too. Tell \"refused here\" apart from \"not my project\" first. From chat To-do 451 (48e2316d, note .switchboard/changes/2026-12-25-to-do-451-bug-round.md). Gate: Ship merged the worktree to-do-451-bug-round-over-smaller-finding-efc3; read Ship's row in /hub/state?fields=ship, never poll main. Mark the row in .switchboard/autopilot/backlog.md when done.",
-   "at": 1798247607861,
+   "at": 1798264681770,
    "from": "48e2316d-03fa-45de-befe-c6360a797788",
    "name": "To-do 451: Bug round over smaller findings, items 96 to 113 in..",
-   "short": "A new chat that is refused after its first second or two..."
+   "short": "A new chat that is refused after its first second or two...",
+   "chat": "217c2e82-afee-4745-b7ec-212a0d006a83",
+   "host": "62903adf5e340f87",
+   "run": 458,
+   "auto": true
   },
   {
    "id": "e1c4c1b4",
@@ -1171,19 +1175,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 457,
+ "seq": 458,
  "streak": 130,
  "ticked": [
   {
    "id": "e7be71a8",
    "text": "Phone on its side (over 760 px wide): most buttons are 33 px high, since the 44 px rule in ion.css:214 stops at 760 px. Widen it to touch screens and look at every page at 844x390, 844x340 and 740x360 (backlog row 103, a UI round). From chat To-do 451 (48e2316d, note .switchboard/changes/2026-12-25-to-do-451-bug-round.md). Gate: Ship merged the worktree to-do-451-bug-round-over-smaller-finding-efc3; read Ship's row in /hub/state?fields=ship, never poll main. Mark the row in .switchboard/autopilot/backlog.md when done.",
+   "at": 1798264681218,
+   "by": "4a1a42db-279a-434f-a854-9f74902cecfd",
    "from": "48e2316d-03fa-45de-befe-c6360a797788",
    "name": "To-do 451: Bug round over smaller findings, items 96 to 113 in..",
    "short": "Phone on its side (over 760 px wide):",
    "run": 457,
-   "auto": true,
-   "at": 1798264681218,
-   "by": "4a1a42db-279a-434f-a854-9f74902cecfd"
+   "auto": true
   },
   {
    "id": "487537fc",
