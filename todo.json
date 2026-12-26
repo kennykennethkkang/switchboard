@@ -132,18 +132,6 @@
    "stopped": true
   },
   {
-   "id": "ea777e82-ok",
-   "text": "Perplexity and Firecrawl do not start on Windows yet.",
-   "at": 1798251686061,
-   "chat": "5d921f4a-1854-4b70-aab7-1da5712dd1ee",
-   "host": "62903adf5e340f87",
-   "from": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
-   "name": "3hr Autopilot Windows device sync",
-   "why": "later",
-   "run": 454,
-   "auto": true
-  },
-  {
    "id": "2226ce88",
    "text": "Not before 2026-12-29, Enhancements and optimizations: run the 8 hour Autopilot plan in /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/autopilot/enhancements-and-optimizations.md: Switchboard first, then every other repo. It uses the usage left over at the end of the week, once all other chats are finished. Read that file first and follow it; do the rounds yourself until 8 hours after the start.",
    "at": 1798237017333,
@@ -1171,7 +1159,8 @@
   "cbf50345": 1798247522495,
   "2d6684d3": 1798247561411,
   "cf2a5e5c": 1798247760555,
-  "2d023cd6-ok": 1798251676642
+  "2d023cd6-ok": 1798251676642,
+  "ea777e82-ok": 1798252478559
  },
  "order": {
   "ids": [
@@ -1189,6 +1178,17 @@
  "seq": 454,
  "streak": 130,
  "ticked": [
+  {
+   "id": "ea777e82-ok",
+   "text": "Perplexity and Firecrawl do not start on Windows yet.",
+   "from": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
+   "name": "3hr Autopilot Windows device sync",
+   "why": "later",
+   "run": 454,
+   "auto": true,
+   "at": 1798252478559,
+   "by": "5d921f4a-1854-4b70-aab7-1da5712dd1ee"
+  },
   {
    "id": "2d023cd6-ok",
    "text": "Change notes and design rounds stay on the computer that wrote them.",
@@ -1282,17 +1282,6 @@
    "name": "Fix Branches Merge Switchboard Revamp v2",
    "short": "\"Ask for a change\" on a closed worktree run opens the...",
    "run": 448,
-   "auto": true
-  },
-  {
-   "id": "f3ea65f4",
-   "text": "Autopilot on its own branch starts without the project's backlog and round log (backlog item 106, also in 0.21.318). addWorktree copies nothing from .switchboard/autopilot, and the round prompt reads backlog.md and log.md in the worktree (extension/src/hub/hub-panel.ts, startChat). Bring them along, and make sure what the run adds gets back to the project when its worktree closes. Test first, then release. Gate: this needs the merge of the worktrees fix-branches-merge-switchboard-revamp-847e and 3hr-autopilot-windows-device-sync-23a7. Read Ship's row (GET /hub/state?fields=ship with a node fetch, port and hubToken from the newest ~/.claude/switchboard/<hex>-<pid>.json, header x-switchboard-token); the gate holds when both are gone from trees. Never poll main. From chat \"Fix Branches Merge Switchboard Revamp v2\" (ef193adb, before it 1815a43e). Backlog: .switchboard/autopilot/backlog.md in the main checkout.",
-   "at": 1798233737570,
-   "by": "9f44dc4b-c780-41fc-9e5e-6ee7e2d3aa1e",
-   "from": "ef193adb-7cf1-4d5d-b40d-5e54498fd4fd",
-   "name": "Fix Branches Merge Switchboard Revamp v2",
-   "short": "Autopilot on its own branch starts without the project's...",
-   "run": 447,
    "auto": true
   }
  ]
