@@ -132,17 +132,6 @@
    "stopped": true
   },
   {
-   "id": "2d6684d3",
-   "text": "Approve before applying: kit rule from Learn AAR (chats acf0e2bf on 2026-12-25 and ef193adb on 2026-12-25, both wrote \"the Approve question is open\" while the answer was landing; ef193adb closed with no commit message). File claude-mods/kit/rules.md line 40. Replace \"with no answer, put the question in the reply, end the turn, read it later with `await ask`.\" with \"with no answer, read it once more in a new script (`await Promise.race([ask, sleep(5000)])`), since an answer landing while you write closes the chat with no final message; still none: put the question in the reply, end the turn, read it later with `await ask`.\" Not tested: that the second read catches it. Evidence: memory note approve-taken-by-early-stop.",
-   "at": 1798246928455,
-   "chat": "5c7e1e63-1db3-468c-b262-8c9244c001f6",
-   "host": "62903adf5e340f87",
-   "from": "c61ccd06-d57a-4ef3-a019-dbeb68148893",
-   "short": "Approve before applying:",
-   "run": 452,
-   "auto": true
-  },
-  {
    "id": "2d023cd6-ok",
    "text": "Change notes and design rounds stay on the computer that wrote them.",
    "at": 1798234091157,
@@ -1144,7 +1133,8 @@
   "1dc95559": 1798246913759,
   "f2b90cd4": 1798246913990,
   "e930a5ce": 1798246914188,
-  "cbf50345": 1798247522495
+  "cbf50345": 1798247522495,
+  "2d6684d3": 1798247561411
  },
  "order": {
   "ids": [
@@ -1163,14 +1153,24 @@
  "streak": 130,
  "ticked": [
   {
+   "id": "2d6684d3",
+   "text": "Approve before applying: kit rule from Learn AAR (chats acf0e2bf on 2026-12-25 and ef193adb on 2026-12-25, both wrote \"the Approve question is open\" while the answer was landing; ef193adb closed with no commit message). File claude-mods/kit/rules.md line 40. Replace \"with no answer, put the question in the reply, end the turn, read it later with `await ask`.\" with \"with no answer, read it once more in a new script (`await Promise.race([ask, sleep(5000)])`), since an answer landing while you write closes the chat with no final message; still none: put the question in the reply, end the turn, read it later with `await ask`.\" Not tested: that the second read catches it. Evidence: memory note approve-taken-by-early-stop.",
+   "from": "c61ccd06-d57a-4ef3-a019-dbeb68148893",
+   "short": "Approve before applying:",
+   "run": 452,
+   "auto": true,
+   "at": 1798247561411,
+   "by": "5c7e1e63-1db3-468c-b262-8c9244c001f6"
+  },
+  {
    "id": "cbf50345",
    "text": "Two older faults in the lock that brings back cut-off chats, plus the changelog lines (left from chat \"Switchboard could not merge this\", ed244cee, the To-do 449 merge fix; note .switchboard/changes/2026-12-25-to-do-449-merge-check-fix.md). Gate: the worktree to-do-449-live-page-needs-a-stop-button-b18c is merged, since these lines change there; read Ship's row in /hub/state?fields=ship, never poll main. 1. claimReopen in extension/src/hub/cut-off.ts returns false (\"another window took it\") when a mark from before at exists and nothing can be written (full disk, folder set to mode 555), so goneDue in hub-service.ts deletes the retry and the chat never comes back from that window. It must return undefined there, and false only when the mark's file time is later than at. Reproduced by a reviewer on a full 20 MB disk image. 2. tryLock in extension/src/fs-utils.ts: a holder of the takeover gate that stalls over 10 s between its second stale check and fs.rmSync(lock) deletes the mark a second window wrote meanwhile, so both win. Reproduced with two processes (25 s stall, second claim at 11 s). Very rare; if no small fix holds, say so and leave it. Keep the one clock reading (the now parameter) and the test \"a mark stands when the Mac stalls between two looks at the clock\". 3. CHANGELOG line for the next version, for the fix already merged: \"A chat cut off by a crash that was open in two windows comes back once, also when the Mac stalls at that moment. It could open in both\"; add one for fault 1 when it is fixed.",
+   "at": 1798247522495,
+   "by": "48e2316d-03fa-45de-befe-c6360a797788",
    "from": "ed244cee-f1a2-4009-82d8-374a0c04b38e",
    "before": "f2b90cd4",
    "name": "Switchboard could not merge this",
-   "short": "Two older faults in the lock that brings back cut-off...",
-   "at": 1798247522495,
-   "by": "48e2316d-03fa-45de-befe-c6360a797788"
+   "short": "Two older faults in the lock that brings back cut-off..."
   },
   {
    "id": "e930a5ce",
@@ -1254,16 +1254,6 @@
    "from": "58bea11f-8621-46a9-9ce1-aad2f1bfb99f",
    "short": "Approve before applying:",
    "run": 446,
-   "auto": true
-  },
-  {
-   "id": "1a0ece05",
-   "text": "Approve before applying: risk-assess skill, repo with no commits (from Learn AAR of 1abac777). Proof, two chats: 1abac777 (autopilot-scratch, 2026-12-25) and c2dacd4e (Clearcard autopilot, /tmp/ap-score, 2026-12-21) both got \"Invalid base ref: HEAD\"; in c2dacd4e --base <tree id> then scored normally with no commit. Target: Switchboard/extension/kit/skills/risk-assess/SKILL.md (this skill has no folder in claude-mods). Add after the paragraph that starts \"In a worktree that also holds main's uncommitted files\": \"In a repo with no commits the script exits 2 with `Invalid base ref: HEAD`. When `git log -1` fails, save a base before the first edit: `GIT_INDEX_FILE=/tmp/<name>-index git add -A`, then `GIT_INDEX_FILE=/tmp/<name>-index git write-tree` prints a tree id. After the edits run the same `git add -A` again, then the script with the same `GIT_INDEX_FILE` and `--base <tree id>`. No commit is needed.\" Before applying: run that exact sequence once in a mktemp repo with no commits; the tree base and the temporary index were each proven alone, not together.",
-   "at": 1798226586141,
-   "by": "6ce6d4c3-2a50-4170-ba95-711ddea7d1cb",
-   "from": "64ac65df-ade2-4221-bd32-8abdece416ae",
-   "short": "Approve before applying:",
-   "run": 445,
    "auto": true
   }
  ]
