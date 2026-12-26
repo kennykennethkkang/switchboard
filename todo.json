@@ -193,14 +193,6 @@
    "short": "Auto pause starts too early."
   },
   {
-   "id": "f2b90cd4",
-   "text": "Release Switchboard with the bundled usage-meter 0.6.37 (To-do 450: full test runs wait while the computer is flat out). Gate: the worktree to-do-449-live-page-needs-a-stop-button-b18c is merged, since 0.21.322 is built from it and main is at 0.21.321; read Ship's row in /hub/state?fields=ship, never poll main. The code is already in main: extension/kit/mods/usage-meter, README.md. CHANGELOG line for the next version: \"A full test suite or a build that a chat starts while the computer is flat out waits for its turn, five minutes at most, and one starts per minute as the load drops. Up to three named test files, type checks and dev servers do not wait\". On this Mac the mod is already live, so this is for other computers. From chat e3b3cd47-80e5-4a47-91a1-9098ff171e92.",
-   "at": 1798241105008,
-   "from": "e3b3cd47-80e5-4a47-91a1-9098ff171e92",
-   "name": "To-do 450: Queue heavy test runs while the Mac is flat out (back",
-   "short": "Release Switchboard with the bundled usage-meter 0.6.37..."
-  },
-  {
    "id": "cbf50345",
    "text": "Two older faults in the lock that brings back cut-off chats, plus the changelog lines (left from chat \"Switchboard could not merge this\", ed244cee, the To-do 449 merge fix; note .switchboard/changes/2026-12-25-to-do-449-merge-check-fix.md). Gate: the worktree to-do-449-live-page-needs-a-stop-button-b18c is merged, since these lines change there; read Ship's row in /hub/state?fields=ship, never poll main. 1. claimReopen in extension/src/hub/cut-off.ts returns false (\"another window took it\") when a mark from before at exists and nothing can be written (full disk, folder set to mode 555), so goneDue in hub-service.ts deletes the retry and the chat never comes back from that window. It must return undefined there, and false only when the mark's file time is later than at. Reproduced by a reviewer on a full 20 MB disk image. 2. tryLock in extension/src/fs-utils.ts: a holder of the takeover gate that stalls over 10 s between its second stale check and fs.rmSync(lock) deletes the mark a second window wrote meanwhile, so both win. Reproduced with two processes (25 s stall, second claim at 11 s). Very rare; if no small fix holds, say so and leave it. Keep the one clock reading (the now parameter) and the test \"a mark stands when the Mac stalls between two looks at the clock\". 3. CHANGELOG line for the next version, for the fix already merged: \"A chat cut off by a crash that was open in two windows comes back once, also when the Mac stalls at that moment. It could open in both\"; add one for fault 1 when it is fixed.",
    "at": 1798245608153,
@@ -1166,7 +1158,8 @@
   "2822d4c2": 1798240052922,
   "3afdf756": 1798241106222,
   "181d2d68": 1798245944227,
-  "1dc95559": 1798246913759
+  "1dc95559": 1798246913759,
+  "f2b90cd4": 1798246913990
  },
  "order": {
   "ids": [
@@ -1185,14 +1178,23 @@
  "streak": 130,
  "ticked": [
   {
+   "id": "f2b90cd4",
+   "text": "Release Switchboard with the bundled usage-meter 0.6.37 (To-do 450: full test runs wait while the computer is flat out). Gate: the worktree to-do-449-live-page-needs-a-stop-button-b18c is merged, since 0.21.322 is built from it and main is at 0.21.321; read Ship's row in /hub/state?fields=ship, never poll main. The code is already in main: extension/kit/mods/usage-meter, README.md. CHANGELOG line for the next version: \"A full test suite or a build that a chat starts while the computer is flat out waits for its turn, five minutes at most, and one starts per minute as the load drops. Up to three named test files, type checks and dev servers do not wait\". On this Mac the mod is already live, so this is for other computers. From chat e3b3cd47-80e5-4a47-91a1-9098ff171e92.",
+   "from": "e3b3cd47-80e5-4a47-91a1-9098ff171e92",
+   "name": "To-do 450: Queue heavy test runs while the Mac is flat out (back",
+   "short": "Release Switchboard with the bundled usage-meter 0.6.37...",
+   "at": 1798246913990,
+   "by": "48e2316d-03fa-45de-befe-c6360a797788"
+  },
+  {
    "id": "1dc95559",
    "text": "Release the bug round of To-do 451 (backlog items 96 to 113) in the same version as f2b90cd4, one release for both. Gate: Ship merged both worktrees, to-do-449-live-page-needs-a-stop-button-b18c and to-do-451-bug-round-over-smaller-finding-efc3; read Ship's row in /hub/state?fields=ship, never poll main; a tree with live: true waits for Kenneth to approve its chat. The code comes with the 451 merge, no version bump in it. Steps: 1. In main run git apply -p1 --3way .switchboard/autopilot/113-old-window-line.patch (item 113 and the guide line; if it does not apply, place it by hand: To-do 449 adds a send prop on the same lines of mac-load.tsx and live-page.tsx, keep both), run typecheck and tests, look at Live at 390 and 1280, delete the patch file, mark backlog row 113 done. 2. Next free version (newer than the installed one), package, install. 3. CHANGELOG lines: \"Switchboard's own git reads never run a program that a repository names in its git config (fsmonitor, hooks, filters, text converters, merge drivers)\"; \"A refused message, change or new chat says why in the window it came from, and the send button stays in reach\"; \"A split card started on Autopilot, older runs of the open chat, and a change asked from Past runs behave as shown\"; \"Simple Home says when the computer is flat out, with a button to Live\"; \"Files keeps its open tabs, and Chats no longer scrolls sideways on a phone on its side\"; \"A test result on Live keeps the name of its test run\"; \"Settings profiles are saved in one step, and a stale lock goes to one taker only\"; \"Live says when an older window serves the numbers\". Change note: .switchboard/changes/2026-12-25-to-do-451-bug-round.md.",
+   "at": 1798246913759,
+   "by": "48e2316d-03fa-45de-befe-c6360a797788",
    "from": "48e2316d-03fa-45de-befe-c6360a797788",
    "before": "f2b90cd4",
    "name": "To-do 451: Bug round over smaller findings, items 96 to 113 in..",
-   "short": "Release the bug round of To-do 451 (backlog items 96 to...",
-   "at": 1798246913759,
-   "by": "48e2316d-03fa-45de-befe-c6360a797788"
+   "short": "Release the bug round of To-do 451 (backlog items 96 to..."
   },
   {
    "id": "3afdf756",
@@ -1279,18 +1281,6 @@
    "name": "To-do 423: Memory map: after a second search, Escape can close t",
    "short": "Agents map, Code map and the old ?mem=3d memory graph:",
    "run": 429,
-   "auto": true,
-   "stopped": true
-  },
-  {
-   "id": "48fd7953",
-   "text": "Phone (from chat 'Instagram reel switchboard integration'): the 'Research finished' notice (.rl-toast-host in research-library.css) covers the last rows above the tab bar until closed. Make it auto-dismiss or leave room under it on touch phones. Coordinate with any running research chat that holds research files.",
-   "at": 1798209307948,
-   "by": "1815a43e-7b60-4aab-8ef5-fa9a7cb9f312",
-   "from": "7fd8a271-388c-404f-9bd2-ba5e3623d27b",
-   "name": "Instagram reel switchboard integration",
-   "short": "Phone (from chat 'Instagram reel switchboard integration'):",
-   "run": 315,
    "auto": true,
    "stopped": true
   }
