@@ -134,9 +134,13 @@
   {
    "id": "2d6684d3",
    "text": "Approve before applying: kit rule from Learn AAR (chats acf0e2bf on 2026-12-25 and ef193adb on 2026-12-25, both wrote \"the Approve question is open\" while the answer was landing; ef193adb closed with no commit message). File claude-mods/kit/rules.md line 40. Replace \"with no answer, put the question in the reply, end the turn, read it later with `await ask`.\" with \"with no answer, read it once more in a new script (`await Promise.race([ask, sleep(5000)])`), since an answer landing while you write closes the chat with no final message; still none: put the question in the reply, end the turn, read it later with `await ask`.\" Not tested: that the second read catches it. Evidence: memory note approve-taken-by-early-stop.",
-   "at": 1798233536059,
+   "at": 1798246928455,
    "from": "c61ccd06-d57a-4ef3-a019-dbeb68148893",
-   "short": "Approve before applying:"
+   "short": "Approve before applying:",
+   "chat": "5c7e1e63-1db3-468c-b262-8c9244c001f6",
+   "host": "62903adf5e340f87",
+   "run": 452,
+   "auto": true
   },
   {
    "id": "2d023cd6-ok",
@@ -1163,19 +1167,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 451,
+ "seq": 452,
  "streak": 130,
  "ticked": [
   {
    "id": "e930a5ce",
    "text": "Bug round over smaller findings, items 96 to 113 in .switchboard/autopilot/backlog.md (main checkout). Order: 96 (git runs a repo's own fsmonitor, filter and textconv programs), 108, 109, 110, 111, 113, then the rest; 103 and 104 need a separate UI round. Only once f3ea65f4's gate holds.",
+   "at": 1798246914188,
+   "by": "48e2316d-03fa-45de-befe-c6360a797788",
    "from": "ef193adb-7cf1-4d5d-b40d-5e54498fd4fd",
    "name": "Fix Branches Merge Switchboard Revamp v2",
    "short": "Bug round over smaller findings, items 96 to 113 in...",
    "run": 451,
-   "auto": true,
-   "at": 1798246914188,
-   "by": "48e2316d-03fa-45de-befe-c6360a797788"
+   "auto": true
   },
   {
    "id": "f2b90cd4",
