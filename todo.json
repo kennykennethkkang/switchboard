@@ -143,10 +143,14 @@
   {
    "id": "e1c4c1b4",
    "text": "VS Code used 1.6 of 8 cores over a busy hour, 0.6 while chats are quiet, with 7 windows (backlog row 104). Measure in a busy hour first (Live's last hour, then prof.mjs on the live hosts), find how much of it is Switchboard's own pages, and cut that. If the Mac is quiet, end without changes. From chat To-do 451 (48e2316d, note .switchboard/changes/2026-12-25-to-do-451-bug-round.md). Gate: Ship merged the worktree to-do-451-bug-round-over-smaller-finding-efc3; read Ship's row in /hub/state?fields=ship, never poll main. Mark the row in .switchboard/autopilot/backlog.md when done.",
-   "at": 1798247608235,
+   "at": 1798268267088,
    "from": "48e2316d-03fa-45de-befe-c6360a797788",
    "name": "To-do 451: Bug round over smaller findings, items 96 to 113 in..",
-   "short": "VS Code used 1.6 of 8 cores over a busy hour, 0.6 while..."
+   "short": "VS Code used 1.6 of 8 cores over a busy hour, 0.6 while...",
+   "chat": "9c810a85-4c6a-4bc9-b694-3b0ccc16b782",
+   "host": "62903adf5e340f87",
+   "run": 459,
+   "auto": true
   },
   {
    "id": "3396dd9c",
@@ -1164,19 +1168,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 458,
+ "seq": 459,
  "streak": 130,
  "ticked": [
   {
    "id": "ed4c65bf",
    "text": "A new chat that is refused after its first second or two shows why on the Mac only, not on a phone (backlog row 114). hub-new-chat answers before the chat is made (extension/src/hub/hub-panel.ts). Do not just answer later: sendHome in dev.ts would read the refusal as \"not mine\" and start the chat in another window too. Tell \"refused here\" apart from \"not my project\" first. From chat To-do 451 (48e2316d, note .switchboard/changes/2026-12-25-to-do-451-bug-round.md). Gate: Ship merged the worktree to-do-451-bug-round-over-smaller-finding-efc3; read Ship's row in /hub/state?fields=ship, never poll main. Mark the row in .switchboard/autopilot/backlog.md when done.",
+   "at": 1798268257061,
+   "by": "217c2e82-afee-4745-b7ec-212a0d006a83",
    "from": "48e2316d-03fa-45de-befe-c6360a797788",
    "name": "To-do 451: Bug round over smaller findings, items 96 to 113 in..",
    "short": "A new chat that is refused after its first second or two...",
    "run": 458,
-   "auto": true,
-   "at": 1798268257061,
-   "by": "217c2e82-afee-4745-b7ec-212a0d006a83"
+   "auto": true
   },
   {
    "id": "e7be71a8",
