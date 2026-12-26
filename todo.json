@@ -207,6 +207,14 @@
    "from": "7707251a-be63-457e-ad84-bced439bf166",
    "name": "To-do 456: Auto pause starts too early.",
    "short": "A Switchboard setting changed in one window does not..."
+  },
+  {
+   "id": "b4a579cd",
+   "text": "Ship reports a clash when a worktree takes out lines main had added uncommitted, though main never changed the file again. Two clearcard chats on 2026-12-25 (quick-thing, to-do 130) each spent a whole chat on it and had to copy 32 and 19 files into main. Cause: builtOn in extension/src/hub/git.ts (startTree) answers false when the worktree removed main's added lines, brought an old line back, or rewrote most of a file that is new in main, so the merge falls back to the last commit. That guard is right when the change was lost by accident, so keep it. Proposed: 1. copy-main.mjs --confirm <paths> writes in the refs/worktree/switchboard-copied note that the worktree's copy holds main's change on purpose, and builtOn takes the saved base for a confirmed file. 2. When every clash file in main still equals its saved base copy, the clash fix prompt says so and names that command, so the chat only reads the removed lines and confirms, with no writes to main. Add a test for each: confirmed file merges, unconfirmed one still clashes, main changed after the confirm still clashes.",
+   "at": 1798258219689,
+   "from": "8402a89e-9a93-41cb-b468-21774b431f40",
+   "name": "Resolve worktree merge conflicts",
+   "short": "Ship reports a clash when a worktree takes out lines..."
   }
  ],
  "removed": {
