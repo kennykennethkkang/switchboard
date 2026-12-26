@@ -204,8 +204,8 @@
    "id": "cbf50345",
    "text": "Two older faults in the lock that brings back cut-off chats, plus the changelog lines (left from chat \"Switchboard could not merge this\", ed244cee, the To-do 449 merge fix; note .switchboard/changes/2026-12-25-to-do-449-merge-check-fix.md). Gate: the worktree to-do-449-live-page-needs-a-stop-button-b18c is merged, since these lines change there; read Ship's row in /hub/state?fields=ship, never poll main. 1. claimReopen in extension/src/hub/cut-off.ts returns false (\"another window took it\") when a mark from before at exists and nothing can be written (full disk, folder set to mode 555), so goneDue in hub-service.ts deletes the retry and the chat never comes back from that window. It must return undefined there, and false only when the mark's file time is later than at. Reproduced by a reviewer on a full 20 MB disk image. 2. tryLock in extension/src/fs-utils.ts: a holder of the takeover gate that stalls over 10 s between its second stale check and fs.rmSync(lock) deletes the mark a second window wrote meanwhile, so both win. Reproduced with two processes (25 s stall, second claim at 11 s). Very rare; if no small fix holds, say so and leave it. Keep the one clock reading (the now parameter) and the test \"a mark stands when the Mac stalls between two looks at the clock\". 3. CHANGELOG line for the next version, for the fix already merged: \"A chat cut off by a crash that was open in two windows comes back once, also when the Mac stalls at that moment. It could open in both\"; add one for fault 1 when it is fixed.",
    "at": 1798245608153,
-   "before": "f2b90cd4",
    "from": "ed244cee-f1a2-4009-82d8-374a0c04b38e",
+   "before": "f2b90cd4",
    "name": "Switchboard could not merge this",
    "short": "Two older faults in the lock that brings back cut-off..."
   }
@@ -1164,7 +1164,8 @@
   "ea777e82": 1798234098270,
   "b1987606": 1798236537985,
   "2822d4c2": 1798240052922,
-  "3afdf756": 1798241106222
+  "3afdf756": 1798241106222,
+  "181d2d68": 1798245944227
  },
  "order": {
   "ids": [
@@ -1293,5 +1294,6 @@
    "run": 444,
    "auto": true
   }
- ]
+ ],
+ "cleared": 1
 }
