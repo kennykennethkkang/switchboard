@@ -135,12 +135,12 @@
    "id": "2d023cd6-ok",
    "text": "Change notes and design rounds stay on the computer that wrote them.",
    "at": 1798247573252,
+   "chat": "6aeb79a9-8856-4f03-b0bb-2f3e14d7bcde",
+   "host": "62903adf5e340f87",
    "from": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
    "name": "3hr Autopilot Windows device sync",
    "why": "later",
    "short": "Sync change notes and design rounds across computers",
-   "chat": "6aeb79a9-8856-4f03-b0bb-2f3e14d7bcde",
-   "host": "62903adf5e340f87",
    "run": 453,
    "auto": true
   },
@@ -176,6 +176,14 @@
    "from": "8f492eb0-0f04-4900-ba7b-2b4786ff5ac8",
    "name": "Zellizard App Autopilot Revamp",
    "short": "Auto pause starts too early."
+  },
+  {
+   "id": "e7be71a8",
+   "text": "Phone on its side (over 760 px wide): most buttons are 33 px high, since the 44 px rule in ion.css:214 stops at 760 px. Widen it to touch screens and look at every page at 844x390, 844x340 and 740x360 (backlog row 103, a UI round). From chat To-do 451 (48e2316d, note .switchboard/changes/2026-12-25-to-do-451-bug-round.md). Gate: Ship merged the worktree to-do-451-bug-round-over-smaller-finding-efc3; read Ship's row in /hub/state?fields=ship, never poll main. Mark the row in .switchboard/autopilot/backlog.md when done.",
+   "at": 1798247607518,
+   "from": "48e2316d-03fa-45de-befe-c6360a797788",
+   "name": "To-do 451: Bug round over smaller findings, items 96 to 113 in..",
+   "short": "Phone on its side (over 760 px wide):"
   }
  ],
  "removed": {
