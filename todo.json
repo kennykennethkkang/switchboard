@@ -143,10 +143,14 @@
   {
    "id": "3396dd9c",
    "text": "Windows computer only: make Live list each test, build and server there (backlog row 100). Today extension/src/hub/mac-load-sampler.ts gives totals only on Windows. On a Mac, end without changes. Note: .switchboard/changes/2026-12-25-to-do-451-bug-round.md.",
-   "at": 1798247734152,
+   "at": 1798269347273,
    "from": "48e2316d-03fa-45de-befe-c6360a797788",
    "name": "To-do 451: Bug round over smaller findings, items 96 to 113 in..",
-   "short": "Windows computer only:"
+   "short": "Windows computer only:",
+   "chat": "074dbf40-a277-4f36-b4a7-0260017b61db",
+   "host": "62903adf5e340f87",
+   "run": 460,
+   "auto": true
   },
   {
    "id": "0aefd270",
@@ -1157,19 +1161,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 459,
+ "seq": 460,
  "streak": 130,
  "ticked": [
   {
    "id": "e1c4c1b4",
    "text": "VS Code used 1.6 of 8 cores over a busy hour, 0.6 while chats are quiet, with 7 windows (backlog row 104). Measure in a busy hour first (Live's last hour, then prof.mjs on the live hosts), find how much of it is Switchboard's own pages, and cut that. If the Mac is quiet, end without changes. From chat To-do 451 (48e2316d, note .switchboard/changes/2026-12-25-to-do-451-bug-round.md). Gate: Ship merged the worktree to-do-451-bug-round-over-smaller-finding-efc3; read Ship's row in /hub/state?fields=ship, never poll main. Mark the row in .switchboard/autopilot/backlog.md when done.",
+   "at": 1798269344820,
+   "by": "9c810a85-4c6a-4bc9-b694-3b0ccc16b782",
    "from": "48e2316d-03fa-45de-befe-c6360a797788",
    "name": "To-do 451: Bug round over smaller findings, items 96 to 113 in..",
    "short": "VS Code used 1.6 of 8 cores over a busy hour, 0.6 while...",
    "run": 459,
-   "auto": true,
-   "at": 1798269344820,
-   "by": "9c810a85-4c6a-4bc9-b694-3b0ccc16b782"
+   "auto": true
   },
   {
    "id": "ed4c65bf",
