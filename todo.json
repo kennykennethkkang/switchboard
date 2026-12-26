@@ -141,18 +141,6 @@
    "notBefore": 1798531200000
   },
   {
-   "id": "1ce0c6a3",
-   "text": "Auto pause starts too early. Kenneth wants a separate pause limit per window: pause at 99% of the week limit and at 95% of the 5 hour limit. Found so far (tests only, source not read): there is one shared pauseAt value, default 99, passed to pauseDue for both five_hour and seven_day (extension/test/limit-pause.test.ts), also used by usageOk (learn.test.ts), written to limits.json for the usage-meter mod (hub.test.ts) and synced in controls.json (sync-core.test.ts). First find why it pauses early now: check the saved pauseAt (one lower shared value would also stop the week early) and any other place that pauses. Then give each window its own limit in every reader, keep pauseAt null as pause off, keep old saved settings and synced computers working, and test both limits just under and at the value. From chat \"Zellizard App Autopilot Revamp\", 2026-12-25.",
-   "at": 1798253891223,
-   "chat": "7707251a-be63-457e-ad84-bced439bf166",
-   "host": "62903adf5e340f87",
-   "from": "8f492eb0-0f04-4900-ba7b-2b4786ff5ac8",
-   "name": "Zellizard App Autopilot Revamp",
-   "short": "Auto pause starts too early.",
-   "run": 456,
-   "auto": true
-  },
-  {
    "id": "e7be71a8",
    "text": "Phone on its side (over 760 px wide): most buttons are 33 px high, since the 44 px rule in ion.css:214 stops at 760 px. Widen it to touch screens and look at every page at 844x390, 844x340 and 740x360 (backlog row 103, a UI round). From chat To-do 451 (48e2316d, note .switchboard/changes/2026-12-25-to-do-451-bug-round.md). Gate: Ship merged the worktree to-do-451-bug-round-over-smaller-finding-efc3; read Ship's row in /hub/state?fields=ship, never poll main. Mark the row in .switchboard/autopilot/backlog.md when done.",
    "at": 1798247607518,
@@ -1181,7 +1169,8 @@
   "cf2a5e5c": 1798247760555,
   "2d023cd6-ok": 1798251676642,
   "ea777e82-ok": 1798252478559,
-  "2d9992f3": 1798253888661
+  "2d9992f3": 1798253888661,
+  "1ce0c6a3": 1798259790384
  },
  "order": {
   "ids": [
@@ -1199,6 +1188,17 @@
  "seq": 456,
  "streak": 130,
  "ticked": [
+  {
+   "id": "1ce0c6a3",
+   "text": "Auto pause starts too early. Kenneth wants a separate pause limit per window: pause at 99% of the week limit and at 95% of the 5 hour limit. Found so far (tests only, source not read): there is one shared pauseAt value, default 99, passed to pauseDue for both five_hour and seven_day (extension/test/limit-pause.test.ts), also used by usageOk (learn.test.ts), written to limits.json for the usage-meter mod (hub.test.ts) and synced in controls.json (sync-core.test.ts). First find why it pauses early now: check the saved pauseAt (one lower shared value would also stop the week early) and any other place that pauses. Then give each window its own limit in every reader, keep pauseAt null as pause off, keep old saved settings and synced computers working, and test both limits just under and at the value. From chat \"Zellizard App Autopilot Revamp\", 2026-12-25.",
+   "from": "8f492eb0-0f04-4900-ba7b-2b4786ff5ac8",
+   "name": "Zellizard App Autopilot Revamp",
+   "short": "Auto pause starts too early.",
+   "run": 456,
+   "auto": true,
+   "at": 1798259790384,
+   "by": "7707251a-be63-457e-ad84-bced439bf166"
+  },
   {
    "id": "2d9992f3",
    "text": "Live: runs of a Codex chat show under \"No chat\" and have no Stop button (left from chat To-do 449, Live Stop button, 0.21.322; start after its worktree to-do-449 is merged on Ship). Cause: codexRow in extension/src/hub/ais.ts gives every Codex chat pid 0, so sortRows in mac-load.ts has no root for it, and stopStuck in stuck-sampler.ts reads only Claude chats through readChats(). Find the process of each live Codex chat (its process record, see openCodexFolders in hub-panel-codex.ts), use it for both, and keep the checks in canStop. Check that a pid on a Codex row changes nothing where pid 0 means \"no process\" (closing, idle cleanup, reload restart).",
@@ -1292,17 +1292,6 @@
    "name": "Fix Branches Merge Switchboard Revamp v2",
    "short": "Queue heavy test runs while the Mac is flat out (backlog...",
    "run": 450,
-   "auto": true
-  },
-  {
-   "id": "2822d4c2",
-   "text": "Live page needs a Stop button for each run of a chat (backlog item 94). stopStuck in stuck-sampler.ts can take the id from macLoad.jobs through hub-stuck-stop. Ask twice before it stops; check 390 and 1280 px; add the guide step. Starts after the merge named in f3ea65f4.",
-   "at": 1798240052922,
-   "by": "d70e2f46-1b04-4e20-8e5a-b1463c6026e8",
-   "from": "ef193adb-7cf1-4d5d-b40d-5e54498fd4fd",
-   "name": "Fix Branches Merge Switchboard Revamp v2",
-   "short": "Live page needs a Stop button for each run of a chat...",
-   "run": 449,
    "auto": true
   }
  ]
