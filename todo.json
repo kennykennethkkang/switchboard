@@ -208,6 +208,15 @@
    "before": "f2b90cd4",
    "name": "Switchboard could not merge this",
    "short": "Two older faults in the lock that brings back cut-off..."
+  },
+  {
+   "id": "1dc95559",
+   "text": "Release the bug round of To-do 451 (backlog items 96 to 113) in the same version as f2b90cd4, one release for both. Gate: Ship merged both worktrees, to-do-449-live-page-needs-a-stop-button-b18c and to-do-451-bug-round-over-smaller-finding-efc3; read Ship's row in /hub/state?fields=ship, never poll main; a tree with live: true waits for Kenneth to approve its chat. The code comes with the 451 merge, no version bump in it. Steps: 1. In main run git apply -p1 --3way .switchboard/autopilot/113-old-window-line.patch (item 113 and the guide line; if it does not apply, place it by hand: To-do 449 adds a send prop on the same lines of mac-load.tsx and live-page.tsx, keep both), run typecheck and tests, look at Live at 390 and 1280, delete the patch file, mark backlog row 113 done. 2. Next free version (newer than the installed one), package, install. 3. CHANGELOG lines: \"Switchboard's own git reads never run a program that a repository names in its git config (fsmonitor, hooks, filters, text converters, merge drivers)\"; \"A refused message, change or new chat says why in the window it came from, and the send button stays in reach\"; \"A split card started on Autopilot, older runs of the open chat, and a change asked from Past runs behave as shown\"; \"Simple Home says when the computer is flat out, with a button to Live\"; \"Files keeps its open tabs, and Chats no longer scrolls sideways on a phone on its side\"; \"A test result on Live keeps the name of its test run\"; \"Settings profiles are saved in one step, and a stale lock goes to one taker only\"; \"Live says when an older window serves the numbers\". Change note: .switchboard/changes/2026-12-25-to-do-451-bug-round.md.",
+   "at": 1798245962515,
+   "before": "f2b90cd4",
+   "from": "48e2316d-03fa-45de-befe-c6360a797788",
+   "name": "To-do 451: Bug round over smaller findings, items 96 to 113 in..",
+   "short": "Release the bug round of To-do 451 (backlog items 96 to..."
   }
  ],
  "removed": {
@@ -1294,6 +1303,5 @@
    "run": 444,
    "auto": true
   }
- ],
- "cleared": 1
+ ]
 }
