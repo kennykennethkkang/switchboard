@@ -143,10 +143,14 @@
   {
    "id": "1ce0c6a3",
    "text": "Auto pause starts too early. Kenneth wants a separate pause limit per window: pause at 99% of the week limit and at 95% of the 5 hour limit. Found so far (tests only, source not read): there is one shared pauseAt value, default 99, passed to pauseDue for both five_hour and seven_day (extension/test/limit-pause.test.ts), also used by usageOk (learn.test.ts), written to limits.json for the usage-meter mod (hub.test.ts) and synced in controls.json (sync-core.test.ts). First find why it pauses early now: check the saved pauseAt (one lower shared value would also stop the week early) and any other place that pauses. Then give each window its own limit in every reader, keep pauseAt null as pause off, keep old saved settings and synced computers working, and test both limits just under and at the value. From chat \"Zellizard App Autopilot Revamp\", 2026-12-25.",
-   "at": 1798240811320,
+   "at": 1798253891223,
    "from": "8f492eb0-0f04-4900-ba7b-2b4786ff5ac8",
    "name": "Zellizard App Autopilot Revamp",
-   "short": "Auto pause starts too early."
+   "short": "Auto pause starts too early.",
+   "chat": "7707251a-be63-457e-ad84-bced439bf166",
+   "host": "62903adf5e340f87",
+   "run": 456,
+   "auto": true
   },
   {
    "id": "e7be71a8",
@@ -1176,19 +1180,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 455,
+ "seq": 456,
  "streak": 130,
  "ticked": [
   {
    "id": "2d9992f3",
    "text": "Live: runs of a Codex chat show under \"No chat\" and have no Stop button (left from chat To-do 449, Live Stop button, 0.21.322; start after its worktree to-do-449 is merged on Ship). Cause: codexRow in extension/src/hub/ais.ts gives every Codex chat pid 0, so sortRows in mac-load.ts has no root for it, and stopStuck in stuck-sampler.ts reads only Claude chats through readChats(). Find the process of each live Codex chat (its process record, see openCodexFolders in hub-panel-codex.ts), use it for both, and keep the checks in canStop. Check that a pid on a Codex row changes nothing where pid 0 means \"no process\" (closing, idle cleanup, reload restart).",
+   "at": 1798253888661,
+   "by": "6c90228b-e66a-4f4d-8e9b-72f746486956",
    "from": "d70e2f46-1b04-4e20-8e5a-b1463c6026e8",
    "name": "To-do 449: Live page needs a Stop button for each run of a chat.",
    "short": "Live: runs of a Codex chat show under \"No chat\" and have...",
    "run": 455,
-   "auto": true,
-   "at": 1798253888661,
-   "by": "6c90228b-e66a-4f4d-8e9b-72f746486956"
+   "auto": true
   },
   {
    "id": "ea777e82-ok",
