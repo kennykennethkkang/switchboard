@@ -1280,6 +1280,15 @@
    "from": "9c810a85-4c6a-4bc9-b694-3b0ccc16b782",
    "why": "later",
    "short": "Measure Switchboard's share of VS Code in a busy hour"
+  },
+  {
+   "id": "4455554e",
+   "text": "Release 0.21.329 once Ship merged to-do 457 (0.21.328) and to-do 458: version, changelog line, package, install. The fix goes live with that release.",
+   "at": 1798271278248,
+   "from": "217c2e82-afee-4745-b7ec-212a0d006a83",
+   "name": "To-do 458: A new chat that is refused after its first second or ",
+   "why": "later",
+   "short": "Release 0.21.329 after to-dos 457 and 458 are merged"
   }
  ]
 }
