@@ -141,18 +141,6 @@
    "notBefore": 1798531200000
   },
   {
-   "id": "2d9992f3",
-   "text": "Live: runs of a Codex chat show under \"No chat\" and have no Stop button (left from chat To-do 449, Live Stop button, 0.21.322; start after its worktree to-do-449 is merged on Ship). Cause: codexRow in extension/src/hub/ais.ts gives every Codex chat pid 0, so sortRows in mac-load.ts has no root for it, and stopStuck in stuck-sampler.ts reads only Claude chats through readChats(). Find the process of each live Codex chat (its process record, see openCodexFolders in hub-panel-codex.ts), use it for both, and keep the checks in canStop. Check that a pid on a Codex row changes nothing where pid 0 means \"no process\" (closing, idle cleanup, reload restart).",
-   "at": 1798252481077,
-   "chat": "6c90228b-e66a-4f4d-8e9b-72f746486956",
-   "host": "62903adf5e340f87",
-   "from": "d70e2f46-1b04-4e20-8e5a-b1463c6026e8",
-   "name": "To-do 449: Live page needs a Stop button for each run of a chat.",
-   "short": "Live: runs of a Codex chat show under \"No chat\" and have...",
-   "run": 455,
-   "auto": true
-  },
-  {
    "id": "1ce0c6a3",
    "text": "Auto pause starts too early. Kenneth wants a separate pause limit per window: pause at 99% of the week limit and at 95% of the 5 hour limit. Found so far (tests only, source not read): there is one shared pauseAt value, default 99, passed to pauseDue for both five_hour and seven_day (extension/test/limit-pause.test.ts), also used by usageOk (learn.test.ts), written to limits.json for the usage-meter mod (hub.test.ts) and synced in controls.json (sync-core.test.ts). First find why it pauses early now: check the saved pauseAt (one lower shared value would also stop the week early) and any other place that pauses. Then give each window its own limit in every reader, keep pauseAt null as pause off, keep old saved settings and synced computers working, and test both limits just under and at the value. From chat \"Zellizard App Autopilot Revamp\", 2026-12-25.",
    "at": 1798240811320,
@@ -1172,7 +1160,8 @@
   "2d6684d3": 1798247561411,
   "cf2a5e5c": 1798247760555,
   "2d023cd6-ok": 1798251676642,
-  "ea777e82-ok": 1798252478559
+  "ea777e82-ok": 1798252478559,
+  "2d9992f3": 1798253888661
  },
  "order": {
   "ids": [
@@ -1190,6 +1179,17 @@
  "seq": 455,
  "streak": 130,
  "ticked": [
+  {
+   "id": "2d9992f3",
+   "text": "Live: runs of a Codex chat show under \"No chat\" and have no Stop button (left from chat To-do 449, Live Stop button, 0.21.322; start after its worktree to-do-449 is merged on Ship). Cause: codexRow in extension/src/hub/ais.ts gives every Codex chat pid 0, so sortRows in mac-load.ts has no root for it, and stopStuck in stuck-sampler.ts reads only Claude chats through readChats(). Find the process of each live Codex chat (its process record, see openCodexFolders in hub-panel-codex.ts), use it for both, and keep the checks in canStop. Check that a pid on a Codex row changes nothing where pid 0 means \"no process\" (closing, idle cleanup, reload restart).",
+   "from": "d70e2f46-1b04-4e20-8e5a-b1463c6026e8",
+   "name": "To-do 449: Live page needs a Stop button for each run of a chat.",
+   "short": "Live: runs of a Codex chat show under \"No chat\" and have...",
+   "run": 455,
+   "auto": true,
+   "at": 1798253888661,
+   "by": "6c90228b-e66a-4f4d-8e9b-72f746486956"
+  },
   {
    "id": "ea777e82-ok",
    "text": "Perplexity and Firecrawl do not start on Windows yet.",
@@ -1283,17 +1283,6 @@
    "name": "Fix Branches Merge Switchboard Revamp v2",
    "short": "Live page needs a Stop button for each run of a chat...",
    "run": 449,
-   "auto": true
-  },
-  {
-   "id": "b1987606",
-   "text": "\"Ask for a change\" on a closed worktree run opens the new chat in the main checkout, which lacks the work while it is not merged (backlog item 107). Cause: startAt in web/components/switchboard/switchboard.tsx, and newChat refuses folders it does not list. Use the run's own worktree while it exists. Same merge gate as to-do f3ea65f4.",
-   "at": 1798236537985,
-   "by": "d3593172-183f-470a-9cd4-24ae9f460af0",
-   "from": "ef193adb-7cf1-4d5d-b40d-5e54498fd4fd",
-   "name": "Fix Branches Merge Switchboard Revamp v2",
-   "short": "\"Ask for a change\" on a closed worktree run opens the...",
-   "run": 448,
    "auto": true
   }
  ]
