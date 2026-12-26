@@ -184,6 +184,14 @@
    "from": "48e2316d-03fa-45de-befe-c6360a797788",
    "name": "To-do 451: Bug round over smaller findings, items 96 to 113 in..",
    "short": "Phone on its side (over 760 px wide):"
+  },
+  {
+   "id": "ed4c65bf",
+   "text": "A new chat that is refused after its first second or two shows why on the Mac only, not on a phone (backlog row 114). hub-new-chat answers before the chat is made (extension/src/hub/hub-panel.ts). Do not just answer later: sendHome in dev.ts would read the refusal as \"not mine\" and start the chat in another window too. Tell \"refused here\" apart from \"not my project\" first. From chat To-do 451 (48e2316d, note .switchboard/changes/2026-12-25-to-do-451-bug-round.md). Gate: Ship merged the worktree to-do-451-bug-round-over-smaller-finding-efc3; read Ship's row in /hub/state?fields=ship, never poll main. Mark the row in .switchboard/autopilot/backlog.md when done.",
+   "at": 1798247607861,
+   "from": "48e2316d-03fa-45de-befe-c6360a797788",
+   "name": "To-do 451: Bug round over smaller findings, items 96 to 113 in..",
+   "short": "A new chat that is refused after its first second or two..."
   }
  ],
  "removed": {
