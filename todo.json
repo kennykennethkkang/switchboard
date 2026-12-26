@@ -144,11 +144,11 @@
    "id": "3396dd9c",
    "text": "Windows computer only: make Live list each test, build and server there (backlog row 100). Today extension/src/hub/mac-load-sampler.ts gives totals only on Windows. On a Mac, end without changes. Note: .switchboard/changes/2026-12-25-to-do-451-bug-round.md.",
    "at": 1798269347273,
+   "chat": "074dbf40-a277-4f36-b4a7-0260017b61db",
+   "host": "62903adf5e340f87",
    "from": "48e2316d-03fa-45de-befe-c6360a797788",
    "name": "To-do 451: Bug round over smaller findings, items 96 to 113 in..",
    "short": "Windows computer only:",
-   "chat": "074dbf40-a277-4f36-b4a7-0260017b61db",
-   "host": "62903adf5e340f87",
    "run": 460,
    "auto": true
   },
@@ -1270,6 +1270,16 @@
    "before": "f2b90cd4",
    "name": "Switchboard could not merge this",
    "short": "Two older faults in the lock that brings back cut-off..."
+  }
+ ],
+ "suggested": [
+  {
+   "id": "33451d2b",
+   "text": "Measure VS Code in a busy hour: run `node ~/.claude/switchboard/tools/share.mjs 600` while three or more chats work. Cut Switchboard's part only if it is large.",
+   "at": 1798271269573,
+   "from": "9c810a85-4c6a-4bc9-b694-3b0ccc16b782",
+   "why": "later",
+   "short": "Measure Switchboard's share of VS Code in a busy hour"
   }
  ]
 }
