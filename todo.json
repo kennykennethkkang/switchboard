@@ -143,10 +143,14 @@
   {
    "id": "2d9992f3",
    "text": "Live: runs of a Codex chat show under \"No chat\" and have no Stop button (left from chat To-do 449, Live Stop button, 0.21.322; start after its worktree to-do-449 is merged on Ship). Cause: codexRow in extension/src/hub/ais.ts gives every Codex chat pid 0, so sortRows in mac-load.ts has no root for it, and stopStuck in stuck-sampler.ts reads only Claude chats through readChats(). Find the process of each live Codex chat (its process record, see openCodexFolders in hub-panel-codex.ts), use it for both, and keep the checks in canStop. Check that a pid on a Codex row changes nothing where pid 0 means \"no process\" (closing, idle cleanup, reload restart).",
-   "at": 1798240564730,
+   "at": 1798252481077,
    "from": "d70e2f46-1b04-4e20-8e5a-b1463c6026e8",
    "name": "To-do 449: Live page needs a Stop button for each run of a chat.",
-   "short": "Live: runs of a Codex chat show under \"No chat\" and have..."
+   "short": "Live: runs of a Codex chat show under \"No chat\" and have...",
+   "chat": "6c90228b-e66a-4f4d-8e9b-72f746486956",
+   "host": "62903adf5e340f87",
+   "run": 455,
+   "auto": true
   },
   {
    "id": "1ce0c6a3",
@@ -1175,19 +1179,19 @@
   ],
   "at": 1795682858753
  },
- "seq": 454,
+ "seq": 455,
  "streak": 130,
  "ticked": [
   {
    "id": "ea777e82-ok",
    "text": "Perplexity and Firecrawl do not start on Windows yet.",
+   "at": 1798252478559,
+   "by": "5d921f4a-1854-4b70-aab7-1da5712dd1ee",
    "from": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
    "name": "3hr Autopilot Windows device sync",
    "why": "later",
    "run": 454,
-   "auto": true,
-   "at": 1798252478559,
-   "by": "5d921f4a-1854-4b70-aab7-1da5712dd1ee"
+   "auto": true
   },
   {
    "id": "2d023cd6-ok",
