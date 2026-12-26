@@ -143,10 +143,14 @@
   {
    "id": "e7be71a8",
    "text": "Phone on its side (over 760 px wide): most buttons are 33 px high, since the 44 px rule in ion.css:214 stops at 760 px. Widen it to touch screens and look at every page at 844x390, 844x340 and 740x360 (backlog row 103, a UI round). From chat To-do 451 (48e2316d, note .switchboard/changes/2026-12-25-to-do-451-bug-round.md). Gate: Ship merged the worktree to-do-451-bug-round-over-smaller-finding-efc3; read Ship's row in /hub/state?fields=ship, never poll main. Mark the row in .switchboard/autopilot/backlog.md when done.",
-   "at": 1798247607518,
+   "at": 1798259805222,
    "from": "48e2316d-03fa-45de-befe-c6360a797788",
    "name": "To-do 451: Bug round over smaller findings, items 96 to 113 in..",
-   "short": "Phone on its side (over 760 px wide):"
+   "short": "Phone on its side (over 760 px wide):",
+   "chat": "4a1a42db-279a-434f-a854-9f74902cecfd",
+   "host": "62903adf5e340f87",
+   "run": 457,
+   "auto": true
   },
   {
    "id": "ed4c65bf",
@@ -1178,17 +1182,17 @@
   ],
   "at": 1795682858753
  },
- "seq": 456,
+ "seq": 457,
  "streak": 130,
  "ticked": [
   {
    "id": "487537fc",
    "text": "Package and install the next Switchboard version with the .switchboard sync from chat 6aeb79a9, after Ship merges its worktree to-do-453-sync-change-notes-and-design-r-a62d. First look for joinRounds in the installed version's dist/extension.js.map: when it is there, only add the CHANGELOG lines. Lines: \"Each project's change notes and design rounds sync to your other computers, matched by git remote. When both computers added a design round, both stay whole\" and \"A change note with a key in it stays on its computer, and the Sync row names it\".",
+   "at": 1798259790766,
+   "by": "7707251a-be63-457e-ad84-bced439bf166",
    "from": "6aeb79a9-8856-4f03-b0bb-2f3e14d7bcde",
    "name": "To-do 453: Sync change notes and design rounds across computers",
-   "short": "Package and install the next Switchboard version with...",
-   "at": 1798259790766,
-   "by": "7707251a-be63-457e-ad84-bced439bf166"
+   "short": "Package and install the next Switchboard version with..."
   },
   {
    "id": "1ce0c6a3",
