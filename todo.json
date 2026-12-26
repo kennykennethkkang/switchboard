@@ -141,18 +141,6 @@
    "notBefore": 1798531200000
   },
   {
-   "id": "e1c4c1b4",
-   "text": "VS Code used 1.6 of 8 cores over a busy hour, 0.6 while chats are quiet, with 7 windows (backlog row 104). Measure in a busy hour first (Live's last hour, then prof.mjs on the live hosts), find how much of it is Switchboard's own pages, and cut that. If the Mac is quiet, end without changes. From chat To-do 451 (48e2316d, note .switchboard/changes/2026-12-25-to-do-451-bug-round.md). Gate: Ship merged the worktree to-do-451-bug-round-over-smaller-finding-efc3; read Ship's row in /hub/state?fields=ship, never poll main. Mark the row in .switchboard/autopilot/backlog.md when done.",
-   "at": 1798268267088,
-   "from": "48e2316d-03fa-45de-befe-c6360a797788",
-   "name": "To-do 451: Bug round over smaller findings, items 96 to 113 in..",
-   "short": "VS Code used 1.6 of 8 cores over a busy hour, 0.6 while...",
-   "chat": "9c810a85-4c6a-4bc9-b694-3b0ccc16b782",
-   "host": "62903adf5e340f87",
-   "run": 459,
-   "auto": true
-  },
-  {
    "id": "3396dd9c",
    "text": "Windows computer only: make Live list each test, build and server there (backlog row 100). Today extension/src/hub/mac-load-sampler.ts gives totals only on Windows. On a Mac, end without changes. Note: .switchboard/changes/2026-12-25-to-do-451-bug-round.md.",
    "at": 1798247734152,
@@ -1153,7 +1141,8 @@
   "1ce0c6a3": 1798259790384,
   "487537fc": 1798259790766,
   "e7be71a8": 1798264681218,
-  "ed4c65bf": 1798268257061
+  "ed4c65bf": 1798268257061,
+  "e1c4c1b4": 1798269344820
  },
  "order": {
   "ids": [
@@ -1171,6 +1160,17 @@
  "seq": 459,
  "streak": 130,
  "ticked": [
+  {
+   "id": "e1c4c1b4",
+   "text": "VS Code used 1.6 of 8 cores over a busy hour, 0.6 while chats are quiet, with 7 windows (backlog row 104). Measure in a busy hour first (Live's last hour, then prof.mjs on the live hosts), find how much of it is Switchboard's own pages, and cut that. If the Mac is quiet, end without changes. From chat To-do 451 (48e2316d, note .switchboard/changes/2026-12-25-to-do-451-bug-round.md). Gate: Ship merged the worktree to-do-451-bug-round-over-smaller-finding-efc3; read Ship's row in /hub/state?fields=ship, never poll main. Mark the row in .switchboard/autopilot/backlog.md when done.",
+   "from": "48e2316d-03fa-45de-befe-c6360a797788",
+   "name": "To-do 451: Bug round over smaller findings, items 96 to 113 in..",
+   "short": "VS Code used 1.6 of 8 cores over a busy hour, 0.6 while...",
+   "run": 459,
+   "auto": true,
+   "at": 1798269344820,
+   "by": "9c810a85-4c6a-4bc9-b694-3b0ccc16b782"
+  },
   {
    "id": "ed4c65bf",
    "text": "A new chat that is refused after its first second or two shows why on the Mac only, not on a phone (backlog row 114). hub-new-chat answers before the chat is made (extension/src/hub/hub-panel.ts). Do not just answer later: sendHome in dev.ts would read the refusal as \"not mine\" and start the chat in another window too. Tell \"refused here\" apart from \"not my project\" first. From chat To-do 451 (48e2316d, note .switchboard/changes/2026-12-25-to-do-451-bug-round.md). Gate: Ship merged the worktree to-do-451-bug-round-over-smaller-finding-efc3; read Ship's row in /hub/state?fields=ship, never poll main. Mark the row in .switchboard/autopilot/backlog.md when done.",
@@ -1266,17 +1266,6 @@
    "before": "f2b90cd4",
    "name": "Switchboard could not merge this",
    "short": "Two older faults in the lock that brings back cut-off..."
-  },
-  {
-   "id": "e930a5ce",
-   "text": "Bug round over smaller findings, items 96 to 113 in .switchboard/autopilot/backlog.md (main checkout). Order: 96 (git runs a repo's own fsmonitor, filter and textconv programs), 108, 109, 110, 111, 113, then the rest; 103 and 104 need a separate UI round. Only once f3ea65f4's gate holds.",
-   "at": 1798246914188,
-   "by": "48e2316d-03fa-45de-befe-c6360a797788",
-   "from": "ef193adb-7cf1-4d5d-b40d-5e54498fd4fd",
-   "name": "Fix Branches Merge Switchboard Revamp v2",
-   "short": "Bug round over smaller findings, items 96 to 113 in...",
-   "run": 451,
-   "auto": true
   }
  ]
 }
