@@ -134,11 +134,15 @@
   {
    "id": "2d023cd6-ok",
    "text": "Change notes and design rounds stay on the computer that wrote them.",
-   "at": 1798234091157,
+   "at": 1798247573252,
    "from": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
    "name": "3hr Autopilot Windows device sync",
    "why": "later",
-   "short": "Sync change notes and design rounds across computers"
+   "short": "Sync change notes and design rounds across computers",
+   "chat": "6aeb79a9-8856-4f03-b0bb-2f3e14d7bcde",
+   "host": "62903adf5e340f87",
+   "run": 453,
+   "auto": true
   },
   {
    "id": "ea777e82-ok",
@@ -1149,18 +1153,18 @@
   ],
   "at": 1795682858753
  },
- "seq": 452,
+ "seq": 453,
  "streak": 130,
  "ticked": [
   {
    "id": "2d6684d3",
    "text": "Approve before applying: kit rule from Learn AAR (chats acf0e2bf on 2026-12-25 and ef193adb on 2026-12-25, both wrote \"the Approve question is open\" while the answer was landing; ef193adb closed with no commit message). File claude-mods/kit/rules.md line 40. Replace \"with no answer, put the question in the reply, end the turn, read it later with `await ask`.\" with \"with no answer, read it once more in a new script (`await Promise.race([ask, sleep(5000)])`), since an answer landing while you write closes the chat with no final message; still none: put the question in the reply, end the turn, read it later with `await ask`.\" Not tested: that the second read catches it. Evidence: memory note approve-taken-by-early-stop.",
+   "at": 1798247561411,
+   "by": "5c7e1e63-1db3-468c-b262-8c9244c001f6",
    "from": "c61ccd06-d57a-4ef3-a019-dbeb68148893",
    "short": "Approve before applying:",
    "run": 452,
-   "auto": true,
-   "at": 1798247561411,
-   "by": "5c7e1e63-1db3-468c-b262-8c9244c001f6"
+   "auto": true
   },
   {
    "id": "cbf50345",
