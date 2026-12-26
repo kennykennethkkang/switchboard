@@ -192,6 +192,14 @@
    "from": "48e2316d-03fa-45de-befe-c6360a797788",
    "name": "To-do 451: Bug round over smaller findings, items 96 to 113 in..",
    "short": "A new chat that is refused after its first second or two..."
+  },
+  {
+   "id": "e1c4c1b4",
+   "text": "VS Code used 1.6 of 8 cores over a busy hour, 0.6 while chats are quiet, with 7 windows (backlog row 104). Measure in a busy hour first (Live's last hour, then prof.mjs on the live hosts), find how much of it is Switchboard's own pages, and cut that. If the Mac is quiet, end without changes. From chat To-do 451 (48e2316d, note .switchboard/changes/2026-12-25-to-do-451-bug-round.md). Gate: Ship merged the worktree to-do-451-bug-round-over-smaller-finding-efc3; read Ship's row in /hub/state?fields=ship, never poll main. Mark the row in .switchboard/autopilot/backlog.md when done.",
+   "at": 1798247608235,
+   "from": "48e2316d-03fa-45de-befe-c6360a797788",
+   "name": "To-do 451: Bug round over smaller findings, items 96 to 113 in..",
+   "short": "VS Code used 1.6 of 8 cores over a busy hour, 0.6 while..."
   }
  ],
  "removed": {
