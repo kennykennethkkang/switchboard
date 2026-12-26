@@ -144,11 +144,11 @@
    "id": "2d9992f3",
    "text": "Live: runs of a Codex chat show under \"No chat\" and have no Stop button (left from chat To-do 449, Live Stop button, 0.21.322; start after its worktree to-do-449 is merged on Ship). Cause: codexRow in extension/src/hub/ais.ts gives every Codex chat pid 0, so sortRows in mac-load.ts has no root for it, and stopStuck in stuck-sampler.ts reads only Claude chats through readChats(). Find the process of each live Codex chat (its process record, see openCodexFolders in hub-panel-codex.ts), use it for both, and keep the checks in canStop. Check that a pid on a Codex row changes nothing where pid 0 means \"no process\" (closing, idle cleanup, reload restart).",
    "at": 1798252481077,
+   "chat": "6c90228b-e66a-4f4d-8e9b-72f746486956",
+   "host": "62903adf5e340f87",
    "from": "d70e2f46-1b04-4e20-8e5a-b1463c6026e8",
    "name": "To-do 449: Live page needs a Stop button for each run of a chat.",
    "short": "Live: runs of a Codex chat show under \"No chat\" and have...",
-   "chat": "6c90228b-e66a-4f4d-8e9b-72f746486956",
-   "host": "62903adf5e340f87",
    "run": 455,
    "auto": true
   },
@@ -199,6 +199,14 @@
    "from": "6aeb79a9-8856-4f03-b0bb-2f3e14d7bcde",
    "name": "To-do 453: Sync change notes and design rounds across computers",
    "short": "Package and install the next Switchboard version with..."
+  },
+  {
+   "id": "0aefd270",
+   "text": "Perplexity and Firecrawl on macOS and Linux: the launch line (keyLaunch in extension/src/hub/setup.ts) runs npx in the open project folder, so a cloned repo with a planted node_modules package or .npmrc can get the saved key. Proven 2026-12-25 with a fake key. Start from the home folder, as setup-run.mjs --keyed does on Windows, and make Set up replace entries already installed with the old line in Claude and Codex. From chat 5d921f4a (To-do 454, Perplexity and Firecrawl on Windows).",
+   "at": 1798253883958,
+   "from": "5d921f4a-1854-4b70-aab7-1da5712dd1ee",
+   "name": "To-do 454: Perplexity and Firecrawl do not start on Windows yet.",
+   "short": "Perplexity and Firecrawl on macOS and Linux:"
   }
  ],
  "removed": {
