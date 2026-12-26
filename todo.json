@@ -134,10 +134,14 @@
   {
    "id": "ea777e82-ok",
    "text": "Perplexity and Firecrawl do not start on Windows yet.",
-   "at": 1798234098270,
+   "at": 1798251686061,
    "from": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
    "name": "3hr Autopilot Windows device sync",
-   "why": "later"
+   "why": "later",
+   "chat": "5d921f4a-1854-4b70-aab7-1da5712dd1ee",
+   "host": "62903adf5e340f87",
+   "run": 454,
+   "auto": true
   },
   {
    "id": "2226ce88",
@@ -1174,20 +1178,20 @@
   ],
   "at": 1795682858753
  },
- "seq": 453,
+ "seq": 454,
  "streak": 130,
  "ticked": [
   {
    "id": "2d023cd6-ok",
    "text": "Change notes and design rounds stay on the computer that wrote them.",
+   "at": 1798251676642,
+   "by": "6aeb79a9-8856-4f03-b0bb-2f3e14d7bcde",
    "from": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
    "name": "3hr Autopilot Windows device sync",
    "why": "later",
    "short": "Sync change notes and design rounds across computers",
    "run": 453,
-   "auto": true,
-   "at": 1798251676642,
-   "by": "6aeb79a9-8856-4f03-b0bb-2f3e14d7bcde"
+   "auto": true
   },
   {
    "id": "2d6684d3",
