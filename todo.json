@@ -173,14 +173,6 @@
    "short": "Windows computer only:"
   },
   {
-   "id": "487537fc",
-   "text": "Package and install the next Switchboard version with the .switchboard sync from chat 6aeb79a9, after Ship merges its worktree to-do-453-sync-change-notes-and-design-r-a62d. First look for joinRounds in the installed version's dist/extension.js.map: when it is there, only add the CHANGELOG lines. Lines: \"Each project's change notes and design rounds sync to your other computers, matched by git remote. When both computers added a design round, both stay whole\" and \"A change note with a key in it stays on its computer, and the Sync row names it\".",
-   "at": 1798251687529,
-   "from": "6aeb79a9-8856-4f03-b0bb-2f3e14d7bcde",
-   "name": "To-do 453: Sync change notes and design rounds across computers",
-   "short": "Package and install the next Switchboard version with..."
-  },
-  {
    "id": "0aefd270",
    "text": "Perplexity and Firecrawl on macOS and Linux: the launch line (keyLaunch in extension/src/hub/setup.ts) runs npx in the open project folder, so a cloned repo with a planted node_modules package or .npmrc can get the saved key. Proven 2026-12-25 with a fake key. Start from the home folder, as setup-run.mjs --keyed does on Windows, and make Set up replace entries already installed with the old line in Claude and Codex. From chat 5d921f4a (To-do 454, Perplexity and Firecrawl on Windows).",
    "at": 1798253883958,
@@ -1170,7 +1162,8 @@
   "2d023cd6-ok": 1798251676642,
   "ea777e82-ok": 1798252478559,
   "2d9992f3": 1798253888661,
-  "1ce0c6a3": 1798259790384
+  "1ce0c6a3": 1798259790384,
+  "487537fc": 1798259790766
  },
  "order": {
   "ids": [
@@ -1189,15 +1182,24 @@
  "streak": 130,
  "ticked": [
   {
+   "id": "487537fc",
+   "text": "Package and install the next Switchboard version with the .switchboard sync from chat 6aeb79a9, after Ship merges its worktree to-do-453-sync-change-notes-and-design-r-a62d. First look for joinRounds in the installed version's dist/extension.js.map: when it is there, only add the CHANGELOG lines. Lines: \"Each project's change notes and design rounds sync to your other computers, matched by git remote. When both computers added a design round, both stay whole\" and \"A change note with a key in it stays on its computer, and the Sync row names it\".",
+   "from": "6aeb79a9-8856-4f03-b0bb-2f3e14d7bcde",
+   "name": "To-do 453: Sync change notes and design rounds across computers",
+   "short": "Package and install the next Switchboard version with...",
+   "at": 1798259790766,
+   "by": "7707251a-be63-457e-ad84-bced439bf166"
+  },
+  {
    "id": "1ce0c6a3",
    "text": "Auto pause starts too early. Kenneth wants a separate pause limit per window: pause at 99% of the week limit and at 95% of the 5 hour limit. Found so far (tests only, source not read): there is one shared pauseAt value, default 99, passed to pauseDue for both five_hour and seven_day (extension/test/limit-pause.test.ts), also used by usageOk (learn.test.ts), written to limits.json for the usage-meter mod (hub.test.ts) and synced in controls.json (sync-core.test.ts). First find why it pauses early now: check the saved pauseAt (one lower shared value would also stop the week early) and any other place that pauses. Then give each window its own limit in every reader, keep pauseAt null as pause off, keep old saved settings and synced computers working, and test both limits just under and at the value. From chat \"Zellizard App Autopilot Revamp\", 2026-12-25.",
+   "at": 1798259790384,
+   "by": "7707251a-be63-457e-ad84-bced439bf166",
    "from": "8f492eb0-0f04-4900-ba7b-2b4786ff5ac8",
    "name": "Zellizard App Autopilot Revamp",
    "short": "Auto pause starts too early.",
    "run": 456,
-   "auto": true,
-   "at": 1798259790384,
-   "by": "7707251a-be63-457e-ad84-bced439bf166"
+   "auto": true
   },
   {
    "id": "2d9992f3",
@@ -1282,17 +1284,6 @@
    "before": "f2b90cd4",
    "name": "To-do 451: Bug round over smaller findings, items 96 to 113 in..",
    "short": "Release the bug round of To-do 451 (backlog items 96 to..."
-  },
-  {
-   "id": "3afdf756",
-   "text": "Queue heavy test runs while the Mac is flat out (backlog item 95): five chats testing at once filled 8 cores, load average 37 to 111 on 2026-12-25. Extend the low memory hold in the usage-meter mod, ../claude-mods, and bump it. Wait for the two worktree merges listed in f3ea65f4.",
-   "at": 1798241106222,
-   "by": "e3b3cd47-80e5-4a47-91a1-9098ff171e92",
-   "from": "ef193adb-7cf1-4d5d-b40d-5e54498fd4fd",
-   "name": "Fix Branches Merge Switchboard Revamp v2",
-   "short": "Queue heavy test runs while the Mac is flat out (backlog...",
-   "run": 450,
-   "auto": true
   }
  ]
 }
