@@ -175,6 +175,13 @@
    "from": "8402a89e-9a93-41cb-b468-21774b431f40",
    "name": "Resolve worktree merge conflicts",
    "short": "Ship reports a clash when a worktree takes out lines..."
+  },
+  {
+   "id": "f61c93d5",
+   "text": "usage-meter writes model-escalations.md into a worktree's own memory folder, so the lesson is lost when the worktree goes and memory-health lists it as an orphan in every chat (29 exit 1 results in 19 chats, 2026-12-21 to 12-28; from the Learn run 37d1bb0b). Cause, read in the code, not reproduced: endRun in claude-mods/usage-meter/hooks/model.ts (about line 272) uses memoryDir(home, rootOf($)), and in a worktree chat rootOf is the worktree. The note also has no [[link]], and lint in extension/src/hub/graph.ts counts a note with no note link as an orphan. Fix: 1. for a root under <repo>/.claude/worktrees/<name>, write to the memory folder of <repo>, and list the learned rows of the repo and all its worktrees there. 2. add one [[link]] in escalationNote to a note that exists in that folder, or leave this machine-written note out of orphans in graph.ts. 3. tests for both in usage-meter/tests/usage-meter.test.ts. Two notes exist today, under the clearcard clear-card-ui-ux-overhaul-54ec and Zellizard zellizard-app-autopilot-revamp-db8f project folders: move their lines to the repo's folder, keep the old files in memory/archive.",
+   "at": 1798447327963,
+   "from": "37d1bb0b-07ea-41e5-9743-c587f065a191",
+   "short": "usage-meter writes model-escalations.md into a..."
   }
  ],
  "removed": {
