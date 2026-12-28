@@ -182,6 +182,12 @@
    "at": 1798447327963,
    "from": "37d1bb0b-07ea-41e5-9743-c587f065a191",
    "short": "usage-meter writes model-escalations.md into a..."
+  },
+  {
+   "id": "52921a66",
+   "text": "Learn proposal for kit/rules.md, not applied (not better: 91% -> 88%). Diff: /Users/kennykennethkkang/.claude/self-improve/runs/2026-12-28T08-41-58-131Z/candidate.diff",
+   "at": 1798449423917,
+   "short": "Learn proposal for kit/rules.md, not applied (not better:"
   }
  ],
  "removed": {
