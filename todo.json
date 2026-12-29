@@ -120,18 +120,6 @@
    "stopped": true
   },
   {
-   "id": "2c34b5db-ok",
-   "text": "Keep the Memory map edges clear of the notch on a phone held sideways.",
-   "at": 1798154366439,
-   "from": "51dea89b-f3cd-42bf-a1cd-73db4d6a201b",
-   "name": "To-do 422: Memory map on small screens, demo...",
-   "why": "later",
-   "short": "Keep Memory map edges clear of notch on sideways phones",
-   "run": 438,
-   "auto": true,
-   "stopped": true
-  },
-  {
    "id": "3396dd9c",
    "text": "Windows computer only: make Live list each test, build and server there (backlog row 100). Today extension/src/hub/mac-load-sampler.ts gives totals only on Windows. On a Mac, end without changes. Note: .switchboard/changes/2026-12-25-to-do-451-bug-round.md.",
    "at": 1798269347273,
@@ -1157,7 +1145,8 @@
   "e7be71a8": 1798264681218,
   "ed4c65bf": 1798268257061,
   "e1c4c1b4": 1798269344820,
-  "2226ce88": 1798564296037
+  "2226ce88": 1798564296037,
+  "2c34b5db-ok": 1798564753892
  },
  "order": {
   "ids": [
@@ -1195,13 +1184,26 @@
  ],
  "ticked": [
   {
+   "id": "2c34b5db-ok",
+   "text": "Keep the Memory map edges clear of the notch on a phone held sideways.",
+   "from": "51dea89b-f3cd-42bf-a1cd-73db4d6a201b",
+   "name": "To-do 422: Memory map on small screens, demo...",
+   "why": "later",
+   "short": "Keep Memory map edges clear of notch on sideways phones",
+   "run": 438,
+   "auto": true,
+   "stopped": true,
+   "at": 1798564753892,
+   "by": "4a1a42db-279a-434f-a854-9f74902cecfd"
+  },
+  {
    "id": "2226ce88",
    "text": "Not before 2026-12-29, Enhancements and optimizations: run the 8 hour Autopilot plan in /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/autopilot/enhancements-and-optimizations.md: Switchboard first, then every other repo. It uses the usage left over at the end of the week, once all other chats are finished. Read that file first and follow it; do the rounds yourself until 8 hours after the start.",
+   "at": 1798564296037,
+   "by": "84b4ede6-f552-4c21-b87a-eb64367f98ad",
    "from": "84b4ede6-f552-4c21-b87a-eb64367f98ad",
    "name": "Https www instagram com reel",
-   "short": "Not before 2026-12-29, Enhancements and optimizations:",
-   "at": 1798564296037,
-   "by": "84b4ede6-f552-4c21-b87a-eb64367f98ad"
+   "short": "Not before 2026-12-29, Enhancements and optimizations:"
   },
   {
    "id": "e1c4c1b4",
@@ -1288,16 +1290,6 @@
    "why": "later",
    "short": "Sync change notes and design rounds across computers",
    "run": 453,
-   "auto": true
-  },
-  {
-   "id": "2d6684d3",
-   "text": "Approve before applying: kit rule from Learn AAR (chats acf0e2bf on 2026-12-25 and ef193adb on 2026-12-25, both wrote \"the Approve question is open\" while the answer was landing; ef193adb closed with no commit message). File claude-mods/kit/rules.md line 40. Replace \"with no answer, put the question in the reply, end the turn, read it later with `await ask`.\" with \"with no answer, read it once more in a new script (`await Promise.race([ask, sleep(5000)])`), since an answer landing while you write closes the chat with no final message; still none: put the question in the reply, end the turn, read it later with `await ask`.\" Not tested: that the second read catches it. Evidence: memory note approve-taken-by-early-stop.",
-   "at": 1798247561411,
-   "by": "5c7e1e63-1db3-468c-b262-8c9244c001f6",
-   "from": "c61ccd06-d57a-4ef3-a019-dbeb68148893",
-   "short": "Approve before applying:",
-   "run": 452,
    "auto": true
   }
  ]
