@@ -2,16 +2,6 @@
  "version": 1,
  "todo": [
   {
-   "id": "461b176b",
-   "text": "Live check of Codex's own screen for role jobs (chat Codex Terminal View Setup), once Codex has room (5h limit reset 2026-12-14 5:24 AM) and the release is installed: run one engineer-codex job from a Claude chat, watch the 'Codex engineer' tab show the real Codex screen, type into it, confirm the lead gets the Report; then one job from a devcontainer chat (its socket path may not connect from the host; the tab should then close quietly).",
-   "at": 1798568976076,
-   "from": "e46c6979-a765-4785-b840-9b5b59397893",
-   "name": "Codex Terminal View Setup",
-   "short": "Live check of Codex's own screen for role jobs (chat...",
-   "run": 464,
-   "stopped": true
-  },
-  {
    "id": "594ad760-ok",
    "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
    "at": 1798104135590,
@@ -1105,7 +1095,8 @@
   "c6915eac": 1798568094237,
   "68dcd1f9": 1798568117150,
   "44047ffb": 1798568265500,
-  "933b7a42": 1798568290849
+  "933b7a42": 1798568290849,
+  "461b176b": 1798570432070
  },
  "order": {
   "ids": [
@@ -1122,7 +1113,28 @@
  },
  "seq": 464,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "c5dc3353",
+   "text": "Release 0.21.329 after this merge. It makes To-do 458 live: a refused chat says why on the phone.",
+   "at": 1798568043545,
+   "from": "4a1a42db-279a-434f-a854-9f74902cecfd",
+   "name": "To-do 457: Phone on its side (over 760 px wide)",
+   "why": "later",
+   "short": "Release 0.21.329 so a refused chat says why on the phone"
+  }
+ ],
  "ticked": [
+  {
+   "id": "461b176b",
+   "text": "Live check of Codex's own screen for role jobs (chat Codex Terminal View Setup), once Codex has room (5h limit reset 2026-12-14 5:24 AM) and the release is installed: run one engineer-codex job from a Claude chat, watch the 'Codex engineer' tab show the real Codex screen, type into it, confirm the lead gets the Report; then one job from a devcontainer chat (its socket path may not connect from the host; the tab should then close quietly).",
+   "from": "e46c6979-a765-4785-b840-9b5b59397893",
+   "name": "Codex Terminal View Setup",
+   "short": "Live check of Codex's own screen for role jobs (chat...",
+   "run": 464,
+   "stopped": true,
+   "at": 1798570432070
+  },
   {
    "id": "933b7a42",
    "text": "Live check of the Autopilot wrap-up released in 0.21.312 (steps 3 and 4 of the closed to-do 59df981e). 1. In New chat, write a message about the autopilot feature: Auto must say Turn. 2. Switch a running Autopilot off mid-item, once in a Claude chat and once in a Codex chat (Codex was at 91% of its week limit on 2026-12-24, reset about 63 hours later): the chat finishes the item, then ends on \"Autopilot: stopped\". The Codex path and two open windows were never tested live. 3. Then drop the status line in memory note loop-word-reading-tests and index it.",
@@ -1220,28 +1232,6 @@
    "short": "A new chat that is refused after its first second or two...",
    "run": 458,
    "auto": true
-  },
-  {
-   "id": "e7be71a8",
-   "text": "Phone on its side (over 760 px wide): most buttons are 33 px high, since the 44 px rule in ion.css:214 stops at 760 px. Widen it to touch screens and look at every page at 844x390, 844x340 and 740x360 (backlog row 103, a UI round). From chat To-do 451 (48e2316d, note .switchboard/changes/2026-12-25-to-do-451-bug-round.md). Gate: Ship merged the worktree to-do-451-bug-round-over-smaller-finding-efc3; read Ship's row in /hub/state?fields=ship, never poll main. Mark the row in .switchboard/autopilot/backlog.md when done.",
-   "at": 1798264681218,
-   "by": "4a1a42db-279a-434f-a854-9f74902cecfd",
-   "from": "48e2316d-03fa-45de-befe-c6360a797788",
-   "name": "To-do 451: Bug round over smaller findings, items 96 to 113 in..",
-   "short": "Phone on its side (over 760 px wide):",
-   "run": 457,
-   "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "c5dc3353",
-   "text": "Release 0.21.329 after this merge. It makes To-do 458 live: a refused chat says why on the phone.",
-   "at": 1798568043545,
-   "from": "4a1a42db-279a-434f-a854-9f74902cecfd",
-   "name": "To-do 457: Phone on its side (over 760 px wide)",
-   "why": "later",
-   "short": "Release 0.21.329 so a refused chat says why on the phone"
   }
  ]
 }
