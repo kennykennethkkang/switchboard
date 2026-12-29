@@ -11,17 +11,6 @@
    "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
   },
   {
-   "id": "45ed91c1",
-   "text": "An approved chat can stay alive after its last turn, and Ship then never merges its worktree. Seen 2026-12-24: chat ec244064 (worktree to-do-412) approved 11:59 UTC, last message 12:00:31, process still there at 13:28; TerminalTags.closeEnded (extension/src/hub/terminal-tags.ts) closes a Claude terminal only once the chat is not live, and the Switchboard window reloaded at 12:45, after which its terminal was missing from /hub/state terminals. EndConversation from Code Mode answered \"ended\": false four times. Find why the close after Approve did not fire (closeApproved, closeAtStop, the reload), then close an approved chat that has been idle for a while with no jobs or subJobs. The cause is not reproduced yet.",
-   "at": 1798127778814,
-   "from": "1c0e2cb4-6b50-40ee-8dc5-79fafa497be6",
-   "name": "To-do 420: Release the Map tabs layout fixes (from To-do 412,...",
-   "short": "An approved chat can stay alive after its last turn, and...",
-   "run": 427,
-   "auto": true,
-   "stopped": true
-  },
-  {
    "id": "41ea2736",
    "text": "Test runs leave their temp folders behind: 659,067 entries sat in the Mac's temp folder on 2026-12-24, most from our tests (sb-web 45,107, sb-sweep 38,492, mirofish 34,181, sb-tabs 33,472, chat-view 30,075, sb-pid 28,323, approve-log 20,214). The disk ran full that morning (268 MB free, swap at 18.9 GB was a large part) and a test run failed with ENOSPC. Find the tests in extension/test that call mkdtemp without removing the folder and make them clean up; ask Kenneth before deleting the old folders.",
    "at": 1798570435920,
@@ -1076,7 +1065,8 @@
   "933b7a42": 1798568290849,
   "461b176b": 1798570432070,
   "77956e5e": 1798570436327,
-  "8ed6abee": 1798570443733
+  "8ed6abee": 1798570443733,
+  "45ed91c1": 1798570447826
  },
  "order": {
   "ids": [
@@ -1106,15 +1096,26 @@
  ],
  "ticked": [
   {
+   "id": "45ed91c1",
+   "text": "An approved chat can stay alive after its last turn, and Ship then never merges its worktree. Seen 2026-12-24: chat ec244064 (worktree to-do-412) approved 11:59 UTC, last message 12:00:31, process still there at 13:28; TerminalTags.closeEnded (extension/src/hub/terminal-tags.ts) closes a Claude terminal only once the chat is not live, and the Switchboard window reloaded at 12:45, after which its terminal was missing from /hub/state terminals. EndConversation from Code Mode answered \"ended\": false four times. Find why the close after Approve did not fire (closeApproved, closeAtStop, the reload), then close an approved chat that has been idle for a while with no jobs or subJobs. The cause is not reproduced yet.",
+   "from": "1c0e2cb4-6b50-40ee-8dc5-79fafa497be6",
+   "name": "To-do 420: Release the Map tabs layout fixes (from To-do 412,...",
+   "short": "An approved chat can stay alive after its last turn, and...",
+   "run": 427,
+   "auto": true,
+   "stopped": true,
+   "at": 1798570447826
+  },
+  {
    "id": "8ed6abee",
    "text": "A paused Codex chat loses its resume after a usage pause. hub-service.ts hook(): any hook of a chat that is not limited deletes its retries entry, and Codex posts PreToolUse and Stop hooks. A scratch run showed it: startCodexPause queues chat x, the next PreToolUse empties retryIds(), so goneDue never continues it. Its Stop with a Done list also reads as finished and gives its to-do item back. Expected: a Codex chat in codexPause keeps its retry until the reset and keeps its item. The Claude half is fixed in worktree to-do-417-autopilot-starts-a-second-chat-3218 (the paused flag passed to step()); add codexPause there once the resume holds. Not checked on a live Codex pause. From To-do 417.",
+   "at": 1798570443733,
    "from": "bccaa1c2-6e9a-451b-bc89-6496b8507658",
    "name": "To-do 417: Autopilot starts a second chat on a to-do whose chat.",
    "short": "A paused Codex chat loses its resume after a usage pause.",
    "run": 425,
    "auto": true,
-   "stopped": true,
-   "at": 1798570443733
+   "stopped": true
   },
   {
    "id": "77956e5e",
@@ -1202,15 +1203,6 @@
    "run": 438,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "2226ce88",
-   "text": "Not before 2026-12-29, Enhancements and optimizations: run the 8 hour Autopilot plan in /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/autopilot/enhancements-and-optimizations.md: Switchboard first, then every other repo. It uses the usage left over at the end of the week, once all other chats are finished. Read that file first and follow it; do the rounds yourself until 8 hours after the start.",
-   "at": 1798564296037,
-   "by": "84b4ede6-f552-4c21-b87a-eb64367f98ad",
-   "from": "84b4ede6-f552-4c21-b87a-eb64367f98ad",
-   "name": "Https www instagram com reel",
-   "short": "Not before 2026-12-29, Enhancements and optimizations:"
   }
  ]
 }
