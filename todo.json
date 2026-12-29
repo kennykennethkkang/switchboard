@@ -11,16 +11,6 @@
    "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
   },
   {
-   "id": "41ea2736",
-   "text": "Test runs leave their temp folders behind: 659,067 entries sat in the Mac's temp folder on 2026-12-24, most from our tests (sb-web 45,107, sb-sweep 38,492, mirofish 34,181, sb-tabs 33,472, chat-view 30,075, sb-pid 28,323, approve-log 20,214). The disk ran full that morning (268 MB free, swap at 18.9 GB was a large part) and a test run failed with ENOSPC. Find the tests in extension/test that call mkdtemp without removing the folder and make them clean up; ask Kenneth before deleting the old folders.",
-   "at": 1798570435920,
-   "from": "9870414c-8660-4f14-9dca-ed2cfa45f397",
-   "name": "To-do 423: Memory map: after a second search, Escape can close t",
-   "short": "Test runs leave their temp folders behind:",
-   "run": 461,
-   "stopped": true
-  },
-  {
    "id": "3396dd9c",
    "text": "Windows computer only: make Live list each test, build and server there (backlog row 100). Today extension/src/hub/mac-load-sampler.ts gives totals only on Windows. On a Mac, end without changes. Note: .switchboard/changes/2026-12-25-to-do-451-bug-round.md.",
    "at": 1798269347273,
@@ -1066,7 +1056,8 @@
   "461b176b": 1798570432070,
   "77956e5e": 1798570436327,
   "8ed6abee": 1798570443733,
-  "45ed91c1": 1798570447826
+  "45ed91c1": 1798570447826,
+  "41ea2736": 1798570454150
  },
  "order": {
   "ids": [
@@ -1096,15 +1087,25 @@
  ],
  "ticked": [
   {
+   "id": "41ea2736",
+   "text": "Test runs leave their temp folders behind: 659,067 entries sat in the Mac's temp folder on 2026-12-24, most from our tests (sb-web 45,107, sb-sweep 38,492, mirofish 34,181, sb-tabs 33,472, chat-view 30,075, sb-pid 28,323, approve-log 20,214). The disk ran full that morning (268 MB free, swap at 18.9 GB was a large part) and a test run failed with ENOSPC. Find the tests in extension/test that call mkdtemp without removing the folder and make them clean up; ask Kenneth before deleting the old folders.",
+   "from": "9870414c-8660-4f14-9dca-ed2cfa45f397",
+   "name": "To-do 423: Memory map: after a second search, Escape can close t",
+   "short": "Test runs leave their temp folders behind:",
+   "run": 461,
+   "stopped": true,
+   "at": 1798570454150
+  },
+  {
    "id": "45ed91c1",
    "text": "An approved chat can stay alive after its last turn, and Ship then never merges its worktree. Seen 2026-12-24: chat ec244064 (worktree to-do-412) approved 11:59 UTC, last message 12:00:31, process still there at 13:28; TerminalTags.closeEnded (extension/src/hub/terminal-tags.ts) closes a Claude terminal only once the chat is not live, and the Switchboard window reloaded at 12:45, after which its terminal was missing from /hub/state terminals. EndConversation from Code Mode answered \"ended\": false four times. Find why the close after Approve did not fire (closeApproved, closeAtStop, the reload), then close an approved chat that has been idle for a while with no jobs or subJobs. The cause is not reproduced yet.",
+   "at": 1798570447826,
    "from": "1c0e2cb4-6b50-40ee-8dc5-79fafa497be6",
    "name": "To-do 420: Release the Map tabs layout fixes (from To-do 412,...",
    "short": "An approved chat can stay alive after its last turn, and...",
    "run": 427,
    "auto": true,
-   "stopped": true,
-   "at": 1798570447826
+   "stopped": true
   },
   {
    "id": "8ed6abee",
@@ -1188,19 +1189,6 @@
    "name": "To-do 177: Switchboard ADE harness setup",
    "short": "Scroll Kenneth's Instagram (Chrome profile...",
    "run": 184,
-   "auto": true,
-   "stopped": true
-  },
-  {
-   "id": "2c34b5db-ok",
-   "text": "Keep the Memory map edges clear of the notch on a phone held sideways.",
-   "at": 1798564753892,
-   "by": "4a1a42db-279a-434f-a854-9f74902cecfd",
-   "from": "51dea89b-f3cd-42bf-a1cd-73db4d6a201b",
-   "name": "To-do 422: Memory map on small screens, demo...",
-   "why": "later",
-   "short": "Keep Memory map edges clear of notch on sideways phones",
-   "run": 438,
    "auto": true,
    "stopped": true
   }
