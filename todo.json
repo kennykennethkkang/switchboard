@@ -44,17 +44,6 @@
    "stopped": true
   },
   {
-   "id": "44047ffb",
-   "text": "Autopilot: a start prompt that names a later stop in its own sentence ends the run after its first turn (found by the cold review in the To-do 413 merge clash chat; minor). Input: a new Claude Autopilot chat with maxHours 3 and the prompt \"Improve the app for 3 hours. Then stop autopilot.\" The first Stop returns the wrap-up instead of a round. The one-sentence form (\"for 3 hours, then stop autopilot\") is read right. Cause: the TIMED check before \"then stop\" looks only inside one sentence, in saysStop (usage-meter hooks/indefinite.ts) and in stopped() (extension/src/hub/loop.ts), so the message box reads it the same wrong way; the start prompt also counts as typed (origin composer) in hooks/register.ts, while typed-loop.ts skips a chat's first prompt. Fix both readers together, since the test \"the mod reads a stop typed in the terminal the way the message box does\" in extension/test/typed-loop.test.ts holds them equal: let a \"Then stop\" sentence see a time in the sentence before it, and add the phrase to that test. claude-mods/usage-meter is the source of the hooks. Start after Ship merged worktree to-do-413-autopilot-read-more-ways-to-sa-37af and To-do 420 released.",
-   "at": 1798130316379,
-   "from": "b2a3b316-611c-4279-b249-85722cd00191",
-   "name": "Switchboard could not merge this",
-   "short": "Autopilot: a start prompt that names a later stop in its...",
-   "run": 433,
-   "auto": true,
-   "stopped": true
-  },
-  {
    "id": "933b7a42",
    "text": "Live check of the Autopilot wrap-up released in 0.21.312 (steps 3 and 4 of the closed to-do 59df981e). 1. In New chat, write a message about the autopilot feature: Auto must say Turn. 2. Switch a running Autopilot off mid-item, once in a Claude chat and once in a Codex chat (Codex was at 91% of its week limit on 2026-12-24, reset about 63 hours later): the chat finishes the item, then ends on \"Autopilot: stopped\". The Codex path and two open windows were never tested live. 3. Then drop the status line in memory note loop-word-reading-tests and index it.",
    "at": 1798127643787,
@@ -1127,7 +1116,8 @@
   "4455554e": 1798568039971,
   "aaaac3c2": 1798568082450,
   "c6915eac": 1798568094237,
-  "68dcd1f9": 1798568117150
+  "68dcd1f9": 1798568117150,
+  "44047ffb": 1798568265500
  },
  "order": {
   "ids": [
@@ -1157,15 +1147,26 @@
  ],
  "ticked": [
   {
+   "id": "44047ffb",
+   "text": "Autopilot: a start prompt that names a later stop in its own sentence ends the run after its first turn (found by the cold review in the To-do 413 merge clash chat; minor). Input: a new Claude Autopilot chat with maxHours 3 and the prompt \"Improve the app for 3 hours. Then stop autopilot.\" The first Stop returns the wrap-up instead of a round. The one-sentence form (\"for 3 hours, then stop autopilot\") is read right. Cause: the TIMED check before \"then stop\" looks only inside one sentence, in saysStop (usage-meter hooks/indefinite.ts) and in stopped() (extension/src/hub/loop.ts), so the message box reads it the same wrong way; the start prompt also counts as typed (origin composer) in hooks/register.ts, while typed-loop.ts skips a chat's first prompt. Fix both readers together, since the test \"the mod reads a stop typed in the terminal the way the message box does\" in extension/test/typed-loop.test.ts holds them equal: let a \"Then stop\" sentence see a time in the sentence before it, and add the phrase to that test. claude-mods/usage-meter is the source of the hooks. Start after Ship merged worktree to-do-413-autopilot-read-more-ways-to-sa-37af and To-do 420 released.",
+   "from": "b2a3b316-611c-4279-b249-85722cd00191",
+   "name": "Switchboard could not merge this",
+   "short": "Autopilot: a start prompt that names a later stop in its...",
+   "run": 433,
+   "auto": true,
+   "stopped": true,
+   "at": 1798568265500
+  },
+  {
    "id": "68dcd1f9",
    "text": "When a Codex chat next hits its usage limit (read ~/.claude/switchboard/codex-limits.json percentUsed first; under 90% means not yet, end without changes), check Switchboard 0.21.267 live: the Codex card shows the limit warning with the Codex reset, the chat gets its continue about a minute after the reset, the Codex pause banner shows at the pause threshold, and the guard in ~/.codex/switchboard-guard holds only the paused chats (codex-limits.json pause.chats). From chat 'To-do 331' (release 0.21.267); change note .switchboard/changes/2026-12-12-to-do-331-release-0-21-267.md.",
+   "at": 1798568117150,
    "from": "5162ad02-5d6b-45fd-8da3-0bd561594011",
    "name": "To-do 331: After the worktree codex-auto-pause-resume-parity-e73",
    "short": "When a Codex chat next hits its usage limit (read...",
    "run": 332,
    "auto": true,
-   "stopped": true,
-   "at": 1798568117150
+   "stopped": true
   },
   {
    "id": "c6915eac",
@@ -1251,17 +1252,6 @@
    "from": "6aeb79a9-8856-4f03-b0bb-2f3e14d7bcde",
    "name": "To-do 453: Sync change notes and design rounds across computers",
    "short": "Package and install the next Switchboard version with..."
-  },
-  {
-   "id": "1ce0c6a3",
-   "text": "Auto pause starts too early. Kenneth wants a separate pause limit per window: pause at 99% of the week limit and at 95% of the 5 hour limit. Found so far (tests only, source not read): there is one shared pauseAt value, default 99, passed to pauseDue for both five_hour and seven_day (extension/test/limit-pause.test.ts), also used by usageOk (learn.test.ts), written to limits.json for the usage-meter mod (hub.test.ts) and synced in controls.json (sync-core.test.ts). First find why it pauses early now: check the saved pauseAt (one lower shared value would also stop the week early) and any other place that pauses. Then give each window its own limit in every reader, keep pauseAt null as pause off, keep old saved settings and synced computers working, and test both limits just under and at the value. From chat \"Zellizard App Autopilot Revamp\", 2026-12-25.",
-   "at": 1798259790384,
-   "by": "7707251a-be63-457e-ad84-bced439bf166",
-   "from": "8f492eb0-0f04-4900-ba7b-2b4786ff5ac8",
-   "name": "Zellizard App Autopilot Revamp",
-   "short": "Auto pause starts too early.",
-   "run": 456,
-   "auto": true
   }
  ]
 }
