@@ -132,15 +132,6 @@
    "stopped": true
   },
   {
-   "id": "2226ce88",
-   "text": "Not before 2026-12-29, Enhancements and optimizations: run the 8 hour Autopilot plan in /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/autopilot/enhancements-and-optimizations.md: Switchboard first, then every other repo. It uses the usage left over at the end of the week, once all other chats are finished. Read that file first and follow it; do the rounds yourself until 8 hours after the start.",
-   "at": 1798237017333,
-   "from": "84b4ede6-f552-4c21-b87a-eb64367f98ad",
-   "name": "Https www instagram com reel",
-   "short": "Not before 2026-12-29, Enhancements and optimizations:",
-   "notBefore": 1798531200000
-  },
-  {
    "id": "3396dd9c",
    "text": "Windows computer only: make Live list each test, build and server there (backlog row 100). Today extension/src/hub/mac-load-sampler.ts gives totals only on Windows. On a Mac, end without changes. Note: .switchboard/changes/2026-12-25-to-do-451-bug-round.md.",
    "at": 1798269347273,
@@ -1165,7 +1156,8 @@
   "487537fc": 1798259790766,
   "e7be71a8": 1798264681218,
   "ed4c65bf": 1798268257061,
-  "e1c4c1b4": 1798269344820
+  "e1c4c1b4": 1798269344820,
+  "2226ce88": 1798564296037
  },
  "order": {
   "ids": [
@@ -1182,7 +1174,35 @@
  },
  "seq": 460,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "33451d2b",
+   "text": "Measure VS Code in a busy hour: run `node ~/.claude/switchboard/tools/share.mjs 600` while three or more chats work. Cut Switchboard's part only if it is large.",
+   "at": 1798271269573,
+   "from": "9c810a85-4c6a-4bc9-b694-3b0ccc16b782",
+   "why": "later",
+   "short": "Measure Switchboard's share of VS Code in a busy hour"
+  },
+  {
+   "id": "4455554e",
+   "text": "Release 0.21.329 once Ship merged to-do 457 (0.21.328) and to-do 458: version, changelog line, package, install. The fix goes live with that release.",
+   "at": 1798271278248,
+   "from": "217c2e82-afee-4745-b7ec-212a0d006a83",
+   "name": "To-do 458: A new chat that is refused after its first second or ",
+   "why": "later",
+   "short": "Release 0.21.329 after to-dos 457 and 458 are merged"
+  }
+ ],
  "ticked": [
+  {
+   "id": "2226ce88",
+   "text": "Not before 2026-12-29, Enhancements and optimizations: run the 8 hour Autopilot plan in /Users/kennykennethkkang/Documents/GitHub/Switchboard/.switchboard/autopilot/enhancements-and-optimizations.md: Switchboard first, then every other repo. It uses the usage left over at the end of the week, once all other chats are finished. Read that file first and follow it; do the rounds yourself until 8 hours after the start.",
+   "from": "84b4ede6-f552-4c21-b87a-eb64367f98ad",
+   "name": "Https www instagram com reel",
+   "short": "Not before 2026-12-29, Enhancements and optimizations:",
+   "at": 1798564296037,
+   "by": "84b4ede6-f552-4c21-b87a-eb64367f98ad"
+  },
   {
    "id": "e1c4c1b4",
    "text": "VS Code used 1.6 of 8 cores over a busy hour, 0.6 while chats are quiet, with 7 windows (backlog row 104). Measure in a busy hour first (Live's last hour, then prof.mjs on the live hosts), find how much of it is Switchboard's own pages, and cut that. If the Mac is quiet, end without changes. From chat To-do 451 (48e2316d, note .switchboard/changes/2026-12-25-to-do-451-bug-round.md). Gate: Ship merged the worktree to-do-451-bug-round-over-smaller-finding-efc3; read Ship's row in /hub/state?fields=ship, never poll main. Mark the row in .switchboard/autopilot/backlog.md when done.",
@@ -1279,35 +1299,6 @@
    "short": "Approve before applying:",
    "run": 452,
    "auto": true
-  },
-  {
-   "id": "cbf50345",
-   "text": "Two older faults in the lock that brings back cut-off chats, plus the changelog lines (left from chat \"Switchboard could not merge this\", ed244cee, the To-do 449 merge fix; note .switchboard/changes/2026-12-25-to-do-449-merge-check-fix.md). Gate: the worktree to-do-449-live-page-needs-a-stop-button-b18c is merged, since these lines change there; read Ship's row in /hub/state?fields=ship, never poll main. 1. claimReopen in extension/src/hub/cut-off.ts returns false (\"another window took it\") when a mark from before at exists and nothing can be written (full disk, folder set to mode 555), so goneDue in hub-service.ts deletes the retry and the chat never comes back from that window. It must return undefined there, and false only when the mark's file time is later than at. Reproduced by a reviewer on a full 20 MB disk image. 2. tryLock in extension/src/fs-utils.ts: a holder of the takeover gate that stalls over 10 s between its second stale check and fs.rmSync(lock) deletes the mark a second window wrote meanwhile, so both win. Reproduced with two processes (25 s stall, second claim at 11 s). Very rare; if no small fix holds, say so and leave it. Keep the one clock reading (the now parameter) and the test \"a mark stands when the Mac stalls between two looks at the clock\". 3. CHANGELOG line for the next version, for the fix already merged: \"A chat cut off by a crash that was open in two windows comes back once, also when the Mac stalls at that moment. It could open in both\"; add one for fault 1 when it is fixed.",
-   "at": 1798247522495,
-   "by": "48e2316d-03fa-45de-befe-c6360a797788",
-   "from": "ed244cee-f1a2-4009-82d8-374a0c04b38e",
-   "before": "f2b90cd4",
-   "name": "Switchboard could not merge this",
-   "short": "Two older faults in the lock that brings back cut-off..."
-  }
- ],
- "suggested": [
-  {
-   "id": "33451d2b",
-   "text": "Measure VS Code in a busy hour: run `node ~/.claude/switchboard/tools/share.mjs 600` while three or more chats work. Cut Switchboard's part only if it is large.",
-   "at": 1798271269573,
-   "from": "9c810a85-4c6a-4bc9-b694-3b0ccc16b782",
-   "why": "later",
-   "short": "Measure Switchboard's share of VS Code in a busy hour"
-  },
-  {
-   "id": "4455554e",
-   "text": "Release 0.21.329 once Ship merged to-do 457 (0.21.328) and to-do 458: version, changelog line, package, install. The fix goes live with that release.",
-   "at": 1798271278248,
-   "from": "217c2e82-afee-4745-b7ec-212a0d006a83",
-   "name": "To-do 458: A new chat that is refused after its first second or ",
-   "why": "later",
-   "short": "Release 0.21.329 after to-dos 457 and 458 are merged"
   }
  ]
 }
