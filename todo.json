@@ -44,17 +44,6 @@
    "stopped": true
   },
   {
-   "id": "933b7a42",
-   "text": "Live check of the Autopilot wrap-up released in 0.21.312 (steps 3 and 4 of the closed to-do 59df981e). 1. In New chat, write a message about the autopilot feature: Auto must say Turn. 2. Switch a running Autopilot off mid-item, once in a Claude chat and once in a Codex chat (Codex was at 91% of its week limit on 2026-12-24, reset about 63 hours later): the chat finishes the item, then ends on \"Autopilot: stopped\". The Codex path and two open windows were never tested live. 3. Then drop the status line in memory note loop-word-reading-tests and index it.",
-   "at": 1798127643787,
-   "from": "1c0e2cb4-6b50-40ee-8dc5-79fafa497be6",
-   "name": "To-do 420: Release the Map tabs layout fixes (from To-do 412,...",
-   "short": "Live check of the Autopilot wrap-up released in 0.21.312...",
-   "run": 426,
-   "auto": true,
-   "stopped": true
-  },
-  {
    "id": "45ed91c1",
    "text": "An approved chat can stay alive after its last turn, and Ship then never merges its worktree. Seen 2026-12-24: chat ec244064 (worktree to-do-412) approved 11:59 UTC, last message 12:00:31, process still there at 13:28; TerminalTags.closeEnded (extension/src/hub/terminal-tags.ts) closes a Claude terminal only once the chat is not live, and the Switchboard window reloaded at 12:45, after which its terminal was missing from /hub/state terminals. EndConversation from Code Mode answered \"ended\": false four times. Find why the close after Approve did not fire (closeApproved, closeAtStop, the reload), then close an approved chat that has been idle for a while with no jobs or subJobs. The cause is not reproduced yet.",
    "at": 1798127778814,
@@ -1117,7 +1106,8 @@
   "aaaac3c2": 1798568082450,
   "c6915eac": 1798568094237,
   "68dcd1f9": 1798568117150,
-  "44047ffb": 1798568265500
+  "44047ffb": 1798568265500,
+  "933b7a42": 1798568290849
  },
  "order": {
   "ids": [
@@ -1147,15 +1137,26 @@
  ],
  "ticked": [
   {
+   "id": "933b7a42",
+   "text": "Live check of the Autopilot wrap-up released in 0.21.312 (steps 3 and 4 of the closed to-do 59df981e). 1. In New chat, write a message about the autopilot feature: Auto must say Turn. 2. Switch a running Autopilot off mid-item, once in a Claude chat and once in a Codex chat (Codex was at 91% of its week limit on 2026-12-24, reset about 63 hours later): the chat finishes the item, then ends on \"Autopilot: stopped\". The Codex path and two open windows were never tested live. 3. Then drop the status line in memory note loop-word-reading-tests and index it.",
+   "from": "1c0e2cb4-6b50-40ee-8dc5-79fafa497be6",
+   "name": "To-do 420: Release the Map tabs layout fixes (from To-do 412,...",
+   "short": "Live check of the Autopilot wrap-up released in 0.21.312...",
+   "run": 426,
+   "auto": true,
+   "stopped": true,
+   "at": 1798568290849
+  },
+  {
    "id": "44047ffb",
    "text": "Autopilot: a start prompt that names a later stop in its own sentence ends the run after its first turn (found by the cold review in the To-do 413 merge clash chat; minor). Input: a new Claude Autopilot chat with maxHours 3 and the prompt \"Improve the app for 3 hours. Then stop autopilot.\" The first Stop returns the wrap-up instead of a round. The one-sentence form (\"for 3 hours, then stop autopilot\") is read right. Cause: the TIMED check before \"then stop\" looks only inside one sentence, in saysStop (usage-meter hooks/indefinite.ts) and in stopped() (extension/src/hub/loop.ts), so the message box reads it the same wrong way; the start prompt also counts as typed (origin composer) in hooks/register.ts, while typed-loop.ts skips a chat's first prompt. Fix both readers together, since the test \"the mod reads a stop typed in the terminal the way the message box does\" in extension/test/typed-loop.test.ts holds them equal: let a \"Then stop\" sentence see a time in the sentence before it, and add the phrase to that test. claude-mods/usage-meter is the source of the hooks. Start after Ship merged worktree to-do-413-autopilot-read-more-ways-to-sa-37af and To-do 420 released.",
+   "at": 1798568265500,
    "from": "b2a3b316-611c-4279-b249-85722cd00191",
    "name": "Switchboard could not merge this",
    "short": "Autopilot: a start prompt that names a later stop in its...",
    "run": 433,
    "auto": true,
-   "stopped": true,
-   "at": 1798568265500
+   "stopped": true
   },
   {
    "id": "68dcd1f9",
@@ -1243,15 +1244,6 @@
    "short": "Phone on its side (over 760 px wide):",
    "run": 457,
    "auto": true
-  },
-  {
-   "id": "487537fc",
-   "text": "Package and install the next Switchboard version with the .switchboard sync from chat 6aeb79a9, after Ship merges its worktree to-do-453-sync-change-notes-and-design-r-a62d. First look for joinRounds in the installed version's dist/extension.js.map: when it is there, only add the CHANGELOG lines. Lines: \"Each project's change notes and design rounds sync to your other computers, matched by git remote. When both computers added a design round, both stay whole\" and \"A change note with a key in it stays on its computer, and the Sync row names it\".",
-   "at": 1798259790766,
-   "by": "7707251a-be63-457e-ad84-bced439bf166",
-   "from": "6aeb79a9-8856-4f03-b0bb-2f3e14d7bcde",
-   "name": "To-do 453: Sync change notes and design rounds across computers",
-   "short": "Package and install the next Switchboard version with..."
   }
  ]
 }
