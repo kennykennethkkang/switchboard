@@ -173,6 +173,14 @@
    "text": "Memory consolidation: 8 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-28-addbac8b.md, 1 adding claims with no source (marked unproven). Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
    "at": 1798451926335,
    "short": "Memory consolidation:"
+  },
+  {
+   "id": "12f832dd",
+   "text": "Ship: keep the Mac awake while it runs a repo's checks. repoChecks in extension/src/hub/git.ts runs typecheck and test with a 10 minute limit (CHECK_MS) and nothing holds off sleep, so a merge at night fails with \"timed out after 10 min; it tries again when the Mac is less busy\". Seen 2026-12-26 at 23:09 with worktree to-do-457: pmset -g log shows sleep from 22:53:34 to 23:09:01, and the same tests take 209 s awake. Fix on macOS: run the check through caffeinate -i -s (dev.ts already uses caffeinate), with a test that Windows and Linux still run it plain. Also find why no second try came until 2026-12-29 (not traced). From To-do 457.",
+   "at": 1798564754134,
+   "from": "4a1a42db-279a-434f-a854-9f74902cecfd",
+   "name": "To-do 457: Phone on its side (over 760 px wide)",
+   "short": "Ship: keep the Mac awake while it runs a repo's checks...."
   }
  ],
  "removed": {
@@ -1163,38 +1171,19 @@
  },
  "seq": 460,
  "streak": 130,
- "suggested": [
-  {
-   "id": "33451d2b",
-   "text": "Measure VS Code in a busy hour: run `node ~/.claude/switchboard/tools/share.mjs 600` while three or more chats work. Cut Switchboard's part only if it is large.",
-   "at": 1798271269573,
-   "from": "9c810a85-4c6a-4bc9-b694-3b0ccc16b782",
-   "why": "later",
-   "short": "Measure Switchboard's share of VS Code in a busy hour"
-  },
-  {
-   "id": "4455554e",
-   "text": "Release 0.21.329 once Ship merged to-do 457 (0.21.328) and to-do 458: version, changelog line, package, install. The fix goes live with that release.",
-   "at": 1798271278248,
-   "from": "217c2e82-afee-4745-b7ec-212a0d006a83",
-   "name": "To-do 458: A new chat that is refused after its first second or ",
-   "why": "later",
-   "short": "Release 0.21.329 after to-dos 457 and 458 are merged"
-  }
- ],
  "ticked": [
   {
    "id": "2c34b5db-ok",
    "text": "Keep the Memory map edges clear of the notch on a phone held sideways.",
+   "at": 1798564753892,
+   "by": "4a1a42db-279a-434f-a854-9f74902cecfd",
    "from": "51dea89b-f3cd-42bf-a1cd-73db4d6a201b",
    "name": "To-do 422: Memory map on small screens, demo...",
    "why": "later",
    "short": "Keep Memory map edges clear of notch on sideways phones",
    "run": 438,
    "auto": true,
-   "stopped": true,
-   "at": 1798564753892,
-   "by": "4a1a42db-279a-434f-a854-9f74902cecfd"
+   "stopped": true
   },
   {
    "id": "2226ce88",
@@ -1291,6 +1280,25 @@
    "short": "Sync change notes and design rounds across computers",
    "run": 453,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "33451d2b",
+   "text": "Measure VS Code in a busy hour: run `node ~/.claude/switchboard/tools/share.mjs 600` while three or more chats work. Cut Switchboard's part only if it is large.",
+   "at": 1798271269573,
+   "from": "9c810a85-4c6a-4bc9-b694-3b0ccc16b782",
+   "why": "later",
+   "short": "Measure Switchboard's share of VS Code in a busy hour"
+  },
+  {
+   "id": "4455554e",
+   "text": "Release 0.21.329 once Ship merged to-do 457 (0.21.328) and to-do 458: version, changelog line, package, install. The fix goes live with that release.",
+   "at": 1798271278248,
+   "from": "217c2e82-afee-4745-b7ec-212a0d006a83",
+   "name": "To-do 458: A new chat that is refused after its first second or ",
+   "why": "later",
+   "short": "Release 0.21.329 after to-dos 457 and 458 are merged"
   }
  ]
 }
