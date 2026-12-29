@@ -1154,7 +1154,8 @@
   "ed4c65bf": 1798268257061,
   "e1c4c1b4": 1798269344820,
   "2226ce88": 1798564296037,
-  "2c34b5db-ok": 1798564753892
+  "2c34b5db-ok": 1798564753892,
+  "33451d2b": 1798568036752
  },
  "order": {
   "ids": [
@@ -1283,14 +1284,6 @@
   }
  ],
  "suggested": [
-  {
-   "id": "33451d2b",
-   "text": "Measure VS Code in a busy hour: run `node ~/.claude/switchboard/tools/share.mjs 600` while three or more chats work. Cut Switchboard's part only if it is large.",
-   "at": 1798271269573,
-   "from": "9c810a85-4c6a-4bc9-b694-3b0ccc16b782",
-   "why": "later",
-   "short": "Measure Switchboard's share of VS Code in a busy hour"
-  },
   {
    "id": "4455554e",
    "text": "Release 0.21.329 once Ship merged to-do 457 (0.21.328) and to-do 458: version, changelog line, package, install. The fix goes live with that release.",
