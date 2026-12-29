@@ -72,6 +72,14 @@
    "from": "4a1a42db-279a-434f-a854-9f74902cecfd",
    "name": "To-do 457: Phone on its side (over 760 px wide)",
    "short": "Ship: keep the Mac awake while it runs a repo's checks...."
+  },
+  {
+   "id": "61a35c5c",
+   "text": "Release the Codex job tab fix (To-do 464) once Ship has merged worktree to-do-464-live-check-of-codex-s-own-scre-d69e. Gate: the worktree is gone from Ship's trees in /hub/state?fields=ship. CHANGELOG line: \"Codex: a job tab opens in the window that holds the lead chat's terminal. It could open in another project's window\". Bump, package, install as usual. After the windows reload, run the fake-model job tab check (vault raw/codex-live-test/job-tab, recipe in memory codex-live-test-fake-model) three times from the chat's folder and three times from /tmp/sb464/job: every tab must open in the lead's window.",
+   "at": 1798585024237,
+   "from": "edc1b176-9834-4522-942c-0bfee4dd16bc",
+   "name": "To-do 464: Live check of Codex's own screen for role jobs (chat.",
+   "short": "Release the Codex job tab fix (To-do 464) once Ship has..."
   }
  ],
  "removed": {
@@ -1074,27 +1082,16 @@
  },
  "seq": 464,
  "streak": 130,
- "suggested": [
-  {
-   "id": "c5dc3353",
-   "text": "Release 0.21.329 after this merge. It makes To-do 458 live: a refused chat says why on the phone.",
-   "at": 1798568043545,
-   "from": "4a1a42db-279a-434f-a854-9f74902cecfd",
-   "name": "To-do 457: Phone on its side (over 760 px wide)",
-   "why": "later",
-   "short": "Release 0.21.329 so a refused chat says why on the phone"
-  }
- ],
  "ticked": [
   {
    "id": "41ea2736",
    "text": "Test runs leave their temp folders behind: 659,067 entries sat in the Mac's temp folder on 2026-12-24, most from our tests (sb-web 45,107, sb-sweep 38,492, mirofish 34,181, sb-tabs 33,472, chat-view 30,075, sb-pid 28,323, approve-log 20,214). The disk ran full that morning (268 MB free, swap at 18.9 GB was a large part) and a test run failed with ENOSPC. Find the tests in extension/test that call mkdtemp without removing the folder and make them clean up; ask Kenneth before deleting the old folders.",
+   "at": 1798570454150,
    "from": "9870414c-8660-4f14-9dca-ed2cfa45f397",
    "name": "To-do 423: Memory map: after a second search, Escape can close t",
    "short": "Test runs leave their temp folders behind:",
    "run": 461,
-   "stopped": true,
-   "at": 1798570454150
+   "stopped": true
   },
   {
    "id": "45ed91c1",
@@ -1191,6 +1188,17 @@
    "run": 184,
    "auto": true,
    "stopped": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "c5dc3353",
+   "text": "Release 0.21.329 after this merge. It makes To-do 458 live: a refused chat says why on the phone.",
+   "at": 1798568043545,
+   "from": "4a1a42db-279a-434f-a854-9f74902cecfd",
+   "name": "To-do 457: Phone on its side (over 760 px wide)",
+   "why": "later",
+   "short": "Release 0.21.329 so a refused chat says why on the phone"
   }
  ]
 }
