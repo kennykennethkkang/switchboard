@@ -11,16 +11,6 @@
    "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
   },
   {
-   "id": "77956e5e",
-   "text": "A message-box prompt to a Claude chat that waits on another chat may sit until the wait ends (from To-do 415; read in the code, not reproduced). chat-wait's classic.Stop handler (claude-mods/chat-wait/hooks/register.tsx, stopReason) blocks up to 45 stops while its link is open, about 3 h of chats_wait steps, and Claude Code hands a mod's $.prompt.submit over only when a turn ends. usage-meter had the same fault in Autopilot rounds and fixed it with a flag (st.boxed), but mods share no state, so chat-wait needs its own sign that a prompt waits (for example from the hub). Reproduce it first, starting from vault raw/hub-live-box-test, then fix it so the wait goes on after the prompt.",
-   "at": 1798569067506,
-   "from": "72341bcd-c1d2-4ec8-8611-8a9225ef4c05",
-   "name": "To-do 415: A message-box prompt to a Claude chat in Autopilot or",
-   "short": "A message-box prompt to a Claude chat that waits on...",
-   "run": 463,
-   "stopped": true
-  },
-  {
    "id": "8ed6abee",
    "text": "A paused Codex chat loses its resume after a usage pause. hub-service.ts hook(): any hook of a chat that is not limited deletes its retries entry, and Codex posts PreToolUse and Stop hooks. A scratch run showed it: startCodexPause queues chat x, the next PreToolUse empties retryIds(), so goneDue never continues it. Its Stop with a Done list also reads as finished and gives its to-do item back. Expected: a Codex chat in codexPause keeps its retry until the reset and keeps its item. The Claude half is fixed in worktree to-do-417-autopilot-starts-a-second-chat-3218 (the paused flag passed to step()); add codexPause there once the resume holds. Not checked on a live Codex pause. From To-do 417.",
    "at": 1798127508809,
@@ -1095,7 +1085,8 @@
   "68dcd1f9": 1798568117150,
   "44047ffb": 1798568265500,
   "933b7a42": 1798568290849,
-  "461b176b": 1798570432070
+  "461b176b": 1798570432070,
+  "77956e5e": 1798570436327
  },
  "order": {
   "ids": [
@@ -1112,7 +1103,28 @@
  },
  "seq": 464,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "c5dc3353",
+   "text": "Release 0.21.329 after this merge. It makes To-do 458 live: a refused chat says why on the phone.",
+   "at": 1798568043545,
+   "from": "4a1a42db-279a-434f-a854-9f74902cecfd",
+   "name": "To-do 457: Phone on its side (over 760 px wide)",
+   "why": "later",
+   "short": "Release 0.21.329 so a refused chat says why on the phone"
+  }
+ ],
  "ticked": [
+  {
+   "id": "77956e5e",
+   "text": "A message-box prompt to a Claude chat that waits on another chat may sit until the wait ends (from To-do 415; read in the code, not reproduced). chat-wait's classic.Stop handler (claude-mods/chat-wait/hooks/register.tsx, stopReason) blocks up to 45 stops while its link is open, about 3 h of chats_wait steps, and Claude Code hands a mod's $.prompt.submit over only when a turn ends. usage-meter had the same fault in Autopilot rounds and fixed it with a flag (st.boxed), but mods share no state, so chat-wait needs its own sign that a prompt waits (for example from the hub). Reproduce it first, starting from vault raw/hub-live-box-test, then fix it so the wait goes on after the prompt.",
+   "from": "72341bcd-c1d2-4ec8-8611-8a9225ef4c05",
+   "name": "To-do 415: A message-box prompt to a Claude chat in Autopilot or",
+   "short": "A message-box prompt to a Claude chat that waits on...",
+   "run": 463,
+   "stopped": true,
+   "at": 1798570436327
+  },
   {
    "id": "461b176b",
    "text": "Live check of Codex's own screen for role jobs (chat Codex Terminal View Setup), once Codex has room (5h limit reset 2026-12-14 5:24 AM) and the release is installed: run one engineer-codex job from a Claude chat, watch the 'Codex engineer' tab show the real Codex screen, type into it, confirm the lead gets the Report; then one job from a devcontainer chat (its socket path may not connect from the host; the tab should then close quietly).",
@@ -1209,28 +1221,6 @@
    "short": "VS Code used 1.6 of 8 cores over a busy hour, 0.6 while...",
    "run": 459,
    "auto": true
-  },
-  {
-   "id": "ed4c65bf",
-   "text": "A new chat that is refused after its first second or two shows why on the Mac only, not on a phone (backlog row 114). hub-new-chat answers before the chat is made (extension/src/hub/hub-panel.ts). Do not just answer later: sendHome in dev.ts would read the refusal as \"not mine\" and start the chat in another window too. Tell \"refused here\" apart from \"not my project\" first. From chat To-do 451 (48e2316d, note .switchboard/changes/2026-12-25-to-do-451-bug-round.md). Gate: Ship merged the worktree to-do-451-bug-round-over-smaller-finding-efc3; read Ship's row in /hub/state?fields=ship, never poll main. Mark the row in .switchboard/autopilot/backlog.md when done.",
-   "at": 1798268257061,
-   "by": "217c2e82-afee-4745-b7ec-212a0d006a83",
-   "from": "48e2316d-03fa-45de-befe-c6360a797788",
-   "name": "To-do 451: Bug round over smaller findings, items 96 to 113 in..",
-   "short": "A new chat that is refused after its first second or two...",
-   "run": 458,
-   "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "c5dc3353",
-   "text": "Release 0.21.329 after this merge. It makes To-do 458 live: a refused chat says why on the phone.",
-   "at": 1798568043545,
-   "from": "4a1a42db-279a-434f-a854-9f74902cecfd",
-   "name": "To-do 457: Phone on its side (over 760 px wide)",
-   "why": "later",
-   "short": "Release 0.21.329 so a refused chat says why on the phone"
   }
  ]
 }
