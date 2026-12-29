@@ -11,17 +11,6 @@
    "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
   },
   {
-   "id": "8ed6abee",
-   "text": "A paused Codex chat loses its resume after a usage pause. hub-service.ts hook(): any hook of a chat that is not limited deletes its retries entry, and Codex posts PreToolUse and Stop hooks. A scratch run showed it: startCodexPause queues chat x, the next PreToolUse empties retryIds(), so goneDue never continues it. Its Stop with a Done list also reads as finished and gives its to-do item back. Expected: a Codex chat in codexPause keeps its retry until the reset and keeps its item. The Claude half is fixed in worktree to-do-417-autopilot-starts-a-second-chat-3218 (the paused flag passed to step()); add codexPause there once the resume holds. Not checked on a live Codex pause. From To-do 417.",
-   "at": 1798127508809,
-   "from": "bccaa1c2-6e9a-451b-bc89-6496b8507658",
-   "name": "To-do 417: Autopilot starts a second chat on a to-do whose chat.",
-   "short": "A paused Codex chat loses its resume after a usage pause.",
-   "run": 425,
-   "auto": true,
-   "stopped": true
-  },
-  {
    "id": "45ed91c1",
    "text": "An approved chat can stay alive after its last turn, and Ship then never merges its worktree. Seen 2026-12-24: chat ec244064 (worktree to-do-412) approved 11:59 UTC, last message 12:00:31, process still there at 13:28; TerminalTags.closeEnded (extension/src/hub/terminal-tags.ts) closes a Claude terminal only once the chat is not live, and the Switchboard window reloaded at 12:45, after which its terminal was missing from /hub/state terminals. EndConversation from Code Mode answered \"ended\": false four times. Find why the close after Approve did not fire (closeApproved, closeAtStop, the reload), then close an approved chat that has been idle for a while with no jobs or subJobs. The cause is not reproduced yet.",
    "at": 1798127778814,
@@ -1086,7 +1075,8 @@
   "44047ffb": 1798568265500,
   "933b7a42": 1798568290849,
   "461b176b": 1798570432070,
-  "77956e5e": 1798570436327
+  "77956e5e": 1798570436327,
+  "8ed6abee": 1798570443733
  },
  "order": {
   "ids": [
@@ -1116,14 +1106,25 @@
  ],
  "ticked": [
   {
+   "id": "8ed6abee",
+   "text": "A paused Codex chat loses its resume after a usage pause. hub-service.ts hook(): any hook of a chat that is not limited deletes its retries entry, and Codex posts PreToolUse and Stop hooks. A scratch run showed it: startCodexPause queues chat x, the next PreToolUse empties retryIds(), so goneDue never continues it. Its Stop with a Done list also reads as finished and gives its to-do item back. Expected: a Codex chat in codexPause keeps its retry until the reset and keeps its item. The Claude half is fixed in worktree to-do-417-autopilot-starts-a-second-chat-3218 (the paused flag passed to step()); add codexPause there once the resume holds. Not checked on a live Codex pause. From To-do 417.",
+   "from": "bccaa1c2-6e9a-451b-bc89-6496b8507658",
+   "name": "To-do 417: Autopilot starts a second chat on a to-do whose chat.",
+   "short": "A paused Codex chat loses its resume after a usage pause.",
+   "run": 425,
+   "auto": true,
+   "stopped": true,
+   "at": 1798570443733
+  },
+  {
    "id": "77956e5e",
    "text": "A message-box prompt to a Claude chat that waits on another chat may sit until the wait ends (from To-do 415; read in the code, not reproduced). chat-wait's classic.Stop handler (claude-mods/chat-wait/hooks/register.tsx, stopReason) blocks up to 45 stops while its link is open, about 3 h of chats_wait steps, and Claude Code hands a mod's $.prompt.submit over only when a turn ends. usage-meter had the same fault in Autopilot rounds and fixed it with a flag (st.boxed), but mods share no state, so chat-wait needs its own sign that a prompt waits (for example from the hub). Reproduce it first, starting from vault raw/hub-live-box-test, then fix it so the wait goes on after the prompt.",
+   "at": 1798570436327,
    "from": "72341bcd-c1d2-4ec8-8611-8a9225ef4c05",
    "name": "To-do 415: A message-box prompt to a Claude chat in Autopilot or",
    "short": "A message-box prompt to a Claude chat that waits on...",
    "run": 463,
-   "stopped": true,
-   "at": 1798570436327
+   "stopped": true
   },
   {
    "id": "461b176b",
@@ -1210,17 +1211,6 @@
    "from": "84b4ede6-f552-4c21-b87a-eb64367f98ad",
    "name": "Https www instagram com reel",
    "short": "Not before 2026-12-29, Enhancements and optimizations:"
-  },
-  {
-   "id": "e1c4c1b4",
-   "text": "VS Code used 1.6 of 8 cores over a busy hour, 0.6 while chats are quiet, with 7 windows (backlog row 104). Measure in a busy hour first (Live's last hour, then prof.mjs on the live hosts), find how much of it is Switchboard's own pages, and cut that. If the Mac is quiet, end without changes. From chat To-do 451 (48e2316d, note .switchboard/changes/2026-12-25-to-do-451-bug-round.md). Gate: Ship merged the worktree to-do-451-bug-round-over-smaller-finding-efc3; read Ship's row in /hub/state?fields=ship, never poll main. Mark the row in .switchboard/autopilot/backlog.md when done.",
-   "at": 1798269344820,
-   "by": "9c810a85-4c6a-4bc9-b694-3b0ccc16b782",
-   "from": "48e2316d-03fa-45de-befe-c6360a797788",
-   "name": "To-do 451: Bug round over smaller findings, items 96 to 113 in..",
-   "short": "VS Code used 1.6 of 8 cores over a busy hour, 0.6 while...",
-   "run": 459,
-   "auto": true
   }
  ]
 }
