@@ -1155,7 +1155,8 @@
   "e1c4c1b4": 1798269344820,
   "2226ce88": 1798564296037,
   "2c34b5db-ok": 1798564753892,
-  "33451d2b": 1798568036752
+  "33451d2b": 1798568036752,
+  "4455554e": 1798568039971
  },
  "order": {
   "ids": [
@@ -1281,17 +1282,6 @@
    "short": "Sync change notes and design rounds across computers",
    "run": 453,
    "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "4455554e",
-   "text": "Release 0.21.329 once Ship merged to-do 457 (0.21.328) and to-do 458: version, changelog line, package, install. The fix goes live with that release.",
-   "at": 1798271278248,
-   "from": "217c2e82-afee-4745-b7ec-212a0d006a83",
-   "name": "To-do 458: A new chat that is refused after its first second or ",
-   "why": "later",
-   "short": "Release 0.21.329 after to-dos 457 and 458 are merged"
   }
  ]
 }
