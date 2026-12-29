@@ -5,12 +5,12 @@
    "id": "461b176b",
    "text": "Live check of Codex's own screen for role jobs (chat Codex Terminal View Setup), once Codex has room (5h limit reset 2026-12-14 5:24 AM) and the release is installed: run one engineer-codex job from a Claude chat, watch the 'Codex engineer' tab show the real Codex screen, type into it, confirm the lead gets the Report; then one job from a devcontainer chat (its socket path may not connect from the host; the tab should then close quietly).",
    "at": 1798568680854,
+   "chat": "68f09c96-043f-4038-98d3-8d4c0dda2cd3",
+   "host": "62903adf5e340f87",
    "from": "e46c6979-a765-4785-b840-9b5b59397893",
    "name": "Codex Terminal View Setup",
    "short": "Live check of Codex's own screen for role jobs (chat...",
-   "run": 462,
-   "chat": "68f09c96-043f-4038-98d3-8d4c0dda2cd3",
-   "host": "62903adf5e340f87"
+   "run": 462
   },
   {
    "id": "594ad760-ok",
@@ -24,13 +24,13 @@
   {
    "id": "77956e5e",
    "text": "A message-box prompt to a Claude chat that waits on another chat may sit until the wait ends (from To-do 415; read in the code, not reproduced). chat-wait's classic.Stop handler (claude-mods/chat-wait/hooks/register.tsx, stopReason) blocks up to 45 stops while its link is open, about 3 h of chats_wait steps, and Claude Code hands a mod's $.prompt.submit over only when a turn ends. usage-meter had the same fault in Autopilot rounds and fixed it with a flag (st.boxed), but mods share no state, so chat-wait needs its own sign that a prompt waits (for example from the hub). Reproduce it first, starting from vault raw/hub-live-box-test, then fix it so the wait goes on after the prompt.",
-   "at": 1798127388414,
+   "at": 1798568785765,
    "from": "72341bcd-c1d2-4ec8-8611-8a9225ef4c05",
    "name": "To-do 415: A message-box prompt to a Claude chat in Autopilot or",
    "short": "A message-box prompt to a Claude chat that waits on...",
-   "run": 424,
-   "auto": true,
-   "stopped": true
+   "run": 463,
+   "chat": "7734acc2-86cb-40c8-b23d-07452457961f",
+   "host": "62903adf5e340f87"
   },
   {
    "id": "8ed6abee",
@@ -1122,7 +1122,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 462,
+ "seq": 463,
  "streak": 130,
  "ticked": [
   {
