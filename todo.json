@@ -45,13 +45,12 @@
   {
    "id": "41ea2736",
    "text": "Test runs leave their temp folders behind: 659,067 entries sat in the Mac's temp folder on 2026-12-24, most from our tests (sb-web 45,107, sb-sweep 38,492, mirofish 34,181, sb-tabs 33,472, chat-view 30,075, sb-pid 28,323, approve-log 20,214). The disk ran full that morning (268 MB free, swap at 18.9 GB was a large part) and a test run failed with ENOSPC. Find the tests in extension/test that call mkdtemp without removing the folder and make them clean up; ask Kenneth before deleting the old folders.",
-   "at": 1798568408062,
-   "chat": "f81db19d-390d-4e89-8b24-e79299faa284",
-   "host": "62903adf5e340f87",
+   "at": 1798570435920,
    "from": "9870414c-8660-4f14-9dca-ed2cfa45f397",
    "name": "To-do 423: Memory map: after a second search, Escape can close t",
    "short": "Test runs leave their temp folders behind:",
-   "run": 461
+   "run": 461,
+   "stopped": true
   },
   {
    "id": "3396dd9c",
@@ -1113,27 +1112,16 @@
  },
  "seq": 464,
  "streak": 130,
- "suggested": [
-  {
-   "id": "c5dc3353",
-   "text": "Release 0.21.329 after this merge. It makes To-do 458 live: a refused chat says why on the phone.",
-   "at": 1798568043545,
-   "from": "4a1a42db-279a-434f-a854-9f74902cecfd",
-   "name": "To-do 457: Phone on its side (over 760 px wide)",
-   "why": "later",
-   "short": "Release 0.21.329 so a refused chat says why on the phone"
-  }
- ],
  "ticked": [
   {
    "id": "461b176b",
    "text": "Live check of Codex's own screen for role jobs (chat Codex Terminal View Setup), once Codex has room (5h limit reset 2026-12-14 5:24 AM) and the release is installed: run one engineer-codex job from a Claude chat, watch the 'Codex engineer' tab show the real Codex screen, type into it, confirm the lead gets the Report; then one job from a devcontainer chat (its socket path may not connect from the host; the tab should then close quietly).",
+   "at": 1798570432070,
    "from": "e46c6979-a765-4785-b840-9b5b59397893",
    "name": "Codex Terminal View Setup",
    "short": "Live check of Codex's own screen for role jobs (chat...",
    "run": 464,
-   "stopped": true,
-   "at": 1798570432070
+   "stopped": true
   },
   {
    "id": "933b7a42",
@@ -1232,6 +1220,17 @@
    "short": "A new chat that is refused after its first second or two...",
    "run": 458,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "c5dc3353",
+   "text": "Release 0.21.329 after this merge. It makes To-do 458 live: a refused chat says why on the phone.",
+   "at": 1798568043545,
+   "from": "4a1a42db-279a-434f-a854-9f74902cecfd",
+   "name": "To-do 457: Phone on its side (over 760 px wide)",
+   "why": "later",
+   "short": "Release 0.21.329 so a refused chat says why on the phone"
   }
  ]
 }
