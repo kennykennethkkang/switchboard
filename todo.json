@@ -2,17 +2,6 @@
  "version": 1,
  "todo": [
   {
-   "id": "aaaac3c2",
-   "text": "Scroll Kenneth's Instagram (Chrome profile kennethkang0715) for coding, agent and UI/UX reels and map ideas to Switchboard; needs a chat started with CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=0 claude --chrome (from ADE chat 66dcf5d4)",
-   "at": 1795746499301,
-   "from": "66dcf5d4-4863-40c3-889c-61f94f6fb067",
-   "name": "To-do 177: Switchboard ADE harness setup",
-   "short": "Scroll Kenneth's Instagram (Chrome profile...",
-   "run": 184,
-   "auto": true,
-   "stopped": true
-  },
-  {
    "id": "c6915eac",
    "text": "Approve before applying: kit rule from Learn AAR (clearcard chats 994898e4 on 2026-12-05 and 6b44bd92 on 2026-12-06, both hit it). Target: claude-mods/kit/rules.md, the code task order bullet (line 16, 'The gate is the repo's checks ... run by the lead'). Append this sentence: \"End a gate with one `echo <check>=$?` per check and nothing after; a trailing `grep -c` over a clean log prints 0, exits 1 and reads as a failed gate.\" Why: both chats ended the gate with `command grep -c \"error\" lint.log`, and done-check and the REPL reported a failure on an all-green gate. It happened again even with memory note gate-exit-codes-not-grep-count in place.",
    "at": 1796627514163,
@@ -1156,7 +1145,8 @@
   "2226ce88": 1798564296037,
   "2c34b5db-ok": 1798564753892,
   "33451d2b": 1798568036752,
-  "4455554e": 1798568039971
+  "4455554e": 1798568039971,
+  "aaaac3c2": 1798568082450
  },
  "order": {
   "ids": [
@@ -1173,7 +1163,29 @@
  },
  "seq": 460,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "c5dc3353",
+   "text": "Release 0.21.329 after this merge. It makes To-do 458 live: a refused chat says why on the phone.",
+   "at": 1798568043545,
+   "from": "4a1a42db-279a-434f-a854-9f74902cecfd",
+   "name": "To-do 457: Phone on its side (over 760 px wide)",
+   "why": "later",
+   "short": "Release 0.21.329 so a refused chat says why on the phone"
+  }
+ ],
  "ticked": [
+  {
+   "id": "aaaac3c2",
+   "text": "Scroll Kenneth's Instagram (Chrome profile kennethkang0715) for coding, agent and UI/UX reels and map ideas to Switchboard; needs a chat started with CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=0 claude --chrome (from ADE chat 66dcf5d4)",
+   "from": "66dcf5d4-4863-40c3-889c-61f94f6fb067",
+   "name": "To-do 177: Switchboard ADE harness setup",
+   "short": "Scroll Kenneth's Instagram (Chrome profile...",
+   "run": 184,
+   "auto": true,
+   "stopped": true,
+   "at": 1798568082450
+  },
   {
    "id": "2c34b5db-ok",
    "text": "Keep the Memory map edges clear of the notch on a phone held sideways.",
@@ -1270,29 +1282,6 @@
    "why": "later",
    "run": 454,
    "auto": true
-  },
-  {
-   "id": "2d023cd6-ok",
-   "text": "Change notes and design rounds stay on the computer that wrote them.",
-   "at": 1798251676642,
-   "by": "6aeb79a9-8856-4f03-b0bb-2f3e14d7bcde",
-   "from": "d4415d14-c9e0-48b7-b7a6-bb54aaa6a1e7",
-   "name": "3hr Autopilot Windows device sync",
-   "why": "later",
-   "short": "Sync change notes and design rounds across computers",
-   "run": 453,
-   "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "c5dc3353",
-   "text": "Release 0.21.329 after this merge. It makes To-do 458 live: a refused chat says why on the phone.",
-   "at": 1798568043545,
-   "from": "4a1a42db-279a-434f-a854-9f74902cecfd",
-   "name": "To-do 457: Phone on its side (over 760 px wide)",
-   "why": "later",
-   "short": "Release 0.21.329 so a refused chat says why on the phone"
   }
  ]
 }
