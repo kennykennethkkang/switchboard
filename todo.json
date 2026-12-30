@@ -23,13 +23,6 @@
    "auto": true
   },
   {
-   "id": "f61c93d5",
-   "text": "usage-meter writes model-escalations.md into a worktree's own memory folder, so the lesson is lost when the worktree goes and memory-health lists it as an orphan in every chat (29 exit 1 results in 19 chats, 2026-12-21 to 12-28; from the Learn run 37d1bb0b). Cause, read in the code, not reproduced: endRun in claude-mods/usage-meter/hooks/model.ts (about line 272) uses memoryDir(home, rootOf($)), and in a worktree chat rootOf is the worktree. The note also has no [[link]], and lint in extension/src/hub/graph.ts counts a note with no note link as an orphan. Fix: 1. for a root under <repo>/.claude/worktrees/<name>, write to the memory folder of <repo>, and list the learned rows of the repo and all its worktrees there. 2. add one [[link]] in escalationNote to a note that exists in that folder, or leave this machine-written note out of orphans in graph.ts. 3. tests for both in usage-meter/tests/usage-meter.test.ts. Two notes exist today, under the clearcard clear-card-ui-ux-overhaul-54ec and Zellizard zellizard-app-autopilot-revamp-db8f project folders: move their lines to the repo's folder, keep the old files in memory/archive.",
-   "at": 1798447327963,
-   "from": "37d1bb0b-07ea-41e5-9743-c587f065a191",
-   "short": "usage-meter writes model-escalations.md into a..."
-  },
-  {
    "id": "52921a66",
    "text": "Learn proposal for kit/rules.md, not applied (not better: 91% -> 88%). Diff: /Users/kennykennethkkang/.claude/self-improve/runs/2026-12-28T08-41-58-131Z/candidate.diff",
    "at": 1798449423917,
@@ -1037,7 +1030,8 @@
   "b4a579cd": 1798589854475,
   "12f832dd": 1798589854813,
   "733cb3ab": 1798589855161,
-  "0aefd270": 1798589855519
+  "0aefd270": 1798589855519,
+  "f61c93d5": 1798589855827
  },
  "order": {
   "ids": [
@@ -1067,13 +1061,21 @@
  ],
  "ticked": [
   {
+   "id": "f61c93d5",
+   "text": "usage-meter writes model-escalations.md into a worktree's own memory folder, so the lesson is lost when the worktree goes and memory-health lists it as an orphan in every chat (29 exit 1 results in 19 chats, 2026-12-21 to 12-28; from the Learn run 37d1bb0b). Cause, read in the code, not reproduced: endRun in claude-mods/usage-meter/hooks/model.ts (about line 272) uses memoryDir(home, rootOf($)), and in a worktree chat rootOf is the worktree. The note also has no [[link]], and lint in extension/src/hub/graph.ts counts a note with no note link as an orphan. Fix: 1. for a root under <repo>/.claude/worktrees/<name>, write to the memory folder of <repo>, and list the learned rows of the repo and all its worktrees there. 2. add one [[link]] in escalationNote to a note that exists in that folder, or leave this machine-written note out of orphans in graph.ts. 3. tests for both in usage-meter/tests/usage-meter.test.ts. Two notes exist today, under the clearcard clear-card-ui-ux-overhaul-54ec and Zellizard zellizard-app-autopilot-revamp-db8f project folders: move their lines to the repo's folder, keep the old files in memory/archive.",
+   "from": "37d1bb0b-07ea-41e5-9743-c587f065a191",
+   "short": "usage-meter writes model-escalations.md into a...",
+   "at": 1798589855827,
+   "by": "84b4ede6-f552-4c21-b87a-eb64367f98ad"
+  },
+  {
    "id": "0aefd270",
    "text": "Perplexity and Firecrawl on macOS and Linux: the launch line (keyLaunch in extension/src/hub/setup.ts) runs npx in the open project folder, so a cloned repo with a planted node_modules package or .npmrc can get the saved key. Proven 2026-12-25 with a fake key. Start from the home folder, as setup-run.mjs --keyed does on Windows, and make Set up replace entries already installed with the old line in Claude and Codex. From chat 5d921f4a (To-do 454, Perplexity and Firecrawl on Windows).",
+   "at": 1798589855519,
+   "by": "84b4ede6-f552-4c21-b87a-eb64367f98ad",
    "from": "5d921f4a-1854-4b70-aab7-1da5712dd1ee",
    "name": "To-do 454: Perplexity and Firecrawl do not start on Windows yet.",
-   "short": "Perplexity and Firecrawl on macOS and Linux:",
-   "at": 1798589855519,
-   "by": "84b4ede6-f552-4c21-b87a-eb64367f98ad"
+   "short": "Perplexity and Firecrawl on macOS and Linux:"
   },
   {
    "id": "733cb3ab",
@@ -1152,17 +1154,6 @@
    "name": "Codex Terminal View Setup",
    "short": "Live check of Codex's own screen for role jobs (chat...",
    "run": 464,
-   "stopped": true
-  },
-  {
-   "id": "933b7a42",
-   "text": "Live check of the Autopilot wrap-up released in 0.21.312 (steps 3 and 4 of the closed to-do 59df981e). 1. In New chat, write a message about the autopilot feature: Auto must say Turn. 2. Switch a running Autopilot off mid-item, once in a Claude chat and once in a Codex chat (Codex was at 91% of its week limit on 2026-12-24, reset about 63 hours later): the chat finishes the item, then ends on \"Autopilot: stopped\". The Codex path and two open windows were never tested live. 3. Then drop the status line in memory note loop-word-reading-tests and index it.",
-   "at": 1798568290849,
-   "from": "1c0e2cb4-6b50-40ee-8dc5-79fafa497be6",
-   "name": "To-do 420: Release the Map tabs layout fixes (from To-do 412,...",
-   "short": "Live check of the Autopilot wrap-up released in 0.21.312...",
-   "run": 426,
-   "auto": true,
    "stopped": true
   }
  ]
