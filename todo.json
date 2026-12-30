@@ -31,6 +31,14 @@
    "run": 467,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "7c3250a6",
+   "at": 1798607438765,
+   "from": "77aa4d53-157d-403c-a9bb-5914a0924adc",
+   "name": "To-do 467: Release the Codex job tab fix (To-do 464) once Ship h",
+   "text": "usage-meter: while one message from Switchboard waits for a chat's turn to end, the chat stops collecting all others. poll() in claude-mods/usage-meter/hooks/feed.ts awaits deliver(), which awaits $.prompt.submit; that stays pending until the prompt starts, so st.polling stays true. After 10 s hub.takes (extension/src/hub/hub-service.ts) says false in every window: the message box answers \"that chat is not collecting messages\", and check-backs, stop, close and handoff items do not arrive until the turn ends. Seen 2026-12-30 05:02:06 UTC in chat 77aa4d53: queue-operation enqueue with no dequeue, takes false in all six windows from then on, another busy chat true. Want: the poll goes on while a prompt waits, order of messages kept, a resume note still claimed once (takeResume), st.boxed still right for the waiting prompt. Test first in usage-meter/tests, bump the mod, release.",
+   "short": "usage-meter:"
   }
  ],
  "removed": {
