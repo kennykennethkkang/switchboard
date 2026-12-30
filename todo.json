@@ -19,7 +19,48 @@
    "short": "Windows computer only:",
    "run": 460,
    "auto": true,
-   "stopped": true
+   "stopped": true,
+   "whenAt": 1798650553318,
+   "notBefore": 0,
+   "when": {
+    "parked": true
+   }
+  },
+  {
+   "id": "ca3966c4",
+   "at": 1798650553318,
+   "from": "organize",
+   "name": "Backlog row 82",
+   "text": "An approved chat can stay alive, and Ship then never merges its worktree",
+   "short": "An approved chat can stay alive, and Ship then never...",
+   "when": {
+    "parked": true
+   },
+   "notBefore": 0
+  },
+  {
+   "id": "a4d02623",
+   "at": 1798650553318,
+   "from": "organize",
+   "name": "Backlog row 122",
+   "text": "Two computers that have not synced can both start one item: the newer row wins whole and the other's chat is dropped (mergeDocs). Older than this run",
+   "short": "Two computers that have not synced can both start one item:",
+   "when": {
+    "parked": true
+   },
+   "notBefore": 0
+  },
+  {
+   "id": "35b10b3d",
+   "at": 1798650553318,
+   "from": "organize",
+   "name": "Backlog row 81",
+   "text": "\"Improve the app for 3 hours. Then stop autopilot.\" ends the run after one turn",
+   "short": "\"Improve the app for 3 hours.",
+   "when": {
+    "parked": true
+   },
+   "notBefore": 0
   }
  ],
  "removed": {
@@ -1033,6 +1074,11 @@
   ],
   "at": 1795682858753
  },
+ "pilot": {
+  "smart": true,
+  "smartAt": 1798628884082,
+  "at": 0
+ },
  "seq": 470,
  "streak": 130,
  "ticked": [
@@ -1145,10 +1191,5 @@
    "why": "later",
    "short": "Make the release after the merge"
   }
- ],
- "pilot": {
-  "smartAt": 1798628884082,
-  "smart": true,
-  "at": 0
- }
+ ]
 }
