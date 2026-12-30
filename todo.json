@@ -25,9 +25,9 @@
    "id": "52921a66",
    "text": "Learn proposal for kit/rules.md, not applied (not better: 91% -> 88%). Diff: /Users/kennykennethkkang/.claude/self-improve/runs/2026-12-28T08-41-58-131Z/candidate.diff",
    "at": 1798604843808,
-   "short": "Learn proposal for kit/rules.md, not applied (not better:",
    "chat": "2b7b7c39-d362-4ed3-8940-b6a9cd639e66",
    "host": "62903adf5e340f87",
+   "short": "Learn proposal for kit/rules.md, not applied (not better:",
    "run": 465,
    "auto": true
   },
@@ -1159,6 +1159,15 @@
    "name": "To-do 457: Phone on its side (over 760 px wide)",
    "why": "later",
    "short": "Release 0.21.329 so a refused chat says why on the phone"
+  },
+  {
+   "id": "89ea7b25",
+   "text": "Make the release after the merge. The changelog lines are in the change note.",
+   "at": 1798604852619,
+   "from": "0902470b-e851-4bda-9917-a5273ff101d5",
+   "name": "Plan Page Autopilot Overhaul",
+   "why": "later",
+   "short": "Make the release after the merge"
   }
  ]
 }
