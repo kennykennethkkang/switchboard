@@ -23,10 +23,14 @@
   },
   {
    "id": "96e0bda2",
-   "at": 1798621478719,
-   "from": "4b06cf8d-759b-4164-98ad-8cc28b35a1e4",
    "text": "Learn proposal, approve before applying: usage-meter hands off a chat that Kenneth already approved. Proof: bb90047f (To-do 469) was approved 2026-12-30 08:05 UTC, got \"approve if done\" at 08:46, replied without a commit block, and was paused and handed off to 9419cc9e, which had nothing to do. 95bb0477 and f70dd21c also got empty v2 chats, from a different gap fixed in 0.6.26. Cause: settle() in claude-mods/usage-meter/hooks/feed.ts line 205 skips the handoff only for closedOut(answer) or an open Approve question; register.ts line 211 clears feed.approval once it is answered and nothing remembers the Approve. Change: (1) state.ts and saveFeed/restoreFeed in handoff.ts: add feed.approved. (2) register.ts after line 211: set feed.approved = true when asksApproval(questions) and the answer is Approve (check the shape of `ran` first; \"Send back\" or unanswered must not set it). (3) register.ts tool.call: set it to false when a main-chat edit tool runs, and in agent.spawn when an agent starts, so new work can still hand off. A typed prompt alone must not clear it. (4) feed.ts line 205: `if (near && !openWork().length && (closedOut(answer) || feed.approved || (await awaitsApproval($)))) return`. Tests first in tests/usage-meter.test.ts beside line 1368: approved then a typed prompt with a plain reply = no pause; Send back = still pauses; approved then an edit = still pauses; the value survives a reload. Bump plugin.json.",
-   "short": "Learn proposal, approve before applying:"
+   "at": 1798621491973,
+   "from": "4b06cf8d-759b-4164-98ad-8cc28b35a1e4",
+   "short": "Learn proposal, approve before applying:",
+   "chat": "f9304eae-bfee-4da0-9d0f-20dba29f08d5",
+   "host": "62903adf5e340f87",
+   "run": 470,
+   "auto": true
   }
  ],
  "removed": {
@@ -1039,7 +1043,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 469,
+ "seq": 470,
  "streak": 130,
  "ticked": [
   {
