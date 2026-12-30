@@ -36,13 +36,21 @@
    "id": "7c3250a6",
    "text": "usage-meter: while one message from Switchboard waits for a chat's turn to end, the chat stops collecting all others. poll() in claude-mods/usage-meter/hooks/feed.ts awaits deliver(), which awaits $.prompt.submit; that stays pending until the prompt starts, so st.polling stays true. After 10 s hub.takes (extension/src/hub/hub-service.ts) says false in every window: the message box answers \"that chat is not collecting messages\", and check-backs, stop, close and handoff items do not arrive until the turn ends. Seen 2026-12-30 05:02:06 UTC in chat 77aa4d53: queue-operation enqueue with no dequeue, takes false in all six windows from then on, another busy chat true. Want: the poll goes on while a prompt waits, order of messages kept, a resume note still claimed once (takeResume), st.boxed still right for the waiting prompt. Test first in usage-meter/tests, bump the mod, release.",
    "at": 1798607448982,
+   "chat": "c66e305a-fd00-4fa3-ab22-17c54e37550d",
+   "host": "62903adf5e340f87",
    "from": "77aa4d53-157d-403c-a9bb-5914a0924adc",
    "name": "To-do 467: Release the Codex job tab fix (To-do 464) once Ship h",
    "short": "usage-meter:",
-   "chat": "c66e305a-fd00-4fa3-ab22-17c54e37550d",
-   "host": "62903adf5e340f87",
    "run": 468,
    "auto": true
+  },
+  {
+   "id": "c2042663",
+   "at": 1798608631736,
+   "from": "c66e305a-fd00-4fa3-ab22-17c54e37550d",
+   "name": "To-do 468: usage-meter",
+   "text": "usage-meter: after Esc in a Claude chat's terminal, every message sent from Switchboard is lost until someone types in that terminal, while the message box says it was sent. Claude Code answers $.prompt.submit with {drop: \"the session was stopped and nobody has sent input since\"} and sendBoxed() in claude-mods/usage-meter/hooks/feed.ts ignores the answer; the same for a waiting message that Esc takes off the queue ({drop: \"the prompt was removed from the queue before it ran\"}). Seen 2026-12-30 on the live rig in the vault, raw/hub-live-box-test, with usage-meter 0.6.40 and 0.6.41 (Claude Code 2.1.358). Want: the box says the message did not go in and why, or it is typed into the terminal, or it is kept and sent once the chat takes input again. Check resume notes and check-backs too. Test first, bump the mod, release. Found by chat c66e305a (To-do 468).",
+   "short": "usage-meter:"
   }
  ],
  "removed": {
