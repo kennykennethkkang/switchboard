@@ -13,53 +13,41 @@
   {
    "id": "3396dd9c",
    "text": "Windows computer only: make Live list each test, build and server there (backlog row 100). Today extension/src/hub/mac-load-sampler.ts gives totals only on Windows. On a Mac, end without changes. Note: .switchboard/changes/2026-12-25-to-do-451-bug-round.md.",
+   "when": {
+    "parked": true
+   },
+   "whenAt": 1798650553318,
    "at": 1798604833940,
    "from": "48e2316d-03fa-45de-befe-c6360a797788",
    "name": "To-do 451: Bug round over smaller findings, items 96 to 113 in..",
    "short": "Windows computer only:",
+   "notBefore": 0,
    "run": 460,
    "auto": true,
-   "stopped": true,
-   "whenAt": 1798650553318,
-   "notBefore": 0,
-   "when": {
-    "parked": true
-   }
+   "stopped": true
   },
   {
    "id": "ca3966c4",
-   "at": 1798650553318,
-   "from": "organize",
-   "name": "Backlog row 82",
    "text": "An approved chat can stay alive, and Ship then never merges its worktree",
-   "short": "An approved chat can stay alive, and Ship then never...",
    "when": {
     "parked": true
    },
+   "at": 1798650553318,
+   "from": "organize",
+   "name": "Backlog row 82",
+   "short": "An approved chat can stay alive, and Ship then never...",
    "notBefore": 0
   },
   {
    "id": "a4d02623",
+   "text": "Two computers that have not synced can both start one item: the newer row wins whole and the other's chat is dropped (mergeDocs). Older than this run",
+   "when": {
+    "parked": true
+   },
    "at": 1798650553318,
    "from": "organize",
    "name": "Backlog row 122",
-   "text": "Two computers that have not synced can both start one item: the newer row wins whole and the other's chat is dropped (mergeDocs). Older than this run",
    "short": "Two computers that have not synced can both start one item:",
-   "when": {
-    "parked": true
-   },
-   "notBefore": 0
-  },
-  {
-   "id": "35b10b3d",
-   "at": 1798650553318,
-   "from": "organize",
-   "name": "Backlog row 81",
-   "text": "\"Improve the app for 3 hours. Then stop autopilot.\" ends the run after one turn",
-   "short": "\"Improve the app for 3 hours.",
-   "when": {
-    "parked": true
-   },
    "notBefore": 0
   }
  ],
@@ -1059,7 +1047,8 @@
   "7c3250a6": 1798610052732,
   "61a35c5c": 1798611520077,
   "c2042663": 1798612168294,
-  "96e0bda2": 1798621809764
+  "96e0bda2": 1798621809764,
+  "35b10b3d": 1798654153140
  },
  "order": {
   "ids": [
@@ -1081,7 +1070,30 @@
  },
  "seq": 470,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "89ea7b25",
+   "text": "Make the release after the merge. The changelog lines are in the change note.",
+   "at": 1798604852619,
+   "from": "0902470b-e851-4bda-9917-a5273ff101d5",
+   "name": "Plan Page Autopilot Overhaul",
+   "why": "later",
+   "short": "Make the release after the merge"
+  }
+ ],
  "ticked": [
+  {
+   "id": "35b10b3d",
+   "text": "\"Improve the app for 3 hours. Then stop autopilot.\" ends the run after one turn",
+   "from": "organize",
+   "name": "Backlog row 81",
+   "short": "\"Improve the app for 3 hours.",
+   "at": 1798654153140,
+   "shipped": {
+    "sha": "CHANGELOG",
+    "subject": "\"Improve the app for 3 hours. Then stop autopilot.\" runs for 3 hours. It stopped after the first turn"
+   }
+  },
   {
    "id": "96e0bda2",
    "text": "Learn proposal, approve before applying: usage-meter hands off a chat that Kenneth already approved. Proof: bb90047f (To-do 469) was approved 2026-12-30 08:05 UTC, got \"approve if done\" at 08:46, replied without a commit block, and was paused and handed off to 9419cc9e, which had nothing to do. 95bb0477 and f70dd21c also got empty v2 chats, from a different gap fixed in 0.6.26. Cause: settle() in claude-mods/usage-meter/hooks/feed.ts line 205 skips the handoff only for closedOut(answer) or an open Approve question; register.ts line 211 clears feed.approval once it is answered and nothing remembers the Approve. Change: (1) state.ts and saveFeed/restoreFeed in handoff.ts: add feed.approved. (2) register.ts after line 211: set feed.approved = true when asksApproval(questions) and the answer is Approve (check the shape of `ran` first; \"Send back\" or unanswered must not set it). (3) register.ts tool.call: set it to false when a main-chat edit tool runs, and in agent.spawn when an agent starts, so new work can still hand off. A typed prompt alone must not clear it. (4) feed.ts line 205: `if (near && !openWork().length && (closedOut(answer) || feed.approved || (await awaitsApproval($)))) return`. Tests first in tests/usage-meter.test.ts beside line 1368: approved then a typed prompt with a plain reply = no pause; Send back = still pauses; approved then an edit = still pauses; the value survives a reload. Bump plugin.json.",
@@ -1170,26 +1182,6 @@
    "from": "5d921f4a-1854-4b70-aab7-1da5712dd1ee",
    "name": "To-do 454: Perplexity and Firecrawl do not start on Windows yet.",
    "short": "Perplexity and Firecrawl on macOS and Linux:"
-  },
-  {
-   "id": "733cb3ab",
-   "text": "A Switchboard setting changed in one window does not reach the other open windows until they reload, and a stale window can put the old value back. Read in the code on 2026-12-25 (To-do 456), not reproduced live: extension/src/hub/hub-panel.ts reads store.get(CONTROLS_KEY) into hub.controls only at activation (line 311), and setSwitchboard (about line 1087) saves its own in-memory copy of every switch, so a change to any other switch in window B writes back B's old copy. For Pause near the limit it also shows in ~/.claude/switchboard/limits.json: each window writes its own pauseAt and pauseAtFiveHour there, so the usage-meter mod sees the numbers flip between windows. syncedSwitches.read already reads the store fresh, so the store does follow other windows. Fix idea: have setSwitchboard start from the store, and have each window take changed switches from the store on its regular tick. Test with two HubService windows on one store.",
-   "at": 1798589855161,
-   "by": "84b4ede6-f552-4c21-b87a-eb64367f98ad",
-   "from": "7707251a-be63-457e-ad84-bced439bf166",
-   "name": "To-do 456: Auto pause starts too early.",
-   "short": "A Switchboard setting changed in one window does not..."
-  }
- ],
- "suggested": [
-  {
-   "id": "89ea7b25",
-   "text": "Make the release after the merge. The changelog lines are in the change note.",
-   "at": 1798604852619,
-   "from": "0902470b-e851-4bda-9917-a5273ff101d5",
-   "name": "Plan Page Autopilot Overhaul",
-   "why": "later",
-   "short": "Make the release after the merge"
   }
  ]
 }
