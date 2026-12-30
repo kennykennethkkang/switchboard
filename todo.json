@@ -13,14 +13,13 @@
   {
    "id": "3396dd9c",
    "text": "Windows computer only: make Live list each test, build and server there (backlog row 100). Today extension/src/hub/mac-load-sampler.ts gives totals only on Windows. On a Mac, end without changes. Note: .switchboard/changes/2026-12-25-to-do-451-bug-round.md.",
-   "at": 1798269347273,
-   "chat": "074dbf40-a277-4f36-b4a7-0260017b61db",
-   "host": "62903adf5e340f87",
+   "at": 1798604833940,
    "from": "48e2316d-03fa-45de-befe-c6360a797788",
    "name": "To-do 451: Bug round over smaller findings, items 96 to 113 in..",
    "short": "Windows computer only:",
    "run": 460,
-   "auto": true
+   "auto": true,
+   "stopped": true
   },
   {
    "id": "52921a66",
@@ -1031,7 +1030,8 @@
   "12f832dd": 1798589854813,
   "733cb3ab": 1798589855161,
   "0aefd270": 1798589855519,
-  "f61c93d5": 1798589855827
+  "f61c93d5": 1798589855827,
+  "888111c3": 1798604833940
  },
  "order": {
   "ids": [
@@ -1048,25 +1048,14 @@
  },
  "seq": 464,
  "streak": 130,
- "suggested": [
-  {
-   "id": "c5dc3353",
-   "text": "Release 0.21.329 after this merge. It makes To-do 458 live: a refused chat says why on the phone.",
-   "at": 1798568043545,
-   "from": "4a1a42db-279a-434f-a854-9f74902cecfd",
-   "name": "To-do 457: Phone on its side (over 760 px wide)",
-   "why": "later",
-   "short": "Release 0.21.329 so a refused chat says why on the phone"
-  }
- ],
  "ticked": [
   {
    "id": "f61c93d5",
    "text": "usage-meter writes model-escalations.md into a worktree's own memory folder, so the lesson is lost when the worktree goes and memory-health lists it as an orphan in every chat (29 exit 1 results in 19 chats, 2026-12-21 to 12-28; from the Learn run 37d1bb0b). Cause, read in the code, not reproduced: endRun in claude-mods/usage-meter/hooks/model.ts (about line 272) uses memoryDir(home, rootOf($)), and in a worktree chat rootOf is the worktree. The note also has no [[link]], and lint in extension/src/hub/graph.ts counts a note with no note link as an orphan. Fix: 1. for a root under <repo>/.claude/worktrees/<name>, write to the memory folder of <repo>, and list the learned rows of the repo and all its worktrees there. 2. add one [[link]] in escalationNote to a note that exists in that folder, or leave this machine-written note out of orphans in graph.ts. 3. tests for both in usage-meter/tests/usage-meter.test.ts. Two notes exist today, under the clearcard clear-card-ui-ux-overhaul-54ec and Zellizard zellizard-app-autopilot-revamp-db8f project folders: move their lines to the repo's folder, keep the old files in memory/archive.",
-   "from": "37d1bb0b-07ea-41e5-9743-c587f065a191",
-   "short": "usage-meter writes model-escalations.md into a...",
    "at": 1798589855827,
-   "by": "84b4ede6-f552-4c21-b87a-eb64367f98ad"
+   "by": "84b4ede6-f552-4c21-b87a-eb64367f98ad",
+   "from": "37d1bb0b-07ea-41e5-9743-c587f065a191",
+   "short": "usage-meter writes model-escalations.md into a..."
   },
   {
    "id": "0aefd270",
@@ -1156,5 +1145,17 @@
    "run": 464,
    "stopped": true
   }
- ]
+ ],
+ "suggested": [
+  {
+   "id": "c5dc3353",
+   "text": "Release 0.21.329 after this merge. It makes To-do 458 live: a refused chat says why on the phone.",
+   "at": 1798568043545,
+   "from": "4a1a42db-279a-434f-a854-9f74902cecfd",
+   "name": "To-do 457: Phone on its side (over 760 px wide)",
+   "why": "later",
+   "short": "Release 0.21.329 so a refused chat says why on the phone"
+  }
+ ],
+ "cleared": 1
 }
