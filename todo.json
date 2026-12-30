@@ -23,14 +23,6 @@
    "auto": true
   },
   {
-   "id": "0aefd270",
-   "text": "Perplexity and Firecrawl on macOS and Linux: the launch line (keyLaunch in extension/src/hub/setup.ts) runs npx in the open project folder, so a cloned repo with a planted node_modules package or .npmrc can get the saved key. Proven 2026-12-25 with a fake key. Start from the home folder, as setup-run.mjs --keyed does on Windows, and make Set up replace entries already installed with the old line in Claude and Codex. From chat 5d921f4a (To-do 454, Perplexity and Firecrawl on Windows).",
-   "at": 1798253883958,
-   "from": "5d921f4a-1854-4b70-aab7-1da5712dd1ee",
-   "name": "To-do 454: Perplexity and Firecrawl do not start on Windows yet.",
-   "short": "Perplexity and Firecrawl on macOS and Linux:"
-  },
-  {
    "id": "f61c93d5",
    "text": "usage-meter writes model-escalations.md into a worktree's own memory folder, so the lesson is lost when the worktree goes and memory-health lists it as an orphan in every chat (29 exit 1 results in 19 chats, 2026-12-21 to 12-28; from the Learn run 37d1bb0b). Cause, read in the code, not reproduced: endRun in claude-mods/usage-meter/hooks/model.ts (about line 272) uses memoryDir(home, rootOf($)), and in a worktree chat rootOf is the worktree. The note also has no [[link]], and lint in extension/src/hub/graph.ts counts a note with no note link as an orphan. Fix: 1. for a root under <repo>/.claude/worktrees/<name>, write to the memory folder of <repo>, and list the learned rows of the repo and all its worktrees there. 2. add one [[link]] in escalationNote to a note that exists in that folder, or leave this machine-written note out of orphans in graph.ts. 3. tests for both in usage-meter/tests/usage-meter.test.ts. Two notes exist today, under the clearcard clear-card-ui-ux-overhaul-54ec and Zellizard zellizard-app-autopilot-revamp-db8f project folders: move their lines to the repo's folder, keep the old files in memory/archive.",
    "at": 1798447327963,
@@ -1044,7 +1036,8 @@
   "41ea2736": 1798570454150,
   "b4a579cd": 1798589854475,
   "12f832dd": 1798589854813,
-  "733cb3ab": 1798589855161
+  "733cb3ab": 1798589855161,
+  "0aefd270": 1798589855519
  },
  "order": {
   "ids": [
@@ -1074,13 +1067,22 @@
  ],
  "ticked": [
   {
+   "id": "0aefd270",
+   "text": "Perplexity and Firecrawl on macOS and Linux: the launch line (keyLaunch in extension/src/hub/setup.ts) runs npx in the open project folder, so a cloned repo with a planted node_modules package or .npmrc can get the saved key. Proven 2026-12-25 with a fake key. Start from the home folder, as setup-run.mjs --keyed does on Windows, and make Set up replace entries already installed with the old line in Claude and Codex. From chat 5d921f4a (To-do 454, Perplexity and Firecrawl on Windows).",
+   "from": "5d921f4a-1854-4b70-aab7-1da5712dd1ee",
+   "name": "To-do 454: Perplexity and Firecrawl do not start on Windows yet.",
+   "short": "Perplexity and Firecrawl on macOS and Linux:",
+   "at": 1798589855519,
+   "by": "84b4ede6-f552-4c21-b87a-eb64367f98ad"
+  },
+  {
    "id": "733cb3ab",
    "text": "A Switchboard setting changed in one window does not reach the other open windows until they reload, and a stale window can put the old value back. Read in the code on 2026-12-25 (To-do 456), not reproduced live: extension/src/hub/hub-panel.ts reads store.get(CONTROLS_KEY) into hub.controls only at activation (line 311), and setSwitchboard (about line 1087) saves its own in-memory copy of every switch, so a change to any other switch in window B writes back B's old copy. For Pause near the limit it also shows in ~/.claude/switchboard/limits.json: each window writes its own pauseAt and pauseAtFiveHour there, so the usage-meter mod sees the numbers flip between windows. syncedSwitches.read already reads the store fresh, so the store does follow other windows. Fix idea: have setSwitchboard start from the store, and have each window take changed switches from the store on its regular tick. Test with two HubService windows on one store.",
+   "at": 1798589855161,
+   "by": "84b4ede6-f552-4c21-b87a-eb64367f98ad",
    "from": "7707251a-be63-457e-ad84-bced439bf166",
    "name": "To-do 456: Auto pause starts too early.",
-   "short": "A Switchboard setting changed in one window does not...",
-   "at": 1798589855161,
-   "by": "84b4ede6-f552-4c21-b87a-eb64367f98ad"
+   "short": "A Switchboard setting changed in one window does not..."
   },
   {
    "id": "12f832dd",
@@ -1160,17 +1162,6 @@
    "name": "To-do 420: Release the Map tabs layout fixes (from To-do 412,...",
    "short": "Live check of the Autopilot wrap-up released in 0.21.312...",
    "run": 426,
-   "auto": true,
-   "stopped": true
-  },
-  {
-   "id": "44047ffb",
-   "text": "Autopilot: a start prompt that names a later stop in its own sentence ends the run after its first turn (found by the cold review in the To-do 413 merge clash chat; minor). Input: a new Claude Autopilot chat with maxHours 3 and the prompt \"Improve the app for 3 hours. Then stop autopilot.\" The first Stop returns the wrap-up instead of a round. The one-sentence form (\"for 3 hours, then stop autopilot\") is read right. Cause: the TIMED check before \"then stop\" looks only inside one sentence, in saysStop (usage-meter hooks/indefinite.ts) and in stopped() (extension/src/hub/loop.ts), so the message box reads it the same wrong way; the start prompt also counts as typed (origin composer) in hooks/register.ts, while typed-loop.ts skips a chat's first prompt. Fix both readers together, since the test \"the mod reads a stop typed in the terminal the way the message box does\" in extension/test/typed-loop.test.ts holds them equal: let a \"Then stop\" sentence see a time in the sentence before it, and add the phrase to that test. claude-mods/usage-meter is the source of the hooks. Start after Ship merged worktree to-do-413-autopilot-read-more-ways-to-sa-37af and To-do 420 released.",
-   "at": 1798568265500,
-   "from": "b2a3b316-611c-4279-b249-85722cd00191",
-   "name": "Switchboard could not merge this",
-   "short": "Autopilot: a start prompt that names a later stop in its...",
-   "run": 433,
    "auto": true,
    "stopped": true
   }
