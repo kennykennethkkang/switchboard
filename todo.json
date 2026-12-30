@@ -58,14 +58,6 @@
    "short": "Memory consolidation:"
   },
   {
-   "id": "12f832dd",
-   "text": "Ship: keep the Mac awake while it runs a repo's checks. repoChecks in extension/src/hub/git.ts runs typecheck and test with a 10 minute limit (CHECK_MS) and nothing holds off sleep, so a merge at night fails with \"timed out after 10 min; it tries again when the Mac is less busy\". Seen 2026-12-26 at 23:09 with worktree to-do-457: pmset -g log shows sleep from 22:53:34 to 23:09:01, and the same tests take 209 s awake. Fix on macOS: run the check through caffeinate -i -s (dev.ts already uses caffeinate), with a test that Windows and Linux still run it plain. Also find why no second try came until 2026-12-29 (not traced). From To-do 457.",
-   "at": 1798564754134,
-   "from": "4a1a42db-279a-434f-a854-9f74902cecfd",
-   "name": "To-do 457: Phone on its side (over 760 px wide)",
-   "short": "Ship: keep the Mac awake while it runs a repo's checks...."
-  },
-  {
    "id": "61a35c5c",
    "text": "Release the Codex job tab fix (To-do 464) once Ship has merged worktree to-do-464-live-check-of-codex-s-own-scre-d69e. Gate: the worktree is gone from Ship's trees in /hub/state?fields=ship. CHANGELOG line: \"Codex: a job tab opens in the window that holds the lead chat's terminal. It could open in another project's window\". Bump, package, install as usual. After the windows reload, run the fake-model job tab check (vault raw/codex-live-test/job-tab, recipe in memory codex-live-test-fake-model) three times from the chat's folder and three times from /tmp/sb464/job: every tab must open in the lead's window.",
    "at": 1798585024237,
@@ -1058,7 +1050,8 @@
   "8ed6abee": 1798570443733,
   "45ed91c1": 1798570447826,
   "41ea2736": 1798570454150,
-  "b4a579cd": 1798589854475
+  "b4a579cd": 1798589854475,
+  "12f832dd": 1798589854813
  },
  "order": {
   "ids": [
@@ -1088,13 +1081,22 @@
  ],
  "ticked": [
   {
+   "id": "12f832dd",
+   "text": "Ship: keep the Mac awake while it runs a repo's checks. repoChecks in extension/src/hub/git.ts runs typecheck and test with a 10 minute limit (CHECK_MS) and nothing holds off sleep, so a merge at night fails with \"timed out after 10 min; it tries again when the Mac is less busy\". Seen 2026-12-26 at 23:09 with worktree to-do-457: pmset -g log shows sleep from 22:53:34 to 23:09:01, and the same tests take 209 s awake. Fix on macOS: run the check through caffeinate -i -s (dev.ts already uses caffeinate), with a test that Windows and Linux still run it plain. Also find why no second try came until 2026-12-29 (not traced). From To-do 457.",
+   "from": "4a1a42db-279a-434f-a854-9f74902cecfd",
+   "name": "To-do 457: Phone on its side (over 760 px wide)",
+   "short": "Ship: keep the Mac awake while it runs a repo's checks....",
+   "at": 1798589854813,
+   "by": "84b4ede6-f552-4c21-b87a-eb64367f98ad"
+  },
+  {
    "id": "b4a579cd",
    "text": "Ship reports a clash when a worktree takes out lines main had added uncommitted, though main never changed the file again. Two clearcard chats on 2026-12-25 (quick-thing, to-do 130) each spent a whole chat on it and had to copy 32 and 19 files into main. Cause: builtOn in extension/src/hub/git.ts (startTree) answers false when the worktree removed main's added lines, brought an old line back, or rewrote most of a file that is new in main, so the merge falls back to the last commit. That guard is right when the change was lost by accident, so keep it. Proposed: 1. copy-main.mjs --confirm <paths> writes in the refs/worktree/switchboard-copied note that the worktree's copy holds main's change on purpose, and builtOn takes the saved base for a confirmed file. 2. When every clash file in main still equals its saved base copy, the clash fix prompt says so and names that command, so the chat only reads the removed lines and confirms, with no writes to main. Add a test for each: confirmed file merges, unconfirmed one still clashes, main changed after the confirm still clashes.",
+   "at": 1798589854475,
+   "by": "84b4ede6-f552-4c21-b87a-eb64367f98ad",
    "from": "8402a89e-9a93-41cb-b468-21774b431f40",
    "name": "Resolve worktree merge conflicts",
-   "short": "Ship reports a clash when a worktree takes out lines...",
-   "at": 1798589854475,
-   "by": "84b4ede6-f552-4c21-b87a-eb64367f98ad"
+   "short": "Ship reports a clash when a worktree takes out lines..."
   },
   {
    "id": "41ea2736",
@@ -1178,16 +1180,6 @@
    "name": "To-do 331: After the worktree codex-auto-pause-resume-parity-e73",
    "short": "When a Codex chat next hits its usage limit (read...",
    "run": 332,
-   "auto": true,
-   "stopped": true
-  },
-  {
-   "id": "c6915eac",
-   "text": "Approve before applying: kit rule from Learn AAR (clearcard chats 994898e4 on 2026-12-05 and 6b44bd92 on 2026-12-06, both hit it). Target: claude-mods/kit/rules.md, the code task order bullet (line 16, 'The gate is the repo's checks ... run by the lead'). Append this sentence: \"End a gate with one `echo <check>=$?` per check and nothing after; a trailing `grep -c` over a clean log prints 0, exits 1 and reads as a failed gate.\" Why: both chats ended the gate with `command grep -c \"error\" lint.log`, and done-check and the REPL reported a failure on an all-green gate. It happened again even with memory note gate-exit-codes-not-grep-count in place.",
-   "at": 1798568094237,
-   "from": "627ea852-d509-44ab-8e74-885e8753f331",
-   "short": "Approve before applying:",
-   "run": 292,
    "auto": true,
    "stopped": true
   }
