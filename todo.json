@@ -39,14 +39,6 @@
    "short": "A Switchboard setting changed in one window does not..."
   },
   {
-   "id": "b4a579cd",
-   "text": "Ship reports a clash when a worktree takes out lines main had added uncommitted, though main never changed the file again. Two clearcard chats on 2026-12-25 (quick-thing, to-do 130) each spent a whole chat on it and had to copy 32 and 19 files into main. Cause: builtOn in extension/src/hub/git.ts (startTree) answers false when the worktree removed main's added lines, brought an old line back, or rewrote most of a file that is new in main, so the merge falls back to the last commit. That guard is right when the change was lost by accident, so keep it. Proposed: 1. copy-main.mjs --confirm <paths> writes in the refs/worktree/switchboard-copied note that the worktree's copy holds main's change on purpose, and builtOn takes the saved base for a confirmed file. 2. When every clash file in main still equals its saved base copy, the clash fix prompt says so and names that command, so the chat only reads the removed lines and confirms, with no writes to main. Add a test for each: confirmed file merges, unconfirmed one still clashes, main changed after the confirm still clashes.",
-   "at": 1798258219689,
-   "from": "8402a89e-9a93-41cb-b468-21774b431f40",
-   "name": "Resolve worktree merge conflicts",
-   "short": "Ship reports a clash when a worktree takes out lines..."
-  },
-  {
    "id": "f61c93d5",
    "text": "usage-meter writes model-escalations.md into a worktree's own memory folder, so the lesson is lost when the worktree goes and memory-health lists it as an orphan in every chat (29 exit 1 results in 19 chats, 2026-12-21 to 12-28; from the Learn run 37d1bb0b). Cause, read in the code, not reproduced: endRun in claude-mods/usage-meter/hooks/model.ts (about line 272) uses memoryDir(home, rootOf($)), and in a worktree chat rootOf is the worktree. The note also has no [[link]], and lint in extension/src/hub/graph.ts counts a note with no note link as an orphan. Fix: 1. for a root under <repo>/.claude/worktrees/<name>, write to the memory folder of <repo>, and list the learned rows of the repo and all its worktrees there. 2. add one [[link]] in escalationNote to a note that exists in that folder, or leave this machine-written note out of orphans in graph.ts. 3. tests for both in usage-meter/tests/usage-meter.test.ts. Two notes exist today, under the clearcard clear-card-ui-ux-overhaul-54ec and Zellizard zellizard-app-autopilot-revamp-db8f project folders: move their lines to the repo's folder, keep the old files in memory/archive.",
    "at": 1798447327963,
@@ -1065,7 +1057,8 @@
   "77956e5e": 1798570436327,
   "8ed6abee": 1798570443733,
   "45ed91c1": 1798570447826,
-  "41ea2736": 1798570454150
+  "41ea2736": 1798570454150,
+  "b4a579cd": 1798589854475
  },
  "order": {
   "ids": [
@@ -1082,7 +1075,27 @@
  },
  "seq": 464,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "c5dc3353",
+   "text": "Release 0.21.329 after this merge. It makes To-do 458 live: a refused chat says why on the phone.",
+   "at": 1798568043545,
+   "from": "4a1a42db-279a-434f-a854-9f74902cecfd",
+   "name": "To-do 457: Phone on its side (over 760 px wide)",
+   "why": "later",
+   "short": "Release 0.21.329 so a refused chat says why on the phone"
+  }
+ ],
  "ticked": [
+  {
+   "id": "b4a579cd",
+   "text": "Ship reports a clash when a worktree takes out lines main had added uncommitted, though main never changed the file again. Two clearcard chats on 2026-12-25 (quick-thing, to-do 130) each spent a whole chat on it and had to copy 32 and 19 files into main. Cause: builtOn in extension/src/hub/git.ts (startTree) answers false when the worktree removed main's added lines, brought an old line back, or rewrote most of a file that is new in main, so the merge falls back to the last commit. That guard is right when the change was lost by accident, so keep it. Proposed: 1. copy-main.mjs --confirm <paths> writes in the refs/worktree/switchboard-copied note that the worktree's copy holds main's change on purpose, and builtOn takes the saved base for a confirmed file. 2. When every clash file in main still equals its saved base copy, the clash fix prompt says so and names that command, so the chat only reads the removed lines and confirms, with no writes to main. Add a test for each: confirmed file merges, unconfirmed one still clashes, main changed after the confirm still clashes.",
+   "from": "8402a89e-9a93-41cb-b468-21774b431f40",
+   "name": "Resolve worktree merge conflicts",
+   "short": "Ship reports a clash when a worktree takes out lines...",
+   "at": 1798589854475,
+   "by": "84b4ede6-f552-4c21-b87a-eb64367f98ad"
+  },
   {
    "id": "41ea2736",
    "text": "Test runs leave their temp folders behind: 659,067 entries sat in the Mac's temp folder on 2026-12-24, most from our tests (sb-web 45,107, sb-sweep 38,492, mirofish 34,181, sb-tabs 33,472, chat-view 30,075, sb-pid 28,323, approve-log 20,214). The disk ran full that morning (268 MB free, swap at 18.9 GB was a large part) and a test run failed with ENOSPC. Find the tests in extension/test that call mkdtemp without removing the folder and make them clean up; ask Kenneth before deleting the old folders.",
@@ -1177,28 +1190,6 @@
    "run": 292,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "aaaac3c2",
-   "text": "Scroll Kenneth's Instagram (Chrome profile kennethkang0715) for coding, agent and UI/UX reels and map ideas to Switchboard; needs a chat started with CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=0 claude --chrome (from ADE chat 66dcf5d4)",
-   "at": 1798568082450,
-   "from": "66dcf5d4-4863-40c3-889c-61f94f6fb067",
-   "name": "To-do 177: Switchboard ADE harness setup",
-   "short": "Scroll Kenneth's Instagram (Chrome profile...",
-   "run": 184,
-   "auto": true,
-   "stopped": true
-  }
- ],
- "suggested": [
-  {
-   "id": "c5dc3353",
-   "text": "Release 0.21.329 after this merge. It makes To-do 458 live: a refused chat says why on the phone.",
-   "at": 1798568043545,
-   "from": "4a1a42db-279a-434f-a854-9f74902cecfd",
-   "name": "To-do 457: Phone on its side (over 760 px wide)",
-   "why": "later",
-   "short": "Release 0.21.329 so a refused chat says why on the phone"
   }
  ]
 }
