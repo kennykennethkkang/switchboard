@@ -10,7 +10,7 @@ import * as path from 'path'
 import * as crypto from 'crypto'
 import { execFile, spawn } from 'child_process'
 import { hub, resetMs, type Handoff } from './hub-service'
-import type { AiId, ChatProfile, ChatRow, NewChatAi } from './types'
+import type { AiId, ChatProfile, ChatRow, Missing, NewChatAi } from './types'
 import { autoOn, autoPick, codexFull, fiveHour, keywordRole, labelTask, pickRun, scoreTask, withUltrathink, type Effort } from './picker'
 import { logPick, readPick, type PickRow } from './picks'
 import { ownWords } from './smart-pick'
@@ -31,6 +31,7 @@ import { agentNote } from './agent-logins'
 import { CLI_APPS, cliBinary, cliBusy, deviceUrl, endCli, startCli } from './cli-logins'
 import { awsBinary, browserEnv, chromeCall, chromeChoice, deleteAwsProfile, loginError, moveProfile, readAwsConfig, refreshIdentity, rowText, browserFor, profileFor, readPrefs, readSessions, sameLogin, ssoProfile, validProfileName, writeOpenChrome, writePrefs, writeSessions } from './aws'
 import { SHELL, ask, shellQuote, chainBase, codexArgs, codexCommand, scriptBody, scriptLine, chainVersion, freshPrompt, inWorkspace, labelNote, newChatCommand, nextChainName, projectName, repoTop, stillRunning, ultracodeFlags } from './projects'
+import { codePath, codeRoot } from './code-files'
 import { insideCwd, libraryInventory, projectInventory, safeFile } from './local'
 import { addWorktree, fixUpDue, fixUpPrompt, noteFixUp, pidAlive, realOf, type GitResult } from './git'
 import { writeJsonAtomic } from '../fs-utils'
@@ -47,6 +48,7 @@ import { codexTrust, trustFolder, trustedWindowRoots } from './trust'
 import { openChatTerminal, tags } from './terminals'
 import { launchFlags } from './terminal-tags'
 import { KEY_ENV, setupState, setupSteps, type SetupKit } from './setup'
+import { withMissing } from './devices'
 import { CHROME_NOTE, FLAGGED, chatSettings, cleanProfile, clearIndefinite, defaultProfile, handoffSettings, indefiniteOn, nameNote, saveProfile, savedProfile, startProfile, syncIndefinite, toolsNote, uiSdkNote } from './tools'
 import { jevStart, noCodeMode, readPrecedence, saveSmartStart, withGoal } from './smart-tools'
 import { newChatInputs } from './new-chat-inputs'
@@ -89,7 +91,7 @@ function noteCodexShell(t: vscode.Terminal, { cwd, sessionId, claim }: CodexRun)
     writeJsonAtomic(path.join(CODEX_OPEN, `${pid}.json`), { cwd, sessionId, claim })
   })().catch(err => log.warn(`Codex chat not recorded for other windows: ${(err as Error).message}`))
 }
-type OpenCodex = CodexRun
+type OpenCodex = CodexRun & { pid?: number }
 function sharedCodex(): OpenCodex[] {
   const gone = (e: unknown) => { if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e; return [] as OpenCodex[] }
   let names: string[]
@@ -104,7 +106,7 @@ function sharedCodex(): OpenCodex[] {
       // Up to 0.21.292 it held the folder alone.
       const v: unknown = JSON.parse(fs.readFileSync(file, 'utf8')), run = typeof v === 'string' ? { cwd: v } : v as CodexRun | null
       if (typeof run?.cwd !== 'string') throw new Error(`${name} names no folder`)
-      return [{ ...run, at: fs.statSync(file).mtimeMs }]
+      return [{ ...run, at: fs.statSync(file).mtimeMs, pid: Number(pid) }]
     } catch (e) { return gone(e) }
   })
 }
@@ -115,7 +117,7 @@ export function openCodexFolders(): (OpenCodex & { live: true })[] | undefined {
   } catch (err) { log.warn(`Open Codex folders not read, so no worktree is merged or removed: ${(err as Error).message}`); return undefined }
 }
 /** What a new chat waits on and loops by, applied once it has an id. */
-export type ChatStart = { folder: string; waitOn?: string[]; loop?: LoopPick; smartLoop?: SmartLoop; /** The stand-in chat id a To-do run claimed its items under. */ claim?: string }
+export type ChatStart = { folder: string; waitOn?: string[]; loop?: LoopPick; /** When its run began, as its first prompt says. */ loopAt?: number; smartLoop?: SmartLoop; /** The stand-in chat id a To-do run claimed its items under. */ claim?: string }
 let codexStarts: (CodexStart & { terminal: vscode.Terminal; group?: string; title?: string; after?: ChatStart; pick?: PickRow; handoffFrom?: string; told?: true })[] = []
 /** The stand-in ids of To-do runs in open Codex terminals, any window's: items under them are in progress. Undefined when the records cannot be read: free nothing then. */
 export const codexClaims = () => openCodexFolders()?.flatMap(o => o.claim ?? [])
@@ -209,6 +211,7 @@ export function bindCodexTerminals(chats: ChatRow[], now = Date.now(), onTied?: 
       if (profile?.indefinite && profile.budget?.autopilot) {
         saveProfile(sessionId, profile)
         setChatProfile(sessionId, profile)
+        syncIndefinite(undefined, undefined, sessionId)
         indefiniteDone(handoffFrom)
       }
     }
@@ -512,7 +515,7 @@ export async function setIndefinite(sessionId: string, on: boolean): Promise<boo
   const profile = { ...base, indefinite: Date.now() }
   saveProfile(sessionId, profile)
   setChatProfile(sessionId, profile)
-  syncIndefinite()
+  syncIndefinite(undefined, undefined, sessionId)
   return true
 }
 
@@ -528,7 +531,7 @@ async function baseProfile(sessionId: string): Promise<ChatProfile> {
 function commit(sessionId: string, profile: ChatProfile): void {
   saveProfile(sessionId, profile)
   setChatProfile(sessionId, profile)
-  syncIndefinite()
+  syncIndefinite(undefined, undefined, sessionId)
 }
 
 const limit = (v: number | null | undefined, max: number) => (typeof v === 'number' && v > 0 ? Math.min(v, max) : undefined)
@@ -560,7 +563,8 @@ export async function setCheckBack(sessionId: string, everyMin: Every | null, te
 export const loopPrompt = (fresh: boolean, doneWhen?: string) => [fresh ? INDEFINITE_TEXT : '', doneWhen?.trim() ? goalLine(doneWhen) : ''].filter(Boolean).join('\n\n') || undefined
 
 export const AUTOPILOT_TEXT = 'Autopilot is on for this chat. The user is away and will not answer questions. Work in rounds; each Stop starts the next one. Start round 1 now.'
-export const autopilotPrompt = (hours?: number) => `${AUTOPILOT_TEXT}\n\n${autopilotRound(1, timeLeft({ maxHours: hours }, 0, 0))}`
+/** at: when the run began, which names its file. */
+export const autopilotPrompt = (hours: number | undefined, at: number) => `${AUTOPILOT_TEXT}\n\n${autopilotRound(1, timeLeft({ maxHours: hours }, 0, 0), at)}`
 
 export const chatWorking = (sessionId: string) => hub.get().progress.some(p => p.sessionId === sessionId && p.state === 'working')
   || hub.get().chats.some(c => c.sessionId === sessionId && c.status === 'busy')
@@ -568,8 +572,8 @@ export const chatWorking = (sessionId: string) => hub.get().progress.some(p => p
 /** Goal or Autopilot switched off in the middle of a turn: the item it was on still gets finished. */
 export const FINISH_TEXT = 'The loop is off. Finish the item you were on and everything that belongs to it: what it depends on, and what it changed or broke elsewhere. Run the project checks and fix what fails, then stop and start nothing new. If nothing is half done, say so in one line.'
 
-/** One loop for a chat, the others off; answers the text to send it, if any. */
-export async function setLoop(sessionId: string, loop: LoopPick): Promise<string | undefined> {
+/** One loop for a chat, the others off; answers the text to send it, if any. at: when a new chat's first prompt said its run began. */
+export async function setLoop(sessionId: string, loop: LoopPick, at = Date.now()): Promise<string | undefined> {
   if (!/^[0-9a-f-]{36}$/i.test(sessionId)) throw new Error('Not a chat id')
   if (loop.mode === 'autopilot') {
     const { checkBack, ...base } = await baseProfile(sessionId)
@@ -579,7 +583,7 @@ export async function setLoop(sessionId: string, loop: LoopPick): Promise<string
       if (!running || budget.stopAt !== undefined) return
       budget.stopAt = Date.now()
       commit(sessionId, { ...base, budget })
-      return chatWorking(sessionId) ? undefined : wrapRound('stopped by you')
+      return chatWorking(sessionId) ? undefined : wrapRound('stopped by you', base.indefinite!)
     }
     const now = Date.now(), maxHours = capHours(loop, now, running ? { onAt: base.indefinite!, maxHours: budget.maxHours } : undefined)
     if (maxHours === undefined) delete budget.maxHours
@@ -587,8 +591,8 @@ export async function setLoop(sessionId: string, loop: LoopPick): Promise<string
     delete budget.stopAt
     if (running) budget.setAt = now
     else delete budget.setAt
-    commit(sessionId, { ...base, indefinite: running ? base.indefinite : now, budget })
-    return running ? undefined : autopilotPrompt(loop.hours)
+    commit(sessionId, { ...base, indefinite: running ? base.indefinite : at, budget })
+    return running ? undefined : autopilotPrompt(loop.hours, at)
   }
   if (loop.mode !== 'goal') await setIndefinite(sessionId, false)
   else {
@@ -736,6 +740,17 @@ export async function openDiff(sessionId: string, file: string): Promise<string 
   return undefined
 }
 
+/** The Code page's open in editor. Secret files are fine here: they open on the user's own Mac. */
+export async function openFile(root: string, file: string, line?: number): Promise<string | undefined> {
+  const dir = await codeRoot(hub.get(), root)
+  if (!dir) return 'That folder is not a known project'
+  const p = await codePath(dir, file)
+  if (p.file === undefined) return p.problem
+  const at = new vscode.Position(Math.max(0, Math.floor(line ?? 1) - 1), 0)
+  await vscode.commands.executeCommand('vscode.open', vscode.Uri.file(p.file), line ? { selection: new vscode.Range(at, at) } : {})
+  return undefined
+}
+
 /** Opens a closed chat's handoff note in the editor; only a note under ~/.claude/handoffs. */
 export function openNote(sessionId: string): string | undefined {
   const note = hub.get().archive.find(a => a.sessionId === sessionId)?.note
@@ -834,7 +849,7 @@ export async function restartInPlace(t: vscode.Terminal, c: ChatRow): Promise<vo
 
 /** A name git does not have yet: the name, then name-2 up to name-9. */
 async function freeBranch(cwd: string, name: string): Promise<string> {
-  const taken = (b: string) => new Promise<boolean>(resolve => execFile('git', ['rev-parse', '--verify', '--quiet', `refs/heads/${b}`], { cwd }, err => resolve(!err)))
+  const taken = (b: string) => new Promise<boolean>(resolve => execFile('git', ['rev-parse', '--verify', '--quiet', `refs/heads/${b}`], { cwd, windowsHide: true }, err => resolve(!err)))
   for (let i = 1; i <= 9; i++) {
     const b = i === 1 ? name : `${name}-${i}`
     if (!(await taken(b))) return b
@@ -881,7 +896,7 @@ export async function continueInFreshChat(h: Handoff, workspace: string | undefi
   try { if (freshId) ({ settings, off } = handoffSettings(h.sessionId, freshId, carried)) } catch { /* starts with the user's defaults */ }
   // Run indefinitely moves to the fresh chat: its profile holds the flag now, the old one lets go.
   if (carried?.indefinite && freshId) {
-    try { setChatProfile(freshId, carried); indefiniteDone(h.sessionId) } catch { /* the flag stays with the old chat */ }
+    try { setChatProfile(freshId, carried); syncIndefinite(undefined, undefined, freshId); indefiniteDone(h.sessionId) } catch { /* the flag stays with the old chat */ }
   }
   const system = [settings && carried ? toolsNote(carried) : '', myName(), uiSdkNote(h.cwd) ?? ''].filter(Boolean).join(' ') || undefined
   // The fresh chat runs on the old one's pick; it is not picked again.
@@ -938,11 +953,12 @@ export function exportKit(root: string): string | undefined {
   return undefined
 }
 
-/** Set up: asks for the 21st key (empty skips), then runs the missing install steps in a terminal. The key rides in the env only. */
-export async function runSetup(ext: string): Promise<void> {
-  const key = await vscode.window.showInputBox({ title: 'Switchboard setup', prompt: '21st.dev API key for Magic (from 21st.dev/mcp). Leave empty to skip.', password: true, ignoreFocusOut: true })
-  if (key === undefined) return
-  const kit = JSON.parse(fs.readFileSync(path.join(ext, 'kit', 'setup.json'), 'utf8')) as SetupKit
+/** Set up: asks for the 21st key (empty skips; noKey: pressed on another device, so not asked), then runs the missing install steps in a terminal. The key rides in the env only. extra: what another computer has (sync.ts), installed too. skip: what was left off here. */
+export async function runSetup(ext: string, noKey = false, extra?: Missing, skip?: string[]): Promise<vscode.Terminal | undefined> {
+  const key = noKey ? '' : await vscode.window.showInputBox({ title: 'Switchboard setup', prompt: '21st.dev API key for Magic (from 21st.dev/mcp). Leave empty to skip.', password: true, ignoreFocusOut: true })
+  if (key === undefined) return undefined
+  const own = JSON.parse(fs.readFileSync(path.join(ext, 'kit', 'setup.json'), 'utf8')) as SetupKit
+  const kit = extra ? withMissing(own, extra, skip) : own
   const steps = setupSteps(kit, { ...setupState(os.homedir()), key21st: !!key.trim(), modsDir: path.join(ext, 'kit', 'mods'), skillsDir: path.join(ext, 'kit', 'skills'), keys: hub.get().signIns.keys })
   const plan = path.join(os.tmpdir(), 'switchboard-setup.json')
   fs.writeFileSync(plan, JSON.stringify(steps))
@@ -953,6 +969,7 @@ export async function runSetup(ext: string): Promise<void> {
   t.show(true)
   // Same line in sh, cmd and PowerShell.
   t.sendText(`node "${path.join(ext, 'kit', 'setup-run.mjs')}" "${plan}"`)
+  return t
 }
 
 /** Where the one Remote Control server runs: phone chats start here and can work in any repo under it. */

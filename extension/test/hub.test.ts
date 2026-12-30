@@ -422,7 +422,7 @@ describe('hub state and command routes', () => {
       { type: 'hub-chat-tools', sessionId: 's', tools: { plugins: {}, skills: {}, mcps: {} } },
       { type: 'hub-loop', sessionId: 's', loop: { mode: 'autopilot', stop: true } },
       { type: 'hub-toggle', kind: 'mod', name: 'm', enabled: true },
-      { type: 'hub-setup' }, { type: 'hub-rules-sync' },
+      { type: 'hub-setup' }, { type: 'hub-sync-bring' }, { type: 'hub-rules-sync' },
       { type: 'hub-login-app-add', name: 'mail', url: 'https://example.com' },
       { type: 'hub-login-app-delete', app: 'mail' },
       { type: 'hub-login-add', app: 'mail', label: 'work', url: 'https://example.com' },
@@ -549,6 +549,39 @@ describe('close after handoff', () => {
     assert.equal(h.ingest({ token: h.token, kind: 'prompted', sessionId: 'c1' }), true)
     assert.equal(h.ingest({ token: h.token, kind: 'prompted' }), false)
     assert.deepEqual(prompted, ['c1'])
+  })
+
+  it('keeps a message a chat turned down until the same words go in, or for 2 hours', () => {
+    const h = new HubService()
+    const got: string[] = []
+    h.onDropped(d => got.push(d.text))
+    const drop = (text: string, at: number, sessionId = 'c1') => h.ingest({ token: h.token, kind: 'prompt-dropped', sessionId, text, why: 'the chat was stopped with Esc', at }, at)
+    assert.equal(drop('one', 1), true)
+    assert.equal(drop('two', 2), true)
+    assert.equal(drop('other', 3, 'c2'), true)
+    assert.equal(h.ingest({ token: h.token, kind: 'prompt-dropped', sessionId: 'c1', why: 'x' }), false)
+    assert.deepEqual(h.get().dropped, [
+      { sessionId: 'c1', text: 'one', why: 'the chat was stopped with Esc', at: 1 },
+      { sessionId: 'c1', text: 'two', why: 'the chat was stopped with Esc', at: 2 },
+      { sessionId: 'c2', text: 'other', why: 'the chat was stopped with Esc', at: 3 },
+    ])
+    assert.deepEqual(got, ['one', 'two', 'other'])
+    // Sent again and turned down again: one row, the newest.
+    drop('one', 4)
+    assert.deepEqual(h.get().dropped!.map(d => [d.text, d.at]), [['two', 2], ['other', 3], ['one', 4]])
+    // Two in the same millisecond, or one that arrives late: each is newer than the last, which is how the pages tell them apart.
+    drop('three', 4)
+    drop('four', 2)
+    assert.deepEqual(h.get().dropped!.slice(-2).map(d => [d.text, d.at]), [['three', 5], ['four', 6]])
+    // Typed in its terminal: the others are still lost, and a page that slept must hear of them.
+    h.hook({ hook_event_name: 'UserPromptSubmit', session_id: 'c1', cwd: '/u/App', prompt: 'go' }, 7)
+    assert.equal(h.get().dropped!.length, 5)
+    h.ingest({ token: h.token, kind: 'prompted', sessionId: 'c1', text: 'one' }, 7)
+    h.ingest({ token: h.token, kind: 'prompted', sessionId: 'c1' }, 7)
+    // Marked, not taken out: a page can then tell it from one that only got old.
+    assert.deepEqual(h.get().dropped!.map(d => [d.text, d.sent]), [['two', undefined], ['other', undefined], ['one', true], ['three', undefined], ['four', undefined]])
+    h.set({}, 2 * 3_600_000 + 4)
+    assert.deepEqual(h.get().dropped!.map(d => d.text), ['three', 'four'])
   })
 
   it('passes dev-start and dev-stop from another window on, a folder only', () => {
@@ -1004,7 +1037,7 @@ describe('usage limit pause', () => {
 
   it('queues every live chat at the threshold and writes limits.json', () => {
     const { h, dir, feed } = setup()
-    feed(98)
+    feed(94)
     assert.equal(h.get().pause, undefined)
     feed(99)
     assert.equal(h.get().pause?.percent, 99)
@@ -1204,8 +1237,8 @@ describe('usage limit pause', () => {
   })
 
   // One Claude feed holding both windows, as Claude Code sends them.
-  const both = (h: HubService, five: [number, number], week: [number, number], at: number, more: object = {}) => h.ingest({ token: h.token, kind: 'live', sessionId: 'a', cwd: '/u/w', model: 'claude-opus-5-6', limits: [
-    { kind: 'five_hour', percentUsed: five[0], resetsAt: new Date(five[1]).toISOString() }, { kind: 'seven_day', percentUsed: week[0], resetsAt: new Date(week[1]).toISOString() }], ...more }, at)
+  const both = (h: HubService, five: [number, number], week: [number, number], at: number) => h.ingest({ token: h.token, kind: 'live', sessionId: 'a', cwd: '/u/w', model: 'claude-opus-5-6', limits: [
+    { kind: 'five_hour', percentUsed: five[0], resetsAt: new Date(five[1]).toISOString() }, { kind: 'seven_day', percentUsed: week[0], resetsAt: new Date(week[1]).toISOString() }] }, at)
   const weekReset = now + 34 * 3_600_000
 
   it('Resume now on a weekly pause leaves the 5-hour pause on', t => {
@@ -1247,29 +1280,35 @@ describe('usage limit pause', () => {
     assert.match(JSON.stringify(h.take('b', now + 2)), /Usage limit reset/)
   })
 
-  it('pauses the 5-hour window earlier the more agents run, the week at the set %', t => {
+  it('pauses at 95% of the 5 hours and 99% of the week, however many agents run', t => {
     const { h, dir } = setup()
     t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
     const read = () => JSON.parse(fs.readFileSync(path.join(dir, 'limits.json'), 'utf8'))
-    for (let i = 0; i < 12; i++) h.hook({ session_id: 'a', cwd: '/u/w', hook_event_name: 'SubagentStart', agent_id: `x${i}`, agent_type: 'engineer' }, now - 70_000)
-    const agents = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`x${i}`, 'claude-opus-5-6']))
-    // Two dollars a percent, read off the feeds themselves.
-    both(h, [50, reset], [20, weekReset], now - 60_000, { agents, costUsd: 100 })
-    both(h, [60, reset], [97, weekReset], now - 50_000, { agents, costUsd: 120 })
-    assert.equal(read().pauseAt, 99)
-    const five = read().pauseAtFiveHour
-    assert.ok(five < 98 && five >= 95, `${five}`)
-    assert.equal(h.get().pause, undefined, 'the week waits for 99')
-    for (let i = 0; i < 30; i++) h.hook({ session_id: 'cx', cwd: '/u/c', hook_event_name: 'SubagentStart', agent_id: `c${i}`, agent_type: 'engineer' }, now - 40_000)
-    h.ingest({ token: h.token, kind: 'live', sessionId: 'cx', cwd: '/u/c', limits: [] }, now - 40_000)
-    assert.equal(read().pauseAtFiveHour, five, 'Codex agents spend another limit')
-    both(h, [five, reset], [97, weekReset], now, { agents, costUsd: 190 })
-    assert.equal(h.get().pause?.kind, 'five_hour')
-    // The agents stop: the threshold in the file must not rise above the pause while it holds.
-    for (let i = 0; i < 12; i++) h.hook({ session_id: 'a', cwd: '/u/w', hook_event_name: 'SubagentStop', agent_id: `x${i}` }, now + 1)
-    both(h, [five, reset], [97, weekReset], now + 2)
-    assert.equal(read().pauseAtFiveHour, five)
-    assert.equal(read().paused, true)
+    for (let i = 0; i < 40; i++) h.hook({ session_id: 'a', cwd: '/u/w', hook_event_name: 'SubagentStart', agent_id: `x${i}`, agent_type: 'engineer' }, now - 70_000)
+    both(h, [94, reset], [98, weekReset], now - 60_000)
+    assert.equal(h.get().pause, undefined)
+    assert.deepEqual([read().pauseAt, read().pauseAtFiveHour], [99, 95])
+    both(h, [95, reset], [98, weekReset], now)
+    assert.deepEqual([h.get().pause?.kind, h.get().pause?.percent], ['five_hour', 95])
+    h.endPause(true, now + 1)
+    both(h, [95, reset], [99, weekReset], now + 2)
+    assert.deepEqual([h.get().pause?.kind, h.get().pause?.percent], ['seven_day', 99])
+  })
+
+  it('takes each limit as set, and off is off for both', t => {
+    const { h, dir } = setup(70)
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+    const read = () => JSON.parse(fs.readFileSync(path.join(dir, 'limits.json'), 'utf8'))
+    const save = (part: object) => h.set({ controls: { ...h.get().controls, switchboard: { ...h.get().controls.switchboard, ...part } } })
+    assert.deepEqual([read().pauseAt, read().pauseAtFiveHour], [70, 70], 'one % saved for both before the split')
+    save({ pauseAtFiveHour: 97 })
+    assert.deepEqual([read().pauseAt, read().pauseAtFiveHour], [70, 97])
+    both(h, [96, reset], [69, weekReset], now)
+    assert.equal(h.get().pause, undefined)
+    save({ pauseAt: null })
+    assert.deepEqual([read().pauseAt, read().pauseAtFiveHour], [null, null])
+    both(h, [100, reset], [100, weekReset], now + 1)
+    assert.equal(h.get().pause, undefined)
   })
 
   it('a resume from a window on an older build ends that pause here and no other', t => {
@@ -1580,6 +1619,24 @@ describe('Codex usage limit', () => {
     h.pauseTick(reset + 60_000)
     assert.equal(h.get().codexPause, undefined)
     assert.equal(read(dir, 'codex-limits.json').paused, undefined)
+  })
+
+  it('a paused Codex chat keeps its retry and its to-do item through its own hooks, until the reset', () => {
+    const { h, file } = setup()
+    codex99(h)
+    const hook = (name: string, at: number, more = {}) => h.hook({ session_id: 'x', cwd: '/r', hook_event_name: name, ai: 'codex', ...more }, at)
+    hook('PreToolUse', now + 1, { tool_name: 'shell', tool_input: { command: 'ls' } })
+    assert.deepEqual(h.retryIds(), ['x'], 'a refused tool call')
+    assert.equal(hook('Stop', now + 2, { last_assistant_message: 'Stopped for the pause.\n\n**Done**\n- The first half.' })?.to.state, 'idle', 'not finished')
+    assert.deepEqual(Object.keys(read(path.dirname(file), 'retries-x.json')), ['x'], 'kept through a reload')
+    assert.deepEqual(h.goneDue(() => false, reset + 60_000).map(r => [r.sessionId, r.paused, r.ai]), [['x', true, 'codex']])
+  })
+
+  it('a Codex chat that goes on by itself after the reset is not continued a second time', () => {
+    const { h } = setup()
+    codex99(h)
+    h.hook({ session_id: 'x', cwd: '/r', hook_event_name: 'PreToolUse', tool_name: 'shell', tool_input: { command: 'ls' }, ai: 'codex' }, reset + 60_000)
+    assert.deepEqual(h.retryIds(), [])
   })
 
   it('a Codex pause leaves Claude alone: its pause starts, its holds join, its Resume now stays its own', () => {

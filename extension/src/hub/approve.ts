@@ -6,6 +6,7 @@ import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import { closeChatTerminal } from './ais'
+import { askedText, RUN_PROMPT } from './progress'
 import { isResearch } from './research'
 import { CHAT_PREFIX } from './terminal-tags'
 import type { ChatProgress, ChatRow, DoneCheck } from './types'
@@ -124,11 +125,22 @@ export const staysOpenOnApprove = (p: ChatProgress | undefined) =>
 // A research chat sits this long idle for a follow-up, then closes as approved; a new prompt restarts the clock.
 export const RESEARCH_IDLE_MS = 10 * 60 * 1000
 
-/** Live research chats idle past RESEARCH_IDLE_MS, not waiting on Kenneth, with nothing still running, background jobs included. Pure. */
-export function idleResearch(chats: ChatRow[], progress: ChatProgress[], now = Date.now()): string[] {
-  return chats.filter(c => c.live && isResearch(c.cwd) && c.status === 'idle' && c.updatedAt !== undefined && now - Math.max(c.updatedAt, c.openedAt ?? 0) >= RESEARCH_IDLE_MS)
+/** Live chats idle past RESEARCH_IDLE_MS, not waiting on Kenneth, with nothing still running, background jobs included. */
+const leftIdle = (chats: ChatRow[], progress: ChatProgress[], now: number) =>
+  chats.filter(c => c.live && c.status === 'idle' && c.updatedAt !== undefined && now - Math.max(c.updatedAt, c.openedAt ?? 0) >= RESEARCH_IDLE_MS)
     .filter(c => { const p = progress.find(x => x.sessionId === c.sessionId); return !staysOpenOnApprove(p) && !approvalBlock(p, now) && p?.state !== 'needs-you' && !p?.ask && !p?.asks?.length && !p?.jobs?.length && !p?.subJobs?.length })
-    .map(c => c.sessionId)
+
+/** The research chats left idle. Pure. */
+export const idleResearch = (chats: ChatRow[], progress: ChatProgress[], now = Date.now()): string[] =>
+  leftIdle(chats, progress, now).filter(c => isResearch(c.cwd)).map(c => c.sessionId)
+
+/** Approved Claude chats still open that long after the approval: the close at their last Stop was missed. One opened again since then stays, someone is reading it. ours: this window runs its terminal. typed: Kenneth wrote in it since then. */
+export function idleApproved(chats: ChatRow[], progress: ChatProgress[], archive: { sessionId: string; approvedAt?: number }[], d: { ours: (id: string) => boolean; typed: (c: ChatRow, since: number) => boolean }, now = Date.now()): string[] {
+  const approved = new Map(archive.map(a => [a.sessionId, a.approvedAt]))
+  return leftIdle(chats, progress, now).filter(c => {
+    const at = approved.get(c.sessionId)
+    return c.ai !== 'codex' && !!at && now - at >= RESEARCH_IDLE_MS && !((c.openedAt ?? 0) > at) && d.ours(c.sessionId) && !d.typed(c, at)
+  }).map(c => c.sessionId)
 }
 
 /** closeApproved again while a chat is still running, up to tries; true once every chat's terminal closed. */
@@ -142,7 +154,8 @@ export const CLOSING_DENY = 'Run the aar skill and print the standup (done, for 
 const GATE_TAIL = 4 * 1024 * 1024
 const EDITS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit'])
 
-type Entry = { type?: string; uuid?: string; isMeta?: boolean; isCompactSummary?: boolean; isSidechain?: boolean; timestamp?: string; origin?: { kind?: string }; attachment?: { type?: string; origin?: { kind?: string }; prompt?: unknown }; message?: { content?: unknown }; toolUseResult?: unknown }
+type Origin = { kind?: string; asUser?: boolean }
+type Entry = { type?: string; uuid?: string; isMeta?: boolean; isCompactSummary?: boolean; isSidechain?: boolean; timestamp?: string; origin?: Origin; attachment?: { type?: string; origin?: Origin; prompt?: unknown }; message?: { content?: unknown }; toolUseResult?: unknown }
 type Block = { type?: string; text?: string; name?: string; input?: unknown; id?: string; tool_use_id?: string }
 
 const blocks = (e: Entry): Block[] => Array.isArray(e.message?.content) ? e.message!.content as Block[] : []
@@ -178,6 +191,8 @@ function asksClosing(input: unknown): boolean {
 // Typed while the turn ran: it waits as an attachment, not a user line.
 const queuedPrompt = (e: Entry) => e.attachment?.type === 'queued_command' && e.attachment.origin?.kind === 'human'
 
+const textOf = (said: unknown) => typeof said === 'string' ? said : Array.isArray(said) ? (said as Block[]).flatMap(b => b.type === 'text' ? [b.text ?? ''] : []).join('\n') : ''
+
 /** The prompts Kenneth typed in a running chat's terminal. Not the first one: New chat and the to-do pass theirs on the command line, which looks the same. */
 export function typedPrompts(file: string): { id: string; text: string; at: number }[] {
   // Twice the tail: opening lines come before the first prompt, so just over one tail can still hold it.
@@ -187,8 +202,26 @@ export function typedPrompts(file: string): { id: string; text: string; at: numb
     if (e.type === 'assistant') answered = true
     const said = realPrompt(e) && e.origin?.kind === 'human' ? e.message?.content : queuedPrompt(e) ? e.attachment?.prompt : undefined
     if (!answered || !said || !e.uuid) return []
-    const text = typeof said === 'string' ? said : Array.isArray(said) ? (said as Block[]).flatMap(b => b.type === 'text' ? [b.text ?? ''] : []).join('\n') : ''
-    return [{ id: e.uuid, text, at: Date.parse(e.timestamp ?? '') }]
+    return [{ id: e.uuid, text: textOf(said), at: Date.parse(e.timestamp ?? '') }]
+  })
+}
+
+// The message box sends as the user, and so do some of Switchboard's own notices (askedText knows those).
+const byUser = (o?: Origin) => o?.kind === 'human' || !!o?.asUser
+// Claude Code saves a typed built-in such as /compact with no origin; a skill the chat ran by itself has no slash.
+const typedCommand = (e: Entry) => !e.origin && !e.isMeta && /^<command-(name|message)>[\s\S]*<command-name>\/|^<command-name>\//.test(textOf(e.message?.content))
+/** Kenneth wrote in the chat after since, in its terminal or the message box; true too when its transcript is not there to tell. */
+export function typedSince(file: string, since: number): boolean {
+  const size = fs.statSync(file, { throwIfNoEntry: false })?.size
+  if (size === undefined) return true
+  const tail = readTail(file), at = (e: Entry) => Date.parse(e.timestamp ?? '')
+  // The tail does not reach back to since: that much work was asked for.
+  if (size > GATE_TAIL && !tail.some(e => at(e) <= since)) return true
+  return tail.some(e => {
+    if (e.isSidechain || !(at(e) > since)) return false
+    const said = e.type === 'user' && (byUser(e.origin) || typedCommand(e)) ? e.message?.content : e.attachment?.type === 'queued_command' && byUser(e.attachment.origin) ? e.attachment.prompt : undefined
+    // To-do items sent here are new work too.
+    return textOf(said).startsWith(RUN_PROMPT) || !!askedText(textOf(said))
   })
 }
 

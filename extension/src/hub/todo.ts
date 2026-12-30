@@ -17,8 +17,10 @@ import { createLogger } from '../logger'
 import { hub } from './hub-service'
 import { quickAsk } from './brain'
 import { readArchive } from './chains'
-import { staysHere } from './ais'
-import type { ChatProgress, TickedItem, TodoDoc, TodoItem, TodoPilot, TodoSync, TodoWhy } from './types'
+import { isAi, staysHere } from './ais'
+import { isLoopPick } from './loop'
+import { type Move, finalOrder, itemKey, moveOf, movePair, parseSort, readSorts, saveSort, sortPrompt } from './todo-sort'
+import type { ChatProgress, TickedItem, TodoDoc, TodoItem, TodoList, TodoOpts, TodoPilot, TodoProof, TodoStart, TodoSync, TodoWhen, TodoWhy } from './types'
 
 export const TODO_REF = 'refs/switchboard/todo'
 const REMOTE_REF = 'refs/switchboard/todo-remote'
@@ -26,14 +28,16 @@ const FILE = 'todo.json'
 const log = createLogger('Todo')
 const NO_REF = '0'.repeat(40)
 const UNREADABLE = 'remote list unreadable'
-// Matches the route's raw cap; the panel says so under its input.
 const TEXT_MAX = 2000
+export const BODY_MAX = 4000
 const ID = () => crypto.randomBytes(4).toString('hex')
 const ID_OK = /^[A-Za-z0-9_-]{1,64}$/
-const okId = (id: unknown): id is string => typeof id === 'string' && ID_OK.test(id) && id !== '__proto__'
+export const okId = (id: unknown): id is string => typeof id === 'string' && ID_OK.test(id) && id !== '__proto__'
 // A ticked item put back: its own tombstone, so a merge never shows it as ticked again.
 const BACK = (id: string) => `${id}.back`
-const okKey = (k: string) => okId(k.endsWith('.back') ? k.slice(0, -5) : k)
+const okKey = (k: string) => okId(k.replace(/\.back$/, ''))
+// Options, a start or line breaks taken off by hand. A plain id, so versions before 0.21.330 keep it when they write the list.
+const CLEARED = (id: string, what: Hand | 'body') => `${id}_${what}`
 const TICKED_MAX = 10
 // todo_add refuses what was done this recently, word for word.
 const RECENT_MS = 7 * 864e5
@@ -61,7 +65,63 @@ export function hostId(): string {
 const AS = ['-c', 'user.name=Switchboard', '-c', 'user.email=switchboard@localhost']
 
 export const emptyDoc = (): TodoDoc => ({ version: 1, todo: [], removed: {} })
-const clean = (text: string) => plainText(text).replace(/\s+/g, ' ').trim().slice(0, TEXT_MAX)
+const clean = (text: string) => plainText(text).replace(/\s+/g, ' ').trim().slice(0, TEXT_MAX).trim()
+
+const model = (v: unknown) => typeof v === 'string' && /^[\w.[\]:-]{1,80}$/.test(v)
+const bool = (v: unknown) => typeof v === 'boolean'
+/** Hermes has no chat row, so a to-do could never tell that it runs. */
+const todoAi = (v: unknown) => isAi(v) && v !== 'hermes'
+export const startChecks = {
+  ai: todoAi, model, effort: (v: unknown) => ['low', 'medium', 'high', 'xhigh', 'max'].includes(v as string),
+  ultracode: bool, advisor: model, auto: bool, worktree: bool, container: bool, research: bool, loop: isLoopPick,
+  doneWhen: (v: unknown) => typeof v === 'string',
+}
+
+export function todoOpts(v: unknown): TodoOpts | undefined {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined
+  const o = v as Record<string, unknown>
+  const opts: TodoOpts = Object.fromEntries(Object.entries(startChecks).flatMap(([k, check]) => check(o[k]) ? [[k, o[k]]] : []))
+  const lines = (opts.doneWhen ?? '').split('\n').map(l => clean(l).slice(0, 200).trim()).filter(Boolean).slice(0, 5)
+  if (lines.length) opts.doneWhen = lines.join('\n')
+  else delete opts.doneWhen
+  if (opts.loop?.mode === 'turn') delete opts.loop
+  if (opts.loop) opts.loop = { mode: opts.loop.mode, ...Object.fromEntries(Object.entries(opts.loop).filter(([k]) => ['doneWhen', 'everyMin', 'text', 'hours'].includes(k))) }
+  return Object.keys(opts).length ? opts : undefined
+}
+
+const doneLines = (t: Pick<TodoItem, 'opts'>) => t.opts?.doneWhen?.split('\n') ?? []
+const proofHow = (v: unknown) => (typeof v === 'string' ? clean(v).slice(0, 300).trim() : '')
+/** The proof of the lines it still has. */
+const proofOf = (v: unknown, lines: string[]) => lines.flatMap((check): TodoProof[] => {
+  const p = Array.isArray(v) ? v.find(x => x?.check === check) : undefined
+  return p && ['met', 'unmet', 'unknown'].includes(p.state) ? [{ check, state: p.state, how: proofHow(p.how) }] : []
+})
+/** Every line met with evidence, or no lines. Without it only the user closes the item. */
+const proven = (t: TodoItem) => doneLines(t).every(l => t.proof?.some(p => p.check === l && p.state === 'met' && p.how))
+
+export function todoWhen(v: unknown): TodoWhen | undefined {
+  const o = (v ?? {}) as Record<string, unknown>
+  const when: TodoWhen = { ...(o.parked === true ? { parked: true } : {}), ...(okId(o.after) ? { after: o.after } : {}) }
+  return Object.keys(when).length ? when : undefined
+}
+
+// What the user sets on an item, and the field that says when it was last set by hand.
+const SET_AT = { opts: 'optsAt', when: 'whenAt' } as const
+type Hand = keyof typeof SET_AT
+/** -1: never set by hand. */
+const setAt = (x: Partial<TodoItem>, k: Hand) => x[SET_AT[k]] ?? (x[k] ? x.at ?? -1 : -1)
+/** A new pick's stamp: past the last one and its clear mark, so a clock that runs behind still wins. */
+const nextSet = (d: TodoDoc, x: Partial<TodoItem> & { id: string }, k: Hand, now: number) => Math.max(now, (d.removed[CLEARED(x.id, k)] ?? -1) + 1, setAt(x, k) + 1)
+/** When d's row had its start set: the row's stamp, or the clear mark an older version keeps while it drops the stamp. Half under, so a row that still has its stamp wins. */
+const startAt = (d: TodoDoc, x: TodoItem) => { const at = setAt(x, 'when'), mark = d.removed[CLEARED(x.id, 'when')] ?? -1; return mark > at ? mark - 0.5 : at }
+const noWhen = <T extends TodoItem>({ when: _w, whenAt: _a, ...t }: T) => t
+
+function messageFields(raw: string, original: unknown = raw) {
+  // eslint-disable-next-line no-control-regex
+  const body = typeof original === 'string' ? original.replace(/\r\n?|[\u2028\u2029]/g, '\n').replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g, ' ').trim().slice(0, BODY_MAX).trim() : ''
+  const text = clean(original === raw ? body : raw)
+  return body && body !== text && clean(body) === text ? { text, body } : { text }
+}
 
 /** Only well formed rows with plain ids survive; the remote's copy is anyone's. Bad JSON throws, so nothing writes over it. */
 export function parseDoc(raw: string): TodoDoc {
@@ -71,8 +131,12 @@ export function parseDoc(raw: string): TodoDoc {
     if (!okId(o.id) || typeof o.text !== 'string' || typeof o.at !== 'number') return []
     const more = Object.fromEntries(extras.flatMap(k => (typeof o[k] === 'string' ? [[k, (o[k] as string).slice(0, 64)]] : [])))
     if (more.why && !WHYS.has(more.why)) delete more.why
-    const gate = { ...(typeof o.needsOk === 'boolean' ? { needsOk: o.needsOk } : {}), ...(typeof o.notBefore === 'number' && Number.isFinite(o.notBefore) && o.notBefore >= 0 ? { notBefore: o.notBefore } : {}) }
-    return [{ id: o.id, text: clean(o.text), at: o.at, ...more, ...gate, ...(count(o.run) ? { run: o.run } : {}), ...(o.auto === true ? { auto: true } : {}), ...(o.stopped === true ? { stopped: true } : {}), ...(o.kept === true ? { kept: true } : {}) } as T]
+    const gate = { ...(typeof o.needsOk === 'boolean' ? { needsOk: o.needsOk } : {}), ...(time(o.notBefore) ? { notBefore: o.notBefore } : {}) }
+    const opts = todoOpts(o.opts), when = todoWhen(o.when)
+    // whenAt stays without when: it is the stamp of notBefore too.
+    const byHand = { ...(opts ? { opts, ...(time(o.optsAt) ? { optsAt: o.optsAt } : {}) } : {}), ...(when ? { when } : {}), ...(time(o.whenAt) ? { whenAt: o.whenAt } : {}) }
+    const proof = proofOf(o.proof, doneLines({ opts }))
+    return [{ id: o.id, ...messageFields(o.text, o.body ?? null), ...byHand, ...(proof.length ? { proof } : {}), at: o.at, ...more, ...gate, ...(count(o.run) ? { run: o.run } : {}), ...(o.auto === true ? { auto: true } : {}), ...(o.stopped === true ? { stopped: true } : {}), ...(o.kept === true ? { kept: true } : {}) } as T]
   })
   const removed = Object.fromEntries(Object.entries((j?.removed ?? {}) as object).filter(([id, at]) => okKey(id) && typeof at === 'number'))
   // Older docs keep finished chats' items in left; they are to-do items now, and an older device may still write them.
@@ -82,13 +146,17 @@ export function parseDoc(raw: string): TodoDoc {
   const o = (j?.order ?? {}) as { ids?: unknown; at?: unknown }
   const order = Array.isArray(o.ids) && typeof o.at === 'number' ? { ids: o.ids.filter(okId).slice(0, 500) as string[], at: o.at } : undefined
   const p = (j?.pilot ?? {}) as Record<string, unknown>
-  const pilot = typeof p.at === 'number' ? { ...(typeof p.on === 'boolean' ? { on: p.on } : {}), ...(p.paused === true ? { paused: true } : {}), at: p.at } : undefined
+  const pilot = typeof p.at === 'number' ? { ...(typeof p.on === 'boolean' ? { on: p.on } : {}), ...(p.paused === true ? { paused: true } : {}), ...(okMax(p.max) ? { max: p.max, ...(time(p.maxAt) ? { maxAt: p.maxAt } : {}) } : {}), ...(p.smart === true ? { smart: true as const } : {}), ...(time(p.smartAt) ? { smartAt: p.smartAt } : {}), at: p.at } : undefined
   const runs = { ...(pilot ? { pilot } : {}), ...(count(j?.seq) ? { seq: j.seq } : {}), ...(count(j?.streak) ? { streak: j.streak } : {}) }
-  const out = withTicked({ version: 1, todo: [...todo, ...left], removed, ...(order ? { order } : {}), ...runs }, rows<TickedItem>(j?.ticked, ['by', 'from', 'before', 'name', 'why', 'short']))
+  const out = withTicked({ version: 1, todo: [...todo, ...left], removed, ...(order ? { order } : {}), ...runs }, rows<TickedItem>(j?.ticked, ['by', 'from', 'before', 'name', 'why', 'short']).map(noWhen))
   return withSuggested(out, rows<TodoItem>(j?.suggested, ['chat', 'host', 'from', 'name', 'why', 'short']))
 }
 
 const count = (v: unknown): v is number => Number.isInteger(v) && (v as number) > 0
+// Past 8.64e15 a Date is invalid.
+const time = (v: unknown): v is number => typeof v === 'number' && v >= 0 && v <= 8.64e15
+/** pilot.max: how many to-do chats of a project run at once. */
+export const okMax = (v: unknown): v is number => count(v) && v <= 4
 
 /** d with ticked set to xs, newest first and capped; no field when empty. */
 function withTicked(d: TodoDoc, xs: TickedItem[]): TodoDoc {
@@ -106,25 +174,65 @@ function withSuggested(d: TodoDoc, xs: TodoItem[]): TodoDoc {
 // Both devices have synced long before a tombstone is this old.
 const TOMBSTONE_MS = 90 * 24 * 60 * 60 * 1000
 
+const takenOff = (clearedAt: number | undefined, setAt: number) => clearedAt !== undefined && clearedAt >= setAt
+
+/** The same picks, but o's side went through an older version that drops doneWhen. */
+const lostLines = (x: TodoItem, o: TodoItem) => !!x.opts?.doneWhen && !!o.opts && !o.opts.doneWhen && setAt(x, 'opts') === setAt(o, 'opts')
+
 /** Union by id; an id removed on either side is gone; the same id on both sides keeps the newer at. */
 export function mergeDocs(a: TodoDoc, b: TodoDoc, now = Date.now()): TodoDoc {
   const removed = new Map<string, number>()
   for (const [id, at] of [...Object.entries(a.removed), ...Object.entries(b.removed)]) if (now - at < TOMBSTONE_MS) removed.set(id, Math.max(at, removed.get(id) ?? 0))
-  const pick = <T extends { id: string; at: number }>(xs: T[], ys: T[]) => {
-    const m = new Map<string, T>()
-    // An older device's newer copy has no name, why, run, kept, needsOk or notBefore; keep the ones this side knows. A title only goes with its own text.
-    for (const x of [...xs, ...ys]) { const o = m.get(x.id) as TodoItem | undefined; if (!o || x.at > o.at) m.set(x.id, o ? { ...(o.name ? { name: o.name } : {}), ...(o.needsOk !== undefined ? { needsOk: o.needsOk } : {}), ...(o.notBefore !== undefined ? { notBefore: o.notBefore } : {}), ...(o.short && o.text === (x as { text?: string }).text ? { short: o.short } : {}), ...(o.why ? { why: o.why } : {}), ...(o.run ? { run: o.run } : {}), ...(o.auto ? { auto: o.auto } : {}), ...(o.kept ? { kept: o.kept } : {}), ...(o.stopped && !(x as { chat?: string }).chat ? { stopped: o.stopped } : {}), ...x } : x) }
+  // The row that wins, with the options and start last set by hand on either side (a run moves at, not their own time) and line breaks an older version dropped.
+  const joined = <T extends TodoItem>(won: T, other: TodoItem, wonAt = -1, otherAt = -1): T => {
+    const { opts: _o, optsAt: _a, when: _w, whenAt: _b, notBefore: _n, proof: _p, ...row } = won
+    const picks = other.opts && (!won.opts || setAt(other, 'opts') > setAt(won, 'opts') || lostLines(other, won)) ? other : won, optsAt = setAt(picks, 'opts')
+    const opts = takenOff(removed.get(CLEARED(won.id, 'opts')), optsAt) ? undefined : picks.opts
+    // A start or an edit moves at, so with the same at only an older version dropped it.
+    const proof = proofOf(won.proof ?? (other.at === won.at ? other.proof : undefined), doneLines({ opts }))
+    // One stamp for when and notBefore, so both come from the side that set them last; on a tie the one taken off.
+    const start = otherAt > wonAt || (otherAt === wonAt && won.when && !other.when) ? other : won, whenAt = setAt(start, 'when')
+    const cleared = whenAt < Math.max(wonAt, otherAt)
+    return {
+      ...row, ...(opts ? { opts, optsAt } : {}), ...(proof.length ? { proof } : {}),
+      ...(start.when && !cleared ? { when: start.when } : {}), ...(whenAt >= 0 && !cleared ? { whenAt } : {}), ...(start.notBefore !== undefined ? { notBefore: start.notBefore } : {}),
+      ...(other.body && !won.body && other.text === won.text && !takenOff(removed.get(CLEARED(won.id, 'body')), other.at) ? { body: other.body } : {}),
+    } as T
+  }
+  const pick = (xs: TodoItem[], ys: TodoItem[]) => {
+    const m = new Map<string, TodoItem>()
+    for (const [d, x] of [...xs.map(x => [a, x] as const), ...ys.map(y => [b, y] as const)]) {
+      const o = m.get(x.id)
+      if (!o) m.set(x.id, x)
+      else if (x.at <= o.at) m.set(x.id, joined(o, x, startAt(a, o), startAt(d, x)))
+      else m.set(x.id, joined({
+        ...(o.name ? { name: o.name } : {}), ...(o.needsOk !== undefined ? { needsOk: o.needsOk } : {}),
+        ...(o.notBefore !== undefined && x.whenAt === undefined ? { notBefore: o.notBefore } : {}), ...(o.short && o.text === x.text ? { short: o.short } : {}),
+        ...(o.why ? { why: o.why } : {}), ...(o.run ? { run: o.run } : {}), ...(o.auto ? { auto: o.auto } : {}),
+        ...(o.kept ? { kept: o.kept } : {}), ...(o.stopped && !x.chat ? { stopped: o.stopped } : {}), ...x,
+      }, o, startAt(d, x), startAt(a, o)))
+    }
     return [...m.values()].filter(x => !removed.has(x.id))
   }
   // Ticked ids are tombstoned as items, so only the put-back tombstone drops one.
   const ticked = new Map<string, TickedItem>()
   for (const x of [...a.ticked ?? [], ...b.ticked ?? []]) {
+    if (removed.has(BACK(x.id)) || now - x.at >= TOMBSTONE_MS) continue
     const o = ticked.get(x.id)
-    if (!removed.has(BACK(x.id)) && now - x.at < TOMBSTONE_MS && (!o || x.at > o.at)) ticked.set(x.id, x)
+    const row = o && o.at >= x.at ? o : x
+    const other = o ? (row === x ? o : x) : [...a.todo, ...b.todo].find(t => t.id === x.id)
+    ticked.set(x.id, other ? joined(row, noWhen(other)) : row)
   }
   const order = [a.order, b.order].reduce<TodoDoc['order']>((m, o) => (o && (!m || o.at > m.at) ? o : m), undefined)
   const todo = order ? byOrder(pick(a.todo, b.todo), order.ids) : pick(a.todo, b.todo)
-  const pilot = [a.pilot, b.pilot].reduce<TodoDoc['pilot']>((m, p) => (p && (!m || p.at > m.at) ? p : m), undefined)
+  const [won, lost] = (b.pilot?.at ?? 0) > (a.pilot?.at ?? 0) ? [b.pilot, a.pilot] : [a.pilot, b.pilot]
+  // max has its own stamp; it is never unset, so without one an older version wrote it.
+  const set = lost?.max && (!won?.max || (lost.maxAt ?? 0) > (won.maxAt ?? 0)) ? lost : won
+  // So does smart, off as well; on a tie off wins.
+  const smartOf = (p?: TodoPilot) => p?.smartAt ?? -1
+  const { smart, smartAt } = (lost && (smartOf(lost) > smartOf(won) || (smartOf(lost) === smartOf(won) && !lost.smart)) ? lost : won) ?? {}
+  const { smart: _s, smartAt: _t, ...rest } = won ?? { at: 0 }
+  const pilot = won ? { ...rest, ...(set?.max ? { max: set.max, ...(set.maxAt !== undefined ? { maxAt: set.maxAt } : {}) } : {}), ...(smart ? { smart: true as const } : {}), ...(smartAt !== undefined ? { smartAt } : {}) } : lost
   // The higher seq knows the latest claim; on a tie an ended chain (no streak) wins.
   const [hi, lo] = (a.seq ?? 0) >= (b.seq ?? 0) ? [a, b] : [b, a]
   const streak = hi.seq === lo.seq && lo.streak === undefined ? undefined : hi.streak
@@ -147,7 +255,7 @@ export function moveTodo(d: TodoDoc, ids: string[], now = Date.now()): TodoDoc {
 export function restoreTicked(d: TodoDoc, id: string, now = Date.now(), newId = ID()): TodoDoc {
   const t = d.ticked?.find(x => x.id === id)
   if (!t) return d
-  const { id: _i, at: _a, by: _b, shipped: _s, text, ...more } = t
+  const { id: _i, at: _a, by: _b, shipped: _s, proof: _p, text, ...more } = t
   const out = withTicked({ ...d, removed: { ...d.removed, [BACK(id)]: now } }, d.ticked!.filter(x => x !== t))
   return addTodo(out, text, now, newId, { ...more, ...(_s ? { kept: true as const } : {}) })
 }
@@ -158,13 +266,42 @@ export const sameText = (a: string, b: string) => clean(a).toLowerCase() === cle
 const dateOf = (t: string) => { const m = /^(?:on or after|not before) (\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])\b/i.exec(t); return m ? new Date(+m[1], +m[2] - 1, +m[3]).getTime() : undefined }
 /** Every add path (panel, accept, put back, todo_add) comes here, so an open item is never on the list twice. */
 export function addTodo(d: TodoDoc, text: string, now = Date.now(), id = ID(), more: Partial<TodoItem> = {}): TodoDoc {
-  const t = clean(text), short = more.short ?? shortOf(t)
-  return t && !d.todo.some(x => sameText(x.text, t)) ? { ...d, todo: [...d.todo, { id, text: t, at: now, ...more, ...(more.notBefore === undefined && (dateOf(t) ?? 0) > now ? { notBefore: dateOf(t) } : {}), ...(short ? { short } : {}) }] } : d
+  const { body, opts: raw, optsAt: _t, when: start, whenAt: _w, ...rest } = more
+  const fields = messageFields(text, body), t = fields.text, short = more.short ?? shortOf(t), opts = todoOpts(raw), when = todoWhen(start)
+  // An accepted suggestion keeps its id, so a clear mark may be there already.
+  const at = (k: Hand) => nextSet(d, { id }, k, now)
+  return t && !d.todo.some(x => sameText(x.text, t)) ? { ...d, todo: [...d.todo, { id, at: now, ...rest, ...fields, ...(opts ? { opts, optsAt: at('opts') } : {}), ...(when ? { when, whenAt: at('when') } : {}), ...(more.notBefore === undefined && (dateOf(t) ?? 0) > now ? { notBefore: dateOf(t) } : {}), ...(short ? { short } : {}) }] } : d
 }
-export function editTodo(d: TodoDoc, id: string, text: string, now = Date.now()): TodoDoc {
-  const t = clean(text), short = shortOf(t)
-  // The old title belonged to the old text.
-  return t ? { ...d, todo: d.todo.map(x => { if (x.id !== id) return x; const { short: _s, ...rest } = x; return { ...rest, text: t, at: now, ...(short ? { short } : {}) } }) } : d
+const startFields = (s: TodoStart | null) => ({ when: todoWhen(s), notBefore: s?.notBefore ?? 0 })
+/** hub-todo-add: the message with its picks; next puts it on top of the list. */
+export function addAsked(d: TodoDoc, m: { text: string; opts?: TodoOpts; when?: TodoStart; next?: true }, now = Date.now(), id = ID()): TodoDoc {
+  const out = addTodo(d, m.text, now, id, { opts: m.opts, ...(m.when ? startFields(m.when) : {}) })
+  return m.next && out !== d ? moveTodo(out, [id, ...d.todo.map(t => t.id)], now) : out
+}
+/** hub-todo-when: when the items start, replaced whole. at stays: a claim made elsewhere keeps the row. */
+export function setWhen(d: TodoDoc, ids: string[], start: TodoStart | null, now = Date.now()): TodoDoc {
+  const { when, notBefore } = startFields(start), removed = { ...d.removed }
+  const todo = d.todo.map(t => {
+    if (!ids.includes(t.id)) return t
+    const whenAt = nextSet(d, t, 'when', now)
+    if (!when) removed[CLEARED(t.id, 'when')] = whenAt
+    return { ...noWhen(t), whenAt, notBefore, ...(when ? { when } : {}) }
+  })
+  return { ...d, removed, todo }
+}
+export function editTodo(d: TodoDoc, id: string, text: string, now = Date.now(), picks?: TodoOpts | null): TodoDoc {
+  const fields = messageFields(text), short = shortOf(fields.text)
+  const old = d.todo.find(x => x.id === id)
+  if (!fields.text || !old) return d
+  const { short: _s, body, opts: saved, optsAt: _t, proof, ...rest } = old
+  const opts = picks === undefined ? saved : todoOpts(picks)
+  // Distinguish an explicit clear from a sync through an older device.
+  const removed = { ...d.removed }
+  const optsAt = picks === undefined ? setAt(old, 'opts') : nextSet(d, old, 'opts', now)
+  if (picks !== undefined && !opts) removed[CLEARED(id, 'opts')] = optsAt
+  if (body && !fields.body) removed[CLEARED(id, 'body')] = Math.max(now, old.at, removed[CLEARED(id, 'body')] ?? 0)
+  const row = { ...rest, ...fields, at: now, ...(opts ? { opts, optsAt } : {}), ...(proof && opts?.doneWhen === saved?.doneWhen ? { proof } : {}), ...(short ? { short } : {}) }
+  return { ...d, removed, todo: d.todo.map(x => x === old ? row : x) }
 }
 
 const SHORT_MAX = 60
@@ -187,12 +324,13 @@ export function removeItem(d: TodoDoc, id: string, now = Date.now()): TodoDoc {
   return out
 }
 
-/** hub-todo-pilot: the fields given change, the rest stay; at stamps it for the merge. */
-export function setPilot(d: TodoDoc, set: { on?: boolean; paused?: boolean }, now = Date.now()): TodoDoc {
-  const { at: _a, ...was } = d.pilot ?? { at: 0 }
-  const p = { ...was, ...(set.on !== undefined ? { on: set.on } : {}), ...(set.paused !== undefined ? { paused: set.paused } : {}) }
+/** hub-todo-pilot: the fields given change, the rest stay; at stamps them for the merge, maxAt stamps max, smartAt smart. */
+export function setPilot(d: TodoDoc, set: { on?: boolean; paused?: boolean; max?: number; smart?: boolean }, now = Date.now()): TodoDoc {
+  const { at, ...was } = d.pilot ?? { at: 0 }
+  const p: Omit<TodoPilot, 'at'> = { ...was, ...(set.on !== undefined ? { on: set.on } : {}), ...(set.paused !== undefined ? { paused: set.paused } : {}), ...(set.max !== undefined ? { max: set.max, maxAt: Math.max(now, (was.maxAt ?? -1) + 1) } : {}) }
   if (!p.paused) delete p.paused
-  return { ...d, pilot: { ...p, at: now } }
+  if (set.smart !== undefined) { p.smartAt = Math.max(now, (was.smartAt ?? -1) + 1); if (set.smart) p.smart = true; else delete p.smart }
+  return { ...d, pilot: { ...p, at: set.on === undefined && set.paused === undefined ? at : now } }
 }
 
 /** SWITCHBOARD_TODO for a chat started on items: run number, autopilot or Start, the item the run is for (and its short title), who left it, project, item count. */
@@ -214,8 +352,10 @@ export function finishItem(d: TodoDoc, id: string, by?: string, now = Date.now()
   if (!t) { const s = d.suggested?.find(x => x.id === id); return s ? tickSuggestion(d, s, by, now) : d }
   return closeKin(removeItem(withTicked(d, [tickRow(t, by, now), ...d.ticked ?? []]), id, now), t, now)
 }
-/** The finished row keeps name, why and title, so Put back brings a hand step back as one; a gate means nothing once done. */
-const tickRow = ({ chat: _c, host: _h, at: _a, needsOk: _n, notBefore: _b, ...t }: TodoItem, by: string | undefined, now: number): TickedItem => ({ ...t, at: now, ...(by ? { by } : {}) })
+/** finishItem for whatever closes items by itself. */
+const autoFinish = (d: TodoDoc, id: string, by?: string, now = Date.now()): TodoDoc => (d.todo.some(x => x.id === id && !proven(x)) ? d : finishItem(d, id, by, now))
+/** The finished row keeps name, why and title, so Put back brings a hand step back as one; a gate or a start means nothing once done. */
+const tickRow = ({ chat: _c, host: _h, at: _a, needsOk: _n, notBefore: _b, when: _w, whenAt: _s, ...t }: TodoItem, by: string | undefined, now: number): TickedItem => ({ ...t, at: now, ...(by ? { by } : {}) })
 /**
  * The done item's own chat left other suggestions; the ones that say the same thing (two or more distinctive words, half of
  * theirs) go with it, tombstoned. Same chat alone is not enough: a chat leaves several unrelated lines.
@@ -235,6 +375,16 @@ function closeKin(d: TodoDoc, t: TodoItem, now: number): TodoDoc {
 }
 export function startTodo(d: TodoDoc, id: string, chat: string | undefined, now = Date.now()): TodoDoc {
   return { ...d, todo: d.todo.map(x => { if (x.id !== id) return x; const { chat: _c, host: _h, stopped: _s, ...rest } = x; return { ...rest, at: now, ...(chat ? { chat, host: hostId() } : {}) } }) }
+}
+/** Started by hand, in a new chat or a running one: the OK, the date and the start it overrode are cleared, so an unfinished chat leaves it stopped, not asking again. */
+export function handStart(d: TodoDoc, ids: string[], chat: string, now = Date.now()): TodoDoc {
+  const waits = d.todo.filter(t => ids.includes(t.id) && (t.when || t.notBefore)).map(t => t.id)
+  const out = ids.reduce((o, id) => startTodo(o, id, chat, now), waits.length ? setWhen(d, waits, null, now) : d)
+  return { ...out, todo: out.todo.map(t => {
+    if (!ids.includes(t.id)) return t
+    const { proof: _p, ...rest } = t
+    return { ...rest, ...(t.needsOk ? { needsOk: false } : {}) }
+  }) }
 }
 /** Not started and marked stopped: the item stays on the list, and only Start again runs it. */
 const stopItem = (d: TodoDoc, id: string, now: number): TodoDoc => ({ ...d, todo: startTodo(d, id, undefined, now).todo.map(x => (x.id === id ? { ...x, stopped: true as const } : x)) })
@@ -412,7 +562,7 @@ function shippedIn(src: ShippedSources, text: string, at: number): Shipped | und
 export function tickShipped(d: TodoDoc, src: ShippedSources, now = Date.now()): TodoDoc {
   let out = d
   for (const t of [...d.todo.filter(x => !x.chat), ...d.suggested ?? []]) {
-    if (handStep(t) || (t as TodoItem).kept) continue
+    if (handStep(t) || (t as TodoItem).kept || !proven(t)) continue
     const shipped = shippedIn(src, t.text, t.at)
     if (!shipped) continue
     out = tickWith(out, t.id, shipped, now)
@@ -421,16 +571,18 @@ export function tickShipped(d: TodoDoc, src: ShippedSources, now = Date.now()): 
 }
 /** Done with the commit or CHANGELOG line that says so, which Put back undoes. */
 function tickWith(d: TodoDoc, id: string, shipped: { sha: string; subject: string }, now: number): TodoDoc {
-  const out = finishItem(d, id, undefined, now)
+  const out = autoFinish(d, id, undefined, now)
   return out.ticked ? { ...out, ticked: out.ticked.map(x => (x.id === id ? { ...x, shipped } : x)) } : out
 }
 const shippedCache = new Map<string, { key: string; src: ShippedSources }>()
+// A link can point at a pipe or a device, which would hold the window.
+const readable = (f: string) => { try { const s = fs.lstatSync(f); return s.isFile() && s.size < 5 << 20 } catch { return false } }
 /** Tracked CHANGELOG.md at the root and one folder down (Switchboard's is extension/CHANGELOG.md), not a vendored one. */
 export async function changelogFiles(root: string): Promise<string[]> {
   const r = await git(root, ['ls-files', '--', 'CHANGELOG.md', '*/CHANGELOG.md'])
   const vendored = new Set(['vendor', 'third_party', 'node_modules'])
   const ok = (f: string) => { const p = f.split('/'); return p[p.length - 1] === 'CHANGELOG.md' && p.length <= 2 && !vendored.has(p[0]) }
-  return r.ok ? r.out.split('\n').filter(ok).map(f => path.join(root, f)).filter(f => fs.existsSync(f)) : []
+  return r.ok ? r.out.split('\n').filter(ok).map(f => path.join(root, f)).filter(readable) : []
 }
 const clMtime = (files: string[]) => files.map(f => { try { return fs.statSync(f).mtimeMs } catch { return 0 } }).join(',')
 /** The repo's last 300 commit subjects and CHANGELOG lines; cached per HEAD and CHANGELOG mtime, and a failed git log is not cached. */
@@ -440,7 +592,7 @@ async function shippedSources(root: string): Promise<ShippedSources | undefined>
   const key = `${head}:${files.join(',')}:${clMtime(files)}`
   const hit = shippedCache.get(root)
   if (hit && hit.key === key) return hit.src
-  const r = head ? await git(root, ['log', '-n', '300', '--format=%h%x09%ct%x09%s']) : undefined
+  const r = head ? await git(root, ['log', '-n', '300', '--no-show-signature', '--format=%h%x09%ct%x09%s']) : undefined
   if (!r?.ok) return hit?.src
   const commits = r.out.split('\n').flatMap(l => { const [sha, ct, ...x] = l.split('\t'); return sha && x.length ? [{ sha, subject: x.join('\t'), at: Number(ct) * 1000 }] : [] })
   const changelog = files.flatMap(f => { try { return fs.readFileSync(f, 'utf8').split('\n').map(l => l.replace(/^\s*(?:[-*+]|\d+[.)])\s+/, '').trim()).filter(l => l.length > 20 && !l.startsWith('#')) } catch { return [] } })
@@ -463,23 +615,34 @@ function tickLater(folder: string, s: TodoStore): void {
 export function runItem(text: string): string | undefined {
   if (!text.startsWith(RUN_PROMPT)) return undefined
   let t = text
-  while (t.startsWith(RUN_PROMPT)) t = t.slice(RUN_PROMPT.length).replace(/^\s*(\d+\.\s+)?/, '')
-  return t.split(' (id ')[0].trim()
+  while (t.startsWith(RUN_PROMPT)) t = t.slice(RUN_PROMPT.length).replace(/^\s*(\(id [\w-]+[^)]*\)\s+)?(\d+\.\s+)?/, '')
+  const [first, ...lines] = t.split('\n')
+  const body = [first.replace(/ \(id [\w-]+(?:, needed first for \d+)?\)$/, '')]
+  if (first === body[0]) return first.split(' (id ')[0].trim()
+  for (const line of lines) {
+    if (!line.startsWith('   ')) break
+    body.push(line.slice(3))
+  }
+  return body.join('\n').trim()
 }
 /** Run prompts an older build let into the list as items, suggestions or ticked rows: the item they wrap takes the text, or the row goes when it is empty or repeats an open or ticked one. */
 function unwrapRuns(d: TodoDoc, now: number): TodoDoc {
-  const nested = (x: { text: string }) => runItem(x.text) !== undefined
+  const nested = (x: TodoItem) => runItem(x.body ?? x.text) !== undefined
   if (!d.todo.some(nested) && !d.suggested?.some(nested) && !d.ticked?.some(nested)) return d
   // The title came from the wrapped text, so it is cut again from the item's own text.
-  const retext = <T extends { text: string; short?: string }>(o: T, x: string): T => { const { short: _s, ...rest } = o; const s = shortOf(x); return { ...rest, text: x, ...(s ? { short: s } : {}) } as T }
-  let out: TodoDoc = d.ticked ? { ...d, ticked: d.ticked.map(t => { const x = runItem(t.text); return x === undefined ? t : retext(t, x) }) } : d
+  const retext = <T extends TodoItem>(o: T, x: string) => {
+    const { short: _s, body: _b, ...rest } = o
+    const fields = messageFields(x), short = shortOf(fields.text)
+    return { ...rest, ...fields, ...(short ? { short } : {}) }
+  }
+  let out: TodoDoc = d.ticked ? { ...d, ticked: d.ticked.map(t => { const x = runItem(t.body ?? t.text); return x === undefined ? t : retext(t, x) }) } : d
   const repeat = (text: string, id: string) => !text || out.todo.some(o => o.id !== id && sameWork(o.text, text)) || (out.ticked ?? []).some(k => sameWork(k.text, text))
   for (const t of d.todo) {
-    const x = runItem(t.text)
+    const x = runItem(t.body ?? t.text)
     if (x !== undefined) out = repeat(x, t.id) ? removeItem(out, t.id, now) : { ...out, todo: out.todo.map(o => (o.id === t.id ? retext(o, x) : o)) }
   }
   for (const s of d.suggested ?? []) {
-    const x = runItem(s.text)
+    const x = runItem(s.body ?? s.text)
     // A missed ask that is a run prompt was never an ask: the run started items already on the list.
     if (x !== undefined) out = s.why === 'missed' || repeat(x, s.id) ? dismissSuggestion(out, s.id, now) : { ...out, suggested: out.suggested?.map(o => (o.id === s.id ? retext(o, x) : o)) }
   }
@@ -582,13 +745,13 @@ export function afterFinish(d: TodoDoc, p: ChatProgress, doneIds: string[], now 
   const texts = leftTexts(p)
   const fresh = new Set(texts.map(t => leftId(p.sessionId, t)))
   // Only the model's guesses can be put back; the user's Done and the chat's own items cannot.
-  let out = doneIds.reduce((o, id) => finishItem(o, id, p.sessionId, now), d)
+  let out = doneIds.reduce((o, id) => autoFinish(o, id, p.sessionId, now), d)
   // Older docs hold auto added Left items in todo; those and the suggestions both follow the chat's latest Left.
-  for (const l of out.todo) if (l.from === p.sessionId && !l.chat && l.id === leftId(p.sessionId, l.text) && !fresh.has(l.id)) out = removeItem(out, l.id, now)
+  for (const l of out.todo) if (proven(l) && l.from === p.sessionId && !l.chat && l.id === leftId(p.sessionId, l.text) && !fresh.has(l.id)) out = removeItem(out, l.id, now)
   for (const l of out.suggested ?? []) if (l.from === p.sessionId && l.id === leftId(p.sessionId, l.text) && !fresh.has(l.id)) out = dismissSuggestion(out, l.id, now)
   out = holdTray(out, s => s.chat === p.sessionId)
-  // Held and not done: open again if its Left names it, else stopped, so only Start again runs it.
-  for (const t of out.todo.filter(x => x.chat === p.sessionId)) out = texts.some(l => mentions(l, t.text)) ? startTodo(out, t.id, undefined, now) : stopItem(out, t.id, now)
+  // Held and not done: open again if its Left names it, else (or not proven) stopped, so only Start again runs it.
+  for (const t of out.todo.filter(x => x.chat === p.sessionId)) out = proven(t) && texts.some(l => mentions(l, t.text)) ? startTodo(out, t.id, undefined, now) : stopItem(out, t.id, now)
   return addLeft(out, p, add ?? texts, now, titles)
 }
 
@@ -610,20 +773,55 @@ export function runOrder(todo: TodoItem[], ids: string[]): TodoItem[] {
  * owns (none: a mirror). busy: held for another reason. live: live chat ids; one holding an item here keeps it busy,
  * other chats in the project do not. pilot: the project's switch over the global on; paused starts nothing, running
  * chats go on. limited: a usage limit is used up or a retry waits. tried: items
- * auto-started before, never again (a chat that keeps failing to start would loop). resumed: when a chat in it was last
+ * auto-started before, never again (a chat that keeps failing to start would loop). pilot.max: how many to-do chats
+ * may run at once here, 1 when unset. resumed: when a chat in it was last
  * resumed after a usage limit. A claim or a resume still in its grace counts as busy: that chat is not live yet.
  * failedAt: the last auto claim origin did not confirm (offline, rejected); nothing for SYNC_MS after it.
  */
 export function autoStartPlan(s: { on: boolean; pilot?: TodoPilot; folder?: string; todo: TodoItem[]; busy: boolean; live?: Set<string>; limited: boolean; memory?: { level: number; chats: number }; tried: Set<string>; now: number; resumed?: number; failedAt?: number; trees?: string[] }): { folder: string; items: TodoItem[] } | undefined {
   if (!(s.pilot?.on ?? s.on) || s.pilot?.paused || !s.folder || s.busy || s.limited) return undefined
   if (s.memory && ((s.memory.level === 2 && s.memory.chats >= 8) || (s.memory.level === 4 && s.memory.chats >= 4))) return undefined
-  if (s.live && s.todo.some(x => x.chat && s.live!.has(x.chat))) return undefined
+  if (runningChats(s.todo, s.live, s.now).size >= (s.pilot?.max ?? 1)) return undefined
   if (s.resumed !== undefined && s.now - s.resumed <= START_GRACE_MS) return undefined
   if (s.failedAt !== undefined && s.now - s.failedAt < SYNC_MS) return undefined
-  if (s.todo.some(x => x.chat && s.now - x.at <= START_GRACE_MS)) return undefined
-  const items = nextRun(s.todo, t => startable(t, s.now) && !s.tried.has(t.id) && !mergeGate(t.text, s.trees))
+  const items = nextAutoRun(s)
   return items && { folder: s.folder, items }
 }
+
+/** The to-do chats at work: live here, or claimed within the grace. */
+export const runningChats = (todo: TodoItem[], live: Set<string> | undefined, now: number) =>
+  new Set(todo.flatMap(x => (x.chat && (live?.has(x.chat) || now - x.at <= START_GRACE_MS) ? [x.chat] : [])))
+
+const clock = (at: number) => { const d = new Date(at), h = d.getHours(); return `${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}` }
+const clockDay = (at: number, now: number) => { const d = new Date(at); return `${clock(at)}${d.toDateString() === new Date(now).toDateString() ? '' : ` on ${d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}`}` }
+type Gate = Parameters<typeof nextAutoRun>[0] & { live?: Set<string>; pilot?: TodoPilot; limited?: boolean; resetAt?: number }
+/** When the first item starts once gone are off the list: now, a start time, or never while every slot stays taken. */
+function startsFrom(s: Gate, gone: TodoItem[] = []): number | undefined {
+  const todo = s.todo.filter(x => !gone.includes(x)), ready = (now: number) => !!nextAutoRun({ ...s, trees: [], todo, now })
+  const times = [s.now, ...todo.flatMap(x => (x.notBefore && x.notBefore > s.now ? [x.notBefore] : []))].sort((a, b) => a - b)
+  return runningChats(todo, s.live, s.now).size < (s.pilot?.max ?? 1) && ready(times[times.length - 1]) ? times.find(ready) : undefined
+}
+const chatsEnd = (n: number) => (n > 1 ? 'the running chats finish' : 'the running chat finishes')
+/** With nothing ready: the first start time a chat is free for, else what has to be done first: a running item, all of them, or the item a chain hangs on. */
+function startsWhen(s: Gate, held: Holds): TodoHold | undefined {
+  const day = (at: number) => clockDay(at, s.now)
+  const first = startsFrom(s)
+  if (first !== undefined) return s.limited && !(s.resetAt && s.resetAt <= first) ? limitHold(s.resetAt) : { kind: 'waiting', text: `Next to-do starts at ${day(first)}` }
+  const once = (what: string, at: number): TodoHold => {
+    const from = Math.max(at, (s.limited && s.resetAt) || 0)
+    return { kind: 'waiting', text: `Next to-do starts when ${what}${from > s.now ? `, not before ${day(from)}` : ''}` }
+  }
+  const name = (x: TodoItem) => x.short ?? x.text, chats = runningChats(s.todo, s.live, s.now), busy = s.todo.filter(x => x.chat && chats.has(x.chat))
+  const soonest = (xs: TodoItem[]) => xs.flatMap(x => { const at = startsFrom(s, [x]); return at === undefined ? [] : [{ x, at }] }).sort((a, b) => a.at - b.at)[0]
+  const one = soonest(busy), all = one || !busy.length ? undefined : startsFrom(s, busy)
+  if (one) return once(`${name(one.x)} is done`, one.at)
+  if (all !== undefined) return once(chatsEnd(chats.size), all)
+  const roots = s.todo.filter(x => !busy.includes(x) && held.get(x.id) && held.get(x.id) !== 'after' && s.todo.some(y => y.when?.after === x.id || y.id === x.before))
+  const ask = roots.find(x => held.get(x.id) === 'ok' && nextAutoRun({ ...s, trees: [], todo: s.todo.filter(y => y !== x) }))
+  const root = soonest(roots.filter(x => held.get(x.id) !== 'ok'))
+  return root ? once(`${name(root.x)} is done`, root.at) : ask ? { kind: 'waiting', text: `Next to-do waits: ${name(ask)} needs your OK` } : undefined
+}
+const limitHold = (resetAt?: number): TodoHold => ({ kind: 'limit', text: `Next to-do waits for the usage limit to reset${resetAt ? ` at ${clock(resetAt)}` : ''}` })
 
 export type TodoHold = { kind: 'waiting' | 'running' | 'limit' | 'sync' | 'paused' | 'memory'; text: string }
 /**
@@ -631,25 +829,27 @@ export type TodoHold = { kind: 'waiting' | 'running' | 'limit' | 'sync' | 'pause
  * chat or file a live chat waits on; resetAt: when the usage limit resets (epoch ms).
  */
 export function holdReason(s: { on: boolean; pilot?: TodoPilot; folder?: string; todo: TodoItem[]; limited: boolean; memory?: { level: number; chats: number }; resetAt?: number; live?: Set<string>; links?: Array<{ from: string; to: string[] }>; label?: (id: string) => string; open?: (id: string) => string | undefined; tried: Set<string>; now: number; resumed?: number; failedAt?: number; trees?: string[] }): TodoHold | undefined {
-  if (!(s.pilot?.on ?? s.on) || !s.folder || !nextRun(s.todo, t => startable(t, s.now) && !s.tried.has(t.id))) return undefined
+  if (!(s.pilot?.on ?? s.on) || !s.folder) return undefined
+  const held = holds(s.todo, s.now), ready = nextAutoRun({ ...s, trees: [] }, held), later = ready ? undefined : startsWhen(s, held)
+  if (!ready && !later) return undefined
   if (s.pilot?.paused) return { kind: 'paused', text: 'Next to-do waits: autopilot is paused' }
-  if (s.limited) {
-    if (!s.resetAt) return { kind: 'limit', text: 'Next to-do waits for the usage limit to reset' }
-    const d = new Date(s.resetAt), h = d.getHours()
-    return { kind: 'limit', text: `Next to-do waits for the usage limit to reset at ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}` }
-  }
+  if (later) return later
+  if (s.limited) return limitHold(s.resetAt)
   if (s.memory && ((s.memory.level === 2 && s.memory.chats >= 8) || (s.memory.level === 4 && s.memory.chats >= 4))) return { kind: 'memory', text: `Next to-do waits: memory is low and ${s.memory.chats} chats are open` }
-  const live = s.todo.find(x => x.chat && s.live?.has(x.chat))
-  if (live) {
+  const full = runningChats(s.todo, s.live, s.now).size >= (s.pilot?.max ?? 1)
+  const busy = full ? s.todo.filter(x => x.chat && s.live?.has(x.chat)) : []
+  if (busy.length) {
+    // None when more run than max, or its chat has other items open.
+    const one = busy.find(x => startsFrom(s, [x]) !== undefined), live = one ?? busy[0]
     // open: the chat a wait lands on now (after a handoff), undefined once it finished; none left open reads as running.
     const open = (s.links?.find(l => l.from === live.chat)?.to ?? []).flatMap(id => { const t = s.open ? s.open(id) : id; return t ? [s.label?.(t) ?? t] : [] })
-    return open.length ? { kind: 'waiting', text: `Next to-do waits: ${live.text} is waiting on ${open.join(', ')} to finish` } : { kind: 'running', text: `Next to-do starts when ${live.text} finishes` }
+    return open.length ? { kind: 'waiting', text: `Next to-do waits: ${live.text} is waiting on ${open.join(', ')} to finish` } : { kind: 'running', text: `Next to-do starts when ${one ? `${one.text} finishes` : chatsEnd(new Set(busy.map(x => x.chat)).size)}` }
   }
   // The same order as autoStartPlan: resumed, failed start, then the claim grace.
   if (s.resumed !== undefined && s.now - s.resumed <= START_GRACE_MS) return { kind: 'running', text: 'Next to-do waits for a chat that is just starting' }
   if (s.failedAt !== undefined && s.now - s.failedAt < SYNC_MS) return { kind: 'sync', text: 'Next to-do waits: the last start failed, retrying' }
-  if (s.todo.some(x => x.chat && s.now - x.at <= START_GRACE_MS)) return { kind: 'running', text: 'Next to-do waits for a chat that is just starting' }
-  if (nextRun(s.todo, t => startable(t, s.now) && !s.tried.has(t.id) && !mergeGate(t.text, s.trees))) return undefined
+  if (full) return { kind: 'running', text: 'Next to-do waits for a chat that is just starting' }
+  if (nextAutoRun(s, held)) return undefined
   const tree = s.todo.map(t => mergeGate(t.text, s.trees)).find(Boolean)
   return tree ? { kind: 'waiting', text: `Next to-do waits for Ship to merge ${tree}` } : undefined
 }
@@ -668,54 +868,74 @@ export function mergeGate(text: string, trees: string[] = []): string | undefine
 }
 
 
-// A hand step, a blocked item, one in a chat or one whose chat died, one that needs OK or waits for its date is not for auto-start, nor anything waiting on one.
-// Start by hand skips this rule: it runs any of them.
-const startable = (t: TodoItem, now: number) => !hold(t, now)
-/** Why auto-start leaves an item alone, mirrored by web/lib/todo.ts holdOf; none when it would start. */
-const hold = (t: TodoItem, now: number): TodoPlan['held'][number]['why'] | undefined =>
-  t.why === 'blocked' ? 'blocked' : t.why === 'you' ? 'you' : t.needsOk ? 'ok' : t.notBefore && t.notBefore > now ? 'date' : t.chat || t.stopped ? 'stopped' : undefined
-/** The first item, in list order, that starts with its prerequisites all ready; those items in run order. */
-function nextRun(todo: TodoItem[], ready: (t: TodoItem) => boolean): TodoItem[] | undefined {
-  for (const t of todo.filter(ready)) {
-    const items = runOrder(todo, [t.id])
+/** The open item t runs after; none once that one is off the list, or when it waits for t itself (when.after, or t is its prerequisite). */
+function waitsFor(t: TodoItem, open: TodoItem[]): TodoItem | undefined {
+  const to = t.when?.after ? open.find(x => x.id === t.when?.after) : undefined, seen = new Set(to ? [to] : [])
+  // shortcut: reads the whole list per link, about 1 s for 500 items in one chain; index it by id if lists grow to that
+  for (const x of seen) for (const y of open) if (y.id === x.when?.after || y.before === x.id) seen.add(y)
+  return seen.has(t) ? undefined : to
+}
+// Which reason a chain of items shows when several hold it.
+const HOLD_ORDER = ['blocked', 'you', 'ok', 'parked', 'stopped', 'date', 'after'] as const
+type Held = (typeof HOLD_ORDER)[number]
+/** Why auto-start leaves an item alone, nor starts anything it is needed for; none when it would start. Mirrored by web/lib/todo.ts holdOf; Start by hand skips it. */
+const hold = (t: TodoItem, now: number, open: TodoItem[]): Held | undefined =>
+  t.why === 'blocked' ? 'blocked' : t.why === 'you' ? 'you' : t.needsOk ? 'ok' : t.when?.parked && !t.notBefore ? 'parked'
+    : t.chat || t.stopped ? 'stopped' : t.notBefore && t.notBefore > now ? 'date' : waitsFor(t, open) ? 'after' : undefined
+type Holds = Map<string, Held | undefined>
+const holds = (open: TodoItem[], now: number): Holds => new Map(open.map(t => [t.id, hold(t, now, open)]))
+// A start time that came goes before the rest, the earliest first; a parked item joins at its place.
+const due = (t: TodoItem, now: number) => (t.notBefore && !t.when?.parked && t.notBefore <= now ? t.notBefore : Number.MAX_SAFE_INTEGER)
+
+/** The first item in the queue that starts with its prerequisites all ready; those items in run order. */
+export function nextAutoRun(s: { todo: TodoItem[]; tried: Set<string>; now: number; trees?: string[] }, held = holds(s.todo, s.now)): TodoItem[] | undefined {
+  const ready = (t: TodoItem) => !held.get(t.id) && !s.tried.has(t.id) && !mergeGate(t.text, s.trees)
+  for (const t of s.todo.filter(ready).sort((a, b) => due(a, s.now) - due(b, s.now))) {
+    const items = runOrder(s.todo, [t.id])
     if (items.every(ready)) return items
   }
   return undefined
 }
 
-// Which reason a chain of items shows when several hold it.
-const HOLD_ORDER = ['blocked', 'you', 'ok', 'date', 'stopped'] as const
-export type TodoPlan = { runs: Array<{ n: number; ids: string[] }>; held: Array<{ id: string; why: 'blocked' | 'you' | 'stopped' | 'ok' | 'date' }> }
+export type TodoPlan = { runs: Array<{ n: number; ids: string[] }>; held: Array<{ id: string; why: Held }> }
 /**
- * What auto-start will run, in order, each run one chat with one number after seq; held: what it never starts and why
- * (its own or a prerequisite's). Items in a live chat are running and in neither.
+ * What auto-start will run, in order, each run one chat with one number after seq; held: what it does not start yet and why
+ * (its own or a prerequisite's). Items in a live chat are running and in neither. max: pilot.max; trees: see mergeGate.
  */
-export function upcoming(all: TodoItem[], seq = 0, live = new Set<string>(), now = Date.now()): TodoPlan {
-  // A live chat's items leave the list when it is done, so nothing waits on them.
-  const todo = all.filter(t => !(t.chat && live.has(t.chat)))
-  const runs: TodoPlan['runs'] = [], taken = new Set<string>()
-  for (let items; (items = nextRun(todo, t => startable(t, now) && !taken.has(t.id)));) {
+export function upcoming(all: TodoItem[], seq = 0, live = new Set<string>(), now = Date.now(), max = 1, trees: string[] = []): TodoPlan {
+  const held = holds(all, now), gated = new Set(all.filter(t => mergeGate(t.text, trees)).map(t => t.id))
+  const runs: TodoPlan['runs'] = [], taken = new Set<string>(), free = max - runningChats(all, live, now).size
+  const left = () => all.filter(t => !taken.has(t.id))
+  // A live chat's items leave the list when it is done; only a start in a slot free now still finds them there.
+  const idle = () => left().filter(t => !(t.chat && live.has(t.chat)))
+  const next = () => (runs.length < free ? nextAutoRun({ todo: left(), tried: gated, now }, held) : undefined)
+    ?? nextAutoRun({ todo: idle(), tried: gated, now }, held) ?? nextAutoRun({ todo: idle(), tried: new Set(), now }, held)
+  for (let items; (items = next());) {
     for (const t of items) taken.add(t.id)
     runs.push({ n: seq + runs.length + 1, ids: items.map(t => t.id) })
   }
-  const held = todo.filter(t => !taken.has(t.id)).map(t => {
-    const chain = runOrder(todo, [t.id]).map(x => hold(x, now))
-    return { id: t.id, why: HOLD_ORDER.find(w => chain.includes(w)) ?? 'stopped' as const }
-  })
-  return { runs, held }
+  const rest = idle()
+  return { runs, held: rest.map(t => { const chain = runOrder(rest, [t.id]).map(x => held.get(x.id)); return { id: t.id, why: HOLD_ORDER.find(w => chain.includes(w)) ?? 'stopped' } }) }
 }
 
 /**
  * The items claimed for chat, or d unchanged when any is gone or taken: running here, claimed within the grace (its
  * chat may not be live yet), or on another machine. manual (Run): another machine's claim past the grace is taken over,
- * since only that machine's clearGone frees it and it may be off. Runs inside updateDoc, on the list as it is on disk.
+ * since only that machine's clearGone frees it and it may be off. Auto-run also leaves one held since the plan was made,
+ * here or on origin's list. Runs inside updateDoc, on the list as it is on disk.
  */
 export function claimItems(d: TodoDoc, ids: string[], chat: string, live: Set<string>, now = Date.now(), manual = false): TodoDoc {
   const taken = (t: TodoItem | undefined) => !t || (!!t.chat && ((t.host !== hostId() && !manual) || live.has(t.chat) || now - t.at <= START_GRACE_MS))
-  if (ids.some(id => taken(d.todo.find(t => t.id === id)))) return d
-  const n = (d.seq ?? 0) + 1, out = ids.reduce((o, id) => startTodo(o, id, chat, now), d)
-  // Start is the go-ahead: the OK and the date it overrode are cleared, so an unfinished chat leaves it stopped, not asking again.
-  const todo = out.todo.map(t => { if (!ids.includes(t.id)) return t; const { auto: _a, ...rest } = t; return { ...rest, run: n, ...(manual ? { ...(t.needsOk ? { needsOk: false } : {}), ...(t.notBefore ? { notBefore: 0 } : {}) } : { auto: true as const }) } })
+  if (ids.some(id => taken(d.todo.find(x => x.id === id)))) return d
+  // Without the dead chats, which taken let through.
+  const open = d.todo.map(({ chat: _c, ...t }) => t)
+  if (!manual && open.some(t => ids.includes(t.id) && hold(t, now, open))) return d
+  const n = (d.seq ?? 0) + 1, out = manual ? handStart(d, ids, chat, now) : ids.reduce((o, id) => startTodo(o, id, chat, now), d)
+  const todo = out.todo.map(t => {
+    if (!ids.includes(t.id)) return t
+    const { auto: _a, proof: _p, ...rest } = t
+    return { ...rest, run: n, ...(manual ? {} : { auto: true as const }) }
+  })
   return { ...out, todo, seq: n, streak: d.streak ?? n }
 }
 
@@ -748,10 +968,15 @@ async function claimOnce(folder: string, ids: string[], chat: string, live: Set<
 export function runMessage(items: TodoItem[]): string {
   const lines = items.map((t, i) => {
     const n = t.before ? items.findIndex(x => x.id === t.before) : -1
-    return `${i + 1}. ${t.text} (id ${t.id}${n >= 0 ? `, needed first for ${n + 1}` : ''})`
+    const [first, ...rest] = (t.body ?? t.text).split('\n')
+    const line = `${i + 1}. ${first} (id ${t.id}${n >= 0 ? `, needed first for ${n + 1}` : ''})`
+    // Not indented: runItem reads indented lines as the item's own.
+    const done = doneLines(t).map((l, k) => `${k + 1}. ${l}`).join(' ')
+    return [line, ...rest.map(s => '   ' + s), ...(done ? [`Done when: ${done}`] : [])].join('\n')
   })
+  const proof = items.some(t => t.opts?.doneWhen) ? ' An item with Done when lines closes only on proof: give todo_done a proof for every line (check: its number), met with the evidence in how (the command and its result, the file, the page), or unmet or unknown when it is not shown. One line that is not met keeps the item open.' : ''
   return [RUN_PROMPT, ...lines, '',
-    "Do prerequisites first. When you find something that must be done before an item, add it to the to-do with the switchboard todo_add tool (before_id: that item's id) as a prerequisite, do it, then continue. Mark each item done with todo_done (its id) when it is finished."].join('\n')
+    "Do prerequisites first. When you find something that must be done before an item, add it to the to-do with the switchboard todo_add tool (before_id: that item's id) as a prerequisite, do it, then continue. Mark each item done with todo_done (its id) when it is finished." + proof].join('\n')
 }
 
 /** An open item by id, else by its text (exact, else the one item holding it); throws when none or several. */
@@ -766,7 +991,7 @@ export function findItem(d: TodoDoc, key: string, miss?: (msg: string) => Error)
 }
 
 /** A todo_add or todo_done call from a chat (the ask server's MCP tools). session: the calling chat. */
-export type TodoCall = { op: 'add' | 'done'; text?: string; id?: string; before?: string; /** before_id: before holds it too, for a window on an older version. */ beforeId?: string; session?: string; /** todo_add needs_ok: the item waits for Kenneth, auto-start skips it. */ needsOk?: boolean }
+export type TodoCall = { op: 'add' | 'done'; text?: string; id?: string; before?: string; /** before_id: before holds it too, for a window on an older version. */ beforeId?: string; session?: string; /** todo_add needs_ok: the item waits for Kenneth, auto-start skips it. */ needsOk?: boolean; /** todo_done: what was shown per doneWhen line, check from 1. */ proof?: { check: number; state: TodoProof['state']; how?: string }[] }
 
 /** d with only the item that has this id: an id never finds one whose text names it. */
 const only = (d: TodoDoc, id: string): TodoDoc => ({ ...d, todo: d.todo.filter(t => t.id === id), suggested: d.suggested?.filter(t => t.id === id) })
@@ -786,7 +1011,14 @@ export function toolStep(d: TodoDoc, c: TodoCall, now = Date.now(), id = ID()): 
       const s = findItem({ ...d, todo: open.suggested ?? [] }, key, () => err as Error)
       return { doc: tickSuggestion(d, s, c.session, now), said: `Done: ${s.text}` }
     }
-    return { doc: finishItem(d, t.id, c.session, now), said: `Done: ${t.text}` }
+    const proof = doneLines(t).map((check, i): TodoProof => {
+      const p = c.proof?.find(x => x.check === i + 1), how = proofHow(p?.how)
+      return { check, state: p && (how || p.state !== 'met') ? p.state : 'unknown', how }
+    })
+    const left = proof.flatMap((p, i) => (p.state === 'met' ? [] : [`${i + 1}. ${p.check} (${p.how ? `${p.state}: ${p.how}` : p.state === 'unmet' ? 'unmet' : 'no proof'})`]))
+    const doc = proof.length ? { ...d, todo: d.todo.map(x => (x.id === t.id ? { ...x, at: now, proof } : x)) } : d
+    if (left.length) return { doc, said: `Not closed: ${t.text}. Still open: ${left.join('; ')}. Finish what is missing, then call todo_done again with a proof for every line: check (its number), state, and how (the command and its result, the file or the page that shows it). If a line cannot be shown here, leave the item open and say so.` }
+    return { doc: finishItem(doc, t.id, c.session, now), said: `Done: ${t.text}` }
   }
   const text = clean(c.text ?? '')
   if (!text) throw new Error('text is empty')
@@ -872,6 +1104,8 @@ async function commitDoc(root: string, d: TodoDoc, parents: string[]): Promise<s
   return c.ok ? c.out.trim() : undefined
 }
 
+// The list syncs on its own, so no hook of the repo runs, and no program its config names as the remote.
+const NO_HOOKS = ['-c', 'core.hooksPath=/dev/null', '-c', 'protocol.ext.allow=never']
 /** Moves the ref only if it still points at old, so two windows never lose each other's change. */
 const setRef = async (root: string, next: string, old: string | undefined) => (await git(root, ['update-ref', TODO_REF, next, old ?? NO_REF])).ok
 
@@ -939,7 +1173,7 @@ const isAncestor = async (root: string, a: string, b: string) => (await git(root
 /** Pushes the ref to origin; never forced, no pre-push hooks. A string says why it did not go. */
 export async function pushTodo(root: string): Promise<string | undefined> {
   if (!(await hasOrigin(root))) return undefined
-  const r = await git(root, ['push', '--no-verify', '-q', 'origin', `${TODO_REF}:${TODO_REF}`], 60_000)
+  const r = await git(root, [...NO_HOOKS, 'push', '--receive-pack=git-receive-pack', '--no-verify', '-q', 'origin', `${TODO_REF}:${TODO_REF}`], 60_000)
   return r.ok ? undefined : r.err.trim().split('\n')[0] || 'push failed'
 }
 
@@ -990,19 +1224,23 @@ export async function syncMode(folder: string, url: string, optIn = readOptIn(),
 /** Whether theirs lost what an older device cannot write: an untombstoned suggestion, or an item's or finished row's name, why, gate or title. */
 export function dropped(mine: TodoDoc, theirs: TodoDoc): boolean {
   const has = new Set((theirs.suggested ?? []).map(x => x.id))
-  if ((mine.suggested ?? []).some(x => !has.has(x.id) && !Object.hasOwn(theirs.removed, x.id))) return true
+  if ((mine.suggested ?? []).some(x => !has.has(x.id) && !Object.hasOwn(theirs.removed, x.id)) || (mine.pilot?.max && (!theirs.pilot?.max || (mine.pilot.maxAt ?? 0) > (theirs.pilot.maxAt ?? 0))) || (mine.pilot?.smartAt ?? -1) > (theirs.pilot?.smartAt ?? -1)) return true
   const lost = (xs: Array<TodoItem | TickedItem>, ys: Array<TodoItem | TickedItem>) => {
     const by = new Map(ys.map(x => [x.id, x]))
     // needsOk and notBefore: set here, unset there (false and 0 are set); a title only counts against its own text.
-    const gone = (x: TodoItem, o: TodoItem) => (x.needsOk !== undefined && o.needsOk === undefined) || (x.notBefore !== undefined && o.notBefore === undefined) || (!!x.short && !o.short && x.text === o.text)
+    const gone = (x: TodoItem, o: TodoItem) => (!!x.opts && !(o.opts && setAt(o, 'opts') >= setAt(x, 'opts')) && !takenOff(theirs.removed[CLEARED(x.id, 'opts')], setAt(x, 'opts')))
+      || lostLines(x, o) || (!!x.proof && !o.proof && x.at === o.at)
+      || startAt(mine, x) > startAt(theirs, o)
+      || (!!x.body && !o.body && x.text === o.text && !takenOff(theirs.removed[CLEARED(x.id, 'body')], x.at))
+      || (x.needsOk !== undefined && o.needsOk === undefined) || (x.notBefore !== undefined && o.notBefore === undefined) || (!!x.short && !o.short && x.text === o.text)
     return xs.some(x => { const o = by.get(x.id); return !!o && ((!o.name && !o.why && !!(x.name || x.why)) || gone(x as TodoItem, o as TodoItem)) })
   }
-  return lost(mine.todo, theirs.todo) || lost(mine.ticked ?? [], theirs.ticked ?? [])
+  return lost(mine.todo, [...theirs.todo, ...theirs.ticked ?? []]) || lost(mine.ticked ?? [], theirs.ticked ?? []) || lost(mine.suggested ?? [], theirs.suggested ?? [])
 }
 
 /** Fetches origin's list into REMOTE_REF; local and remote are the two tips (remote only when the fetch worked). */
 async function fetchTodo(root: string) {
-  const f = await git(root, ['fetch', '-q', '--no-tags', '--no-write-fetch-head', 'origin', `+${TODO_REF}:${REMOTE_REF}`], 60_000)
+  const f = await git(root, [...NO_HOOKS, 'fetch', '--upload-pack=git-upload-pack', '-q', '--no-tags', '--no-write-fetch-head', 'origin', `+${TODO_REF}:${REMOTE_REF}`], 60_000)
   const local = await revParse(root, TODO_REF), remote = f.ok ? await revParse(root, REMOTE_REF) : undefined
   return { f, local, remote }
 }
@@ -1058,7 +1296,7 @@ export async function claimRemote(root: string, fn: (d: TodoDoc) => TodoDoc, opt
     // The list changed here since the read (a Run press): read it again.
     if (!(await setRef(root, c, local))) continue
     await opts.beforePush?.()
-    const p = await git(root, ['push', '--no-verify', '-q', 'origin', `${c}:${TODO_REF}`], 60_000)
+    const p = await git(root, [...NO_HOOKS, 'push', '--receive-pack=git-receive-pack', '--no-verify', '-q', 'origin', `${c}:${TODO_REF}`], 60_000)
     if (p.ok) return next
     // Not confirmed: the claim comes off here. Something written on top of it keeps it, so take the items back by chat.
     const back = local ? ['update-ref', TODO_REF, local, c] : ['update-ref', '-d', TODO_REF, c]
@@ -1144,7 +1382,7 @@ async function coveredIds(d: TodoDoc, p: ChatProgress, ask: Ask, withAsked: bool
   const left = leftTexts(p)
   // Its own missed lines are its asks, which the evidence repeats; Jev's score in addMissed judges those.
   // A Done chat judges the items it held too: its report is the evidence.
-  const open = [...d.todo.filter(l => !l.chat || (withAsked && l.chat === p.sessionId)), ...(d.suggested ?? []).filter(l => !(l.why === 'missed' && l.from === p.sessionId))].filter(l => !left.some(t => mentions(t, l.text)))
+  const open = [...d.todo.filter(l => !l.chat || (withAsked && l.chat === p.sessionId)), ...(d.suggested ?? []).filter(l => !(l.why === 'missed' && l.from === p.sessionId))].filter(l => proven(l) && !left.some(t => mentions(t, l.text)))
   const q = withAsked ? p : { ...p, asked: [] }
   if (!open.length || !(q.report?.done.length || q.asked?.length)) return []
   return parseDoneIds(await ask(finishPrompt(open, q), 60_000).catch(() => ''), open.map(l => l.id))
@@ -1169,7 +1407,7 @@ export async function todoEnded(s: TodoStore, p: ChatProgress, ask: Ask, waits =
   const judged = p.finishedAt && !was.suggested?.some(l => l.chat === p.sessionId)
   const [done, later] = await Promise.all([judged ? [] : coveredIds(was, p, ask, false), laterTitled(p, ask)])
   if (turns.get(p.sessionId) !== turn) return readDoc(s)
-  return updateDoc(s, d => afterEnd(done.reduce((o, id) => finishItem(o, id, p.sessionId), d), p, Date.now(), later.map(x => x.text), titlesOf(later), waits))
+  return updateDoc(s, d => afterEnd(done.reduce((o, id) => autoFinish(o, id, p.sessionId), d), p, Date.now(), later.map(x => x.text), titlesOf(later), waits))
 }
 
 /** The Ask the suggestion filter, the later-work check and the commit check use: Sonnet, a few calls per finished chat. */
@@ -1182,7 +1420,7 @@ export const askFor = (id: string): Ask => staysHere(hub.get(), id) ? async () =
 export async function commitCovered(s: TodoStore, c: { sha: string; message: string }, ask: Ask, now = Date.now()): Promise<TodoDoc | undefined> {
   const was = await readDoc(s)
   // Same skips as tickShipped: hand steps are Kenneth's, kept items were put back after a tick.
-  const open = [...was.todo.filter(l => !l.chat), ...(was.suggested ?? [])].filter(l => !handStep(l) && !l.kept)
+  const open = [...was.todo.filter(l => !l.chat), ...(was.suggested ?? [])].filter(l => !handStep(l) && !l.kept && proven(l))
   if (!open.length) return undefined
   const prompt = `Open to-do items for a project, one per line as "id: text":\n${open.map(l => `${l.id}: ${l.text}`).join('\n')}\n\n`
     + `A commit was just made in the project. Its message:\n${c.message.slice(0, 3000)}\n\n`
@@ -1218,7 +1456,7 @@ async function afterShipped(folder: string, s: TodoStore, src: ShippedSources, f
   const seen = readSeen(file)
   const r = shippedSince(seen, root, head, src.changelog)
   if (JSON.stringify(r.seen[root]) === JSON.stringify(seen[root])) return
-  const log = r.was ? await git(root, ['log', '-n', '5', '--format=%B%x00', `${r.was}..${head}`]) : undefined
+  const log = r.was ? await git(root, ['log', '-n', '5', '--no-show-signature', '--format=%B%x00', `${r.was}..${head}`]) : undefined
   const commits = log?.ok ? log.out.split('\0').map(x => x.trim()).filter(Boolean).join('\n\n').slice(0, 1400) : ''
   const notes = r.notes.join('\n')
   const message = [commits, notes && (commits ? `Release notes:\n${notes}` : notes)].filter(Boolean).join('\n\n')
@@ -1248,14 +1486,23 @@ const pushes = new Map<string, NodeJS.Timeout>()
 const storeOf = (folder: string) => { let s = stores.get(folder); if (!s) stores.set(folder, s = storeFor(folder)); return s }
 // Left lines held for a chat, per folder: not shown, but clearGoneChats and moveTodoChat need them.
 const heldTray = new Map<string, TodoItem[]>()
+const planOf = (l?: Pick<TodoList, 'todo' | 'seq' | 'pilot'>) => upcoming(l?.todo ?? [], l?.seq, new Set([...hub.get().chats.filter(c => c.live).map(c => c.sessionId), ...hub.get().starting ?? []]), undefined, l?.pilot?.max, hub.get().ship?.flatMap(r => r.trees.map(t => t.name)))
+/** Folders this window is sorting. */
+const sorting = new Set<string>()
+const lastSort = (folder: string): NonNullable<TodoList['sort']> => readSorts()[folder]?.sort ?? { at: 0, why: {}, from: [] }
+function sortShown(folder: string): TodoList['sort'] {
+  if (!sorting.has(folder)) return readSorts()[folder]?.sort
+  const { note: _n, ...rest } = lastSort(folder)
+  return { ...rest, busy: true }
+}
 // hold: undefined keeps the last one shown, null clears it (holdShown).
 const show = (folder: string, d?: TodoDoc, hold?: TodoHold | null) => {
   const was = hub.get().todos?.[folder]
   if (d) heldTray.set(folder, (d.suggested ?? []).filter(s => s.chat))
   const src = d ? withSuggested(d, (d.suggested ?? []).filter(s => !s.chat)) : was
-  const h = hold === undefined ? was?.plan?.hold : hold ?? undefined
-  hub.set({ todos: { ...hub.get().todos, [folder]: { todo: src?.todo ?? [], ticked: src?.ticked, suggested: src?.suggested, cleared: src?.cleared, pilot: src?.pilot, seq: src?.seq, streak: src?.streak, sync: syncState.get(folder),
-    plan: { ...upcoming(src?.todo ?? [], src?.seq, new Set([...hub.get().chats.filter(c => c.live).map(c => c.sessionId), ...hub.get().starting ?? []])), ...(h ? { hold: h } : {}) } } } })
+  const h = hold === undefined ? was?.plan?.hold : hold ?? undefined, sort = sortShown(folder)
+  hub.set({ todos: { ...hub.get().todos, [folder]: { todo: src?.todo ?? [], ticked: src?.ticked, suggested: src?.suggested, cleared: src?.cleared, pilot: src?.pilot, seq: src?.seq, streak: src?.streak, sync: syncState.get(folder), ...(sort ? { sort } : {}),
+    plan: { ...planOf(src), ...(h ? { hold: h } : {}) } } } })
 }
 /** The auto-start hold for a folder (holdReason), shown with its plan. */
 export const holdShown = (folder: string, hold: TodoHold | null) => show(folder, undefined, hold)
@@ -1341,6 +1588,87 @@ export async function changeTodo(folder: string, fn: (d: TodoDoc) => TodoDoc): P
   const s = await storeOf(folder)
   show(folder, await updateDoc(s, fn))
   laterSync(folder, s)
+}
+
+/** What a sort may move: the items the plan starts, in list order. */
+const queued = (l: Pick<TodoList, 'todo' | 'seq' | 'pilot'>) => { const ids = new Set(planOf(l).runs.flatMap(r => r.ids)); return l.todo.filter(t => ids.has(t.id)) }
+
+/** Kept for the next sort. The last one's Undo would drop the move, and its reasons no longer fit the two rows. One that cannot be saved is only lost to the next sort; the list has it. */
+function keepMove(folder: string, move: Move | undefined): void {
+  try {
+    saveSort(folder, s => {
+      const { [move?.above.id ?? '']: _a, [move?.below.id ?? '']: _b, ...why } = s.sort?.why ?? {}
+      return { ...(move ? { moves: [...s.moves, move] } : {}), ...(s.sort ? { sort: { ...s.sort, why, from: [] } } : {}) }
+    })
+    show(folder)
+  } catch (err) { log.warn('A to-do move was not kept for the smart order:', err) }
+}
+
+/** hub-todo-add: next is the user's own move too, over the item that was first. */
+export async function handAdd(folder: string, m: Parameters<typeof addAsked>[1]): Promise<void> {
+  let was: TodoItem[] = [], next: TodoItem[] = []
+  await changeTodo(folder, d => { const out = addAsked(d, m); was = d.todo; next = out.todo; return out })
+  if (m.next && was.length && next.length > was.length) keepMove(folder, movePair(next[0], next[1]))
+}
+
+/** hub-todo-move: the user's own move, kept for the next sort. Going back to the order before a sort undoes it and teaches nothing. */
+export async function handMove(folder: string, ids: string[]): Promise<void> {
+  let was: TodoItem[] = []
+  await changeTodo(folder, d => { was = d.todo; return moveTodo(d, ids) })
+  try {
+    const next = byOrder(was, ids), sort = readSorts()[folder]?.sort
+    const from = new Set(sort?.from), shared = (xs: TodoItem[]) => xs.filter(t => from.has(t.id)).map(t => t.id).join()
+    const before = sort?.from.filter(id => was.some(t => t.id === id)).join()
+    if (sort && shared(next) === before && shared(was) !== before) { saveSort(folder, { sort: undefined }); show(folder); return }
+    if (next.some((t, i) => t.id !== was[i]?.id)) keepMove(folder, moveOf(was, next))
+  } catch (err) { log.warn('The to-do sort could not be undone:', err) }
+}
+
+type Usage = () => { limited: boolean; resetAt?: number }
+/** hub-todo-sort: Claude orders the queue once. With no usable answer the order stays and a note says why. usage: Claude's own limit. */
+export async function sortTodo(folder: string, usage: Usage, ask: Ask = askFilter): Promise<void> {
+  if (sorting.has(folder)) return
+  const note = (text: string) => { if (lastSort(folder).note !== text) saveSort(folder, () => ({ sort: { ...lastSort(folder), note: text } })) }
+  const limit = () => { const u = usage(); return u.limited ? `Claude is at its limit${u.resetAt ? ` until ${clockDay(u.resetAt, Date.now())}` : ''}` : undefined }
+  sorting.add(folder)
+  show(folder)
+  try {
+    const full = limit()
+    if (full) return note(full)
+    const items = queued(await readDoc(await storeOf(folder)))
+    if (items.length < 2) return note('Fewer than two items can start, so there is nothing to sort')
+    // Kept before the answer: whatever comes back, these items alone ask for no sort by themselves.
+    saveSort(folder, { keys: items.map(itemKey), askedAt: Date.now() })
+    const raw = await ask(sortPrompt(items, readSorts()[folder].moves), 60_000).catch(() => undefined)
+    const got = raw === undefined ? undefined : parseSort(raw, items)
+    if (!got) return note(limit() ?? (raw === undefined ? 'Claude did not answer' : "The AI's answer could not be read"))
+    let from: string[] = []
+    await changeTodo(folder, d => {
+      from = d.todo.map(t => t.id)
+      const ids = finalOrder(d.todo, queued(d), got, readSorts()[folder].moves)
+      return ids.join() === from.join() ? d : moveTodo(d, ids)
+    })
+    saveSort(folder, { sort: { at: Date.now(), why: got.why, from } })
+  } catch (err) {
+    log.warn('To-do sort failed:', err)
+    note('The new order could not be saved')
+  } finally {
+    sorting.delete(folder)
+    show(folder)
+  }
+}
+
+const SORT_QUIET_MS = 20_000, SORT_EVERY_MS = 2 * 60_000
+const queueSeen = new Map<string, { key: string; at: number }>()
+/** pilot.smart: sorts when an item is new or reworded, once the queue has been still for 20 s. Only the window that auto-starts for folder calls it. */
+export async function sortTick(folder: string, usage: Usage, now = Date.now(), ask: Ask = askFilter): Promise<void> {
+  const l = hub.get().todos?.[folder]
+  if (!l?.pilot?.smart) return
+  const items = queued(l), keys = items.map(itemKey), key = [...keys].sort().join(), seen = queueSeen.get(folder)
+  if (seen?.key !== key) { queueSeen.set(folder, { key, at: now }); return }
+  if (items.length < 3 || now - seen.at < SORT_QUIET_MS) return
+  const was = readSorts()[folder]
+  if (keys.some(k => !was?.keys?.includes(k)) && now - (was?.askedAt ?? 0) >= SORT_EVERY_MS) await sortTodo(folder, usage, ask)
 }
 
 /** The ask server's todo_add and todo_done, on the project holding cwd. */

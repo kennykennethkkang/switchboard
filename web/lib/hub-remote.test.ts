@@ -41,10 +41,19 @@ describe('hub-remote', () => {
     assert.match((await postCommand({ type: 'hub-aws-check' }, thrown)) ?? '', /reach/)
   })
 
+  it('does not call a new chat lost when the phone slept through the answer', async t => {
+    t.mock.timers.enable({ apis: ['Date'] })
+    const chat: HubCommand = { type: 'hub-new-chat', path: '/a', remote: false }
+    const after = (ms: number) => (async () => { t.mock.timers.tick(ms); throw new Error('Load failed') }) as unknown as typeof fetch
+    assert.match((await postCommand(chat, after(5000))) ?? '', /look in Chats/)
+    assert.match((await postCommand(chat, after(10))) ?? '', /reach/)
+  })
+
   it('says why the hub is out of reach', async () => {
     assert.match(downReason(401), /signed out/)
     assert.match(downReason(403), /signed out/)
     assert.match(downReason(502), /No editor window/)
+    assert.match(downReason(504), /slow/)
     assert.match(downReason(undefined), /Cannot reach the Mac/)
     const gone = (async () => new Response('', { status: 403 })) as typeof fetch
     const r = await fetchHubWhy(gone)

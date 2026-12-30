@@ -7,7 +7,7 @@ import { createHash } from 'crypto'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
-import { readJsonOr } from '../fs-utils'
+import { readJsonOr, replaceFile } from '../fs-utils'
 import { writeJsonAtomic } from '../hook-entries'
 import { redact } from './brain'
 import { FIND_JXA } from './tabs'
@@ -321,7 +321,7 @@ export function writeAwsConfig(text: string, file = AWS_CONFIG): void {
   try { mode = fs.statSync(file).mode & 0o777 } catch { fs.mkdirSync(path.dirname(file), { recursive: true }) }
   const tmp = `${file}.switchboard-${process.pid}.tmp`
   fs.writeFileSync(tmp, text, { mode })
-  fs.renameSync(tmp, file)
+  replaceFile(tmp, file)
 }
 
 /** Adds [profile name] once the Chrome profile its sign-in opens in checks out ('' = system browser). Answers why not. */

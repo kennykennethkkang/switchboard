@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { aiPath, autopilot, busiestTodo, upNext, pilotLanes, planFolder, stepLabel, moved, finishUp, inside, openCount, ordered, runIds, runLanded, runTargets, startable, holdOf, HELD, withHome, rowCues, todoChips } from './todo'
+import { aiPath, autopilot, busiestTodo, upNext, pilotLanes, planFolder, stepLabel, canWaitFor, finishUp, inside, openCount, ordered, runIds, runLanded, runTargets, startable, holdOf, HELD, withHome, rowCues, todoChips } from './todo'
 import { demoHub } from './hub-demo'
 import type { ChatRow, TodoItem, TodoList } from './hub-types'
 
@@ -67,7 +67,7 @@ describe('run landed', () => {
   })
 })
 
-describe('aiPath and moved', () => {
+describe('aiPath', () => {
   const chat = (sessionId: string, more: Partial<ChatRow> = {}): ChatRow => ({ pid: 1, sessionId, cwd: '/r', link: '', live: true, why: [], ...more })
   const arch = (v: number, ai: 'claude' | 'codex') => ({ sessionId: `v${v}`, ai, name: 'x', origin: 'Fix', version: v, cwd: '/r', project: 'r', archivedAt: v })
   it('names the AI, and the change when a handoff moved it', () => {
@@ -77,12 +77,6 @@ describe('aiPath and moved', () => {
     assert.equal(aiPath('v2', [], [arch(1, 'codex'), arch(2, 'claude')]), 'Codex to Claude')
     assert.equal(aiPath('v1', [], [{ ...arch(1, 'codex'), nemotron: 'local:nemotron-x' }]), 'Nemotron')
     assert.equal(aiPath('nope', [chat('c')]), undefined)
-  })
-  it('moves an id up, down or to a place, clamped', () => {
-    assert.deepEqual(moved(['a', 'b', 'c'], 'c', 1), ['a', 'c', 'b'])
-    assert.deepEqual(moved(['a', 'b', 'c'], 'a', 9), ['b', 'c', 'a'])
-    assert.deepEqual(moved(['a', 'b', 'c'], 'b', -3), ['b', 'a', 'c'])
-    assert.deepEqual(moved(['a'], 'z', 0), ['a'])
   })
 })
 
@@ -108,6 +102,13 @@ describe('autopilot', () => {
     assert.equal(autopilot(list({ plan: { runs: [{ n: 3, ids: ['q1'] }], held: [], hold } }), true, () => false).head, hold.text)
     assert.match(autopilot(list({ plan: { runs: [{ n: 3, ids: ['q1'] }], held: [], hold } }), false, live).note, /Next to-do waits: Fix login is waiting on Outfit picker copy to finish\./)
     assert.equal(autopilot(list({ plan: { runs: [{ n: 3, ids: ['q1'] }], held: [] } }), true, () => false).head, 'Next: To-do 3 starts by itself when no to-do chat is running')
+  })
+  it('says when the next one starts while every item waits, not "Nothing queued"', () => {
+    const hold = { kind: 'waiting' as const, text: 'Next to-do starts at 9:00 AM on Tue, Jan 5' }, wait = { runs: [], held: [{ id: 'q1', why: 'date' as const }], hold }
+    const p = autopilot(list({ plan: wait }), true, () => false)
+    assert.deepEqual([p.mode, p.head], ['empty', hold.text])
+    assert.equal(autopilot(list({ plan: wait }), true, live).note, `Runs beside your other chats. ${hold.text}.`)
+    assert.equal(autopilot(list({ plan: { runs: [], held: [] } }), true, () => false).head, 'Auto-run is on. Nothing queued.')
   })
   it('chains done (run >= streak), running, then the plan with its numbers; a stopped chat is held; hand steps stay out', () => {
     const p = autopilot(list(), false, live)
@@ -159,7 +160,9 @@ describe('autopilot', () => {
     const l = demoHub(1e12).todos!['/Users/k/GitHub/Armasu']
     assert.deepEqual(l.plan, { runs: [{ n: 3, ids: ['dt1'] }, { n: 4, ids: ['dt4'] }, { n: 5, ids: ['dt7'] }], held: [{ id: 'dt5', why: 'stopped' },
       // An approval holds the item after it too; a dated, a stopped and a blocked one each say why.
-      { id: 'dt11', why: 'ok' }, { id: 'dt12', why: 'ok' }, { id: 'dt13', why: 'date' }, { id: 'dt14', why: 'stopped' }, { id: 'dt15', why: 'blocked' }], hold: { kind: 'waiting', text: 'Next to-do waits: Put a Stripe test key in .env.local is waiting on Accurate Done state to finish' } })
+      { id: 'dt11', why: 'ok' }, { id: 'dt12', why: 'ok' }, { id: 'dt13', why: 'date' }, { id: 'dt14', why: 'stopped' }, { id: 'dt15', why: 'blocked' },
+      // One that runs after another, one not queued, one that joins later.
+      { id: 'dt16', why: 'after' }, { id: 'dt17', why: 'parked' }, { id: 'dt18', why: 'date' }], hold: { kind: 'waiting', text: 'Next to-do waits: Put a Stripe test key in .env.local is waiting on Accurate Done state to finish' } })
     assert.deepEqual(demoHub(1e12).todos!['/Users/k/GitHub/switchboard'].plan?.hold, { kind: 'paused', text: 'Next to-do waits: autopilot is paused' })
   })
   it('no plan (an older extension): queued in list order, no numbers', () => {
@@ -206,9 +209,30 @@ describe('one startable rule', () => {
     assert.equal(holdOf(t({ notBefore: 0 }), now), undefined)
     assert.equal(holdOf(t({ stopped: true }), now), 'stopped')
     assert.equal(holdOf(t({ chat: 'c' }), now), 'stopped')
+    const parked = { parked: true as const }
+    assert.equal(holdOf(t({ when: parked, needsOk: true }), now), 'ok')
+    assert.equal(holdOf(t({ when: parked, notBefore: 0, stopped: true }), now), 'parked')
+    assert.equal(holdOf(t({ when: parked, notBefore: now + 1 }), now), 'date')
+    assert.equal(holdOf(t({ when: parked, notBefore: now }), now), undefined)
+    const a = t({ when: { after: 'b' } }), b = t({ id: 'b' })
+    assert.equal(holdOf(a, now, [a, b]), 'after')
+    assert.equal(holdOf({ ...a, stopped: true }, now, [a, b]), 'stopped')
+    assert.equal(holdOf(t({ stopped: true, notBefore: now + 1 }), now), 'stopped')
+    assert.equal(holdOf(a, now, [a]), undefined)
+    const self = t({ when: { after: 'a' } }), back = t({ id: 'b', when: { after: 'a' } }), pre = t({ id: 'b', before: 'a', when: { after: 'a' } })
+    assert.equal(holdOf(self, now, [self]), undefined)
+    for (const list of [[a, back], [t({}), pre]]) for (const x of list) assert.equal(holdOf(x, now, list), undefined)
+  })
+  it('canWaitFor leaves out the item itself, what waits for it and your own steps', () => {
+    const t = (id: string, more: Partial<TodoItem> = {}): TodoItem => ({ id, text: id, at: 1, ...more })
+    // b runs after a, c after b, p is needed for a, a is needed for z.
+    const open = [t('a', { before: 'z' }), t('b', { when: { after: 'a' } }), t('c', { when: { after: 'b' } }), t('p', { before: 'a' }), t('z'), t('y', { why: 'you' }), t('q')]
+    assert.deepEqual(canWaitFor('a', open).map(x => x.id), ['p', 'q'])
+    assert.deepEqual(canWaitFor('c', open).map(x => x.id), ['a', 'b', 'p', 'z', 'q'])
+    assert.deepEqual(canWaitFor('', open).map(x => x.id), ['a', 'b', 'c', 'p', 'z', 'q'])
   })
   it('names the new holds', () => {
-    assert.deepEqual([HELD.ok, HELD.date], ['Needs your OK', 'Waits for its date'])
+    assert.deepEqual([HELD.ok, HELD.date, HELD.after, HELD.parked], ['Needs your OK', 'Waits for its date', 'Waits for another item', 'Not in the queue'])
   })
   it('a stopped item gets its own note, not a promise that clearing something starts it', () => {
     const stopped: TodoList = { todo: [{ id: 's', text: 'Memory', at: 1, stopped: true }], pilot: { on: true, at: 1 }, plan: { runs: [], held: [{ id: 's', why: 'stopped' }] } }
@@ -234,6 +258,13 @@ describe('upNext', () => {
     assert.equal(upNext(list, () => false)?.text, 'Stripe')
     assert.equal(upNext({ todo: [{ id: 'r', text: 'Stripe', at: 1, chat: 'live' }] }, c => c === 'live'), undefined)
   })
+  it("names the queue's first, never one kept out of it", () => {
+    const todo: TodoItem[] = [{ id: 'p', text: 'Parked', at: 1, when: { parked: true } }, { id: 'l', text: 'Later', at: 1, notBefore: 900 }, { id: 's', text: 'Stopped', at: 1, stopped: true }, { id: 'q', text: 'Queued', at: 1 }]
+    assert.equal(upNext({ todo, plan: { runs: [{ n: 1, ids: ['q'] }], held: [] } }, () => false, 500)?.id, 'q')
+    assert.equal(upNext({ todo: todo.slice(0, 3), plan: { runs: [], held: [] } }, () => false, 500)?.id, 's')
+    assert.equal(upNext({ todo: todo.slice(0, 2) }, () => false, 500), undefined)
+    assert.equal(upNext({ todo: todo.slice(0, 2) }, () => false, 900)?.id, 'l')
+  })
 })
 
 describe('row and chat cues', () => {
@@ -244,14 +275,11 @@ describe('row and chat cues', () => {
     { id: 's', text: 'Check push alerts', at: 1, stopped: true },
     { id: 'g', text: 'Move the preset', at: 1, chat: 'c2' },
   ] }
-  it('rowCues: what the item waits on, its running chat and the chat that left it', () => {
+  it('rowCues: what the item waits on and the chat that left it', () => {
     assert.deepEqual(rowCues(list.todo[1], list, chats), [{ k: 'from', text: 'From Billing', to: 'c2' }])
-    assert.deepEqual(rowCues(list.todo[0], list, chats), [{ k: 'waits', text: 'Waits on Wire the billing page', to: 'x' }, { k: 'running', text: 'Running in Auth', to: 'c1' }])
-    // The row's STOPPED badge and its meta line already say it; no chip repeats them.
+    assert.deepEqual(rowCues(list.todo[0], list, chats), [{ k: 'waits', text: 'Waits on Wire the billing page', to: 'x' }])
+    // The row's place on the line and its meta line already say it; no chip repeats them.
     assert.deepEqual(rowCues(list.todo[2], list, chats), [])
-  })
-  it('rowCues: running only while that chat is live', () => {
-    assert.deepEqual(rowCues(list.todo[3], list, chats), [])
   })
   it('rowCues: a from name only when one is known', () => {
     assert.deepEqual(rowCues({ id: 'y', text: 'x', at: 1, from: 'gone' }, list, chats), [])

@@ -1329,6 +1329,8 @@ test('trendText shows arrows against day and week, empty with no chats', () => {
 test('indefiniteText adds usage and reason when sent', () => {
   assert.equal(indefiniteText('Fix', undefined, undefined), 'Switchboard: Fix: Run indefinitely finished.')
   assert.equal(indefiniteText('Fix', 'used $1.20 over 2h', 'gate passed: pnpm test'), 'Switchboard: Fix: Run indefinitely finished: gate passed: pnpm test. Used $1.20 over 2h.')
+  assert.equal(indefiniteText('Fix', undefined, 'time is up', { kind: 'autopilot', items: [{ text: 'A', kept: true }, { text: 'B', kept: false }], you: ['Sign in'] }), 'Switchboard: Fix: Autopilot finished: time is up. 1 kept, 1 taken back, 1 for you.')
+  assert.equal(indefiniteText('Fix', undefined, undefined, { kind: 'goal', items: [{ text: 'A', kept: true }], you: [] }), 'Switchboard: Fix: Goal loop finished.')
   assert.equal(indefiniteText('Fix', 'used $3 over 4h', 'budget reached (not a success)'), 'Switchboard: Fix: Run indefinitely finished: budget reached (not a success). Used $3 over 4h.')
 })
 
@@ -1425,4 +1427,11 @@ test('a Codex chat\'s first ask is the message, not the Switchboard brief in fro
   const asks = (prompt: string) => run([ev('SessionStart'), ev('UserPromptSubmit', { prompt })])?.asked
   assert.deepEqual(asks('Switchboard brief for Armasu. Ask the hub_ask tool for more.\nSwitchboard notes: x.\n\nFix the closet button'), ['Fix the closet button'])
   assert.equal(asks('Switchboard brief for Armasu. Ask the hub_ask tool for more.'), undefined)
+})
+
+test('a test run keeps its name and folder when the kept command is cut', () => {
+  const command = `cd /r/${'long-folder-name/'.repeat(9)}web && pnpm test`
+  const p = run([ev('SessionStart'), ev('PreToolUse', { tool_name: 'Bash', tool_input: { command } }), ev('PostToolUse', { tool_name: 'Bash', tool_input: { command }, tool_response: '2 passed' })])
+  assert.equal(p?.tests?.command.includes('pnpm test'), false)
+  assert.deepEqual([p?.tests?.name, p?.tests?.where], ['pnpm test', 'web'])
 })

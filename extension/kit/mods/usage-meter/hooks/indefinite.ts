@@ -2,7 +2,7 @@ import type { EngineInterface } from 'claude-code'
 import { add, start } from './feed'
 import { OWN, handedOff, handoff, liveAgents } from './handoff'
 import { decisions } from './handoff-note'
-import { homeDir, post, rootOf } from './hub'
+import { homeDir, post, rootOf, tellDropped } from './hub'
 import { heldNow, holding } from './limits'
 import type { Run } from './model'
 import { redact } from './redact'
@@ -30,11 +30,13 @@ export function autopilotEnd(b: IndCfg, onAt: number, now: number, costUsd: numb
   return undefined
 }
 
-export const autopilotRound = (n: number, left: string) => `Autopilot is on (round ${n}, ${left}). The user is away: never ask them anything; decide, and write what only they can do (sign-ins, keys, paid steps, device tests) in .switchboard/autopilot/for-you.md. State lives in .switchboard/autopilot/: backlog.md (ranked problems and ideas, each with user value, effort and source) and log.md (one "## Round N" entry per round). 1. Refresh backlog.md from failing checks, this project's to-do and Ideas board items, tester and crowd results under .switchboard/, scout findings, and a short audit for bugs, errors and hard-to-use parts. Rank by user value over effort. 2. Pick the top item that fits in one round. A feature that needs more than one round or changes the product's direction goes to the Ideas board with the idea_add tool and is not built. 3. Before the first edit, snapshot every existing file you will change: \`node ~/.claude/skills/aar/scripts/snapshot.mjs save "autopilot round ${n}" <files>\`. 4. Build it with role subagents, test first. ${IND_DESIGN} 5. Run the project checks. Never delete, skip or weaken a test or check to make it pass. Have a qa agent that did not build it review the diff cold, and run the risk-assess skill. 6. Keep the change only if the checks pass, qa finds no blocker and risk is below High; otherwise restore the snapshot, delete the files the round created and say why. 7. Append "## Round ${n}" to log.md (the item, kept or reverted, checks, what you learned) and update backlog.md. Never commit, release or install during a round. Then end the turn; the next round starts on its own.`
-export const scoutRound = (n: number, left: string) => `Autopilot is on (round ${n}, ${left}). This is a scout round: build nothing. The user is away: never ask them anything. Find what would make the product better: 1. If the project has a web UI, run the test-site skill with 3 personas (desktop and phone) against a local build, then group what they hit into backlog.md, not the to-do. 2. Use the deep-research skill with a 15 minute budget on 3 to 5 similar products: what users praise, ask for or complain about. 3. Write 3 to 5 new feature ideas that fit this product and score the best two with the crowd-ab skill against the current app. 4. Add every finding to .switchboard/autopilot/backlog.md with its user value, effort and source; ideas too big for one round go to the Ideas board with the idea_add tool. Append "## Round ${n} (scout)" to .switchboard/autopilot/log.md. Never commit. Then end the turn.`
-export const wrapRound = (reason: string) => `Autopilot is stopping (${reason}). Start nothing new, and leave nothing half done. 1. Finish the item you are on, and everything that belongs to it: what it depends on, what it changed or broke elsewhere (callers, tests, docs, each screen that shows it), and any backlog.md item it needs to work without bugs. Wait for subagents still working on it. 2. Run every project check and have a qa agent that did not build it review the whole change cold. Fix what they find and check again until both are clean. Take the item back (restore its snapshot, delete the files it created) only when it cannot be made to work, and say why. 3. At the top of .switchboard/autopilot/log.md write a summary: rounds run, kept and reverted, what changed for users, ideas parked, and what is in for-you.md. Write the same to .switchboard/autopilot/last-run.json, which the user sees as a card, in plain words and this shape: {"rounds": 3, "items": [{"text": "What changed for users, in one sentence", "kept": true, "check": "What proved it, or why it was taken back"}], "checks": "The final check results in one line", "you": ["Each step that waits for the user"]}. 4. If this project has its own release step (its CLAUDE.md or memory names one, such as a version bump, package and install), run it once now. Never commit. End with the line \`Autopilot: stopped\` only when all of this is done.`
+/** Where one run writes what it does, named by when it began, so an earlier run or another chat's never mixes in. */
+export const runFile = (on: number) => `run-${on}.json`
+export const autopilotRound = (n: number, left: string, on: number) => `Autopilot is on (round ${n}, ${left}). The user is away: never ask them anything; decide, and write what only they can do (sign-ins, keys, paid steps, device tests) in .switchboard/autopilot/for-you.md. State lives in .switchboard/autopilot/: backlog.md (ranked problems and ideas, each with user value, effort and source) and log.md (one "## Round N" entry per round). 1. Refresh backlog.md from failing checks, this project's to-do and Ideas board items, tester and crowd results under .switchboard/, scout findings, and a short audit for bugs, errors and hard-to-use parts. Rank by user value over effort. 2. Pick the top item that fits in one round. A feature that needs more than one round or changes the product's direction goes to the Ideas board with the idea_add tool and is not built. Then write .switchboard/autopilot/${runFile(on)}, this run's own file, which the user watches while you work, in plain words: {"rounds": 1, "now": "The item you work on, in one sentence", "items": [], "you": []}. Keep the items it already has. 3. Before the first edit, snapshot every existing file you will change: \`node ~/.claude/skills/aar/scripts/snapshot.mjs save "autopilot round ${n}" <files>\`. 4. Build it with role subagents, test first. ${IND_DESIGN} 5. Run the project checks. Never delete, skip or weaken a test or check to make it pass. Have a qa agent that did not build it review the diff cold, and run the risk-assess skill. 6. Keep the change only if the checks pass, qa finds no blocker and risk is below High; otherwise restore the snapshot, delete the files the round created and say why. 7. Append "## Round ${n}" to log.md (the item, kept or reverted, checks, what you learned) and update backlog.md. Add the item to "items" in ${runFile(on)} as {"text": "What changed for users, in one sentence", "kept": true, "check": "What proved it, or why it was taken back", "see": "The page, file or command that shows it"}. Never commit, release or install during a round. Then end the turn; the next round starts on its own.`
+export const scoutRound = (n: number, left: string, on: number) => `Autopilot is on (round ${n}, ${left}). This is a scout round: build nothing. The user is away: never ask them anything. Set "now" in .switchboard/autopilot/${runFile(on)}, the file the user watches, to what you look for, and keep the rest: {"rounds": 1, "now": "", "items": [], "you": []}. Find what would make the product better: 1. If the project has a web UI, run the test-site skill with 3 personas (desktop and phone) against a local build, then group what they hit into backlog.md, not the to-do. 2. Use the deep-research skill with a 15 minute budget on 3 to 5 similar products: what users praise, ask for or complain about. 3. Write 3 to 5 new feature ideas that fit this product and score the best two with the crowd-ab skill against the current app. 4. Add every finding to .switchboard/autopilot/backlog.md with its user value, effort and source; ideas too big for one round go to the Ideas board with the idea_add tool. Append "## Round ${n} (scout)" to .switchboard/autopilot/log.md. Never commit. Then end the turn.`
+export const wrapRound = (reason: string, on: number) => `Autopilot is stopping (${reason}). Start nothing new, and leave nothing half done. 1. Finish the item you are on, and everything that belongs to it: what it depends on, what it changed or broke elsewhere (callers, tests, docs, each screen that shows it), and any backlog.md item it needs to work without bugs. Wait for subagents still working on it. 2. Run every project check and have a qa agent that did not build it review the whole change cold. Fix what they find and check again until both are clean. Take the item back (restore its snapshot, delete the files it created) only when it cannot be made to work, and say why. 3. At the top of .switchboard/autopilot/log.md write a summary: rounds run, kept and reverted, what changed for users, ideas parked, and what is in for-you.md. Write the same to this run's own file, .switchboard/autopilot/${runFile(on)}, which the user reviews item by item, in plain words, without "now", with every item of this run and in this shape: {"rounds": 3, "items": [{"text": "What changed for users, in one sentence", "kept": true, "check": "What proved it, or why it was taken back", "see": "The page, file or command that shows it"}], "checks": "The final check results in one line", "you": ["Each step that waits for the user"]}. 4. If this project has its own release step (its CLAUDE.md or memory names one, such as a version bump, package and install), run it once now. Never commit. End with the line \`Autopilot: stopped\` only when all of this is done.`
 /** After a wrap-up turn that ended without the closing line. */
-export const wrapMore = (reason: string) => `Autopilot is still stopping (${reason}): your last turn ended without the line \`Autopilot: stopped\`. Start nothing new. Carry on where you were: finish the item and everything that belongs to it, get the project checks and the cold qa review clean, then write the summary and last-run.json and run the release step if they are not done. If only a wait for the user is left, put it in for-you.md. Then end with that line.`
+export const wrapMore = (reason: string) => `Autopilot is still stopping (${reason}): your last turn ended without the line \`Autopilot: stopped\`. Start nothing new. Carry on where you were: finish the item and everything that belongs to it, get the project checks and the cold qa review clean, then write the summary and the run's own file and run the release step if they are not done. If only a wait for the user is left, put it in for-you.md. Then end with that line.`
 /** Wrap-up turns a chat gets before the run ends without its closing line. Past a cost cap it gets one. */
 export const wrapMax = (reason: string) => (reason === 'cost cap reached' ? 1 : 6)
 export const unfinished = (reason: string) => `${reason}, the last item may not be finished`
@@ -46,7 +48,7 @@ const wrapsOf = (id: string, on: number) => (wraps.get(id)?.on === on ? wraps.ge
 function nextWrap(id: string, on: number, end: string): string {
   const n = wrapsOf(id, on)
   wraps.set(id, { on, n: n + 1 })
-  return n ? wrapMore(end) : wrapRound(end)
+  return n ? wrapMore(end) : wrapRound(end, on)
 }
 // When stop was typed; a time set later (setAt) takes it back.
 const asked = new Map<string, number>()
@@ -81,10 +83,13 @@ const onlyStop = (text: string) => [STOP_BARE, STOP].some(re => re.test(words(lo
 export function saysStop(text: string): boolean {
   if (onlyStop(text)) return true
   if (text.length > 4_000) return false
-  return spoken(lower(text)).replace(/([.!?;])\s+/g, '$1\n').split('\n').some(s => {
+  const lines = spoken(lower(text)).replace(/([.!?;])\s+/g, '$1\n').split(/\n+/).filter(s => s && !QUESTION.test(s))
+  return lines.some((s, n) => {
     const parts = s.split(/[,:()]|\s-\s/).map(words)
     const i = parts.findIndex(p => STOP.test(p) || STOP_AND.test(p)), first = parts.slice(0, i)
-    return i >= 0 && !QUESTION.test(s) && !first.some(p => COND.test(p)) && !IF_NEXT.test(parts[i + 1] ?? '') && !(/^then\b/.test(parts[i]!) && first.some(p => TIMED.test(p)))
+    if (i < 0 || first.some(p => COND.test(p)) || IF_NEXT.test(parts[i + 1] ?? '')) return false
+    const timed = i === 0 ? TIMED.test(lines[n - 1] ?? '') : first.some(p => TIMED.test(p))
+    return !timed || !/^then\b/.test(parts[i]!)
   })
 }
 export const IND_ASK_RULE = 'Run indefinitely is on: ask every question only the user can answer now, in one AskUserQuestion round before you start work; after that, decide yourself and note what you decided. Never end a turn with open tasks you can do yourself.'
@@ -145,7 +150,7 @@ export async function typedStop($: EngineInterface): Promise<boolean> {
   return !!cfg?.autopilot && isTyped(id, cfg)
 }
 export async function noteWrap($: EngineInterface, text: string) {
-  const wrap = text === wrapRound('stopped by you')
+  const wrap = text.startsWith('Autopilot is stopping (stopped by you)')
   // Two typed mid-turn arrive together: the last one counts, not the one read last.
   const n = ++heard
   if (!wrap && GO_ON.test(text)) { wentOn = n; asked.delete(await $.session.id()) }
@@ -175,9 +180,11 @@ export async function retryCut($: EngineInterface) {
   const wrap = cut.setAt === cfg.setAt ? cut.wrap : undefined, w = wrap ? wraps.get(await $.session.id()) : undefined
   if (w) w.n++
   try {
-    await $.prompt.submit({ text: wrap ? OWN + wrap : cut.rest
+    const text = wrap ? OWN + wrap : cut.rest
       ? `${OWN}the loop is still on; it paused because the last rounds did no work. If a limit or a running job held you, check it again now, then carry on.`
-      : `${OWN}the last turn was cut off by a connection or server error. Carry on from where you stopped. Resume any subagents cut off with SendMessage.` })
+      : `${OWN}the last turn was cut off by a connection or server error. Carry on from where you stopped. Resume any subagents cut off with SendMessage.`
+    const { drop } = await $.prompt.submit({ text })
+    if (drop !== undefined) { if (w) w.n--; await tellDropped($, text, drop) }
   } catch { cut.due = now + 60_000; if (w) w.n-- }
 }
 
@@ -261,7 +268,7 @@ export async function indefiniteStop($: EngineInterface, answer: string): Promis
     if (end) return nextWrap(id, at, end)
     if (resting(began, now)) return undefined
     const n = roundNo(await $.fs.read(`${root}/${AUTOPILOT_DIR}/log.md`).then(String, () => undefined))
-    return (isScout(n) ? scoutRound : autopilotRound)(n, timeLeft(current, at, now)) + failed
+    return (isScout(n) ? scoutRound : autopilotRound)(n, timeLeft(current, at, now), at) + failed
   }
   if (cfg.maxHours !== undefined || cfg.maxCostUsd !== undefined) {
     const hours = ((await $.clock.now()) - at) / 3_600_000

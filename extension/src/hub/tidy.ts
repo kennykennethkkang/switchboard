@@ -39,7 +39,8 @@ const LOOP_RULE = 'Then say in <loop> tags, in one word, how the writer wants th
   + 'turn (does the task, then answers), goal (keeps going until a finish the writer names is reached), autopilot (works alone for a long time with no questions, because the writer is away, asleep or wants to be left out of it), '
   + 'timer (repeats a check or prompt every so many minutes while the chat is open) or proactive (runs on a calendar schedule or on an event such as a new pull request). '
   + 'Turn is the default. The writer also builds an app that has features named autopilot, timer, goal and loop: a message that reports a bug in one, asks a question about it, describes how it or any app should behave, or talks about another chat is turn, '
-  + 'even when it says autopilot many times. Choose another word only when the writer orders this agent itself to run that way, in any wording.'
+  + 'even when it says autopilot many times. Choose another word only when the writer orders this agent itself to run that way, in any wording. '
+  + '"I want to run autopilot for 8 hours on X, mostly the autopilot switch" is such an order: X, and any feature named after it, is what to work on. "Run autopilot for 8 hours on a phone looks cramped" is a report, so turn.'
 
 /** words: the writer's known words (vocab.ts vocabNote); with it the model also lists words it cannot place. */
 export const tidyPrompt = (text: string, words?: string) => `${TIDY_RULES}${words ? `\n${UNKNOWN_RULE}\n${LOOP_RULE}\n\n<words>\n${words}\n</words>` : ''}\n\n<draft>\n${text}\n</draft>`

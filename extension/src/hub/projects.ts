@@ -135,10 +135,12 @@ export const CODEX_NO_UPDATE = 'check_for_update_on_startup=false'
 export function codexTables(config: string, key: string): string[] {
   // Text inside a multi-line string can look like a table.
   const toml = config.replace(/"""(?:\\[\s\S]|[^\\])*?"""(?!")|'''[\s\S]*?'''(?!')|#.*|"(?:\\.|[^"\\\n])*"|'[^'\n]*'/g, m => /^("""|''')/.test(m) ? '""' : m[0] === '#' ? '' : m)
-  const name = `${key}\\s*\\.\\s*("(?:[^"\\\\\\n]|\\\\.)+"|'[^'\\n]+'|[\\w-]+)\\s*`
+  const ID = `("(?:[^"\\\\\\n]|\\\\.)+"|'[^'\\n]+'|[\\w-]+)`, name = `${key}\\s*\\.\\s*${ID}\\s*`
   // Dotted keys count above the first table only: under one they belong to it.
   const top = toml.split(/^\s*\[/m, 1)[0]
-  const found = [...top.matchAll(new RegExp(`^\\s*${name}[.=]`, 'gm')), ...toml.matchAll(new RegExp(`^[ \\t]*\\[\\s*${name}\\]\\s*(?:#.*)?$`, 'gm'))].map(([, k]) => {
+  // [mcp_servers] on its own, with name = { ... } lines under it.
+  const under = toml.split(/^[ \t]*(?=\[)/m).filter(t => new RegExp(`^\\[\\s*${key}\\s*\\]`).test(t)).join('\n')
+  const found = [...top.matchAll(new RegExp(`^\\s*${name}[.=]`, 'gm')), ...under.matchAll(new RegExp(`^[ \\t]*${ID}\\s*[.=]`, 'gm')), ...toml.matchAll(new RegExp(`^[ \\t]*\\[\\s*${name}\\]\\s*(?:#.*)?$`, 'gm'))].map(([, k]) => {
     if (!/^["']/.test(k)) return k
     // TOML has escapes JSON lacks. A name read wrong would be a new, broken table to Codex, so it is left out.
     try { return k[0] === '"' ? JSON.parse(k) as string : k.slice(1, -1) } catch { return '' }

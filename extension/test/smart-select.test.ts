@@ -1,7 +1,7 @@
 import './temp-home'
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import * as fs from 'fs'
+import realFs, * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import { pickRun, roleBounds } from '../src/hub/pick-run'
@@ -172,23 +172,23 @@ describe('taskLabel', () => {
 })
 
 describe('ledger io', () => {
-  it('reads the last rows and skips torn lines', () => {
+  it('reads the last rows and skips torn lines', async () => {
     const dir = tmp(), file = path.join(dir, 'smart-picks.jsonl')
     try {
       logSmart(pick(), file); logSmart(fin('opus'), file)
       fs.appendFileSync(file, '{"t":"pick","at":')
-      assert.equal(readSmartRows(file).length, 2)
-      assert.equal(readSmartRows(file, 1).length, 1)
-      assert.deepEqual(readSmartRows(path.join(dir, 'none')), [])
+      assert.equal((await readSmartRows(file)).length, 2)
+      assert.equal((await readSmartRows(file, 1)).length, 1)
+      assert.deepEqual(await readSmartRows(path.join(dir, 'none')), [])
     } finally { fs.rmSync(dir, { recursive: true, force: true }) }
   })
-  it('buildSmart joins archive and done-check, writes smart-learned.json, titles the picks', () => {
+  it('buildSmart joins archive and done-check, writes smart-learned.json, titles the picks', async () => {
     const dir = tmp()
     try {
       const f = (n: string) => path.join(dir, n)
       logSmart(pick({ at: 10, key: 'model:10' }), f('p.jsonl'))
       fs.writeFileSync(f('a.json'), JSON.stringify([{ sessionId: 's1', name: 'Fix login', cwd: '/x/p', project: 'p', approvedAt: 20, archivedAt: 21 }]))
-      const s = buildSmart({ picks: f('p.jsonl'), archive: f('a.json'), doneCheck: f('dc'), learn: f('none.json'), learned: f('l.json') }, () => undefined)
+      const s = await buildSmart({ picks: f('p.jsonl'), archive: f('a.json'), doneCheck: f('dc'), learn: f('none.json'), learned: f('l.json') }, () => undefined)
       assert.equal(s.picks[0].verdict, 'useful')
       assert.equal(s.picks[0].title, 'Fix login')
       assert.deepEqual(s.rates, [{ kind: 'model', task: 'fix', pick: 'sonnet', n: 1, useful: 1 }])
@@ -242,20 +242,20 @@ describe('smartRun', () => {
     writeSettings(applySmartSet({}, { kind: 'model', task: 'fix', value: 'opus', mode: 'fixed', minN: 8 }, 10))
     assert.deepEqual(readSettings(), { kinds: { model: { mode: 'fixed', rules: { fix: 'opus' } } }, minN: 8, updatedAt: 10 })
   })
-  it('logDrafts writes a pick, and a final when switched', () => {
+  it('logDrafts writes a pick, and a final when switched', async () => {
     const dir = tmp(), file = path.join(dir, 'l.jsonl')
     try {
       logDrafts([{ kind: 'model', task: 'fix', pick: 'opus', why: 'w', options: ['opus'], final: 'haiku' }], 's9', '/x', 7, file)
-      assert.deepEqual(readSmartRows(file).map(r => r.t), ['pick', 'final'])
+      assert.deepEqual((await readSmartRows(file)).map(r => r.t), ['pick', 'final'])
     } finally { fs.rmSync(dir, { recursive: true, force: true }) }
   })
-  it('logLoop: one row for Auto; a hand pick also marks Auto switched and gets its own row', () => {
+  it('logLoop: one row for Auto; a hand pick also marks Auto switched and gets its own row', async () => {
     const dir = tmp(), file = path.join(dir, 'l.jsonl')
     try {
       logLoop('a1', '/x', { task: 'fix', pick: 'goal', why: 'w' }, 10, file)
       logLoop('a2', '/x', { task: 'fix', pick: 'turn', why: 'w', final: 'goal' }, 20, file)
       logLoop('a3', '/x', { task: 'fix', pick: 'turn', why: 'w', final: 'turn' }, 30, file)
-      const rows = readSmartRows(file)
+      const rows = await readSmartRows(file)
       assert.deepEqual(rows.map(r => [r.session, r.t, r.t === 'pick' ? r.pick : r.final]), [['a1', 'pick', 'goal'], ['a2', 'pick', 'turn'], ['a2', 'final', 'goal'], ['a2', 'pick', 'goal'], ['a3', 'pick', 'turn']])
       const { stats } = computeStats(rows, () => ({ approvedAt: 99 }))
       assert.deepEqual(stats.loop.fix, { goal: { n: 2, useful: 2 }, turn: { n: 2, useful: 1 } })
@@ -308,12 +308,12 @@ describe('questionBucket', () => {
 })
 
 describe('mod rows', () => {
-  it('a question row with a header task and a marked label joins the bucket and the bare label', () => {
+  it('a question row with a header task and a marked label joins the bucket and the bare label', async () => {
     const dir = tmp(), file = path.join(dir, 'l.jsonl')
     try {
       logSmart({ t: 'pick', at: 1, session: 's', kind: 'question', task: 'phone hero', pick: 'A (Recommended)', why: 'w', key: 'question:1' }, file)
       logSmart({ t: 'final', at: 2, session: 's', kind: 'question', key: 'question:1', final: 'A (Recommended)' }, file)
-      const rows = readSmartRows(file)
+      const rows = await readSmartRows(file)
       assert.deepEqual(rows.map(r => r.t === 'pick' ? [r.task, r.pick] : r.final), [['design', 'A'], 'A'])
       assert.equal(questionBucket('naming'), 'naming')
     } finally { fs.rmSync(dir, { recursive: true, force: true }) }
@@ -331,7 +331,7 @@ describe('floor and mod files', () => {
     assert.ok(!drafts[0].options.includes('haiku') && !drafts[1].options.includes('low'))
     assert.equal(roleBounds('lead').model[0], 'sonnet')
   })
-  it('reads the ledger plus every mod file in smart-picks.d, by time, skipping torn lines', () => {
+  it('reads the ledger plus every mod file in smart-picks.d, by time, skipping torn lines', async t => {
     const dir = tmp(), file = path.join(dir, 'smart-picks.jsonl')
     try {
       logSmart(pick({ at: 5 }), file)
@@ -340,11 +340,22 @@ describe('floor and mod files', () => {
       mod('s1-ponytail.jsonl', pick({ at: 3, kind: 'ponytail', key: 'ponytail:3' }))
       mod('s1-role.jsonl', pick({ at: 9, kind: 'role', key: 'role:9' }))
       fs.writeFileSync(path.join(dir, 'smart-picks.d', 'notes.txt'), 'x')
-      assert.deepEqual(readSmartRows(file).map(r => r.at), [3, 5, 9])
-      assert.deepEqual(readSmartRows(file, 2).map(r => r.at), [5, 9])
+      assert.deepEqual((await readSmartRows(file)).map(r => r.at), [3, 5, 9])
+      assert.deepEqual((await readSmartRows(file, 2)).map(r => r.at), [5, 9])
+      // Kept between two reads until a file changes, and only the files that can hold one of the newest rows are opened.
+      const opened: string[] = [], open = fs.openSync
+      t.mock.method(realFs, 'openSync', ((f: string, ...a: [string]) => { opened.push(path.basename(f)); return open(f, ...a) }) as typeof open)
+      await readSmartRows(file)
+      assert.equal(opened.length, 0)
+      const day = (f: string, n: number) => fs.utimesSync(path.join(dir, 'smart-picks.d', f), new Date(n * 86_400_000), new Date(n * 86_400_000))
+      mod('s2-role.jsonl', pick({ at: 20 * 86_400_000, kind: 'role', key: 'role:20' })); day('s2-role.jsonl', 20)
+      mod('s3-role.jsonl', pick({ at: 10 * 86_400_000, kind: 'role', key: 'role:10' })); day('s3-role.jsonl', 10)
+      assert.equal((await readSmartRows(file, 1, 21 * 86_400_000)).length, 1)
+      assert.ok(!opened.includes('s3-role.jsonl'), opened.join(' '))
+      for (const f of ['s2-role.jsonl', 's3-role.jsonl']) fs.rmSync(path.join(dir, 'smart-picks.d', f))
       const old = new Date(Date.now() - 61 * 86_400_000)
       fs.utimesSync(path.join(dir, 'smart-picks.d', 's1-role.jsonl'), old, old)
-      assert.deepEqual(readSmartRows(file).map(r => r.at), [3, 5])
+      assert.deepEqual((await readSmartRows(file)).map(r => r.at), [3, 5])
     } finally { fs.rmSync(dir, { recursive: true, force: true }) }
   })
 })

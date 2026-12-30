@@ -19,6 +19,7 @@ import { HOOK_TIMEOUT_S, HOOK_EXIT_MS, HOOK_FORWARD_TIMEOUT_MS, WORKSPACE_HASH_L
 import { createLogger } from './logger'
 import { hub } from './hub/hub-service'
 import { editor } from './editor'
+import { replaceFile } from './fs-utils'
 
 const log = createLogger('Discovery')
 
@@ -39,7 +40,7 @@ function resolveNodePath(): string {
   if (cachedNodePath) return cachedNodePath
   try {
     const cmd = process.platform === 'win32' ? 'where node' : 'command -v node'
-    const result = execSync(cmd, { encoding: 'utf8', timeout: 3000 }).trim()
+    const result = execSync(cmd, { encoding: 'utf8', timeout: 3000, windowsHide: true }).trim()
     // `where` on Windows may return multiple lines, use the first
     const firstLine = result.split(/\r?\n/)[0].trim()
     if (firstLine) {
@@ -143,7 +144,7 @@ export function ensureHookScript(): void {
   // `node hook.js` never reads a truncated/empty file during updates.
   const tmpPath = HOOK_SCRIPT_PATH + `.${process.pid}.tmp`
   fs.writeFileSync(tmpPath, script, { mode: 0o755 })
-  fs.renameSync(tmpPath, HOOK_SCRIPT_PATH)
+  replaceFile(tmpPath, HOOK_SCRIPT_PATH)
   log.info(`Installed hook script → ${HOOK_SCRIPT_PATH}`)
 }
 

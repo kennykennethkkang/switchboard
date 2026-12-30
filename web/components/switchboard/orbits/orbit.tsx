@@ -216,13 +216,15 @@ function draw(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, no
   // Narrow, the names hang under the bubbles, so the bottom one needs room above the legend.
   const lift = (rows.length - 1) * 16 + (under ? 20 : 0)
   const m = Math.min(w, h - lift), live = c.state === 'working', finished = c.state === 'done', needs = c.state === 'needs-you'
+  // A phone on its side can leave no room for a ring; a bubble's inner circles need a radius above 0.
+  if (m < 60) { S.hits.clear(); return }
   const dim = tw('dim', c.state === 'idle' ? 0.45 : 1, TW.color)
   const fin = almostDone(c.progress) ? C.teal : C.green
   const wWork = tw('work', live ? 1 : 0, TW.color), wNeed = tw('need', needs ? 1 : 0, TW.color), wFin = tw('fin', finished ? 1 : 0, TW.color)
   const dots = gridPattern(ctx, d, C.hair)
   if (dots) { ctx.fillStyle = dots; ctx.fillRect(0, 0, w, h) }
 
-  const cx = snap(w * 0.5), cy = snap((h - lift) * 0.5), R = m * 0.32, rr = m * 0.07, lr = m * 0.11, sr = Math.max(7, rr * 0.34)
+  const cx = snap(w * 0.5), cy = snap((h - lift) * 0.5), R = m * 0.32, rr = Math.max(6, m * 0.07), lr = m * 0.11, sr = Math.max(7, rr * 0.34)
   // The orbit: round 1.5px dots, 7px apart.
   ctx.setLineDash([0, 7]); ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.strokeStyle = rgba(C.ash, 0.6 * dim); ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([])
   const lead = { x: cx, y: cy }, you = { x: snap(cx - R * 1.55), y: snap(cy - R * 0.62) }, done = { x: snap(w - 44), y: snap(h - 18) }

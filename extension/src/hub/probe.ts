@@ -9,6 +9,7 @@ import * as path from 'path'
 import { writeJsonAtomic } from '../fs-utils'
 import { PROBE_AT, PROBE_MODEL, PROBE_V, probedPairs, probeFile, probeKey, readGraph, seedsOf, typedPairs, type GraphNode, type MemoryGraph, type ProbeVerdict } from './graph'
 import { JEV } from './picker'
+import { PYTHON } from './windows'
 import type { HubState } from './types'
 
 // shortcut: at most this many new pairs judged per run; the cache fills the rest over later runs.
@@ -44,8 +45,8 @@ export async function probePairs(graph: MemoryGraph, queries: string[] = []): Pr
 }
 
 export type Ask = (preset: string, input: string) => Promise<string | undefined>
-const viaJev: Ask = (preset, input) => new Promise(done => execFile('python3', [JEV, 'ask', '--preset', preset, '--input', input, '--concurrency', '8', '--max-chars', '3000'],
-  { timeout: 10 * 60_000, maxBuffer: 16 << 20 }, (err, out) => done(err ? undefined : String(out))))
+const viaJev: Ask = (preset, input) => new Promise(done => execFile(PYTHON, [JEV, 'ask', '--preset', preset, '--input', input, '--concurrency', '8', '--max-chars', '3000'],
+  { timeout: 10 * 60_000, maxBuffer: 16 << 20, windowsHide: true }, (err, out) => done(err ? undefined : String(out))))
 const side = (n: GraphNode) => `${n.label}: ${n.description ?? ''}\n\n${n.text ?? ''}`
 
 /** Judges the pairs it has no verdict for, keeps verdicts only for pairs still found, and says what it found. */

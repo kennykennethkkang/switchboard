@@ -33,7 +33,7 @@ function excludeLine(project: string, line: string): void {
   let exclude = path.join(git, 'info', 'exclude')
   // A worktree's .git is a file; git knows where its exclude lives.
   if (!st.isDirectory()) {
-    const r = spawnSync('git', ['rev-parse', '--git-path', 'info/exclude'], { cwd: project, encoding: 'utf8', timeout: 10_000 })
+    const r = spawnSync('git', ['rev-parse', '--git-path', 'info/exclude'], { cwd: project, encoding: 'utf8', timeout: 10_000, windowsHide: true })
     if (r.status !== 0 || !r.stdout.trim()) return
     exclude = path.resolve(project, r.stdout.trim())
   }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
-import { applyStarts, hideSecrets, hasKey, sharedRecord, applyPrompt, ensureWorkbench, listChanges, listSuggestions, skipAction, undoChange, WORKBENCH_NOTE } from '../src/hub/adjustments'
+import { applyStarts, hideSecrets, hasKey, sharedRecord, skillKey, applyPrompt, ensureWorkbench, listChanges, listSuggestions, skipAction, undoChange, WORKBENCH_NOTE } from '../src/hub/adjustments'
 import type { Change, ReportAction } from '../src/hub/types'
 
 const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'sb-adjust-test-'))
@@ -134,9 +134,15 @@ it('a synced change record leaves its commands and output here, and one that nam
   assert.equal(sharedRecord('not json'), undefined)
 })
 
+it('skillKey: a value written out in a skill is a key, code and notes that name one are not', () => {
+  const hex = '0a1b2c3d'.repeat(4), word = 'hunter' + '2222x'
+  for (const [f, t] of [['config.json', `{"api_key": "${hex}"}`], ['config.json', `{"password": "${word}"}`], ['auth.toml', `token = "${word}"`], ['env.txt', `X_API_KEY=${hex}`], ['run.sh', `curl -H "Authorization: Bearer ${hex}" x`], ['run.sh', `curl https://kenny:${word}@x.com`], ['run.sh', `set -e\nexport API_KEY=${hex}\n`], ['a.py', `API_KEY = "${hex}"`], ['a.ts', `const token = '${hex}'`], ['SKILL.md', 'sk-' + 'aB3d'.repeat(9)]]) assert.ok(skillKey(t, f), `${f} ${t}`)
+  for (const [f, t] of [['a.py', 'api_key = os.environ["OPENROUTER_API_KEY"]'], ['a.py', 'def ask(token: str, api_key=None):\n  password = getpass()'], ['a.ts', 'const token = await session.accessToken'], ['a.mjs', 'headers: { Authorization: `Bearer ${process.env.API_TOKEN_NAME}` }'], ['run.sh', 'API_KEY="$1"\nTOKEN=$(cat "$HOME/key")'], ['SKILL.md', 'token: the word people type'], ['tokens.css', '--token: 12px']]) assert.ok(!skillKey(t, f), `${f} ${t}`)
+})
+
 it('hasKey knows the key shapes, not prose about them', () => {
   const x = 'x1Y2'.repeat(9)
-  for (const s of ['AIza' + x, 'sk_live_' + x, 'npm' + '_' + x, 'hf' + '_' + x, 'glpat' + '-' + x, 'https://hooks.slack.com/services/T0/B0/' + x, 'sk-' + x]) assert.ok(hasKey(s), s)
+  for (const s of ['AIza' + x, 'sk_live_' + x, 'npm' + '_' + x, 'hf' + '_' + x, 'glpat' + '-' + x, 'https://hooks.slack.com/services/T0/B0/' + x, 'sk-' + x, 'sk-or-v1-' + '0a1b2c3d'.repeat(8)]) assert.ok(hasKey(s), s)
   for (const s of ['DB_PASSWORD=hunter2222', 'login is kenny, password: hunter2222', 'curl https://kenny:hunter22@x.com']) assert.ok(hasKey([{ note: s }]), s)
   assert.ok(hasKey({ words: { 'wifi password': 'hunter2222' } }))
   for (const s of ['A token saver, and a secret check for the password page', 'https://notion.so/Page-' + '0a1b2c3d'.repeat(4), 'commit ' + 'ab12c'.repeat(8)]) assert.ok(!hasKey([{ note: s }]), s)

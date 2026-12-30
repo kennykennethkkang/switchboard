@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { ShipRepo, ShipTree } from './hub-types'
-import { isShipId, repoLine, shipCount, shipOf, shipPick, shipRows, treeLine, treeState } from './ship-list'
+import { isShipId, ownBranchText, repoLine, shipCount, shipOf, shipPick, shipRows, treeLine, treeState } from './ship-list'
 
 const tree = (repo: string, name: string, p: Partial<ShipTree> = {}): ShipTree => ({ id: `${repo}/.claude/worktrees/${name}`, name, branch: `worktree-${name}`, files: 1, commits: 0, live: false, ...p })
 const repo = (id: string, p: Partial<ShipRepo> = {}): ShipRepo => ({ id, name: id.split('/').pop()!, branch: 'main', files: 0, ahead: 0, behind: 0, auto: true, trees: [], ...p })
@@ -38,6 +38,13 @@ test('the pick holds, a merged worktree falls back to its repo, and no chat is n
 
 test('a path is a Ship target, a chat id is not', () => {
   assert.deepEqual(['/g/app', 'C:\\g\\app', 'd-tree', '4d95974e-c432'].map(isShipId), [true, true, false, false])
+})
+
+test('the Own branch switch says where the work lands and what it starts without', () => {
+  assert.equal(ownBranchText(true, repo('/g/a')), 'It merges into main by itself once the chat ends and the checks pass.')
+  assert.equal(ownBranchText(true, repo('/g/a', { auto: false, files: 2 })), 'Nothing reaches main until you press Merge. It starts from the last commit, without the 2 changed files in the project.')
+  assert.equal(ownBranchText(true), 'It merges into your branch by itself once the chat ends and the checks pass.')
+  assert.equal(ownBranchText(false, repo('/g/a')), 'Works right on main, beside your other chats.')
 })
 
 test('what a repo and a worktree say', () => {

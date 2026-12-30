@@ -222,7 +222,7 @@ export function GitPanel({ repo, sessionId, cwd, chat, commit, isVSCode, send, s
               </span>
               <button type="button" className="hub-link" style={{ padding: '2px 4px', fontSize: 12 }} aria-expanded={picking} onClick={() => setPicking(!picking)}>{picking ? 'Done picking' : 'Pick files'}</button>
             </div>
-            {picking && <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--hub-ash)' }}>
+            {picking && <label className="hub-check" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--hub-ash)' }}>
               <input type="checkbox" checked={all} ref={el => { if (el) el.indeterminate = !all && checked.length > 0 }}
                 onChange={() => setToggled(new Set(r.files.filter(f => (ship ? ship.has(f.path) : true) === all).map(f => f.path)))} />
               {checked.length} of {plural(r.files.length, 'file')} checked

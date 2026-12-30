@@ -14,6 +14,7 @@ import { writeJsonAtomic } from '../fs-utils'
 import { JEV } from './picker'
 import { localOnly } from './test-lab'
 import { ownWords } from './smart-pick'
+import { PYTHON } from './windows'
 import type { ChatProfile, Installed, SmartRecord } from './types'
 import type { HubService } from './hub-service'
 import { ALWAYS, CLOSE_OUT, FLAGGED, GATED, onDemandExtras, PROFILES, toolInventory, cleanProfile, defaultProfile, readProfiles, saveProfile } from './tools'
@@ -185,8 +186,8 @@ const viaJev: JevAsk = memoAsk(async (task, items) => {
     fs.writeFileSync(path.join(dir, 'preset.json'), JSON.stringify({ ...PRESET, questions }))
     fs.writeFileSync(path.join(dir, 'items.json'), JSON.stringify([{ _id: '0', task: task.slice(0, 1500) }]))
     // No Keychain read here: jev.py looks its own key up inside the time limit.
-    const out = await new Promise<string | undefined>(done => execFile('python3', [JEV, 'ask', '--preset', path.join(dir, 'preset.json'), '--input', path.join(dir, 'items.json'), '--timeout', '3'],
-      { timeout: JEV_MS, maxBuffer: 4 << 20, env: process.env }, (err, o) => done(err ? undefined : String(o))))
+    const out = await new Promise<string | undefined>(done => execFile(PYTHON, [JEV, 'ask', '--preset', path.join(dir, 'preset.json'), '--input', path.join(dir, 'items.json'), '--timeout', '3'],
+      { timeout: JEV_MS, maxBuffer: 4 << 20, env: process.env, windowsHide: true }, (err, o) => done(err ? undefined : String(o))))
     const res: Record<string, number> = {}
     for (const line of out?.split('\n') ?? []) {
       try {

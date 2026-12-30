@@ -66,7 +66,7 @@ function contextVscode(_context: vscode.ExtensionContext): typeof vscode {
 }
 
 function git(repo: string, args: string[]): string {
-  return execFileSync('git', args, { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 30_000 }).trim()
+  return execFileSync('git', args, { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 30_000, windowsHide: true }).trim()
 }
 
 function syncClaudeMods(): void {
@@ -93,9 +93,9 @@ function syncClaudeMods(): void {
     const before = git(repo, ['rev-parse', 'HEAD'])
     git(repo, ['pull', '--ff-only', 'origin', branch])
     const changed = git(repo, ['diff', '--name-only', `${before}..HEAD`]).split('\n')
-    const setup = path.join(repo, 'kit', 'setup.mjs')
-    if (changed.includes('kit/rules.md')) execFileSync(process.execPath, [setup, '--rules-only'], { cwd: repo, stdio: 'ignore' })
-    if (changed.some(file => file.startsWith('kit/agents/'))) execFileSync(process.execPath, [setup, '--agents-only'], { cwd: repo, stdio: 'ignore' })
+    const setup = (flag: string) => execFileSync(process.execPath, [path.join(repo, 'kit', 'setup.mjs'), flag], { cwd: repo, stdio: 'ignore', windowsHide: true, env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } })
+    if (changed.some(file => file === 'kit/rules.md' || file.startsWith('kit/rules/'))) setup('--rules-only')
+    if (changed.some(file => file.startsWith('kit/agents/'))) setup('--agents-only')
   } catch (err) { log.warn('claude-mods update failed:', err) }
 }
 

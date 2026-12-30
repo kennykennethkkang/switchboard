@@ -50,6 +50,7 @@ test('a prompt after /clear or /new ties the terminal to the new session and end
   assert.ok(codexExited.has(old))
   assert.equal(record().sessionId, next)
   assert.ok(!openCodexFolders()!.some(o => o.sessionId === old))
+  assert.ok(openCodexFolders()!.some(o => o.sessionId === next && o.pid === process.pid))
   assert.equal(closeCodexChat(old), false)
 })
 

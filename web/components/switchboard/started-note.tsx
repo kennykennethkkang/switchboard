@@ -36,6 +36,9 @@ export function StartedNote({ start, fresh, problem, onShow, onClose }: { start:
   const all = fresh.length >= start.n
   const doneAt = useRef<number>(undefined)
   if (all) doneAt.current ??= Date.now()
+  // The page keeps one problem, and the next failed read replaces it.
+  const why = useRef(problem)
+  if (problem) why.current = problem
   const close = () => {
     if (box.current?.contains(document.activeElement)) (freshCard() ?? document.getElementById('hub-main'))?.focus({ preventScroll: true })
     onClose()
@@ -58,7 +61,7 @@ export function StartedNote({ start, fresh, problem, onShow, onClose }: { start:
   const names = fresh.map(c => c.name || 'New chat')
   return (
     <div ref={box} className="hub-started" role="group" aria-label="New chat" tabIndex={-1} data-ok={all || undefined}>
-      <span role="status">{problem ? `Not started: ${problem}` : startText(start, names, now)}</span>
+      <span role="status">{startText(start, names, now, why.current)}</span>
       {fresh[0] && <button type="button" className="hub-btn sm" onClick={() => onShow(fresh[0].sessionId)}>Show it</button>}
       <button type="button" className="hub-btn icon sm" aria-label="Close" onClick={close}>
         <svg aria-hidden width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M3 3l8 8M11 3l-8 8" /></svg>

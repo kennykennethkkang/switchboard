@@ -1,16 +1,17 @@
 /**
  * The stuck check's reads: one ps for every chat, job output file times, and the transcript lines that say a job ended.
- * hub-panel.ts calls sampleStuck every 30 s while a chat works, and stopStuck for Stop process.
+ * hub-panel.ts calls sampleStuck every 30 s while a chat works, and stopStuck for Stop process and for Stop on a run in Live.
  */
 import { execFile } from 'child_process'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
+import { codexRoots, isCodexCommand, type CodexPid } from './ais'
 import { hub } from './hub-service'
 import { finishedJobs } from './progress'
 import { readChats } from './sessions'
 import { listServers } from './local'
-import { STUCK, detect, newWatch, parsePs, stopTree, type Proc } from './stuck'
+import { STUCK, detect, newWatch, parsePs, stopTarget, stopTree, type Proc } from './stuck'
 import type { ChatProgress, StuckItem } from './types'
 
 const ps = (now: number) => new Promise<Proc[]>((resolve, reject) =>
@@ -100,17 +101,20 @@ export async function sampleStuck(now = Date.now()): Promise<StuckItem[]> {
 // VS Code and its helpers, never stopped whatever the tree says.
 export const EDITOR = /Visual Studio Code|Code Helper|Code - Insiders|Cursor Helper|Windsurf Helper|Antigravity Helper|VSCodium Helper|\bElectron\b/
 
-/** Stop process: only the item's own process, found again under its chat's claude with the same start time. A string is why not. */
-export async function stopStuck(sessionId: string, id: string): Promise<string | undefined> {
-  const item = hub.get().stuck?.find(i => i.id === id && i.sessionId === sessionId)
-  if (!item?.pid || item.started === undefined) return 'that item has no process to stop'
+// A Codex started by hand runs the commands of every such chat in one server.
+const codexServer = (command: string) => isCodexCommand(command) && /\sapp-server\b/.test(command)
+
+/** Stops only the process the id names, found again under its chat's claude or Codex (codex: the recorded ones) with the same start time. A string is why not. */
+export async function stopStuck(sessionId: string, id: string, codex: CodexPid[] = []): Promise<string | undefined> {
+  const target = stopTarget(hub.get(), sessionId, id)
+  if (!target) return 'there is no process left to stop'
   // Read fresh: the cached chat row may be minutes old and its pid reused.
-  const chats = await readChats().catch(() => [])
+  const [claude, procs, servers] = await Promise.all([readChats().catch(() => []), ps(Date.now()), listServers(true).catch(() => [])])
+  const chats = [...claude, ...codexRoots(hub.get().chats.filter(c => c.ai === 'codex'), codex, procs)]
   const chat = chats.find(c => c.sessionId === sessionId && c.live)
-  if (!chat) return 'that chat is not running'
-  const [procs, servers] = await Promise.all([ps(Date.now()), listServers(true).catch(() => [])])
-  const guard = new Set([process.pid, process.ppid, ...chats.map(c => c.pid), ...servers.filter(s => s.port === 3000).map(s => s.pid), ...procs.filter(p => EDITOR.test(p.command)).map(p => p.pid)])
-  const r = await stopTree({ pid: item.pid, start: item.started }, chat.pid, guard, {
+  if (!chat?.pid) return 'that chat is not running'
+  const guard = new Set([process.pid, process.ppid, ...chats.map(c => c.pid), ...servers.filter(s => s.port === 3000).map(s => s.pid), ...procs.filter(p => EDITOR.test(p.command) || codexServer(p.command)).map(p => p.pid)])
+  const r = await stopTree(target, chat.pid, guard, {
     list: () => ps(Date.now()),
     kill: (pid, sig) => process.kill(pid, sig),
     wait: ms => new Promise(resolve => setTimeout(resolve, ms)),

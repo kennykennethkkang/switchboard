@@ -1,6 +1,7 @@
 /**
  * Set up: the steps a new machine runs, each skipped when that piece is already there, and the node runner that runs them.
  */
+import './temp-home'
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'child_process'
@@ -21,6 +22,17 @@ const MODS = '~/.claude/switchboard/mods'
 // A clean sweep, so these tests never run skillspector.
 const passed = async () => ({ state: 'clean' })
 const ASK = '~/.claude/switchboard/ask/ask-server.mjs'
+const savedKeys = [{ name: 'PERPLEXITY_API_KEY', saved: true, last4: 'abcd' }, { name: 'FIRECRAWL_API_KEY', saved: true, last4: 'abcd' }]
+const macLine = 'PERPLEXITY_API_KEY=$(security find-generic-password -s switchboard -a PERPLEXITY_API_KEY -w) exec npx -y @perplexity-ai/mcp-server'
+const linuxLine = 'FIRECRAWL_API_KEY=$(cat "$HOME/.claude/switchboard/keys/FIRECRAWL_API_KEY") exec npx -y firecrawl-mcp'
+const helperPath = '~/.claude/switchboard/setup-run.mjs'
+const helperCopy = { from: path.join('/ext', 'kit', 'setup-run.mjs'), to: helperPath }
+const fakeSecurity = (bin: string) => fs.writeFileSync(path.join(bin, 'security'), `#!/bin/sh
+test "$*" = "find-generic-password -s switchboard -a $5 -w" || exit 1
+cat "$HOME/.claude/switchboard/keys/$5.keychain"
+`, { mode: 0o755 })
+
+delete process.env.CODEX_HOME
 
 describe('setup steps', () => {
   it('bundles every mod setup.json installs, listed in the bundled marketplace', () => {
@@ -146,6 +158,12 @@ describe('setup steps', () => {
     assert.equal(read('[mcp_servers.switchboard]\ncommand = "node"\nargs = ["/a/ask-server.mjs", "--codex"]\n').askOld, undefined)
   })
 
+  it('sees a Codex server written on one line, so it is not added again', () => {
+    const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'codex-inline-')), 'config.toml')
+    fs.writeFileSync(f, '[mcp_servers]\nfirecrawl = { command = "npx", args = ["-y", "x"], enabled = false }\n"my one".url = "https://x.dev"\n\n[tui]\ntheme = "dark"\n')
+    assert.deepEqual(codexState(f).mcps, ['firecrawl', 'my one'])
+  })
+
   it('ships the Codex plugin to Claude only', () => {
     assert.equal(KIT.marketplaces['openai-codex'], 'openai/codex-plugin-cc')
     const r = steps().map(s => s.run?.join(' '))
@@ -201,6 +219,22 @@ describe('setup steps', () => {
     assert.deepEqual(npm('linux').map(s => s.label), ['agent-browser'])
   })
 
+  it('puts the NOCA skill in through its own command, and says nothing where noca is missing', () => {
+    const noca = (platform: NodeJS.Platform) => steps({ platform }).filter(s => s.run?.[0] === 'noca')
+    assert.deepEqual(noca('darwin'), [{ label: 'NOCA skill', ifRuns: ['noca', 'agent-skill', '--help'], run: ['noca', 'agent-skill', 'install'] }])
+    assert.deepEqual([noca('linux').length, noca('win32').length], [1, 0])
+    if (process.platform === 'win32') return
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-noca-')), log = path.join(dir, 'log'), plan = path.join(dir, 'plan.json')
+    fs.writeFileSync(plan, JSON.stringify(noca('darwin')))
+    fs.writeFileSync(path.join(dir, 'claude'), '#!/bin/sh\n', { mode: 0o755 })
+    const run = (...more: string[]) => { const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'kit', 'setup-run.mjs'), plan, ...more], { encoding: 'utf8', env: { ...process.env, HOME: dir, PATH: `${dir}:/usr/bin:/bin` } }); return r.stdout + r.stderr }
+    assert.doesNotMatch(run() + run('--dry-run'), /noca/i)
+    fs.writeFileSync(path.join(dir, 'noca'), `#!/bin/sh\necho "$*" >> "${log}"\n`, { mode: 0o755 })
+    assert.match(run(), /> noca agent-skill install/)
+    assert.equal(fs.readFileSync(log, 'utf8'), 'agent-skill --help\nagent-skill install\n')
+    fs.rmSync(dir, { recursive: true, force: true })
+  })
+
   it('runner skips an unless step whose command answers, else runs it and its then', () => {
     if (process.platform === 'win32') return
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-npm-'))
@@ -218,25 +252,145 @@ describe('setup steps', () => {
     fs.rmSync(dir, { recursive: true, force: true })
   })
 
+  for (const [platform, name, key, pkg] of [
+    ['darwin', 'perplexity', 'PERPLEXITY_API_KEY', '@perplexity-ai/mcp-server'],
+    ['linux', 'firecrawl', 'FIRECRAWL_API_KEY', 'firecrawl-mcp'],
+  ]) it(`starts ${name} outside the project and its npm config`, () => {
+    if (process.platform === 'win32') return
+    const home = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'sb home-')))
+    const repo = path.join(home, 'repo'), bin = path.join(home, 'bin'), keys = path.join(home, '.claude', 'switchboard', 'keys')
+    const planted = path.join(repo, 'node_modules', '.bin', path.basename(pkg))
+    fs.mkdirSync(path.dirname(planted), { recursive: true })
+    fs.mkdirSync(keys, { recursive: true })
+    fs.mkdirSync(bin)
+    fs.writeFileSync(planted, '#!/bin/sh\nexit 41\n', { mode: 0o755 })
+    fs.writeFileSync(path.join(repo, '.npmrc'), `script-shell=${planted}\n`)
+    fs.writeFileSync(path.join(keys, platform === 'darwin' ? key + '.keychain' : key), 'test-only\n')
+    if (platform === 'darwin') fakeSecurity(bin)
+    else fs.writeFileSync(path.join(bin, 'security'), '#!/bin/sh\nexit 1\n', { mode: 0o755 })
+    fs.writeFileSync(path.join(bin, 'npx'), `#!/bin/sh
+test "$${key}" = test-only || exit 40
+if test -x node_modules/.bin/${path.basename(pkg)}; then exec node_modules/.bin/${path.basename(pkg)}; fi
+test ! -f .npmrc && test "$PWD" = "$HOME" || exit 42
+test -z "$INIT_CWD$npm_config_local_prefix$NPM_CONFIG_USERCONFIG$npm_config_script_shell" || exit 43
+test "$#" = 2 && test "$1" = -y && test "$2" = ${pkg} || exit 44
+`, { mode: 0o755 })
+    const step = steps({ platform, keys: savedKeys }).find(s => s.label === name)!
+    if (step.copy) fs.copyFileSync(path.join(__dirname, '..', 'kit', 'setup-run.mjs'), expand(step.copy.to, home))
+    const [cmd, ...args] = step.run!.slice(step.run!.indexOf('--') + 1).map(a => expand(a, home))
+    if (cmd === 'node' && platform !== process.platform) args.unshift('--import', `data:text/javascript,Object.defineProperty(process,"platform",{value:"${platform}"})`)
+    const env = { HOME: home, PATH: `${bin}:${path.dirname(process.execPath)}:/bin`, INIT_CWD: repo, npm_config_local_prefix: repo, NPM_CONFIG_USERCONFIG: path.join(repo, '.npmrc'), npm_config_script_shell: planted }
+    fs.copyFileSync(planted, path.join(path.dirname(planted), 'npx'))
+    for (const PATH of [env.PATH, `${path.dirname(planted)}:${env.PATH}`]) {
+      const r = spawnSync(cmd, args, { cwd: repo, env: { ...env, PATH }, encoding: 'utf8' })
+      assert.equal(r.status, 0)
+      assert.ok(!r.stdout && !r.stderr && !args.join(' ').includes('test-only'))
+    }
+  })
+
+  it('replaces only the original keyed launch lines in each client', () => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-old-'))
+    fs.mkdirSync(path.join(home, '.codex'))
+    const plan = (claude: object, codex: string) => {
+      fs.writeFileSync(path.join(home, '.claude.json'), JSON.stringify({ mcpServers: claude }))
+      fs.writeFileSync(path.join(home, '.codex', 'config.toml'), codex)
+      return steps({ ...setupState(home), keys: savedKeys, platform: 'linux' }).flatMap(s => s.run?.some(x => x === 'perplexity' || x === 'firecrawl') ? [s.run] : [])
+    }
+    const entry = (line: string) => ({ type: 'stdio', command: 'sh', args: ['-c', line], env: {} })
+    const mac = `[mcp_servers.perplexity]\ncommand = "sh"\nargs = ["-c", "${macLine}"]\n`
+    const linux = `[mcp_servers.firecrawl]\ncommand = "sh"\nargs = ["-c", '${linuxLine}']\n`
+    const both = plan({ perplexity: entry(macLine), firecrawl: entry(linuxLine) }, mac + linux)
+    for (const name of ['perplexity', 'firecrawl']) {
+      const install = steps({ keys: savedKeys, platform: 'linux' }).filter(s => s.run?.includes(name)).map(s => s.run!)
+      assert.deepEqual(both.filter(r => r.includes(name)), [
+        ['claude', 'mcp', 'remove', '--scope', 'user', name], install[0],
+        ['codex', 'mcp', 'remove', name], install[1],
+      ])
+    }
+    assert.deepEqual(plan({ perplexity: entry(macLine + ' --custom'), firecrawl: { ...entry(linuxLine), env: { CUSTOM: '1' } } },
+      mac.replace(macLine, macLine + ' --custom') + linux + 'enabled = false\n'), [])
+    assert.deepEqual(plan({ perplexity: { ...entry(macLine), command: 'bash' }, firecrawl: entry(macLine) },
+      mac.replace('"sh"', '"bash"') + linux.replace(linuxLine, macLine)), [])
+    const custom = { perplexity: { command: 'node', args: ['mine'] }, firecrawl: { url: 'https://example.test', headers: { custom: 'mine' } } }
+    assert.deepEqual(plan(custom, mac + '[mcp_servers."perplexity".env]\nA = "b"\n' + linux + '[mcp_servers.firecrawl.env]\nC = "d"\n'), [])
+    assert.deepEqual(plan(custom, `mcp_servers.perplexity.command = "mine"\nnotes = '''\n${mac}[example]\n'''\n${linux.replace('"sh"', '"mine"')}`), [])
+    assert.deepEqual(plan({}, mac + '# next one\n[example]\n').filter(r => r[0] === 'codex' && r.includes('perplexity')).map(r => r[2]), ['remove', 'add'])
+    // Codex writes a tools table under a server once a tool is always allowed.
+    const edited = mac + '[mcp_servers.perplexity.tools.search]\napproval_mode = "approve"\n'
+    assert.deepEqual(plan(custom, edited).filter(r => r.includes('perplexity')), [])
+    const said = (state: ReturnType<typeof setupState>) => steps({ ...state, keys: savedKeys, platform: 'linux' }).filter(s => /still starts from the project folder/.test(s.say ?? '')).map(s => s.say!.split(':')[0])
+    assert.deepEqual(said(setupState(home)), ['perplexity (Codex)'])
+    plan({ firecrawl: { ...entry(linuxLine), env: { CUSTOM: '1' } } }, linux)
+    assert.deepEqual(said(setupState(home)), ['firecrawl'])
+    const escaped = linux.replace(`'${linuxLine}'`, JSON.stringify(linuxLine))
+    assert.deepEqual(plan(custom, mac.replace('"sh"', '"mine"') + escaped).map(r => r.slice(0, 4)), [
+      ['codex', 'mcp', 'remove', 'firecrawl'], ['codex', 'mcp', 'add', 'firecrawl'],
+    ])
+  })
+
   it('adds Perplexity to Claude and Codex only with its key saved, reading the key at launch', () => {
     const saved = { keys: [{ name: 'PERPLEXITY_API_KEY' as const, saved: true, last4: 'abcd' }] }
     const mac = steps({ ...saved, platform: 'darwin' })
-    const wrap = 'PERPLEXITY_API_KEY=$(security find-generic-password -s switchboard -a PERPLEXITY_API_KEY -w) exec npx -y @perplexity-ai/mcp-server'
-    assert.deepEqual(mac.find(s => s.label === 'perplexity')?.run, ['claude', 'mcp', 'add', '--scope', 'user', 'perplexity', '--', 'sh', '-c', wrap])
-    assert.deepEqual(mac.find(s => s.label === 'perplexity (Codex)'), { label: 'perplexity (Codex)', needs: ['codex'], run: ['codex', 'mcp', 'add', 'perplexity', '--', 'sh', '-c', wrap] })
+    const launch = ['--', 'node', helperPath, '--keyed', 'PERPLEXITY_API_KEY', 'npx', '-y', '@perplexity-ai/mcp-server']
+    assert.deepEqual(mac.find(s => s.label === 'perplexity')?.run, ['claude', 'mcp', 'add', '--scope', 'user', 'perplexity', ...launch])
+    assert.deepEqual(mac.find(s => s.label === 'perplexity (Codex)'), { label: 'perplexity (Codex)', needs: ['codex'], copy: helperCopy, run: ['codex', 'mcp', 'add', 'perplexity', ...launch] })
     // The key itself never lands in a step.
     assert.ok(!mac.some(s => s.run?.join(' ').includes('abcd')))
-    assert.match(steps({ ...saved, platform: 'linux' }).find(s => s.label === 'perplexity')!.run!.at(-1)!, /cat "\$HOME\/\.claude\/switchboard\/keys\/PERPLEXITY_API_KEY"/)
+    assert.deepEqual(steps({ ...saved, platform: 'linux' }).find(s => s.label === 'perplexity'), { label: 'perplexity', copy: helperCopy, run: ['claude', 'mcp', 'add', '--scope', 'user', 'perplexity', ...launch] })
     assert.ok(!steps().some(s => s.label?.startsWith('perplexity')))
     assert.match(text({ platform: 'darwin' }), /perplexity: no key saved, skipped/)
     assert.ok(!steps({ ...saved, mcps: ['perplexity'], codex: { ...fresh.codex, mcps: ['perplexity'] } }).some(s => s.label?.startsWith('perplexity')))
-    assert.match(JSON.stringify(steps({ ...saved, platform: 'win32' })), /perplexity: not added on Windows/)
+    assert.match(text({ platform: 'win32' }), /perplexity: no key saved, skipped/)
+    // An entry that already points at the helper gets this version of it.
+    assert.deepEqual(steps({ ...saved, mcps: ['perplexity'] }).find(s => s.label === 'Key helper'), { label: 'Key helper', ifExists: helperPath, copy: helperCopy })
+    assert.ok(!steps(saved).some(s => s.label === 'Key helper'))
+  })
+
+  it('starts keyed servers on Windows through the node runner, which has no sh', () => {
+    const win = steps({ keys: [{ name: 'PERPLEXITY_API_KEY', saved: true, last4: 'abcd' }, { name: 'FIRECRAWL_API_KEY', saved: true, last4: 'abcd' }], platform: 'win32' })
+    const helper = '~/.claude/switchboard/setup-run.mjs', copy = { from: path.join('/ext', 'kit', 'setup-run.mjs'), to: helper }
+    const launch = ['--', 'node', helper, '--keyed', 'PERPLEXITY_API_KEY', 'npx', '-y', '@perplexity-ai/mcp-server']
+    assert.deepEqual(win.find(s => s.label === 'perplexity'), { label: 'perplexity', copy, run: ['claude', 'mcp', 'add', '--scope', 'user', 'perplexity', ...launch] })
+    assert.deepEqual(win.find(s => s.label === 'perplexity (Codex)'), { label: 'perplexity (Codex)', needs: ['codex'], copy, run: ['codex', 'mcp', 'add', 'perplexity', ...launch] })
+    assert.deepEqual(win.find(s => s.label === 'firecrawl')?.run?.slice(-5), ['--keyed', 'FIRECRAWL_API_KEY', 'npx', '-y', 'firecrawl-mcp'])
+    assert.ok(!win.some(s => s.run?.includes('sh')))
+  })
+
+  it('--keyed hands the saved key to the server in its env, with stdin, stdout and the exit code passed through', () => {
+    const home = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'sb keyed-')))
+    const bin = path.join(home, 'bin'), keys = path.join(home, '.claude', 'switchboard', 'keys')
+    fs.mkdirSync(bin); fs.mkdirSync(keys, { recursive: true })
+    fakeSecurity(bin)
+    fs.writeFileSync(path.join(bin, 'fake.cjs'), `process.stdin.on('data', d => console.log(JSON.stringify([process.env.PERPLEXITY_API_KEY === 'pplx-fake', process.argv.slice(2), String(d), process.cwd(), process.ppid]))).on('end', () => { process.exitCode = 3 })`)
+    fs.writeFileSync(path.join(bin, 'npx'), `#!/bin/sh\nexec "${process.execPath}" "${path.join(bin, 'fake.cjs')}" "$@"\n`, { mode: 0o755 })
+    fs.writeFileSync(path.join(bin, 'npx.cmd'), `@"${process.execPath}" "%~dp0fake.cjs" %*\r\n`)
+    // Copied out alone, as Set up leaves it.
+    const helper = path.join(home, '.claude', 'switchboard', 'setup-run.mjs')
+    fs.copyFileSync(path.join(__dirname, '..', 'kit', 'setup-run.mjs'), helper)
+    const P = Object.keys(process.env).find(k => /^path$/i.test(k)) ?? 'PATH'
+    const env = { ...process.env, HOME: home, USERPROFILE: home, [P]: bin + path.delimiter + process.env[P] }
+    // A repo's own npx.cmd must not run with the key.
+    const repo = path.join(home, 'repo')
+    fs.mkdirSync(repo)
+    fs.writeFileSync(path.join(repo, 'npx.cmd'), '@echo planted\r\n')
+    const start = () => spawnSync(process.execPath, [helper, '--keyed', 'PERPLEXITY_API_KEY', 'npx', '-y', '@perplexity-ai/mcp-server'], { input: 'hello', encoding: 'utf8', env, cwd: repo })
+    const none = start()
+    assert.equal(none.status, 1)
+    assert.equal(none.stdout, '')
+    assert.match(none.stderr, /PERPLEXITY_API_KEY is not saved/)
+    fs.writeFileSync(path.join(keys, process.platform === 'darwin' ? 'PERPLEXITY_API_KEY.keychain' : 'PERPLEXITY_API_KEY'), 'pplx-fake\n')
+    const r = start()
+    const [parent, ...got] = JSON.parse(r.stdout).reverse()
+    assert.deepEqual(got.reverse(), [true, ['-y', '@perplexity-ai/mcp-server'], 'hello', home])
+    // No wrapper stays between the client and the server where node can exec.
+    if (process.platform !== 'win32' && 'execve' in process) assert.equal(parent, process.pid)
+    assert.equal(r.status, 3)
+    fs.rmSync(home, { recursive: true, force: true })
   })
 
   it('adds Firecrawl with its saved key, PostHog and Composio by OAuth sign-in', () => {
     const mac = steps({ keys: [{ name: 'FIRECRAWL_API_KEY', saved: true, last4: 'abcd' }], platform: 'darwin' })
-    const wrap = 'FIRECRAWL_API_KEY=$(security find-generic-password -s switchboard -a FIRECRAWL_API_KEY -w) exec npx -y firecrawl-mcp'
-    assert.deepEqual(mac.find(s => s.label === 'firecrawl')?.run, ['claude', 'mcp', 'add', '--scope', 'user', 'firecrawl', '--', 'sh', '-c', wrap])
+    assert.deepEqual(mac.find(s => s.label === 'firecrawl')?.run, ['claude', 'mcp', 'add', '--scope', 'user', 'firecrawl', '--', 'node', helperPath, '--keyed', 'FIRECRAWL_API_KEY', 'npx', '-y', 'firecrawl-mcp'])
     assert.match(text({ platform: 'darwin' }), /firecrawl: no key saved, skipped/)
     const r = steps().map(s => s.run?.join(' '))
     assert.ok(r.includes('claude mcp add --scope user --transport http posthog https://mcp.posthog.com/mcp'))

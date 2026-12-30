@@ -98,6 +98,8 @@
   .board-cast dl { left: 0; bottom: calc(100% + 124px); max-width: calc(100vw - 24px); }
 }
 @keyframes bp-up { from { transform: translateY(24px); opacity: 0; } }
+/* a phone on its side: the theme name goes, so the head stays one row */
+@media (max-height: 520px) and (pointer: coarse) { .board-sub { display: none; } }
 /* Short landscape: the belt turns into a row along the top, so the note drops below it. */
 @media (max-height: 520px) { .board-note { top: 84px; max-width: calc(100% - 24px); text-align: center; } }
 /* Portrait phone: a column on the left covers the court, so the belt sits as a row over the legend. */

@@ -1,5 +1,8 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
+import * as fs from 'fs'
+import * as os from 'os'
+import * as path from 'path'
 import { withSelf } from './hub-proxy'
 import { chatSpawn, newChatHeadless } from './headless'
 import { hub } from '../../extension/src/hub/hub-service'
@@ -45,6 +48,15 @@ describe('newChatHeadless', () => {
     assert.match(runs[1].args.at(-1)!, /(^|; )codex -c check_for_update_on_startup=false$/)
     for (const ai of ['nemotron', 'codex']) assert.match(String(newChatHeadless({ path: '/u/p', ai, model: 'local:nemotron-test' }, run, '/t/tmux')), /editor window.*Nemotron/)
     assert.equal(runs.length, 2)
+    const top = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-headless-')), tree = path.join(top, '.claude', 'worktrees', 'fix')
+    try {
+      hub.set({ projects: [{ path: top, name: 'p', kind: 'repo' }] as never })
+      const at = () => { assert.equal(newChatHeadless({ path: tree }, run, '/t/tmux'), true); const a = runs.pop()!.args; return a[a.indexOf('-c') + 1] }
+      assert.equal(at(), top)
+      fs.mkdirSync(tree, { recursive: true })
+      fs.writeFileSync(path.join(tree, '.git'), 'gitdir: x')
+      assert.equal(at(), tree)
+    } finally { fs.rmSync(top, { recursive: true, force: true }); hub.set({ projects: [{ path: '/u/p', name: 'p', kind: 'repo' }] as never }) }
     assert.match(String(newChatHeadless({ path: '/u/p', ai: 'hermes' }, run, '/t/tmux')), /editor/)
   })
 })

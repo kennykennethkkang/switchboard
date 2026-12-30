@@ -1,14 +1,63 @@
+import './temp-home'
 import { describe, it, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import { execFileSync } from 'child_process'
-import { endedMerges, fixUpDue, fixUpPrompt, gitOp, mergeNote, mergeWorktrees, noteFixUp, triedLately } from '../src/hub/git'
+import { checkCommand, endedMerges, fixUpDue, fixUpPrompt, gitOp, mergeNote, mergeWorktrees, noteFixUp, pidAlive, runCheck, triedLately } from '../src/hub/git'
 import { excludeWorktrees } from '../src/hub/advanced'
 
 const sh = (cwd: string, ...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim()
 const idle = () => false
+
+describe('merge checks', () => {
+  it('keeps macOS awake for both checks and runs them directly elsewhere', () => {
+    for (const script of ['typecheck', 'test']) {
+      assert.deepEqual(checkCommand('/some path/pnpm', script, 'darwin'), ['/usr/bin/caffeinate', ['-i', '-s', '/some path/pnpm', 'run', script]])
+      assert.deepEqual(checkCommand('npm.cmd', script, 'win32'), ['npm.cmd', ['run', script]])
+      assert.deepEqual(checkCommand('yarn', script, 'linux'), ['yarn', ['run', script]])
+    }
+  })
+
+  it('stops the child of a timed out check', { skip: process.platform === 'win32' }, async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-check-'))
+    try {
+      fs.writeFileSync(path.join(dir, 'run'), `
+        const child = require('child_process').spawn(process.execPath, ['-e', 'setTimeout(() => {}, 10000)'])
+        require('fs').writeFileSync('pid', String(child.pid))
+      `)
+      const result = await runCheck(process.execPath, 'test', dir, 1500)
+      assert.equal(result.timedOut, true)
+      const pid = Number(fs.readFileSync(path.join(dir, 'pid'), 'utf8'))
+      for (let i = 0; i < 50 && pidAlive(pid); i++) await new Promise(resolve => setTimeout(resolve, 20))
+      assert.ok(!pidAlive(pid))
+    } finally { fs.rmSync(dir, { recursive: true, force: true }) }
+  })
+
+  it('ends at the limit although a helper the check left running holds its output', { skip: process.platform === 'win32' }, async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-check-'))
+    try {
+      fs.writeFileSync(path.join(dir, 'run'), `
+        const child = require('child_process').spawn('sleep', ['20'], { detached: true, stdio: 'inherit' })
+        require('fs').writeFileSync('pid', String(child.pid))
+        setTimeout(() => {}, 20000)
+      `)
+      const from = Date.now(), result = await runCheck(process.execPath, 'test', dir, 1500)
+      process.kill(Number(fs.readFileSync(path.join(dir, 'pid'), 'utf8')))
+      assert.equal(result.timedOut, true)
+      assert.ok(Date.now() - from < 15_000)
+    } finally { fs.rmSync(dir, { recursive: true, force: true }) }
+  })
+
+  it('keeps the check output limit in bytes through the wrapper', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-check-'))
+    try {
+      fs.writeFileSync(path.join(dir, 'run'), "process.stdout.write('字'.repeat(3 << 20))")
+      assert.equal((await runCheck(process.execPath, 'test', dir)).ok, false)
+    } finally { fs.rmSync(dir, { recursive: true, force: true }) }
+  })
+})
 
 describe('merge back uncommitted worktree work', () => {
   let tmp = '', main = ''
@@ -24,6 +73,17 @@ describe('merge back uncommitted worktree work', () => {
     excludeWorktrees(main)
   })
   after(() => fs.rmSync(tmp, { recursive: true, force: true }))
+
+  it('takes the work back out of main when the checks after it cannot start', async () => {
+    const wt = add('nostart')
+    fs.writeFileSync(path.join(wt, 'a.txt'), 'unchecked\n')
+    let ran = 0
+    const r = await mergeWorktrees(main, idle, async () => { if (ran++) throw new Error('spawn EMFILE'); return { ok: true, text: 'ok' } }, wt)
+    assert.match(r.text, /Kept nostart: the checks could not start \(spawn EMFILE\), undone/)
+    assert.equal(fs.readFileSync(path.join(main, 'a.txt'), 'utf8'), '1\n')
+    assert.ok(fs.existsSync(wt))
+    sh(main, 'worktree', 'remove', '--force', wt); sh(main, 'branch', '-D', 'worktree-nostart')
+  })
 
   it('folds only this worktree into main as uncommitted changes and removes it', async () => {
     const wt = add('one'), other = add('other')
@@ -41,6 +101,17 @@ describe('merge back uncommitted worktree work', () => {
     // The other idle worktree is left alone.
     assert.ok(fs.existsSync(path.join(other, 'o.txt')) && !fs.existsSync(path.join(main, 'o.txt')))
     sh(main, 'checkout', '--', 'a.txt'); fs.rmSync(path.join(main, 'new.txt'))
+  })
+
+  it('keeps the bytes of a text file that is not UTF-8, in main and in the saved patch', async () => {
+    const wt = add('latin'), cafe = Buffer.from('caf\u00e9\n', 'latin1')
+    fs.writeFileSync(path.join(wt, 'latin.txt'), cafe)
+    const r = await gitOp(wt, { op: 'merge-back', confirmed: true }, undefined, false, idle)
+    assert.equal(r.ok, true, r.text)
+    assert.deepEqual(fs.readFileSync(path.join(main, 'latin.txt')), cafe)
+    const kept = path.join(main, '.git', 'switchboard-merged'), dir = fs.readdirSync(kept).find(d => d.startsWith('latin-'))!
+    assert.ok(fs.readFileSync(path.join(kept, dir, 'work.patch')).includes(cafe))
+    fs.rmSync(path.join(main, 'latin.txt'))
   })
 
   it('takes commits and uncommitted files together, keeping the unmerged branch', async () => {
@@ -113,6 +184,7 @@ describe('merge back uncommitted worktree work', () => {
     assert.match(r.fix[0].why, /clashes with main .*same lines in a\.txt/)
     // git gives the main path with forward slashes on Windows too.
     const prompt = fixUpPrompt(r.fix[0]), at = main.split(path.sep).join('/')
+    assert.doesNotMatch(prompt, /--confirm/)
     assert.ok(prompt.includes(`both ${at}/<file> and this worktree's <file>`))
     assert.ok(prompt.includes(`every other worktree in ${at}/.claude/worktrees that still holds main's old copy`))
     assert.match(prompt, /If a chat is live in that worktree, message it the file list instead/)

@@ -16,7 +16,7 @@ import { openCmd } from './open'
 import { startHeadless } from './headless'
 import { hub } from '../../extension/src/hub/hub-service'
 import { codeLogin, deniedAs, deviceAsks, editorLive, forwardedIp, lanFor, lanGate, lanNames, lanSetCookie, liveToken, macNames, macNamesRead, phoneSecret, proxyHub, signInPage, tellWindows, uaSummary, waitPage, windows, withSelf, type Lan } from './hub-proxy'
-import { keptSecret, PANEL_SECRET, phoneServeArgs, readMacNames, tailscaleBin } from '../../extension/src/hub/lan'
+import { keptSecret, PANEL_SECRET, phoneServeArgs, readMacNames, readSecret, tailscaleBin } from '../../extension/src/hub/lan'
 
 interface ServerOptions {
   port: number
@@ -44,7 +44,16 @@ export async function startServer(options: ServerOptions) {
   const hubList = relay.hookPort ? withSelf(windows, { port: relay.hookPort, hubToken: hub.token, workspace, mtimeMs: 0, pid: process.pid }) : windows
   const stopHeadless = relay.hookPort ? startHeadless(workspace, async () => editorLive(await windows())) : () => {}
 
-  const secret = options.lan ? phoneSecret(path.join(os.homedir(), '.claude', 'switchboard', 'phone.secret')) : ''
+  // Read on each request: "Sign out all devices" puts a new one in the file, and streams the old one opened end.
+  const secretFile = path.join(os.homedir(), '.claude', 'switchboard', 'phone.secret'), streams = new Set<http.ServerResponse>()
+  let secret = options.lan ? phoneSecret(secretFile) : ''
+  const phoneKey = () => {
+    if (!options.lan) return secret
+    const now = readSecret(secretFile)
+    // A read that fails signs nobody out.
+    if (now && now !== secret) { secret = now; asks.clear(); for (const s of streams) s.destroy(); streams.clear() }
+    return secret
+  }
 
   const checkCode = codeLogin()
   const login = (res: http.ServerResponse, lan: Lan) =>
@@ -122,6 +131,7 @@ export async function startServer(options: ServerOptions) {
 
     // SSE endpoint
     if (req.url === '/events') {
+      if (lan) { streams.add(res); res.on('close', () => streams.delete(res)) }
       return relay.handleSSE(req, res)
     }
 
@@ -137,6 +147,8 @@ export async function startServer(options: ServerOptions) {
 
     // Static files (UI)
     if (req.method === 'GET') {
+      // Each open of the page starts the 30 days again, so a phone in use stays signed in.
+      if (lan && new URL(req.url ?? '/', 'http://x').pathname === '/') res.setHeader('Set-Cookie', lanSetCookie(port, lan.secret, !lan.plain))
       return serveStatic(req, res)
     }
 
@@ -151,7 +163,7 @@ export async function startServer(options: ServerOptions) {
     try {
       // A rebound name (DNS rebinding) or a proxy the app did not set up is never the Mac; without --lan there is no phone.
       const { names, plain } = lanNames(macNames(), serving)
-      const lan = lanFor(req.headers, port, secret, names, plain)
+      const lan = lanFor(req.headers, port, phoneKey(), names, plain)
       if (lan && !options.lan) { res.writeHead(403).end(); return }
       handle(lan, req, res)
     } catch { if (!res.headersSent) res.writeHead(400); res.end() }

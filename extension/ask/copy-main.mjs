@@ -1,6 +1,7 @@
 // Copies what the main checkout holds beyond this worktree's start into the worktree, and saves those copies as the base Ship
 // merges from (startTree in src/hub/git.ts), so a later edit to them in main is no clash. The worktree's own files stay.
 // Usage, inside the worktree: node copy-main.mjs [path ...]   (none: everything main changed)
+// node copy-main.mjs --confirm path ...   (reviewed edits to saved copies)
 import { execFileSync } from 'node:child_process'
 import * as fs from 'node:fs'
 import * as os from 'node:os'
@@ -16,9 +17,10 @@ function copyMain(paths, tmp) {
   const main = path.dirname(common), env = { ...process.env, GIT_INDEX_FILE: path.join(tmp, 'index') }
   const inIdx = (dir, args, input) => run(dir, args, { env, input })
   const treeOf = dir => { inIdx(dir, ['read-tree', 'HEAD']); inIdx(dir, ['add', '-A']); return inIdx(dir, ['write-tree']).trim() }
+  const raw = (from, to, only) => run(wt, ['diff-tree', '-r', '-z', '--raw', '--no-renames', from, to, '--', ...only]).split('\0')
   /** Path to [mode, sha] in `to` for each file that differs from `from`. */
   const diff = (from, to, only = []) => {
-    const t = run(wt, ['diff-tree', '-r', '-z', '--raw', '--no-renames', from, to, '--', ...only]).split('\0')
+    const t = raw(from, to, only)
     return new Map(Array.from({ length: t.length >> 1 }, (_, i) => { const m = t[2 * i].split(' '); return [t[2 * i + 1], [m[1], m[3]]] }))
   }
   const fork = run(main, ['merge-base', 'HEAD', run(wt, ['rev-parse', 'HEAD']).trim()]).trim()
@@ -31,10 +33,27 @@ function copyMain(paths, tmp) {
   const noteRef = `refs/worktree/switchboard-copied/${fork}`
   let noted = {}
   try { noted = JSON.parse(run(wt, ['cat-file', 'blob', noteRef])) } catch { /* first copy */ }
+  const saveNote = () => run(wt, ['update-ref', noteRef, run(wt, ['hash-object', '-w', '--stdin'], { input: JSON.stringify(noted) }).trim()])
+  const confirm = paths[0] === '--confirm'
+  if (confirm) paths.shift()
+  const only = paths.map(p => path.posix.join(prefix, p))
+  if (confirm) {
+    if (!only.length) throw new Error('Name the files to confirm')
+    const copied = diff(fork, saved, only), mine = treeOf(wt)
+    for (const f of only) {
+      if (!copied.has(f)) throw new Error(`No saved copy of ${f}`)
+      // The raw header binds the confirmation to both modes and blob ids.
+      const [header, file] = raw(saved, mine, [f])
+      if (file !== f) throw new Error(`No edit to confirm in ${f}`)
+      noted[f] = `confirmed ${header}`
+    }
+    saveNote()
+    return `Confirmed ${only.join(', ')}`
+  }
   // Read before the files, so one put back meanwhile gets an old note. 0:0 is no note: git writes it for every file it unstages.
   const entries = new Map([...run(wt, ['ls-files', '-z', '--debug']).matchAll(/([^\0]+)\0 {2}ctime: .*\n( {2}mtime: .*)\n(?: {2}.*\n){3}/g)].filter(m => !m[2].endsWith(' 0:0')).map(m => [m[1], m[2]]))
 
-  const theirs = treeOf(main), mine = treeOf(wt), only = paths.map(p => path.posix.join(prefix, p))
+  const theirs = treeOf(main), mine = treeOf(wt)
   const fromFork = diff(fork, mine), fromSaved = diff(saved, mine), fromMain = diff(theirs, mine)
   // From saved too: main may have put back a file copied in before.
   const changed = new Map([...diff(fork, theirs, only), ...diff(saved, theirs, only)])
@@ -70,7 +89,7 @@ function copyMain(paths, tmp) {
   inIdx(wt, ['checkout-index', '-f', '-z', '--stdin'], put.map(([f]) => `${f}\0`).join(''))
   save()
   for (const [f] of [...drop, ...put, ...held]) noted[f] = entries.get(f)
-  run(wt, ['update-ref', noteRef, run(wt, ['hash-object', '-w', '--stdin'], { input: JSON.stringify(noted) }).trim()])
+  saveNote()
   return `Copied ${put.length + drop.length} of main's changed files in; ${same} already matched${own.length ? `\nLeft alone, the worktree has its own:\n${own.sort().join('\n')}` : ''}`
 }
 

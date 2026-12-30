@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { endFacts, endSum, endTitle } from './loop-end'
+import { endCounts, endFacts, endTitle } from './loop-end'
 
 test('the title says why the loop ended', () => {
   assert.equal(endTitle({ kind: 'autopilot', reason: 'time is up' }), 'Autopilot finished, its time is up')
@@ -20,9 +20,9 @@ test('facts leave out what is not known', () => {
   assert.deepEqual(endFacts({ startedAt: 0, endedAt: 0, usage: 'used over 0h' }), ['1 min'])
 })
 
-test('the sum counts kept, taken back and your steps', () => {
+test('the counts keep your steps apart', () => {
   const item = (kept: boolean) => ({ text: 'x', kept })
-  assert.equal(endSum({ items: [item(true), item(true), item(false)], you: ['a'] }), '2 kept, 1 taken back, 1 waits for you')
-  assert.equal(endSum({ items: [item(true)], you: [] }), '1 kept')
-  assert.match(endSum({ items: [], you: [] }), /Open the chat/)
+  assert.deepEqual(endCounts({ items: [item(true), item(true), item(false)], you: ['a'] }), { done: '2 kept, 1 taken back', you: '1 waits for you' })
+  assert.deepEqual(endCounts({ items: [item(true)], you: [] }), { done: '1 kept', you: '' })
+  assert.deepEqual(endCounts({ items: [], you: [] }), { done: '', you: '' })
 })

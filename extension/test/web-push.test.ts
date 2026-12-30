@@ -4,7 +4,7 @@ import * as crypto from 'crypto'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
-import { addSubscription, encrypt, sendPush, vapidKeys } from '../src/hub/web-push'
+import { addSubscription, dropSubscriptions, encrypt, sendPush, vapidKeys } from '../src/hub/web-push'
 
 const b64 = (s: string) => Buffer.from(s, 'base64url')
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'push-'))
@@ -58,6 +58,8 @@ describe('web push store', () => {
     assert.equal(addSubscription('nope', dir), false)
     const list = JSON.parse(fs.readFileSync(path.join(dir, 'push.json'), 'utf8'))
     assert.deepEqual(list, [{ endpoint: 'https://web.push.apple.com/1', keys: { p256dh: 'p2', auth: 'a2' } }])
+    dropSubscriptions(dir)
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'push.json'), 'utf8')), [])
   })
 })
 

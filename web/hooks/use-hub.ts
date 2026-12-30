@@ -14,6 +14,7 @@ import { demoApply, demoHub, demoTick, demoUpload, emptyHub } from '@/lib/hub-de
 import { fetchHub, fetchHubWhy, postCommand, uploadFile } from '@/lib/hub-remote'
 import { keepSame } from '@/lib/hub-share'
 import { UPLOAD_MAX, fmtSize, type Upload } from '@/lib/attach'
+import { MAC_ONLY_TEXT, macOnly, onMac } from '@/lib/mac-only'
 import { pending } from './in-flight'
 
 const POLL_MS = 2000
@@ -26,13 +27,15 @@ const DEMO_OK = process.env.NEXT_PUBLIC_DEMO !== '0'
 
 /** down: why the standalone app is not live right now, while it shows the last state it had (or nothing). */
 const LOAD_FETCH = new Set(['hub-trend', 'hub-changes', 'hub-pipelines'])
+// These say why they failed next to the box that sent them.
+const OWN_NOTE = new Set(['hub-send', 'hub-new-chat', 'hub-aws-delete'])
 
 // Shell parts mounted without hub props (the nav's account menu) read the one live hub here.
 let shared: { hub: HubState; send: (c: HubCommand) => void } | null = null
 const sharedSubs = new Set<() => void>()
 export const useHubShared = () => useSyncExternalStore(fn => { sharedSubs.add(fn); return () => { sharedSubs.delete(fn) } }, () => shared, () => null)
 
-export function useHub(): { hub: HubState; isLive: boolean; isDemo: boolean; isVSCode: boolean; send: (c: HubCommand) => void; upload: Upload; problem: { text: string; at: number; for?: HubCommand } | null; down?: string; /** The demo took a click that changes nothing here; set for a few seconds. */ inert: boolean } {
+export function useHub(): { hub: HubState; isLive: boolean; isDemo: boolean; isVSCode: boolean; send: (c: HubCommand) => void; upload: Upload; problem: { text: string; at: number; for?: HubCommand } | null; down?: string; /** The demo took a click that changes nothing here; set for a few seconds. */ inert: boolean; /** Why the last click off the Mac did nothing; set for a few seconds. */ refused?: string } {
   const [hub, setHub] = useState<HubState | null>(null)
   const [isVSCode, setIsVSCode] = useState(false)
   const [remote, setRemote] = useState<HubState | null>(null)
@@ -44,6 +47,7 @@ export function useHub(): { hub: HubState; isLive: boolean; isDemo: boolean; isV
   const demoRef = useRef(demo)
   demoRef.current = demo
   const [inert, setInert] = useFlash(0, 4000)
+  const [refused, setRefused] = useFlash('', 6000)
   const [problem, setProblem] = useState<{ text: string; at: number; for?: HubCommand } | null>(null)
   const [down, setDown] = useState<string>()
 
@@ -51,7 +55,8 @@ export function useHub(): { hub: HubState; isLive: boolean; isDemo: boolean; isV
     if (!vscodeBridge) return
     const offInit = vscodeBridge.onInit(() => setIsVSCode(true))
     const offHub = vscodeBridge.onHub(s => { pending.endAll(); setHub(h => keepSame(h, s)) })
-    return () => { offInit(); offHub() }
+    const offRefused = vscodeBridge.onRefused((c, why) => setProblem({ text: `${c.type.replace('hub-', '')} failed: ${why}`, at: Date.now(), for: c }))
+    return () => { offInit(); offHub(); offRefused() }
   }, [])
 
   useEffect(() => {
@@ -68,26 +73,31 @@ export function useHub(): { hub: HubState; isLive: boolean; isDemo: boolean; isV
   // and the console gets one failed fetch per retry instead of one every 2 s.
   useEffect(() => {
     if (isVSCode) return
-    let stop = false, t: ReturnType<typeof setTimeout> | undefined, raw: HubState | null = null
+    let stop = false, t: ReturnType<typeof setTimeout> | undefined, raw: HubState | null = null, liveAt = 0, turn = 0
     const tick = async () => {
       if (vscodeBridge?.isVSCode) return
+      const mine = ++turn
       // A hidden tab asks nothing; it looks again within 2 s of being shown.
       if (document.hidden) { t = setTimeout(tick, POLL_MS); return }
       const { hub: got, why, noHub } = await fetchHubWhy()
-      if (stop) return
+      if (stop || mine !== turn) return
       // A failed poll keeps the last real state on screen; only the dev build falls back to the demo.
       // A 304 hands back the same object as last time: nothing to compare.
       if (got) { if (got !== raw) setRemote(r => keepSame(r, got)) }
       else if (DEMO_OK) setRemote(null)
       raw = got
-      setDown(got ? undefined : why)
+      if (got) liveAt = Date.now()
+      setDown(got ? undefined : `${why}${liveAt ? ` This is from ${new Date(liveAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.` : ''}`)
       setTried(true)
       // Nothing serves /hub (plain demo): stop asking. A real app's proxy answers 502, not 404, when no window is open.
       if (noHub && DEMO_OK) return
       t = setTimeout(tick, got ? POLL_MS : DEMO_OK ? IDLE_POLL_MS : POLL_MS)
     }
     void tick()
-    return () => { stop = true; clearTimeout(t) }
+    // Back from the background: ask now, past a request the phone froze.
+    const back = () => { if (!document.hidden) { clearTimeout(t); void tick() } }
+    document.addEventListener('visibilitychange', back)
+    return () => { stop = true; clearTimeout(t); document.removeEventListener('visibilitychange', back) }
   }, [isVSCode])
 
   const isDemo = DEMO_OK && !isVSCode && hub === null && remote === null && tried
@@ -105,9 +115,13 @@ export function useHub(): { hub: HubState; isLive: boolean; isDemo: boolean; isV
       const end = pending.start(pressed); setDemo(d => demoApply(d, c)); end()
     }
     else if (!isVSCode && remoteRef.current) {
+      const clicked = !!pressed
+      if (!onMac() && macOnly(c)) { setProblem({ text: MAC_ONLY_TEXT, at: Date.now(), for: c }); if (clicked) setRefused(MAC_ONLY_TEXT); return }
       const end = pending.start(pressed)
       void postCommand(c).then(why => {
         if (why) setProblem({ text: `${c.type.replace('hub-', '')} failed: ${why}`, at: Date.now(), for: c })
+        // A research chat gets no start note.
+        if (why && clicked && (!OWN_NOTE.has(c.type) || (c.type === 'hub-new-chat' && c.research))) setRefused(`That did not work: ${why}`)
         return fetchHub()
       }).then(s => s && setRemote(r => keepSame(r, s))).finally(end)
     }
@@ -136,5 +150,5 @@ export function useHub(): { hub: HubState; isLive: boolean; isDemo: boolean; isV
   useEffect(() => pending.setExt(extBusy), [extBusy])
   const out = live ?? (isDemo ? demo : empty)
   useEffect(() => { shared = { hub: out, send }; sharedSubs.forEach(f => f()) }, [out, send])
-  return { hub: out, isLive: live !== null && !down, isDemo, isVSCode, send, upload, problem, down: isVSCode ? undefined : down, inert: !!inert }
+  return { hub: out, isLive: live !== null && !down, isDemo, isVSCode, send, upload, problem, down: isVSCode ? undefined : down, inert: !!inert, refused: refused || undefined }
 }

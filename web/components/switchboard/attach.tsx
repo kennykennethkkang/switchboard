@@ -66,7 +66,7 @@ export function AttachChips({ items, onRemove }: { items: Attached[]; onRemove: 
             {busy && <span className="hub-spin" aria-hidden />}
             <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--hub-ink)' }}>{x.name}</span>
             <span role="status" style={{ flexShrink: 0, color: x.problem ? 'var(--hub-red)' : 'var(--hub-ash)', fontVariantNumeric: 'tabular-nums' }}>
-              {x.problem ? `failed: ${x.problem}` : busy && x.progress > 0 && x.progress < 1 ? `${Math.round(x.progress * 100)}%` : fmtSize(x.size)}
+              {x.problem ? `failed: ${x.problem}` : busy && x.progress > 0 && x.progress < 1 ? `${Math.round(x.progress * 100)}%` : x.size > 0 && fmtSize(x.size)}
             </span>
             <button type="button" aria-label={`Remove ${x.name}`} onClick={() => onRemove(x.key)}>×</button>
             {busy && <i aria-hidden style={{ transform: `scaleX(${x.progress})` }} />}

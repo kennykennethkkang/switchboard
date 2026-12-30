@@ -57,7 +57,7 @@ export function ResearchSignal({ items, folders, send, demo, go, page }: { items
     go('research')
   }
   return (
-    <div className="rl-toast-host" role="status" aria-live="polite" onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)} onFocusCapture={() => setFocused(true)} onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false) }}>
+    <div className="rl-toast-host" role="status" aria-live="polite" onPointerEnter={e => { if (e.pointerType === 'mouse') setHovered(true) }} onPointerLeave={() => setHovered(false)} onFocusCapture={() => setFocused(true)} onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false) }}>
       {r && page !== 'research' && <div className="rl-toast" key={keyOf(r)}>
         <span className="rl-toast-mark" aria-hidden><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 8.5 6.5 12 13 4.5" /></svg></span>
         <div className="rl-toast-text">

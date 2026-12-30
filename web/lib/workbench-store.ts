@@ -50,7 +50,7 @@ export function feedWorkbench(adjust: Adjust | undefined, path?: string): void {
 }
 
 /** Inside the editor the bridge sends; in the browser app the hub's /hub/command takes it. */
-const command = (c: HubCommand) => { if (vscodeBridge?.isVSCode) vscodeBridge.sendHub(c); else void postCommand(c) }
+const command = (c: HubCommand) => { if (vscodeBridge?.isVSCode) vscodeBridge.sendHub(c); else void postCommand(c).then(why => { if (why) set({ note: `That did not work: ${why}` }) }) }
 
 export const select = (id: string) => set({ sel: id })
 export const reset = () => { const now = Date.now(); set({ ...EMPTY, device: DEVICE_LINE, changes: seedChanges(now), suggestions: seedSuggestions(now), ready: true, sel: idOf('r4', 'cache-zsh-completions') }) }

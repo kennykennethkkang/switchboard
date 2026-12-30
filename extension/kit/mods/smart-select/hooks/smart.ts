@@ -242,9 +242,8 @@ export async function readSession($: EngineInterface) {
   const dir = await ledgerDir($)
   const id = safe(await $.session.id())
   let text = String(await $.fs.read(`${dir}/smart-picks.jsonl`).catch(() => ''))
-  for (const f of await $.fs.list(`${dir}/smart-picks.d`).catch(() => [])) {
-    if (f.kind === 'file' && f.name.startsWith(`${id}-`) && f.name.endsWith('.jsonl')) text += `\n${String(await $.fs.read(`${dir}/smart-picks.d/${f.name}`).catch(() => ''))}`
-  }
+  // By name, not a listing: the folder keeps a file per chat ever run.
+  for (const mod of ['meter', 'select']) text += `\n${String(await $.fs.read(`${dir}/smart-picks.d/${id}-${mod}.jsonl`).catch(() => ''))}`
   return text
 }
 

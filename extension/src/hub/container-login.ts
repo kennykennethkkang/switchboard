@@ -2,6 +2,7 @@ import { spawn, type ChildProcess } from 'child_process'
 import * as fs from 'fs'
 import * as path from 'path'
 import { DATA, DEFAULT_CONFIG, dockerBin } from './devcontainer'
+import { replaceFile } from '../fs-utils'
 import { locked } from './trust'
 import type { ContainerLogin } from './types'
 
@@ -43,7 +44,7 @@ function skipFirstRun(data: string): void {
     if (!j || j.hasCompletedOnboarding) return
     const tmp = path.join(data, `.claude.json.${process.pid}.tmp`)
     fs.writeFileSync(tmp, JSON.stringify({ theme: 'dark', ...j, hasCompletedOnboarding: true }, null, 2), { mode: 0o600 })
-    fs.renameSync(tmp, file)
+    replaceFile(tmp, file)
   })
 }
 

@@ -3,12 +3,13 @@
 //   node setup-run.mjs plan.json [--dry-run]
 //   node setup-run.mjs --refresh          (refresh copies and pick up synced skills at window start)
 //   node setup-run.mjs --headers <name>   (the 21st headersHelper: prints {"<name>": key} from the OS store)
+//   node setup-run.mjs --keyed <KEY> <cmd...>   (runs an MCP server with that saved Sign-ins key in its env)
 // The 21st key comes from API_KEY_21ST in the env only, goes to the OS store by stdin or env, and is never printed.
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir, userInfo } from 'node:os'
-import { basename, dirname, join } from 'node:path'
+import { basename, delimiter, dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const SERVICE = 'switchboard-21st'
@@ -387,6 +388,7 @@ async function main(planFile, dry) {
   for (const s of steps) {
     if (s.say !== undefined) { console.log(s.say); continue }
     if (s.ifExists && !existsSync(expand(s.ifExists))) continue
+    if (s.ifRuns && !run(s.ifRuns[0], s.ifRuns.slice(1), true)) continue
     const gone = (s.needs ?? []).find(c => !dry && !(has[c] ??= run(c, ['--version'], true)))
     if (gone) { if (!said.has(gone)) { said.add(gone); console.log(`${gone} is not installed, so its steps are skipped (${s.label} and on).`) } continue }
     if (s.unless && !dry && run(s.unless, ['--version'], true)) { console.log(`${s.label}: already installed`); continue }
@@ -434,8 +436,37 @@ function headers(name) {
   process.stdout.write(JSON.stringify({ [name]: key }))
 }
 
+function keyed(name, [cmd, ...args]) {
+  // npx looks for packages and .npmrc in the working folder and accepts project settings from npm.
+  const cwd = homedir()
+  const env = { ...process.env, PWD: cwd }
+  for (const k of Object.keys(env)) {
+    if (/^(INIT_CWD$|npm_config_)/i.test(k)) delete env[k]
+    if (/^path$/i.test(k)) env[k] = env[k].split(delimiter).filter(p => !/(^|[\\/])node_modules[\\/]\.bin[\\/]*$/i.test(p)).join(delimiter)
+  }
+  let key = ''
+  if (process.platform === 'darwin') {
+    const r = spawnSync('security', ['find-generic-password', '-s', 'switchboard', '-a', name, '-w'], { cwd, env, encoding: 'utf8' })
+    if (r.status === 0) key = r.stdout.trim()
+  } else {
+    try { key = readFileSync(join(cwd, '.claude', 'switchboard', 'keys', name), 'utf8').trim() } catch { /* not saved */ }
+  }
+  if (!key) { console.error(`${name} is not saved. Paste it in Switchboard: Settings, Accounts, API keys.`); process.exit(1) }
+  const c = commandFor(cmd, args)
+  env[name] = key
+  // Becomes the server, so no 40 MB wrapper stays beside it in every chat. Node before 22.15 has no execve.
+  if (process.platform !== 'win32' && process.execve) {
+    process.chdir(cwd)
+    process.execve('/bin/sh', ['sh', '-c', 'exec "$@"', 'sh', c.cmd, ...c.args], env)
+  }
+  const r = spawnSync(c.cmd, c.args, { cwd, stdio: 'inherit', shell: c.shell, windowsHide: true, env })
+  if (r.error) console.error(r.error.message)
+  process.exit(r.status ?? 1)
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   if (process.argv[2] === '--headers') headers(process.argv[3])
+  else if (process.argv[2] === '--keyed') keyed(process.argv[3], process.argv.slice(4))
   else if (process.argv[2] === '--refresh') refreshSkills()
   else main(process.argv[2], process.argv.includes('--dry-run')).catch(err => { console.log(`Set up stopped: ${err.message}`); process.exit(1) })
 }

@@ -33,6 +33,9 @@ export function vapidKeys(dir = PUSH_DIR): Vapid {
 // Browser push services only, so a signed-in client cannot point pushes at the tailnet.
 const PUSH_HOST = /^(web\.push\.apple\.com|fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[\w-]+\.notify\.windows\.com)$/
 
+/** Sign out all devices: no phone gets alerts until it signs in and asks again. */
+export const dropSubscriptions = (dir = PUSH_DIR) => { if (subs(dir).length) saveSubs(dir, []) }
+
 /** Keeps one entry per endpoint, newest keys win. false for anything that is not an https push subscription. */
 export function addSubscription(v: unknown, dir = PUSH_DIR): boolean {
   const s = v as Sub
@@ -68,15 +71,15 @@ function vapidJwt(endpoint: string, v: Vapid): string {
   return `${data}.${crypto.sign('sha256', Buffer.from(data), { key, dsaEncoding: 'ieee-p1363' }).toString('base64url')}`
 }
 
-/** Every subscribed phone gets { title, body }; a 404 or 410 means the phone unsubscribed, so it is dropped. */
-export async function sendPush(title: string, body: string, opts: { dir?: string; fetch?: Fetch } = {}): Promise<void> {
+/** Every subscribed phone gets { title, body }, and the chat a tap opens; a 404 or 410 means the phone unsubscribed, so it is dropped. */
+export async function sendPush(title: string, body: string, opts: { chat?: string; dir?: string; fetch?: Fetch } = {}): Promise<void> {
   try {
     const dir = opts.dir ?? PUSH_DIR
     const list = subs(dir)
     if (!list.length) return
     const v = vapidKeys(dir)
     const send = opts.fetch ?? (globalThis.fetch as unknown as Fetch)
-    const payload = Buffer.from(JSON.stringify({ title, body }))
+    const payload = Buffer.from(JSON.stringify({ title, body, chat: opts.chat }))
     const gone = new Set<string>()
     await Promise.all(list.map(async s => {
       try {

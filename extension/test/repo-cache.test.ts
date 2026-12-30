@@ -19,7 +19,8 @@ it('reuses unchanged repo reads and refreshes on worktree and git metadata chang
     run(['add', 'file.txt']); run(['commit', '-m', 'initial'])
     let count = 0
     setGitRunner(((file: string, args: string[], options: import('child_process').ExecFileOptions, callback: (err: import('child_process').ExecFileException | null, stdout: string | Buffer, stderr: string | Buffer) => void) => {
-      count++
+      // The look at the repo's own config goes with every read.
+      if (!args.includes('--get-regexp')) count++
       return realExecFile(file, args, options, callback)
     }) as never)
     const first = await readRepo(root)
@@ -94,7 +95,8 @@ it('refreshes pending text on a cached read and drops it when cleared', async ()
     fillRepos([{ rootUri: { fsPath: root }, inputBox: { value: '' } }], { sessionId: 's', cwd: root, state: 'done', commit: 'Pending title', commits: undefined }, boxes, filled)
     let count = 0
     setGitRunner(((file: string, args: string[], options: import('child_process').ExecFileOptions, callback: (err: import('child_process').ExecFileException | null, stdout: string | Buffer, stderr: string | Buffer) => void) => {
-      count++
+      // The look at the repo's own config goes with every read.
+      if (!args.includes('--get-regexp')) count++
       return realExecFile(file, args, options, callback)
     }) as never)
     count = 0

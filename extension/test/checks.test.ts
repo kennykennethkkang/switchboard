@@ -9,7 +9,7 @@ const run = (events: Record<string, unknown>[]) => events.reduce((p, e, i) => st
 
 test('isTestCommand: test runners anywhere in a chain, not mentions', () => {
   for (const c of ['npm test', 'cd extension && npm test && npx tsc --noEmit -p .', 'pnpm run test:unit', 'yarn test', 'bun test', 'npx tsx --test lib/*.test.ts',
-    'node --test test/', 'npx vitest run', 'npx vitest run -t "adds | subtracts"', 'jest --ci', 'CI=1 pytest -q', 'python -m pytest tests', 'go test ./...', 'cargo test', 'claude plugin test ./mods/x', 'npm test 2>&1 | tail -20'])
+    'node --test test/', 'npx vitest run', 'npx vitest run -t "adds | subtracts"', 'jest --ci', 'CI=1 pytest -q', 'python -m pytest tests', 'go test ./...', 'cargo test', 'claude plugin test ./mods/x', 'npm test 2>&1 | tail -20', 'pnpm --dir extension test', 'pnpm -C web --filter app run test:root'])
     assert.ok(isTestCommand(c), c)
   for (const c of ['npm install', 'grep -rn jest src', 'echo test', 'git commit -m "npm test fixes"', 'npx tsc --noEmit', 'ls test/',
     'grep -E "vitest|jest" package.json', 'rg "pytest|go test" -n', 'echo "see (npm test)"', "echo 'a; npm test'", 'ls node_modules/.bin | grep jest', 'npm i -D vitest', 'grep -c "npm test" README.md'])
@@ -43,7 +43,7 @@ const bash = (command: string) => ({ tool_name: 'Bash', tool_input: { command } 
 
 test('step: a failed test run is recorded from PostToolUseFailure', () => {
   const p = run([ev('SessionStart'), ev('PostToolUseFailure', { ...bash('npm test'), error: 'Exit code 1\nnot ok 2 - rcInList ignores a reused pid\n# tests 538\n# fail 2' })])
-  assert.deepEqual(p?.tests, { command: 'npm test', ok: false, at: 1001, failed: 2, total: 538, first: 'rcInList ignores a reused pid', tail: ['not ok 2 - rcInList ignores a reused pid', '# tests 538', '# fail 2'] })
+  assert.deepEqual(p?.tests, { command: 'npm test', name: 'npm test', ok: false, at: 1001, failed: 2, total: 538, first: 'rcInList ignores a reused pid', tail: ['not ok 2 - rcInList ignores a reused pid', '# tests 538', '# fail 2'] })
 })
 
 test('step: a piped run that exits 0 still fails on its count; a later pass replaces it', () => {

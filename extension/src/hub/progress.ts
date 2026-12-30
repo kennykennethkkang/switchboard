@@ -7,11 +7,12 @@ import { createHash } from 'crypto'
 import * as fs from 'fs'
 import * as path from 'path'
 import { foldPathCase } from '../fs-utils'
+import { describeJob } from './mac-load'
 import { displayPath, insidePath } from './windows'
 import { questionBucket, readLearned, readSettings, RECOMMENDED, smartPick, stripRecommended, type Stats } from './smart-select'
 import type { SmartSettings } from './types'
 import { tuneOf } from './smart-tune'
-import type { Ask, AskQuestion, BgJob, Choice, ChatProgress, DailyTrend, Helper, OtherPick, Report, RoleStep, TaskRow, TestRun, ToolCall, TrendValue } from './types'
+import type { Ask, AskQuestion, BgJob, Choice, ChatProgress, DailyTrend, Helper, LoopEnd, OtherPick, Report, RoleStep, TaskRow, TestRun, ToolCall, TrendValue } from './types'
 
 type Payload = Record<string, unknown>
 const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined)
@@ -49,7 +50,7 @@ function bgJob(tool: string, payload: Payload, now: number): BgJob | undefined {
 }
 
 // One step of a shell chain, past env assignments.
-const RUNNER = /^(?:(?:npm|pnpm|yarn|bun)(?:\s+run)?\s+test\b|(?:npx\s+|bunx\s+|pnpm\s+exec\s+)?(?:tsx|node)\s(?:.*\s)?--test\b|(?:npx\s+|bunx\s+|pnpm\s+exec\s+|yarn\s+)?(?:vitest|jest)\b|(?:python3?\s+-m\s+|uv\s+run\s+)?pytest\b|go\s+test\b|cargo\s+test\b|claude\s+plugin\s+test\b)/
+const RUNNER = /^(?:(?:npm|pnpm|yarn|bun)(?:\s+(?:--dir|-C|--prefix|--cwd|--filter|-F)\s+\S+)*(?:\s+run)?\s+test\b|(?:npx\s+|bunx\s+|pnpm\s+exec\s+)?(?:tsx|node)\s(?:.*\s)?--test\b|(?:npx\s+|bunx\s+|pnpm\s+exec\s+|yarn\s+)?(?:vitest|jest)\b|(?:python3?\s+-m\s+|uv\s+run\s+)?pytest\b|go\s+test\b|cargo\s+test\b|claude\s+plugin\s+test\b)/
 /** Whether a Bash command runs tests: a runner as the command word of some step, quoted text dropped first. Not a full shell parse. */
 export const isTestCommand = (cmd: string) => cmd.replace(/"(?:[^"\\]|\\.)*"|'[^']*'/g, '""').split(/&&|\|\||[;|(\n]/).some(s => RUNNER.test(s.trim().replace(/^(?:\w+=\S*\s+)+/, '')))
 
@@ -77,7 +78,7 @@ function testRun(event: string, payload: Payload, now: number): TestRun | undefi
   if (payload.is_interrupt === true || (event === 'PostToolUse' && (res.interrupted === true || str(res.backgroundTaskId)))) return undefined
   const out = event === 'PostToolUse' ? typeof raw === 'string' ? raw : `${res.stdout ?? ''}\n${res.stderr ?? ''}` : String(payload.error ?? '').replace(/^Exit code \d+\n?/, '')
   const { tail, ...o } = testOutcome(out)
-  return { command: cut(command, 160)!, ok: event === 'PostToolUse' && !o.failed, at: now, ...o, ...(tail.length ? { tail } : {}) }
+  return { command: cut(command, 160)!, ...describeJob('test', { command: `/bin/sh -c ${command}` }, []), ok: event === 'PostToolUse' && !o.failed, at: now, ...o, ...(tail.length ? { tail } : {}) }
 }
 
 // Jev verbs that make a model call; setup, status and the like do not.
@@ -778,8 +779,14 @@ export const almostDone = (p: ChatProgress) => p.state === 'done' && missed(p).l
 export const notifyKey = (p: ChatProgress) => `${almostDone(p) ? `almost ${missed(p).length}` : p.state}\n${(p.state === 'done' ? p.commit : p.question) ?? ''}`
 /** A done chat's notification line. */
 /** Toast text when Run indefinitely ends: usage and reason from the mod, when it sent them. */
-export const indefiniteText = (title: string, usage?: string, reason?: string) =>
-  `Switchboard: ${title}: Run indefinitely finished${reason ? `: ${reason}` : ''}.${usage ? ` ${usage[0].toUpperCase()}${usage.slice(1)}.` : ''}`
+const endCounts = (e: Pick<LoopEnd, 'items' | 'you'>) => {
+  const kept = e.items.filter(i => i.kept).length, back = e.items.length - kept
+  const said = [kept && `${kept} kept`, back && `${back} taken back`, e.you.length && `${e.you.length} for you`].filter(Boolean).join(', ')
+  return said && ` ${said}.`
+}
+/** end: the run's card, so the notice says what came of it. A goal loop's items come from its standup, which may be a turn behind here. */
+export const indefiniteText = (title: string, usage?: string, reason?: string, end?: Pick<LoopEnd, 'kind' | 'items' | 'you'>) =>
+  `Switchboard: ${title}: ${!end ? 'Run indefinitely' : end.kind === 'autopilot' ? 'Autopilot' : 'Goal loop'} finished${reason ? `: ${reason}` : ''}.${end?.kind === 'autopilot' ? endCounts(end) : ''}${usage ? ` ${usage[0].toUpperCase()}${usage.slice(1)}.` : ''}`
 
 export const doneText = (p: ChatProgress) => missed(p).length
   ? `almost done, ${missed(p).length} of your requests not covered: ${missed(p)[0]}`

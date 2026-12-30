@@ -158,18 +158,12 @@ export function parseGitStatus(out: string): GitState {
   return state
 }
 
-export async function gitState(workspace: string | undefined): Promise<GitState | null> {
-  if (!workspace) return null
-  const out = await run('git', ['-C', workspace, 'status', '--porcelain=v2', '--branch'])
-  return out ? parseGitStatus(out) : null
-}
-
 // ─── A chat's changes ────────────────────────────────────────────────────────
 
 const DIFF_LINES = 300
 const DIFF_BYTES = 24 * 1024
-const FILES_MAX = 60
-const UNTRACKED_BYTES = 256 * 1024
+export const FILES_MAX = 60
+export const UNTRACKED_BYTES = 256 * 1024
 
 /** A relative path that stays inside the chat's folder. */
 export function insideCwd(cwd: string, file: string): boolean {
@@ -233,26 +227,6 @@ export async function safeFile(cwd: string, file: string): Promise<string | unde
   } catch { return undefined }
 }
 
-/** The uncommitted changes in a chat's folder, tracked and untracked, only below that folder. */
-export async function readChanges(cwd: string): Promise<ChangedFile[]> {
-  const git = (...args: string[]) => run('git', ['-C', cwd, '-c', 'core.quotePath=false', ...args], 10000)
-  const [numstat, diff, others] = await Promise.all([
-    git('diff', 'HEAD', '--relative', '--no-renames', '--numstat'),
-    git('diff', 'HEAD', '--relative', '--no-renames', '--no-color', '--no-ext-diff'),
-    git('ls-files', '--others', '--exclude-standard'),
-  ])
-  const untracked = await Promise.all(others.split('\n').filter(f => f && insideCwd(cwd, f)).slice(0, FILES_MAX).map(async f => {
-    try {
-      const full = await safeFile(cwd, f)
-      if (!full) return { path: f, link: true }
-      if ((await fs.promises.stat(full)).size > UNTRACKED_BYTES) return { path: f }
-      const buf = await fs.promises.readFile(full)
-      return buf.includes(0) ? { path: f, binary: true } : { path: f, text: buf.toString('utf8') }
-    } catch { return { path: f } }
-  }))
-  return parseChanges(numstat, diff, untracked)
-}
-
 // ─── The browser version ─────────────────────────────────────────────────────
 
 // The standalone app (app/) is the only browser page with live data; it writes its address to web.url.
@@ -276,7 +250,7 @@ export async function webUrl(probe = servesLive, read = announced): Promise<stri
 }
 
 const LAN_FILE = path.join(os.homedir(), '.claude', 'switchboard', 'web.lan')
-const SECRET_FILE = path.join(os.homedir(), '.claude', 'switchboard', 'phone.secret')
+export const SECRET_FILE = path.join(os.homedir(), '.claude', 'switchboard', 'phone.secret')
 const port = (u: string) => { try { return new URL(u).port } catch { return '' } }
 const readTrim = (file: string) => async () => (await fs.promises.readFile(file, 'utf8').catch(() => '')).trim() || undefined
 

@@ -18,7 +18,7 @@ import * as path from 'path'
 import { SHELL, ask, shellQuote, type Shell } from './projects'
 import type { ChatProfile, IndefiniteEntry, Installed } from './types'
 import type { HubService } from './hub-service'
-import { writeJsonAtomic } from '../fs-utils'
+import { isRecord, readJsonOr, withLock, writeJsonAtomic } from '../fs-utils'
 import { BUILTINS, LIBRARY, libraryCopies, libraryInventory, projectInventory } from './local'
 
 export const PROFILES = path.join(os.homedir(), '.claude', 'switchboard', 'chat-profiles')
@@ -312,8 +312,9 @@ function mark(id: string, dir: string, ext: 'noremote' | 'nocodemode'): void {
 export function saveProfile(id: string, p: ChatProfile, dir = PROFILES): string {
   const file = fileOf(id, dir, 'settings.json')
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 })
-  fs.writeFileSync(fileOf(id, dir), `${JSON.stringify(p, null, 2)}\n`, { mode: 0o600 })
-  fs.writeFileSync(file, `${JSON.stringify(withMarks(profileSettings(p, settingsHome(dir)), isNoRemote(id, dir), isNoCodeMode(id, dir)), null, 2)}\n`, { mode: 0o600 })
+  // Whole files only: another window may read them meanwhile.
+  writeJsonAtomic(fileOf(id, dir), p)
+  writeJsonAtomic(file, withMarks(profileSettings(p, settingsHome(dir)), isNoRemote(id, dir), isNoCodeMode(id, dir)))
   return file
 }
 
@@ -452,17 +453,20 @@ export async function toolOn(hub: HubService, session: string, name: string): Pr
 /** When Run indefinitely went on for a chat, from its saved profile. */
 export const indefiniteOn = (id: string, dir = PROFILES): number | undefined => readProfiles([id], dir)[id]?.indefinite
 
-/** Rewrites the flag file from every saved profile, so a profile and the file never disagree. */
-export function syncIndefinite(dir = PROFILES, file = INDEFINITE): Record<string, IndefiniteEntry> {
-  let ids: string[] = []
-  try { ids = fs.readdirSync(dir).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)) } catch { /* no profiles yet */ }
-  const out: Record<string, IndefiniteEntry> = {}
-  for (const [id, p] of Object.entries(readProfiles(ids, dir))) {
-    if (!p.indefinite) continue
-    out[id] = p.budget && Object.keys(p.budget).length ? { onAt: p.indefinite, ...p.budget } : p.indefinite
-  }
-  writeJsonAtomic(file, out)
-  return out
+const saved = (dir: string) => { try { return fs.readdirSync(dir).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)) } catch { return [] as string[] } }
+/** Rewrites the flag file from the profiles it lists and the changed one, so a profile and the file never disagree. Without changed, or with no
+ * file yet, it looks through every saved profile first: half a second for thousands, so outside the lock, which others wait on for 0.1 s only. */
+export function syncIndefinite(dir = PROFILES, file = INDEFINITE, changed?: string): Record<string, IndefiniteEntry> {
+  const listed = () => { const v = readJsonOr(file); return isRecord(v) && !Array.isArray(v) ? Object.keys(v) : undefined }
+  const found = changed && listed() ? [changed] : Object.entries(readProfiles(saved(dir), dir)).flatMap(([id, p]) => p.indefinite ? [id] : [])
+  return withLock(`${file}.lock`, () => {
+    const out: Record<string, IndefiniteEntry> = {}
+    for (const [id, p] of Object.entries(readProfiles([...listed() ?? [], ...found], dir))) {
+      if (p.indefinite) out[id] = p.budget && Object.keys(p.budget).length ? { onAt: p.indefinite, ...p.budget } : p.indefinite
+    }
+    writeJsonAtomic(file, out)
+    return out
+  })
 }
 
 /** Turns the flag off for a chat (done, switched off, handed off) and rewrites the file; the profile it leaves, if it had one. */
@@ -474,6 +478,6 @@ export function clearIndefinite(id: string, dir = PROFILES, file = INDEFINITE): 
     rest = r
     saveProfile(id, rest, dir)
   } else rest = p
-  syncIndefinite(dir, file)
+  syncIndefinite(dir, file, id)
   return rest
 }

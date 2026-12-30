@@ -177,8 +177,8 @@ describe('finding the opened tab', () => {
 
 describe('the BROWSER script', { skip: process.platform === 'win32' }, () => {
   // The real script with open and osascript swapped for stubs.
-  // at: writes prefs beside the script and answers the cwd to run in.
-  const run = (env: Record<string, string>, found: string, at?: (home: string) => string) => {
+  // at: writes prefs beside the script and answers the cwd to run in. tenths: how long to wait for the tab, short where none may come.
+  const run = (env: Record<string, string>, found: string, at?: (home: string) => string, tenths = 100) => {
     const home = tmp(), bin = tmp()
     const stub = (name: string, body: string) => { fs.writeFileSync(path.join(bin, name), `#!/bin/sh\n${body}\n`, { mode: 0o755 }); return path.join(bin, name) }
     const opened = stub('open', `echo "$@" > ${home}/opened`)
@@ -188,7 +188,7 @@ describe('the BROWSER script', { skip: process.platform === 'win32' }, () => {
     execFileSync(file, ['http://localhost:3010/?a=1&b="$(touch x)'], { env: { PATH: process.env.PATH!, HOME: home, ...env, ...(cwd ? { PWD: cwd } : {}) }, cwd })
     const dir = path.join(home, '.claude', 'switchboard', 'tabs')
     // The lookup runs on after the script returns.
-    for (let n = 0; n < 100 && found && !(fs.existsSync(dir) && readTabs(dir).length); n++) execFileSync('sleep', ['0.1'])
+    for (let n = 0; n < tenths && found && !(fs.existsSync(dir) && readTabs(dir).length); n++) execFileSync('sleep', ['0.1'])
     return { opened: fs.readFileSync(path.join(home, 'opened'), 'utf8'), tabs: fs.existsSync(dir) ? readTabs(dir) : [], asked: fs.existsSync(path.join(home, 'osa')) }
   }
   it('opens and records the tab under the chat that asked', () => {
@@ -201,7 +201,7 @@ describe('the BROWSER script', { skip: process.platform === 'win32' }, () => {
     assert.deepEqual(run({ SWITCHBOARD_CHAT: '1' }, '101 https://x.com').tabs.map(t => t.chat), [''])
   })
   it('opens without touching Chrome any other way when no chat asked', () => {
-    const r = run({}, '101 https://x.com')
+    const r = run({}, '101 https://x.com', undefined, 10)
     assert.match(r.opened, /-g -a Google Chrome/)
     assert.deepEqual([r.tabs, r.asked], [[], false])
   })
@@ -233,6 +233,6 @@ describe('the BROWSER script', { skip: process.platform === 'win32' }, () => {
   })
   it('records nothing it did not find, nor a strange id', () => {
     assert.deepEqual(run({ CLAUDE_CODE_SESSION_ID: 'A' }, '').tabs, [])
-    assert.deepEqual(run({ CLAUDE_CODE_SESSION_ID: 'A' }, '../../x https://x.com').tabs, [])
+    assert.deepEqual(run({ CLAUDE_CODE_SESSION_ID: 'A' }, '../../x https://x.com', undefined, 10).tabs, [])
   })
 })

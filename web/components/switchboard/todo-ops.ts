@@ -2,16 +2,17 @@
 // What the to-do panel does with an item, across every project: undo, wait, snooze and edit.
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { useFlash } from '@/hooks/use-flash'
-import type { ArchivedChat, ChatRow, TodoItem, TodoList, WindowInfo } from '@/lib/hub-types'
+import type { ArchivedChat, ChatRow, HubState, TodoItem, TodoList, TodoOpts, WindowInfo } from '@/lib/hub-types'
 import type { HubCommand } from '@/lib/vscode-bridge'
-import type { runFields } from '@/lib/model-effort'
+import type { Upload } from '@/lib/attach'
 import { runLanded } from '@/lib/todo'
 import { liveSnoozes, snoozeTo, snoozed } from '@/lib/todo-layout'
-import { holdsItem } from '@/lib/todo-view'
+import { holdsItem, titleOf } from '@/lib/todo-view'
+import { QUEUE, startOf, whenWords, type When } from '@/lib/plan-when'
+import { asShown, listKey } from '@/lib/plan-line'
 
 const UNDO_MS = 5000
 const SNOOZE_KEY = 'switchboard.todo.snoozed'
-export const MAX = 2000
 // After a row goes away, focus lands somewhere useful instead of the page.
 export const refocus = (sel: string) => requestAnimationFrame(() => document.querySelector<HTMLElement>(sel)?.focus())
 export const same = (a: string, b: string) => a.replace(/\s+/g, ' ').trim().toLowerCase() === b.replace(/\s+/g, ' ').trim().toLowerCase()
@@ -19,23 +20,43 @@ export const same = (a: string, b: string) => a.replace(/\s+/g, ' ').trim().toLo
 // sent: when it went out; the row stays hidden until the list drops it, so it never flickers back.
 type Pend = { key: string; ids: string[]; verb: 'done' | 'dismissed'; msg: string; cmd: HubCommand; sent?: number }
 type Wait = { path: string; msg: string; ids: string[]; ok: (l: TodoList) => boolean }
-/** Which AI, model and effort a run takes: the fields hub-todo-run carries. */
-export type RunPicks = ReturnType<typeof runFields> & { ai?: 'codex' }
+/** What Start picks: the option fields hub-todo-run carries. */
+export type RunPicks = TodoOpts
+/** What the option controls need: the hub, where files go and the way to Sign-ins. */
+export type FormCtx = { hub: HubState; upload: Upload; onSignIns: () => void }
 
 function readSnoozes(): Record<string, number> {
   try { return liveSnoozes(JSON.parse(localStorage.getItem(SNOOZE_KEY) ?? '{}'), Date.now()) } catch { return {} }
 }
 
-export function useTodoOps({ todos, chats, archive = [], windows, codex = false, starting, send }: { codex?: boolean; starting?: string[]; todos: Record<string, TodoList>; chats: ChatRow[]; archive?: ArchivedChat[]; windows?: WindowInfo[]; send: (c: HubCommand) => void }) {
+export function useTodoOps({ todos, chats, archive = [], windows, starting, send, ...ctx }: FormCtx & { starting?: string[]; todos: Record<string, TodoList>; chats: ChatRow[]; archive?: ArchivedChat[]; windows?: WindowInfo[]; send: (c: HubCommand) => void }) {
   const [said, say] = useFlash('', 3000)
   const [open, setOpen] = useState<string[]>([])
-  const [editing, setEditing] = useState<{ folder: string; id: string; text: string } | null>(null)
+  const [editing, setEditing] = useState<string | null>(null)
   const [wait, setWait] = useState<Wait | null>(null)
   const [snoozes, setSnoozes] = useState<Record<string, number>>({})
   useEffect(() => setSnoozes(readSnoozes()), [])
   // Rows the page waits on show as busy until the list reflects the change; never longer than 15 s.
   useEffect(() => { const l = wait && todos[wait.path]; if (l && wait.ok(l)) { say(wait.msg); setWait(null) } }, [todos, wait])
   useEffect(() => { if (!wait) return; const t = setTimeout(() => setWait(null), 15_000); return () => clearTimeout(t) }, [wait])
+
+  // A new start moves the row to another section and drops focus; it goes along, unless you are somewhere else by then.
+  const follow = useRef<{ id: string; at: number } | null>(null)
+  useEffect(() => {
+    const f = follow.current, el = f && document.activeElement === document.body && document.querySelector<HTMLElement>(`[data-item="${CSS.escape(f.id)}"] .pwn-btn`)
+    if (f && (el || Date.now() - f.at > 5000)) { follow.current = null; if (el && Date.now() - f.at <= 5000) el.focus({ preventScroll: true }) }
+  }, [todos])
+
+  // Each list as last sent, until the hub answers with it: a moved row stays put and the next move builds on it.
+  const [ahead, setAhead] = useState<Record<string, { todo: TodoItem[]; at: number }>>({})
+  useEffect(() => {
+    const all = Object.entries(ahead), left = all.filter(([f, l]) => listKey(l.todo) !== listKey(todos[f]?.todo ?? []) && Date.now() - l.at < 4000)
+    if (left.length !== all.length) { setAhead(Object.fromEntries(left)); return }
+    if (!left.length) return
+    const t = setTimeout(() => setAhead({}), 4000 - (Date.now() - Math.min(...left.map(([, l]) => l.at)))); return () => clearTimeout(t)
+  }, [todos, ahead])
+  const listOf = (folder: string) => ahead[folder]?.todo ?? todos[folder]?.todo ?? []
+  const put = (folder: string, todo: TodoItem[]) => setAhead(a => ({ ...a, [folder]: { todo, at: Date.now() } }))
 
   // Done and Decline wait UNDO_MS before they go out; leaving or hiding the page sends them at once.
   const pend = useRef<Pend[]>([]), timers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
@@ -103,28 +124,55 @@ export function useTodoOps({ todos, chats, archive = [], windows, codex = false,
   }
   const wake = () => { try { localStorage.removeItem(SNOOZE_KEY) } catch { /* nothing stored */ } setSnoozes({}) }
   const isSnoozed = (id: string) => snoozed(snoozes, id, Date.now())
-  const edit = (folder: string, t: TodoItem) => setEditing({ folder, id: t.id, text: t.text })
-  const save = () => {
-    if (!editing) return
-    const t = todos[editing.folder]?.todo.find(x => x.id === editing.id), text = editing.text.trim()
-    if (text && text !== t?.text) send({ type: 'hub-todo-edit', path: editing.folder, id: editing.id, text })
+  /** opts: only when the edit changed them; null for back to plain. */
+  const save = (folder: string, t: TodoItem, text: string, opts?: TodoOpts | null) => {
+    if (text && (text !== (t.body ?? t.text) || opts !== undefined)) send({ type: 'hub-todo-edit', path: folder, id: t.id, text, ...(opts !== undefined ? { opts } : {}) })
     setEditing(null)
   }
   const restore = (folder: string, id: string) => { send({ type: 'hub-todo-restore', path: folder, id }); say('Put back on the list.') }
-  const add = (folder: string, text: string): 'dup' | 'ok' | 'empty' => {
+  const add = (folder: string, text: string, opts?: TodoOpts, w: When = QUEUE): 'dup' | 'ok' | 'empty' => {
     const t = text.trim()
     if (!t) return 'empty'
-    if ((todos[folder]?.todo ?? []).some(x => !hidden.has(x.id) && same(x.text, t))) { say('Already on the list.'); return 'dup' }
-    send({ type: 'hub-todo-add', path: folder, text: t })
+    if ((todos[folder]?.todo ?? []).some(x => !hidden.has(x.id) && same(x.body ?? x.text, t))) { say('Already on the list.'); return 'dup' }
+    const start = startOf(w), top = asShown(listOf(folder), Date.now())
+    if (w.kind === 'next' && top.due.length) sendOrder(folder, top.todo.map(x => x.id), top.due)
+    send({ type: 'hub-todo-add', path: folder, text: t, ...(opts ? { opts } : {}), ...(start ? { when: start } : {}), ...(w.kind === 'next' ? { next: true as const } : {}) })
     return 'ok'
   }
   const jump = (id: string) => {
     const c = chats.find(x => x.sessionId === id)
     send(c?.live ? { type: 'hub-focus-chat', sessionId: id } : { type: 'hub-resume', sessionId: id, ai: c?.ai ?? 'claude' })
   }
-  const setPilot = (folder: string, c: { on?: boolean; paused?: boolean }) => send({ type: 'hub-todo-pilot', path: folder, ...c })
-  const move = (folder: string, ids: string[]) => send({ type: 'hub-todo-move', path: folder, ids })
+  const setPilot = (folder: string, c: { on?: boolean; paused?: boolean; smart?: boolean }) => send({ type: 'hub-todo-pilot', path: folder, ...c })
+  /** How many of the project's items run at once, 1 to 4. */
+  const setMax = (folder: string, max: number) => send({ type: 'hub-todo-pilot', path: folder, max })
+  const sort = (folder: string) => send({ type: 'hub-todo-sort', path: folder })
+  function sendOrder(folder: string, ids: string[], free: string[] = []) {
+    if (free.length) send({ type: 'hub-todo-when', path: folder, ids: free, when: null })
+    send({ type: 'hub-todo-move', path: folder, ids })
+  }
+  /** An order set by hand. Auto-run puts start times that passed on top whatever the order says, so those go. ids: the list as asShown gives it, with the row moved; free: rows that stop waiting. */
+  const order = (folder: string, ids: string[], free: string[] = []) => {
+    const list = listOf(folder), clear = [...new Set([...asShown(list, Date.now()).due, ...free])]
+    sendOrder(folder, ids, clear)
+    put(folder, ids.flatMap(id => list.filter(t => t.id === id)).map(t => (clear.includes(t.id) ? { ...t, when: undefined, notBefore: undefined } : t)))
+  }
+  /** The order before a sort, as it was. */
+  const unsort = (folder: string, ids: string[]) => { sendOrder(folder, ids); say('The order from before the sort is back.') }
+  /** When an item starts. Next has no wait of its own: it clears one, then tops the list. */
+  const setWhen = (folder: string, item: TodoItem, w: When) => {
+    const list = listOf(folder), title = (id: string) => { const t = list.find(x => x.id === id); return t && titleOf(t) }
+    if (w.kind === 'next') order(folder, [item.id, ...asShown(list, Date.now()).todo.filter(t => t.id !== item.id).map(t => t.id)], item.when || item.notBefore ? [item.id] : [])
+    else {
+      const start = startOf(w), { notBefore, ...when } = start ?? {}
+      send({ type: 'hub-todo-when', path: folder, ids: [item.id], when: start })
+      put(folder, list.map(t => (t.id === item.id ? { ...t, notBefore, when: when.parked || when.after ? when : undefined } : t)))
+    }
+    follow.current = { id: item.id, at: Date.now() }
+    const words = whenWords(w, Date.now(), title)
+    say(w.kind === 'next' ? 'On top of the queue.' : w.kind === 'queue' ? 'Back in the queue.' : `${words[0].toUpperCase()}${words.slice(1)}.`)
+  }
 
-  return { todos, chats, archive, windows, codex, said, say, open, toggle, editing, setEditing, edit, save, busy, hidden, toast, undoable, undoAll, live, run, approve, accept, decline, finish, snooze, wake, isSnoozed, snoozedCount: Object.keys(snoozes).length, restore, add, jump, setPilot, move, send }
+  return { ...ctx, todos, chats, archive, windows, said, say, open, toggle, editing, setEditing, save, busy, hidden, toast, undoable, undoAll, live, run, approve, accept, decline, finish, snooze, wake, isSnoozed, snoozedCount: Object.keys(snoozes).length, restore, add, jump, setPilot, setMax, setWhen, ahead, order, sort, unsort, send }
 }
 export type Ops = ReturnType<typeof useTodoOps>

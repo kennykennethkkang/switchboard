@@ -18,7 +18,6 @@
 /* The to-do is the page here, not a card in it. */
 .pl-todo .tdx { border: 0 !important; background: none !important; padding: 0 !important; }
 .pl-todo .tdx > h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.pl-todo .tdx-chips { display: none; }
 .pl-b .tdx-block > summary { display: none; }
 .pl-b .tdx-block { gap: 6px; }
 
@@ -45,12 +44,15 @@
 .pl-next-k::before { content: '> '; }
 .pl-empty { padding: 14px; border: 1px dashed var(--ion-edge, var(--hub-hair)); border-radius: 10px; }
 
-/* Phone: stats in a short 2x2 with the number beside its label; status tabs share the width; project chips scroll in one row. */
-@media (max-width: 760px) and (pointer: coarse) {
+/* Phone, upright or on its side: stats in short rows with the number beside its label. */
+@media (max-width: 760px) and (pointer: coarse), (max-height: 520px) and (pointer: coarse) {
   .pl .pk-stats > div { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 10px; padding: 6px 12px; }
   .pl .pk-stats > div > dd:not(.pk-hint) { grid-row: 1 / span 2; font-size: 24px; }
   .pl .pk-stats > div > dt { font: 500 12px/1.25 var(--hub-sans); letter-spacing: 0; text-transform: none; overflow-wrap: normal; }
   .pl .pk-stats > div:not(:has(> .pk-hint)) > dt { grid-row: 1 / span 2; }
+}
+/* Phone: status tabs share the width; project chips scroll in one row. */
+@media (max-width: 760px) and (pointer: coarse) {
   .pl-bar { display: grid; gap: 8px; }
   .pl-bar > .pk-seg { display: flex; width: 100%; box-sizing: border-box; }
   .pl-bar > .pk-seg > button { flex: 1 1 0; justify-content: center; min-width: 0; gap: 4px; padding-inline: 2px; }

@@ -425,6 +425,8 @@ describe('qa fixes', () => {
     const plugins = { 'evil@mkt': { ...tools.h, kind: 'plugin' as const } }
     assert.equal(needsApprove('plugin', 'evil@mkt', true, plugins), true)
     assert.equal(needsApprove('plugin', 'evil', true, plugins), true)
+    assert.equal(needsApprove('mod', 'evil@mkt', true, plugins), true)
+    assert.equal(needsApprove('mod', 'evil', true, plugins), true)
   })
 })
 

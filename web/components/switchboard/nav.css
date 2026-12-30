@@ -1,6 +1,7 @@
 /* Shell: rail on the left, page column beside it. */
-.hub-shell { display: grid; grid-template-columns: 208px minmax(0, 1fr); min-height: 100vh; }
-.hub-col { display: flex; flex-direction: column; min-width: 0; min-height: 100vh; }
+/* The side insets clear the notch of a phone on its side. */
+.hub-shell { display: grid; grid-template-columns: calc(208px + env(safe-area-inset-left)) minmax(0, 1fr); min-height: 100vh; }
+.hub-col { display: flex; flex-direction: column; min-width: 0; min-height: 100vh; padding-right: env(safe-area-inset-right); }
 .hub-col { --page-max: 1240px; --page-pad: 24px; }
 /* Page body: centered column, 20px between blocks, room under the last one for the status bar. */
 .hub-page { flex: 1; min-width: 0; width: 100%; max-width: var(--page-max); margin-inline: auto; box-sizing: border-box; padding: 24px var(--page-pad) 40px; display: grid; gap: 20px; align-content: start; }
@@ -12,17 +13,18 @@
 .hub-page-sub { margin: 0; font: 400 13px/1.4 var(--hub-sans); color: var(--hub-mute); }
 .hub-top-acts { margin-left: auto; display: flex; gap: 8px; align-items: center; }
 .hub-col > .hub-top > .hub-note { margin-left: auto; align-self: center; }
-.hub-col > .hub-top > .hub-note ~ .hub-note, .hub-col > .hub-top > .hub-note ~ .hub-top-acts { margin-left: 0; }
+/* The inert note floats by the bottom bar, so it pushes nothing here. */
+.hub-col > .hub-top > .hub-note:not(.hub-inert-note) ~ .hub-note, .hub-col > .hub-top > .hub-note:not(.hub-inert-note) ~ .hub-top-acts { margin-left: 0; }
 .hub-top .hub-top-find { display: none; }
 .nav-brand { padding: 6px 10px 2px; }
-.nc-dialog { width: min(760px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); overflow: auto; margin: auto; padding: 0; border: 1px solid var(--hub-hair-strong); border-radius: 14px; background: var(--hub-surface); color: var(--hub-body); box-shadow: 0 20px 60px #0006; }
+.nc-dialog { width: min(760px, calc(100vw - 32px - env(safe-area-inset-left) - env(safe-area-inset-right))); max-width: none; max-height: calc(100dvh - 32px); overflow: auto; margin: auto; padding: 0; border: 1px solid var(--hub-hair-strong); border-radius: 14px; background: var(--hub-surface); color: var(--hub-body); box-shadow: 0 20px 60px #0006; }
 .nc-dialog::backdrop { background: #0008; }
 .map-loading { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; gap: 10px; background: var(--hub-surface); color: var(--hub-mute); font: 400 13px/1.4 var(--hub-sans); }
 .map-loading .hub-spin { width: 12px; height: 12px; }
 
 .nav {
   position: sticky; top: 0; height: 100vh; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px;
-  padding: 12px 10px; background: var(--ion-smoke, var(--hub-canvas)); border-right: 1px solid var(--ion-edge, var(--hub-hair)); overflow-y: auto;
+  padding: 12px 10px max(12px, env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left)); background: var(--ion-smoke, var(--hub-canvas)); border-right: 1px solid var(--ion-edge, var(--hub-hair)); overflow-y: auto;
 }
 .nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .nav-more { display: none; }
@@ -59,6 +61,8 @@
   .hub-chats > .hub-rail { position: sticky; top: 0; min-height: 0; max-height: calc(100vh - 34px); overflow-y: auto; }
 }
 @media (min-width: 761px) and (pointer: coarse) { .hub-chats > .hub-rail { max-height: calc(100vh - 48px - env(safe-area-inset-bottom)); } }
+/* a phone on its side: a narrower list, so the chat gets the larger half */
+@media (min-width: 761px) and (max-height: 520px) and (pointer: coarse) { .hub-chats { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); } .hub-chats > .hub-rail { max-height: 100dvh; } }
 .hub-chats .hub-chat-git { padding: 0 24px 24px; display: grid; gap: 12px; }
 .hub-ship-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .hub-ship-head h2 { margin: 0; font: 600 13px/1 var(--hub-sans); color: var(--hub-mute); }
@@ -71,7 +75,7 @@
 /* Map: the open view's dialog makes room for the mode bar along the top. */
 /* Bar height grows by the notch inset on phones. */
 .hub-shell { --map-bar: 44px; }
-.hub-shell[data-map] dialog:is(.board, .fm, .mem)[open] { --map-top: calc(var(--map-bar) + env(safe-area-inset-top)); inset: var(--map-top) 0 0 0; height: calc(100dvh - var(--map-top)); }
+.hub-shell[data-map] dialog:is(.board, .fm, .mem)[open] { --map-top: calc(var(--map-bar) + env(safe-area-inset-top)); inset: var(--map-top) 0 0 0; height: calc(100dvh - var(--map-top)); padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
 .map-bar {
   position: fixed; top: 0; left: 0; right: 0; height: calc(var(--map-bar) + env(safe-area-inset-top)); z-index: 50; box-sizing: border-box;
   display: flex; align-items: center; gap: 12px; padding: env(safe-area-inset-top) max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
@@ -93,7 +97,7 @@
   .hub-shell { --nav-h: 52px; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr; }
   .nav {
     position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 6; height: auto; flex-direction: row; align-items: stretch; gap: 0;
-    padding: 2px 4px env(safe-area-inset-bottom); border-right: 0; border-top: 1px solid var(--ion-edge-hi, var(--hub-hair)); overflow: hidden;
+    padding: 2px calc(4px + env(safe-area-inset-right)) env(safe-area-inset-bottom) calc(4px + env(safe-area-inset-left)); border-right: 0; border-top: 1px solid var(--ion-edge-hi, var(--hub-hair)); overflow: hidden;
     background: var(--ion-bar, var(--hub-canvas)); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
   }
   .nav ul { display: flex; flex: 1; gap: 0; }
@@ -104,7 +108,7 @@
   .nav-more-icon { font: 700 12px/1 var(--hub-sans); letter-spacing: 1px; }
   .nav-more-dot { position: absolute; top: 5px; right: calc(50% - 17px); width: 6px; height: 6px; border-radius: 50%; background: var(--hub-red); }
   .nav-more-scrim { position: fixed; inset: 0; z-index: 7; border: 0; background: transparent; }
-  .nav-more-panel { position: fixed; z-index: 8; left: 8px; right: 8px; bottom: calc(56px + env(safe-area-inset-bottom)); display: grid; gap: 2px; max-height: min(60vh, 420px); overflow-y: auto; padding: 8px; border: 1px solid var(--ion-edge-hi, var(--hub-hair)); border-radius: 14px; background: var(--hub-surface); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 12px 36px #0005; }
+  .nav-more-panel { position: fixed; z-index: 8; left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); bottom: calc(56px + env(safe-area-inset-bottom)); display: grid; gap: 2px; max-height: min(60vh, 420px); overflow-y: auto; padding: 8px; border: 1px solid var(--ion-edge-hi, var(--hub-hair)); border-radius: 14px; background: var(--hub-surface); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 12px 36px #0005; }
   .nav-more-panel .nav-item { height: 44px; min-height: 44px; flex-direction: row; justify-content: flex-start; gap: 10px; padding: 0 12px; font-size: 14px; overflow: visible; }
   .nav-more-panel .nav-item > span:not(.nav-n) { max-width: none; overflow: visible; text-overflow: clip; }
   .nav-more-panel .nav-n { position: static; margin-left: auto; font-size: 12px; }
@@ -119,7 +123,7 @@
   .nav-n { position: absolute; top: 2px; left: calc(50% + 3px); right: auto; margin: 0; min-width: 16px; padding: 1px 4px; box-sizing: border-box; text-align: center; line-height: 14px; border-radius: 4px; background: var(--hub-elev); color: var(--hub-body); box-shadow: 0 0 0 2px var(--ion-bar, var(--hub-canvas)); }
   .nav-n[data-hot] { min-width: 16px; padding: 2px 4px; }
   /* the status strip docks on the tab bar at the end; .hub-page's bottom padding clears the New chat pill */
-  .hub-col { padding-bottom: calc(var(--nav-h) - 2px + env(safe-area-inset-bottom)); }
+  .hub-col { padding-bottom: calc(var(--nav-h) - 2px + env(safe-area-inset-bottom)); padding-left: env(safe-area-inset-left); }
   /* tap targets: 44px on a phone, mouse or touch */
   .hub-wait-x, .hub-more-btn { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
   .hub-fold, .hub-page .hub-link, .sb-toggle, .hub-filter > button, .hub-set-nav button, [aria-label=Jarvis] .hub-btn { min-height: 44px; }
@@ -127,13 +131,6 @@
   .hub-fold, .hub-page .hub-link, .sb-toggle { display: inline-flex; align-items: center; }
   .nav .nav-brand, .nav .nav-find { display: none; }
   .hub-top .hub-top-find { display: inline-flex; }
-  .hub-page .hub-filter { flex-wrap: nowrap !important; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
-  /* fade an edge only while chips sit past it, on the status strip's scroll timeline (layout.css) */
-  @supports (animation-timeline: scroll()) {
-    .hub-page .hub-filter { mask-image: linear-gradient(to right, transparent calc(var(--sb-fade-l) / 2), #000 var(--sb-fade-l), #000 calc(100% - var(--sb-fade-r)), transparent); animation: sb-fade linear both; animation-timeline: scroll(self inline); }
-  }
-  .hub-page .hub-filter::-webkit-scrollbar { display: none; }
-  .hub-page .hub-filter > * { flex: none; white-space: nowrap; }
   .hub-col { min-height: 0; }
   .hub-col { --page-pad: 16px; }
   /* the New chat pill floats 62px over the status strip: the last row clears it by 18 */
@@ -146,9 +143,19 @@
   .hub-page-head { flex: 1 1 0; }
   .hub-chats { grid-template-columns: minmax(0, 1fr); }
 }
+/* project chips: one row that scrolls sideways, on a phone held either way */
+@media (max-width: 760px), (max-height: 520px) and (pointer: coarse) {
+  .hub-page .hub-filter { flex-wrap: nowrap !important; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
+  /* fade an edge only while chips sit past it, on the status strip's scroll timeline (layout.css) */
+  @supports (animation-timeline: scroll()) {
+    .hub-page .hub-filter { mask-image: linear-gradient(to right, transparent calc(var(--sb-fade-l) / 2), #000 var(--sb-fade-l), #000 calc(100% - var(--sb-fade-r)), transparent); animation: sb-fade linear both; animation-timeline: scroll(self inline); }
+  }
+  .hub-page .hub-filter::-webkit-scrollbar { display: none; }
+  .hub-page .hub-filter > * { flex: none; white-space: nowrap; }
+}
 @media (max-width: 479px) { .hub-col > .hub-top > .hub-note[title='Sample data: no editor window is connected'] { display: none; } }
 @media (max-width: 760px) { .nc-dialog .cv-seg { flex-wrap: wrap; } .nc-dialog .cv-seg button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; padding-inline: 9px; } }
-@media (max-width: 760px) { .nc-dialog { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); border-radius: 12px; } }
+@media (max-width: 760px) { .nc-dialog { width: calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)); max-height: calc(100dvh - 16px); border-radius: 12px; } }
 @media (pointer: coarse) { .nav-find, .nav-item, .nav-coder { min-height: 44px; } }
 /* Coder view switch at the foot of the rail; on a phone it lives in Settings only. */
 .nav-foot { margin-top: auto; display: grid; gap: 2px; padding-top: 8px; border-top: 1px solid var(--hub-hair); }

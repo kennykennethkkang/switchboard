@@ -5,17 +5,37 @@ import type { EngineInterface, Register } from 'claude-code'
 type Spend = { key: string; what: string }
 
 const AWS_VERB = /^(create|delete|put|update|modify|run|terminate|start|stop|reboot|attach|detach|associate|deploy|register|deregister|import|restore|copy|purchase|invoke|rm|mv|cp|sync|mb|rb)\b/
+// The rest of the change verbs from the AWS CLI's own operation list. These count only before a read verb, so
+// get-function --function-name send-email stays free.
+const AWS_MORE = new RegExp(`^(?:(?:${[
+  'abort accept acknowledge acquire activate add advertise allocate allow apply approve archive assign authorize backtrack begin build bulk bundle cancel change claim clear clone close',
+  'complete confirm continue convert deactivate deauthorize decline decrease deny deprovision disable disassociate discard disconnect dismiss dispose distribute drain enable end enter evict',
+  'exchange execute exit extend failover finalize flush grant group increase initiate insert install invite issue join label leave lock manage mark merge migrate monitor move open',
+  'opt override pause peer populate post prepare process promote provision publish purge push rebalance rebuild record redeem redrive regenerate reject release reload remove renew reorder',
+  'replace replicate request reserve reset resize respond restart resume resync retire retry return revoke rollback rotate schedule send set share shrink shutdown signal skip split submit suspend',
+  'swap switchover synchronize tag transact-write transfer unassign undeploy ungroup unlink unlock unmonitor unpeer unregister unshare untag upgrade upload withdraw write',
+].join(' ').replace(/ /g, '|')})-|(?:admin|batch)-(?!get|list|describe|check|is-)|(?:launch-instances|package|publish|subscribe|unsubscribe|website)$)`)
+const AWS_READ = /^((batch-|admin-)?(describe|get|list|head)|wait|ls|help|assume|check|decode|filter|lookup|query|scan|search|select|tail|validate)\b/
 // Flags may sit before the service or the verb (aws --profile p ec2 --region r run-instances). Skip dash tokens; each
 // flag without = may have eaten a word as its value, so widen the window by one per flag. Token scan, no backtracking.
 // Common flags that take no value, so they do not widen the window.
 const AWS_BARE = /^--(recursive|debug|dryrun|dry-run|quiet|force|no-[\w-]+|only-show-errors|human-readable|summarize)$/
+function changesAws(call: string) {
+  const tokens = call.split(/\s+/).filter(Boolean)
+  const valued = tokens.filter(t => t.startsWith('-') && !t.includes('=') && !AWS_BARE.test(t)).length
+  const [, ...words] = tokens.filter(t => !t.startsWith('-')).slice(0, 2 + valued)
+  const read = words.findIndex(w => AWS_READ.test(w))
+  return words.some(w => AWS_VERB.test(w)) || words.slice(0, read < 0 ? undefined : read).some(w => AWS_MORE.test(w))
+}
+const QUOTED = /"[^"\n]*"|'[^'\n]*'/g
+// Read as typed and with continued lines joined, up to a quote; then as shell words, where a quoted part is one word and every aws on the line counts.
+const AWS_WORDS = new RegExp(String.raw`\baws(?=((?:\s+(?:${QUOTED.source}|[^\s|;&"'])+){1,20}))`, 'g')
 const AWS_CHANGE = {
-  test: (s: string) => [...s.matchAll(/\baws\s+([^|;&\n"]*)/g)].some(m => {
-    const tokens = m[1].split(/\s+/).filter(Boolean)
-    const valued = tokens.filter(t => t.startsWith('-') && !t.includes('=') && !AWS_BARE.test(t)).length
-    const words = tokens.filter(t => !t.startsWith('-')).slice(0, 2 + valued)
-    return words.slice(1).some(w => AWS_VERB.test(w))
-  }),
+  test: (s: string) => {
+    const line = s.replace(/\\\n/g, ' ')
+    return [...`${s};${line}`.matchAll(/\baws\s+([^|;&\n"]*)/g)].some(m => changesAws(m[1]))
+      || [...line.matchAll(AWS_WORDS)].some(m => changesAws(m[1].replace(QUOTED, q => q.slice(1, -1).replace(/\s/g, '_'))))
+  },
 }
 const AWS_SPEND: Spend = { key: 'aws', what: 'an AWS change (may cost money)' }
 const JEV_RUN: Spend = { key: 'openrouter', what: 'a Jev run (OpenRouter credit)' }
@@ -50,28 +70,6 @@ const ONCE = 'Allow once'
 const SESSION = 'Allow for this session'
 
 const norm = (p: string) => p.replace(/\\/g, '/').replace(/\/+$/, '')
-
-/** Tells the Switchboard window for this folder what was asked and the answer; silent when there is none. */
-async function report($: EngineInterface, action: 'asked' | 'allowed' | 'refused', detail: string) {
-  const home = norm((await $.env.get('HOME')) ?? (await $.env.get('USERPROFILE')) ?? '')
-  const dir = `${home}/.claude/switchboard`
-  const cwd = norm(await $.session.cwd())
-  let best: { port: number; token: string; workspace: string } | undefined
-  for (const e of await $.fs.list(dir).catch(() => [])) {
-    if (e.kind !== 'file' || !e.name.endsWith('.json') || e.name === 'workspaces.json') continue
-    try {
-      const f = JSON.parse(String(await $.fs.read(`${dir}/${e.name}`)))
-      const w = typeof f.workspace === 'string' ? norm(f.workspace) : ''
-      if (typeof f.port !== 'number' || typeof f.hubToken !== 'string' || !w || (cwd !== w && !cwd.startsWith(`${w}/`))) continue
-      if (!best || w.length > best.workspace.length) best = { port: f.port, token: f.hubToken, workspace: w }
-    } catch { /* a file mid-write */ }
-  }
-  if (!best) return
-  await $.http.fetch(`http://127.0.0.1:${best.port}/hub`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ token: best.token, kind: 'guard', mod: 'paid-guard', action, detail, sessionId: await $.session.id() }),
-  }).catch(() => undefined)
-}
 
 export type Mode = 'provider' | 'cap' | 'ask'
 export type Rule = { mode: Mode; monthlyUsd?: number }
@@ -204,17 +202,14 @@ async function decide($: EngineInterface, spend: Spend) {
   const dir = `${home}/.claude/switchboard`
   const need = allowed.has(spend.key) ? undefined : await needsAsk($, dir, spend)
   if (!need) {
-    await report($, 'allowed', `${spend.what} (auto)`).catch(() => undefined)
     await record($, dir, spend.key).catch(() => undefined)
     return true
   }
-  await report($, 'asked', spend.what).catch(() => undefined)
   // No one to answer (unattended) reads as Deny.
   const answer = await $.ui.ask(need.why, [ONCE, SESSION, 'Deny']).catch(() => 'Deny')
   if (answer === SESSION) allowed.add(spend.key)
   const ok = answer === ONCE || answer === SESSION
   if (ok && need.once) noCapOk.add(spend.key)
-  await report($, ok ? 'allowed' : 'refused', spend.what).catch(() => undefined)
   if (ok) await record($, dir, spend.key).catch(() => undefined)
   return ok
 }
@@ -232,7 +227,6 @@ export const register: Register = on => {
     if (!spend) return next(e)
     if (spend.key === 'openrouter' && await localOnly($)) {
       if (spend === JEV_RUN) return next(e)
-      await report($, 'refused', `${spend.what} (Local only)`).catch(() => undefined)
       return { deny: `paid-guard: Local only is on in Switchboard's Lab, so ${spend.what} is blocked. The user can turn Local only off on the Lab page.` }
     }
     if (!(await decide($, spend))) return { deny: `paid-guard: the user did not allow ${spend.what}.` }

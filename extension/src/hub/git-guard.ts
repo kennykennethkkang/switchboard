@@ -18,7 +18,7 @@ if [ -n "$CLAUDECODE$CLAUDE_CODE_SESSION_ID$SWITCHBOARD_CHAT" ]; then
 fi
 `
 const run = promisify(execFile)
-const git = async (cwd: string, args: string[]) => (await run('git', args, { cwd })).stdout.trim()
+const git = async (cwd: string, args: string[]) => (await run('git', args, { cwd, windowsHide: true })).stdout.trim()
 const read = (f: string) => { try { return fs.readFileSync(f, 'utf8') } catch { return undefined } }
 
 /** The repo's shared hooks dir (a worktree's main repo), or undefined when not a repo or core.hooksPath points elsewhere. */

@@ -60,23 +60,47 @@ const tail = (file: string): string => {
   } catch { return '' }
 }
 
+const parse = (text: string): SmartRow[] => text.split('\n').flatMap(line => {
+  try {
+    const r = JSON.parse(line) as SmartRow
+    return (r.t === 'pick' || r.t === 'final') && typeof r.session === 'string' && typeof r.key === 'string' && typeof r.kind === 'string' ? [normalize(r)] : []
+  } catch { return [] /* torn line */ }
+})
+
+// What each file held at its last read, so the next one opens only what changed.
+let kept = new Map<string, { mtimeMs: number; size: number; rows: SmartRow[] }>()
+const stat = (f: string) => { try { return fs.statSync(f) } catch { return undefined } }
+const breathe = () => new Promise<void>(r => setImmediate(r))
+
 /** The last `cap` rows by time: the ledger file plus every *.jsonl in smart-picks.d beside it (one writer per file, the mods'); torn or foreign lines are dropped. */
-export function readSmartRows(file = SMART_PICKS, cap = ROW_CAP, now = Date.now()): SmartRow[] {
-  const dir = path.join(path.dirname(file), 'smart-picks.d')
-  let more: string[] = []
-  // One file per chat piles up; a chat quiet for 60 days teaches nothing new.
-  const fresh = (f: string) => { try { return now - fs.statSync(f).mtimeMs < STALE_MS } catch { return false } }
-  try { more = fs.readdirSync(dir).filter(n => n.endsWith('.jsonl')).map(n => path.join(dir, n)).filter(fresh) } catch { /* no mod rows yet */ }
-  const rows: SmartRow[] = []
-  for (const text of [file, ...more].map(tail)) {
-    for (const line of text.split('\n')) {
-      try {
-        const r = JSON.parse(line) as SmartRow
-        if ((r.t === 'pick' || r.t === 'final') && typeof r.session === 'string' && typeof r.key === 'string' && typeof r.kind === 'string') rows.push(normalize(r))
-      } catch { /* torn line */ }
-    }
+export async function readSmartRows(file = SMART_PICKS, cap = ROW_CAP, now = Date.now()): Promise<SmartRow[]> {
+  const dir = path.join(path.dirname(file), 'smart-picks.d'), seen: typeof kept = new Map()
+  const rowsOf = (f: string, { mtimeMs, size }: { mtimeMs: number; size: number }) => {
+    const was = kept.get(f), rows = was?.mtimeMs === mtimeMs && was.size === size ? was.rows : parse(tail(f))
+    seen.set(f, { mtimeMs, size, rows })
+    return rows
   }
-  return rows.sort((x, y) => x.at - y.at).slice(-cap)
+  let names: string[] = []
+  try { names = fs.readdirSync(dir).filter(n => n.endsWith('.jsonl')) } catch { /* no mod rows yet */ }
+  // One file per chat piles up to thousands: in steps, so the window answers in between. A chat quiet for 60 days teaches nothing new.
+  const more: Array<{ f: string; mtimeMs: number; size: number }> = []
+  for (const [i, n] of names.entries()) {
+    if (i % 500 === 499) await breathe()
+    const f = path.join(dir, n), st = stat(f)
+    if (st && now - st.mtimeMs < STALE_MS) more.push({ f, mtimeMs: st.mtimeMs, size: st.size })
+  }
+  const own = stat(file), rows = own ? [...rowsOf(file, own)] : []
+  const byTime = (x: SmartRow, y: SmartRow) => x.at - y.at
+  let due = cap, from = -Infinity
+  for (const [i, m] of more.sort((x, y) => y.mtimeMs - x.mtimeMs).entries()) {
+    if (rows.length >= due) { from = rows.sort(byTime)[rows.length - cap].at; due = rows.length * 1.1 }
+    // A row is written as it happens, so a file holds none newer than itself.
+    if (m.mtimeMs < from) break
+    rows.push(...rowsOf(m.f, m))
+    if (i % 100 === 99) await breathe()
+  }
+  kept = seen
+  return rows.sort(byTime).slice(-cap)
 }
 
 export const QUESTION_BUCKETS = ['finish', 'design', 'scope', 'approach', 'setup', 'naming', 'priority', 'other'] as const
@@ -138,8 +162,8 @@ type Files = { picks: string; archive: string; doneCheck: string; learn: string;
 export const SMART_FILES: Files = { picks: SMART_PICKS, archive: path.join(DIR, 'archive.json'), doneCheck: path.join(DIR, 'done-check'), learn: path.join(DIR, 'model-learn.json'), learned: SMART_LEARNED }
 
 /** Reads the ledger and the outcome files, writes smart-learned.json and returns the hub state. title: a live chat's name, for chats not archived yet. */
-export function buildSmart(files: Files = SMART_FILES, title: (session: string) => string | undefined = () => undefined): SmartState {
-  const rows = readSmartRows(files.picks)
+export async function buildSmart(files: Files = SMART_FILES, title: (session: string) => string | undefined = () => undefined): Promise<SmartState> {
+  const rows = await readSmartRows(files.picks)
   const archive = new Map<string, Record<string, any>>()
   const a = readJsonOr(files.archive)
   if (Array.isArray(a)) for (const r of a) if (r && typeof r.sessionId === 'string') archive.set(r.sessionId, r)

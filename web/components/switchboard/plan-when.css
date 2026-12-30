@@ -1,0 +1,36 @@
+/* When an item starts (pwn-): the quiet words on a row, and the menu they open. */
+.pwn { position: relative; display: inline-flex; min-width: 0; max-width: 100%; }
+.pwn-btn { font: 400 12px/1.4 var(--hub-sans); overflow-wrap: anywhere; }
+.pwn-btn:not([data-set]) { color: var(--hub-mute); }
+.tdx-pop.pwn-pop { padding: 6px; outline: none; }
+@media (min-width: 721px) and (min-height: 521px) { .tdx-pop.pwn-pop { left: 0; right: auto; width: 320px; } .tdx-pop.pwn-pop[data-right] { left: auto; right: 0; } }
+.pwn-menu { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; min-width: 0; font: 400 13px/1.35 var(--hub-sans); color: var(--hub-body); text-align: left; }
+.plx-pop > .pwn-menu { margin: -6px; }
+.pwn-row, .pwn-back { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; min-height: 34px; padding: 5px 10px; border-radius: 6px; cursor: pointer; }
+.pwn-tick { flex: none; display: grid; place-items: center; width: 14px; height: 14px; color: var(--hub-blue); }
+.pwn-say { flex: 1 1 auto; display: grid; gap: 1px; min-width: 0; color: var(--hub-ink); overflow-wrap: anywhere; }
+.pwn-row[aria-pressed='true'] .pwn-say { font-weight: 500; }
+.pwn-hint { font: 400 12px/1.35 var(--hub-sans); color: var(--hub-mute); }
+.pwn-end { flex: none; font-size: 12px; color: var(--hub-mute); font-variant-numeric: tabular-nums; }
+.pwn-chev { flex: none; color: var(--hub-mute); }
+.pwn-row:disabled { cursor: default; }
+.pwn-row:disabled .pwn-say { color: var(--hub-mute); }
+.pwn-back { font-weight: 500; color: var(--hub-ink); }
+.pwn-back > .pwn-chev { margin: 0 2px; transform: rotate(180deg); }
+@media (hover: hover) and (pointer: fine) { .pwn-row:not(:disabled):hover, .pwn-back:hover { background: color-mix(in srgb, var(--hub-ink) 8%, transparent); } }
+.pwn-row:active:not(:disabled), .pwn-back:active { background: color-mix(in srgb, var(--hub-ink) 12%, transparent); }
+.pwn-row:focus-visible, .pwn-back:focus-visible { outline: 2px solid var(--hub-blue); outline-offset: -2px; }
+.pwn-head { padding: 8px 10px 4px 32px; font-size: 12px; color: var(--hub-mute); }
+.pwn-date { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 4px; padding: 8px 10px 6px; border-top: 1px solid var(--hub-hair); }
+.pwn-date > label { flex: 1 0 100%; font-size: 12px; color: var(--hub-mute); }
+.pwn-date > input, .pwn-find { box-sizing: border-box; min-width: 0; min-height: 32px; margin: 0; padding: 4px 8px; border: 1px solid var(--hub-field, var(--hub-hair-strong)); border-radius: 6px; background: var(--hub-canvas); color: var(--hub-ink); font: 400 13px/1.3 var(--hub-sans); }
+.pwn-date > input { flex: 1 1 0; }
+.pwn-date > input:focus-visible, .pwn-find:focus-visible { outline: 2px solid var(--hub-blue); outline-offset: 1px; }
+.pwn-date > p { flex: 1 0 100%; margin: 0; font-size: 12px; color: var(--hub-red); }
+.pwn-find { width: calc(100% - 20px); margin: 2px 10px 6px; }
+.pwn-items { display: grid; gap: 1px; max-height: 232px; overflow-y: auto; overscroll-behavior: contain; }
+@media (pointer: coarse) {
+  .pwn-btn { min-width: 44px; min-height: 44px; font-size: 13px; }
+  .pwn-row, .pwn-back, .pwn-date > input, .pwn-date > .hub-btn, .pwn-find { min-height: 44px; }
+  .pwn-date > input, .pwn-find { font-size: 16px; }
+}

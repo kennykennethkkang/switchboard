@@ -3,6 +3,8 @@ import * as path from 'node:path'
 
 /** Calls .cmd/.bat shims through cmd.exe, quoting every argument. */
 const PLATFORM: NodeJS.Platform = typeof process === 'undefined' ? 'linux' : process.platform
+/** Python's installer for Windows has no python3. */
+export const PYTHON = PLATFORM === 'win32' ? 'python' : 'python3'
 
 function resolveCommand(bin: string, platform: NodeJS.Platform, env: NodeJS.ProcessEnv): string {
   if (platform !== 'win32' || /[\\/]/.test(bin)) return bin

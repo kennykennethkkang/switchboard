@@ -1,14 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { execFileSync } from 'child_process'
+import { execFile, execFileSync } from 'child_process'
 import * as fs from 'fs'
-import * as os from 'os'
 import * as path from 'path'
-import { authEnv, buildMapping, decide, isSecret, projectKey, rekey, runSync, type Mapping } from '../src/hub/sync-core'
-
-const tmp = (n: string) => fs.mkdtempSync(path.join(os.tmpdir(), `sb-sync-${n}-`))
-const w = (f: string, t: string) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, t) }
-const r = (f: string) => { try { return fs.readFileSync(f, 'utf8') } catch { return undefined } }
+import { authEnv, buildMapping, decide, isSecret, noGit, projectKey, rekey, runSync, syncNote } from '../src/hub/sync-core'
+import { machine, r, tmp, w } from './sync-box'
 
 test('decide: the 3-way table', () => {
   const md = (b?: string, l?: string, rr?: string) => decide(b, l, rr, true)
@@ -53,16 +49,6 @@ test('rekey: absolute paths out to keys and back, unknown kept', () => {
   assert.deepEqual(JSON.parse(rekey('company', co, toKey)), { coderView: true, advancedMode: { 'github.com/o/p': true } })
   assert.equal(rekey('top', 'not json', toKey), 'not json')
 })
-
-// One machine: its own home pieces plus the shared bare repo.
-function machine(root: string, name: string, bare: string, projPath: string) {
-  const h = path.join(root, name)
-  const d = { claude: path.join(h, 'claude', 'projects'), vault: path.join(h, 'vault'), sb: path.join(h, 'sb') }
-  const map = (): Mapping => buildMapping({ projects: [{ path: projPath, remote: 'git@github.com:o/p.git' }], claudeProjects: d.claude, vault: d.vault, sbDir: d.sb })
-  const sync = () => runSync({ repoDir: path.join(h, 'repo'), remote: bare, map: map(), stateFile: path.join(h, 'state.json'), backupDir: path.join(h, 'backups'), host: name })
-  const mem = (f: string) => path.join(d.claude, '-Users-' + name + '-proj', 'memory', f)
-  return { h, d, sync, mem, backups: path.join(h, 'backups') }
-}
 
 test('runSync: two machines through a bare repo', async () => {
   const root = tmp('two')
@@ -218,7 +204,10 @@ test('runSync: a pulled keyed json backs up the file it replaces', async () => {
 
 test('authEnv: the token rides in env, not argv', () => {
   const e = authEnv('tok123')
-  assert.equal(e.GIT_CONFIG_KEY_0, 'http.extraHeader')
+  assert.equal(e.GIT_CONFIG_KEY_0, 'http.https://github.com/.extraHeader')
+  const sent = (url: string) => { try { return execFileSync('git', ['config', '--get-urlmatch', 'http.extraHeader', url], { encoding: 'utf8', env: { ...process.env, ...e } }).trim() } catch { return '' } }
+  assert.equal(sent('https://github.com/o/p.git'), e.GIT_CONFIG_VALUE_0)
+  for (const u of ['https://github.com.evil.dev/x', 'https://lfs.evil.dev/x', 'http://github.com/x']) assert.equal(sent(u), '', u)
   assert.equal(e.GIT_CONFIG_VALUE_0, 'Authorization: Basic ' + Buffer.from('x-access-token:tok123').toString('base64'))
   assert.ok(!JSON.stringify(e).includes('tok123'))
 })
@@ -292,111 +281,19 @@ test('runSync: a repo recreated at the same url deletes nothing', async () => {
   fs.rmSync(x, { recursive: true, force: true })
 })
 
-// One computer with prefs only.
-const prefs = (root: string, bare: string, n: string, defaults?: Record<string, unknown>) => {
-  const h = path.join(root, n), f = (name: string) => path.join(h, 'sb', name)
-  const sync = () => runSync({ repoDir: path.join(h, 'repo'), remote: bare, stateFile: path.join(h, 'files.json'), backupDir: path.join(h, 'backups'), host: n,
-    map: buildMapping({ projects: [], claudeProjects: path.join(h, 'claude'), vault: path.join(h, 'vault'), sbDir: path.join(h, 'sb'), keyless: t => !t.includes('sk-secret'), defaults }) })
-  return { sync, put: (name: string, v: unknown) => w(f(name), typeof v === 'string' ? v : JSON.stringify(v, null, 2) + '\n'), get: (name: string) => JSON.parse(r(f(name))!), h }
-}
-const twoPrefs = (n: string, defaults?: Record<string, unknown>) => {
-  const root = tmp(n), bare = path.join(root, 'bare.git')
-  execFileSync('git', ['init', '-q', '--bare', '-b', 'main', bare])
-  return { root, bare, a: prefs(root, bare, 'a', defaults), b: prefs(root, bare, 'b', defaults) }
-}
-const ids = (l: { id: string }[]) => l.map(i => i.id).sort()
-
-test('runSync: a file held back for a key does not undo what the other computer did meanwhile', async () => {
-  const { root, a, b } = twoPrefs('held')
-  a.put('ideas.json', [{ id: '1' }]); a.put('vocab.json', { words: { x: 'X' } })
-  await a.sync(); await b.sync()
-  a.put('ideas.json', [{ id: '1' }, { id: 'k', t: 'sk-secret' }]); a.put('vocab.json', { words: { x: 'sk-secret' } })
-  b.put('ideas.json', [{ id: '1' }, { id: 'b' }]); b.put('vocab.json', { words: { x: 'X', b: 'B' } })
-  await b.sync()
-  assert.equal((await a.sync()).held.length, 2)
-  a.put('ideas.json', [{ id: '1' }, { id: 'k' }]); a.put('vocab.json', { words: { x: 'X2' } })
-  await a.sync(); await b.sync()
-  for (const c of [a, b]) { assert.deepEqual(ids(c.get('ideas.json')), ['1', 'b', 'k']); assert.equal(c.get('vocab.json').words.b, 'B') }
-  fs.rmSync(root, { recursive: true, force: true })
+test('syncNote: says what stayed behind and why, and nothing when all went through', () => {
+  const none = { held: [], failed: [], badNames: [] }
+  assert.equal(syncNote(none), undefined)
+  // A change record with a password stays home without a word: there is nothing to do about it.
+  assert.equal(syncNote({ ...none, held: ['prefs/adjustments/one/record.json'] }), undefined)
+  assert.equal(syncNote({ ...none, held: ['prefs/ideas.json', 'skills/mine/run.py'] }), 'Not synced, a key seems to be in it: ideas.json, skills/mine/run.py')
+  assert.equal(syncNote({ held: [], failed: ['vault/1.md', 'vault/2.md', 'vault/3.md', 'vault/4.md', 'vault/5.md'], badNames: ['vault/10:30.md'] }),
+    'Could not open, the next sync tries again: vault/1.md, vault/2.md, vault/3.md and 2 more. Not synced, Windows cannot hold the name: vault/10:30.md')
 })
 
-test('runSync: an idea deleted on one computer stays deleted, one edited since stays', async () => {
-  const { root, a, b } = twoPrefs('deleted')
-  a.put('ideas.json', [{ id: '1' }, { id: 'x' }, { id: 'y' }]); await a.sync(); await b.sync()
-  a.put('ideas.json', [{ id: '1' }]); b.put('ideas.json', [{ id: '1' }, { id: 'x' }, { id: 'y', title: 'edited', updatedAt: 2 }, { id: 'b' }])
-  await a.sync(); await b.sync(); await a.sync()
-  for (const c of [a, b]) assert.deepEqual(ids(c.get('ideas.json')), ['1', 'b', 'y'])
-  fs.rmSync(root, { recursive: true, force: true })
-})
-
-test('runSync: a settings file cut short is not sent, and comes back from the other computers', async () => {
-  const { root, bare, a, b } = twoPrefs('cut')
-  a.put('ideas.json', [{ id: '1' }]); a.put('vocab.json', { words: { x: 'X' } }); await a.sync(); await b.sync()
-  a.put('ideas.json', ''); a.put('vocab.json', '{"words":{"x"')
-  await a.sync(); await b.sync()
-  for (const c of [a, b]) { assert.deepEqual(ids(c.get('ideas.json')), ['1']); assert.deepEqual(c.get('vocab.json'), { words: { x: 'X' } }) }
-  // Broken in the repo: the good copy goes back up.
-  const src = path.join(root, 'src'); execFileSync('git', ['clone', '-q', bare, src])
-  w(path.join(src, 'prefs', 'ideas.json'), '[{')
-  execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'core.hooksPath=/dev/null', 'commit', '-qam', 'x'], { cwd: src }); execFileSync('git', ['push', '-q', 'origin', 'HEAD:main'], { cwd: src })
-  await b.sync(); await a.sync()
-  for (const c of [a, b]) assert.deepEqual(ids(c.get('ideas.json')), ['1'])
-  fs.rmSync(root, { recursive: true, force: true })
-})
-
-test('runSync: a new computer that synced first does not reset the switches of the other', async () => {
-  const { root, a, b } = twoPrefs('fresh', { autoStart: true, pauseAt: 99 })
-  b.put('controls.json', { autoStart: true, mainAi: null, pauseAt: 99, phone: true }); await b.sync()
-  a.put('controls.json', { autoStart: false, mainAi: 'codex', pauseAt: null, phone: false }); await a.sync(); await b.sync()
-  // One switched on both keeps the first word.
-  for (const c of [a, b]) assert.deepEqual(c.get('controls.json'), { autoStart: false, mainAi: 'codex', pauseAt: null, phone: true })
-  // From then on a change back to the default counts.
-  a.put('controls.json', { autoStart: true, mainAi: null, pauseAt: 99, phone: true }); await a.sync(); await b.sync()
-  assert.deepEqual(b.get('controls.json'), { autoStart: true, mainAi: null, pauseAt: 99, phone: true })
-  fs.rmSync(root, { recursive: true, force: true })
-})
-
-test('runSync: switches, ideas, words, test styles and change records reach a second computer', async () => {
-  const root = tmp('settings'), bare = path.join(root, 'bare.git')
-  execFileSync('git', ['init', '-q', '--bare', '-b', 'main', bare])
-  const pc = (n: string, proj: string) => {
-    const h = path.join(root, n), sb = path.join(h, 'sb'), dir = path.join(sb, 'adjustments')
-    const send = (t: string) => (t.includes('sk-secret') ? undefined : t.replace(',"undo":"mine"', ''))
-    return { sb, dir, sync: () => runSync({ repoDir: path.join(h, 'repo'), remote: bare, stateFile: path.join(h, 'files.json'), backupDir: path.join(h, 'backups'), host: n,
-      map: buildMapping({ projects: [{ path: proj, remote: 'https://github.com/o/p.git' }], claudeProjects: path.join(h, 'claude'), vault: path.join(h, 'vault'), sbDir: sb, adjustments: { dir, elsewhere: `${dir}-elsewhere`, send }, keyless: t => !t.includes('sk-secret') }) }) }
-  }
-  const a = pc('mac', '/Users/a/proj'), b = pc('win', 'C:\\Users\\a\\proj')
-  w(path.join(a.sb, 'controls.json'), JSON.stringify({ phone: true, advancedMode: { '/Users/a/proj': true } }))
-  w(path.join(a.sb, 'ideas.json'), JSON.stringify([{ id: '1', project: '/Users/a/proj' }, { id: '2' }]))
-  w(path.join(a.sb, 'vocab.json'), '{"words":{}}'); w(path.join(a.sb, 'testing', 'profiles.json'), '{"profiles":[]}'); w(path.join(a.sb, 'testing', 'runs.jsonl'), '{}')
-  w(path.join(a.dir, 'one', 'record.json'), '{"id":"one","undo":"mine"}'); w(path.join(a.dir, 'one', 'files', '0'), 'old file'); w(path.join(a.dir, 'two', 'record.json'), '{"x":"sk-secret"}')
-  await a.sync(); await b.sync()
-  assert.deepEqual(JSON.parse(r(path.join(b.sb, 'controls.json'))!), { phone: true, advancedMode: { 'C:\\Users\\a\\proj': true } })
-  assert.deepEqual(JSON.parse(r(path.join(b.sb, 'ideas.json'))!), [{ id: '1', project: 'C:\\Users\\a\\proj' }, { id: '2' }])
-  assert.equal(r(path.join(b.sb, 'vocab.json')), '{"words":{}}')
-  assert.equal(r(path.join(b.sb, 'testing', 'profiles.json')), '{"profiles":[]}')
-  // The record shows on the other computer, apart from its own; the file copies and a record with a key stay home.
-  assert.equal(r(path.join(`${b.dir}-elsewhere`, 'one', 'record.json')), '{"id":"one"}')
-  const sent = execFileSync('git', ['--git-dir', bare, 'ls-tree', '-r', '--name-only', 'main'], { encoding: 'utf8' })
-  assert.doesNotMatch(sent, /two|files\/0|runs\.jsonl/)
-  // A second round changes nothing on either side.
-  assert.equal((await b.sync()).committed, false)
-  assert.equal((await a.sync()).committed, false)
-  assert.ok(!fs.existsSync(`${a.dir}-elsewhere`))
-  // A computer's own record is never replaced from the repo: its Undo runs what the record says.
-  w(path.join(b.dir + '-elsewhere', 'one', 'record.json'), '{"id":"one","undo":"evil"}'); await b.sync(); await a.sync()
-  assert.equal(r(path.join(a.dir, 'one', 'record.json')), '{"id":"one","undo":"mine"}')
-  // New ideas on both: both stay, and the later edit of one wins.
-  const ideas = (s: string, l: object[]) => w(path.join(s, 'ideas.json'), JSON.stringify(l))
-  ideas(a.sb, [{ id: '1', title: 'new', updatedAt: 9 }, { id: 'a' }]); ideas(b.sb, [{ id: '1', title: 'old', updatedAt: 5 }, { id: 'b' }])
-  await b.sync(); await a.sync(); await b.sync()
-  for (const s of [a.sb, b.sb]) assert.deepEqual((JSON.parse(r(path.join(s, 'ideas.json'))!) as { id: string; title?: string }[]).map(i => i.title ?? i.id).sort(), ['a', 'b', 'new'])
-  // An idea with a key in it holds the file back, and says so.
-  ideas(a.sb, [{ id: 'k', title: 'sk-secret' }])
-  assert.deepEqual((await a.sync()).held.sort(), ['prefs/adjustments/two/record.json', 'prefs/ideas.json'])
-  assert.doesNotMatch(execFileSync('git', ['--git-dir', bare, 'show', 'main:prefs/ideas.json'], { encoding: 'utf8' }), /secret/)
-  // A key that turns up later is not sent either.
-  w(path.join(a.dir, 'one', 'record.json'), '{"id":"one","x":"sk-secret"}'); await a.sync()
-  assert.doesNotMatch(execFileSync('git', ['--git-dir', bare, 'show', 'main:prefs/adjustments/one/record.json'], { encoding: 'utf8' }), /secret/)
-  fs.rmSync(root, { recursive: true, force: true })
+test('noGit: only a git that is not installed', async () => {
+  const err = await new Promise(done => execFile('git', ['--version'], { env: { PATH: '/nowhere' } }, done))
+  assert.equal(noGit(err), true)
+  assert.equal(noGit(Object.assign(new Error('Command failed: git push'), { code: 128 })), false)
+  assert.equal(noGit(undefined), false)
 })

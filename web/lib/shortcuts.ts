@@ -4,7 +4,7 @@ export type ShortcutAction = { kind: 'help' | 'new' } | { kind: 'page'; page: Pa
 
 const PAGES: Record<string, Page> = {
   n: 'now', c: 'chats', r: 'research', w: 'workbench', p: 'plan',
-  l: 'live', s: 'ship', m: 'map-board', u: 'usage',
+  l: 'live', s: 'ship', m: 'map-board', u: 'usage', f: 'files',
 }
 
 export function shortcutAction(keys: string): ShortcutAction | null {

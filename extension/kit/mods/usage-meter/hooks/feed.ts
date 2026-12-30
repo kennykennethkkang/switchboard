@@ -1,8 +1,8 @@
 import type { EngineInterface, SessionContextBreakdown, SessionUsage } from 'claude-code'
 import { OWN, awaitsApproval, branchOf, closedOut, handedOff, handoff, hardFull, keepGoing, liveAgents, maybeHandoff, nearFull, openWork, pausePrompt, restoreFeed, saveFeed, whatIsLive } from './handoff'
 import { ensureOpenTasks, handoffNote, openTasks, summaryOf } from './handoff-note'
-import { POST_EVERY_MS, discover, fetchSoon, fetchWithin, homeDir, homeOf, norm, post, rootOf, withToken } from './hub'
-import { holding, takeResume } from './limits'
+import { POST_EVERY_MS, discover, fetchSoon, fetchWithin, homeDir, homeOf, norm, post, rootOf, tellDropped, withToken } from './hub'
+import { holding, resumeDropped, takeResume } from './limits'
 import { projectDir } from './model'
 import { liveShells, syncShells } from './shells'
 import { feed, live, runs, st } from './state'
@@ -56,21 +56,29 @@ export function dietOf(b: SessionContextBreakdown, uses: Record<string, number>)
     unused: [...plugins].filter(p => !uses[p]).sort(),
   }
 }
+/** Ends once the prompt is in, at the end of the turn it waits for, so the poll must not await it. */
+async function sendBoxed($: EngineInterface, text: string) {
+  st.boxed++
+  let drop: string | undefined
+  try { drop = (await $.prompt.submit({ text, asUser: true })).drop } catch (err) { drop = err instanceof Error ? err.message : String(err) } finally { st.boxed-- }
+  if (drop !== undefined) { resumeDropped(text); await tellDropped($, text, drop); return }
+  // The window holding this chat's terminal brings it up.
+  await post($, { kind: 'prompted', sessionId: await $.session.id(), text })
+}
 /** Hands the panel's queued items to this chat: a message as the user's own, Remote Control, close, a handoff, or a compaction. */
 export async function deliver($: EngineInterface, items: InboxItem[]) {
   for (const item of items) {
     if (item.kind === 'prompt') {
       if (!(await takeResume($, item.text))) continue
-      st.boxed = true
-      try { await $.prompt.submit({ text: item.text, asUser: true }) } finally { st.boxed = false }
       if (STOP_NOTE.test(item.text)) st.notes.push(item.text)
-      // The window holding this chat's terminal brings it up.
-      await post($, { kind: 'prompted', sessionId: await $.session.id() })
+      void sendBoxed($, item.text).catch(() => undefined)
     }
-    else if (item.kind === 'rc') await $.command.run({ command: 'remote-control' })
+    else if (item.kind === 'rc') void $.command.run({ command: 'remote-control' }).catch(() => undefined)
     else if (item.kind === 'close') await $.command.run({ command: 'exit' }).catch(async () => post($, { kind: 'close-failed', sessionId: await $.session.id() }))
     else if (item.kind === 'handoff') await maybeHandoff($, true)
     else {
+      // A message ahead of it is about to start its turn.
+      if (st.boxed) continue
       // Runs only between turns (it rejects mid-turn), so a chat with open tasks would sit idle after it.
       const { skip } = await $.session.compact({}).catch(() => ({ skip: true }))
       if (skip) continue
@@ -87,7 +95,6 @@ export async function postLive($: EngineInterface, usage: Pick<SessionUsage, 'co
   await post($, {
     kind: 'live', sessionId: await $.session.id(), cwd: await $.session.cwd(), model: await $.session.model(),
     tokens: usage.context.tokens, compactAt: feed.compactAt, costUsd: usage.cost?.usd, prompt: feed.prompt, file: feed.file,
-    agents: Object.fromEntries([...live].map(([id, a]) => [id, a.model])),
     limits: usage.rateLimits.map(({ kind, percentUsed, resetsAt }) => ({ kind, percentUsed, resetsAt })),
   })
 }

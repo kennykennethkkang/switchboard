@@ -4,7 +4,7 @@
  */
 import * as fs from 'fs'
 import * as path from 'path'
-import { cleanMessage, git, parseRepoStatus, shipFiles } from './git'
+import { cleanMessage, git, PLAIN_DIFF, parseRepoStatus, readGit, shipFiles, STATUS } from './git'
 import { pendingAt } from './progress'
 import { realRun, summaryArgs, type Runner } from './summary'
 import type { RepoFile } from './types'
@@ -37,11 +37,11 @@ async function newText(root: string, files: RepoFile[]): Promise<string> {
 
 /** Everything git status shows but agent files, read against HEAD so staged and unstaged count alike. */
 export async function gather(root: string): Promise<Gathered> {
-  const files = shipFiles(parseRepoStatus((await git(root, ['status', '--porcelain=v2', '--branch', '-z', '-uall'])).out).files).take
+  const files = shipFiles(parseRepoStatus((await readGit(root, STATUS)).out).files).take
   const tracked = files.filter(f => f.status !== 'untracked').flatMap(f => (f.from ? [f.path, f.from] : [f.path]))
   const head = (await git(root, ['rev-parse', '-q', '--verify', 'HEAD'])).out.trim() || undefined
   const [stat, diff] = tracked.length && head
-    ? await Promise.all([git(root, [LIT, 'diff', 'HEAD', '--stat=120', '--', ...tracked]), git(root, [LIT, 'diff', 'HEAD', '--', ...tracked])])
+    ? await Promise.all([readGit(root, [LIT, 'diff', 'HEAD', ...PLAIN_DIFF, '--stat=120', '--', ...tracked]), readGit(root, [LIT, 'diff', 'HEAD', ...PLAIN_DIFF, '--', ...tracked])])
     : [{ out: '' }, { out: '' }]
   const p = pendingAt(root, head)
   return { files, stat: stat.out, diff: diff.out, untracked: await newText(root, files.filter(f => f.status === 'untracked')), ...(p ? { pending: p.text } : {}) }

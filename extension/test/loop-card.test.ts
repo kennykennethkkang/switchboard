@@ -8,7 +8,7 @@ import * as path from 'node:path'
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-loop-card-'))
 process.env.HOME = process.env.USERPROFILE = home
 after(() => fs.rmSync(home, { recursive: true, force: true }))
-const state = { chats: [] as object[], progress: [] as object[], loopEnds: [] as { items: { text: string }[] }[] }
+const state = { chats: [] as object[], progress: [] as object[], loopEnds: [] as { items: { text: string }[]; seen?: true }[] }
 const Module = require('module') as { _load: (...args: any[]) => any }
 const original = Module._load
 Module._load = function (name, ...args) {
@@ -17,7 +17,7 @@ Module._load = function (name, ...args) {
   return original.call(this, name, ...args)
 }
 const { noteLoopEnd } = require('../src/hub/actions') as typeof import('../src/hub/actions')
-const { dropLoopEnd, readLoopEnds } = require('../src/hub/loop-ends') as typeof import('../src/hub/loop-ends')
+const { readLoopEnds, updateLoopEnd } = require('../src/hub/loop-ends') as typeof import('../src/hub/loop-ends')
 const { saveProfile } = require('../src/hub/tools') as typeof import('../src/hub/tools')
 Module._load = original
 
@@ -37,10 +37,11 @@ test('a card seen before the last word comes stays away', t => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   noteLoopEnd({ sessionId: id })
   assert.deepEqual(shown(), [['First']])
-  dropLoopEnd(`${id}-1000`)
+  updateLoopEnd({ id: `${id}-1000`, seen: true })
+  report('Last')
   t.mock.timers.tick(3_000)
-  assert.deepEqual(readLoopEnds(), [])
-  assert.deepEqual(shown(), [])
+  assert.deepEqual(readLoopEnds().map(e => e.seen), [true])
+  assert.deepEqual(shown(), [['Last']])
 })
 
 test('the last word updates a card that is still up', t => {

@@ -14,6 +14,7 @@ test('shortcuts open help, start a chat, and jump from the g prefix', () => {
   assert.deepEqual(shortcutAction('gs'), { kind: 'page', page: 'ship' })
   assert.deepEqual(shortcutAction('gm'), { kind: 'page', page: 'map-board' })
   assert.deepEqual(shortcutAction('gu'), { kind: 'page', page: 'usage' })
+  assert.deepEqual(shortcutAction('gf'), { kind: 'page', page: 'files' })
   assert.equal(shortcutAction('gx'), null)
 })
 

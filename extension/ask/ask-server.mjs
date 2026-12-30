@@ -44,8 +44,22 @@ const TODO_TOOLS = [
   },
   {
     name: 'todo_done',
-    description: 'Mark a Switchboard to-do item done, by its id or its text. When your work completes any open to-do item, even one you were not asked to do, call todo_done with its id before you finish.',
-    inputSchema: { type: 'object', properties: { id: { type: 'string' }, text: { type: 'string' }, project } },
+    description: 'Mark a Switchboard to-do item done, by its id or its text. When your work completes any open to-do item, even one you were not asked to do, call todo_done with its id before you finish. An item with Done when lines closes only with a proof that says met for every line.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string' }, text: { type: 'string' },
+        proof: {
+          type: 'array', description: 'For an item with Done when lines: one entry per line. A line left out counts as unknown.',
+          items: {
+            type: 'object',
+            properties: { check: { type: 'integer', description: 'The line number, from 1' }, state: { type: 'string', enum: ['met', 'unmet', 'unknown'], description: 'unknown when it is not shown' }, how: { type: 'string', description: 'The evidence in one line: the command and its result, the file, the page' } },
+            required: ['check', 'state', 'how'],
+          },
+        },
+        project,
+      },
+    },
   },
   {
     name: 'idea_add',
@@ -356,7 +370,7 @@ async function todo(msg) {
   if (add ? !s(a.text) : !s(a.id) && !s(a.text)) return reply(msg.id, add ? 'Not added: text is empty.' : 'Not changed: give the id or text of the item.', true)
   const win = findWindow()
   if (!win) return reply(msg.id, 'Switchboard is not running here, so the to-do was not changed.', true)
-  const body = { op: add ? 'add' : 'done', cwd: s(a.project) ?? process.env.CLAUDE_PROJECT_DIR ?? process.cwd(), text: s(a.text), id: add ? undefined : s(a.id), before: add ? s(a.before_id) ?? s(a.before_text) : undefined, beforeId: add ? s(a.before_id) : undefined, session: sessionId(msg) || undefined }
+  const body = { op: add ? 'add' : 'done', cwd: s(a.project) ?? process.env.CLAUDE_PROJECT_DIR ?? process.cwd(), text: s(a.text), id: add ? undefined : s(a.id), before: add ? s(a.before_id) ?? s(a.before_text) : undefined, beforeId: add ? s(a.before_id) : undefined, session: sessionId(msg) || undefined, proof: add ? undefined : a.proof }
   const r = await fetch(`http://127.0.0.1:${win.port}/hub/todo?token=${encodeURIComponent(win.hubToken)}`, { method: 'POST', body: JSON.stringify(body), signal: AbortSignal.timeout(5000) })
   const text = await r.text()
   return r.ok ? reply(msg.id, text) : reply(msg.id, `Not changed: ${text || `status ${r.status}`}`, true)

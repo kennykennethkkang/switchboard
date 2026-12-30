@@ -1,8 +1,9 @@
-import type { AiId, ApiKeyName, ChatProfile, Choice, GitOp, HubState, SettingKey, SmartMode, SmartTunedKind, SwitchboardKey, TestProfile } from './hub/types'
+import type { AiId, ApiKeyName, ChatProfile, Choice, GitOp, HubState, SettingKey, SmartMode, SmartTunedKind, SwitchboardKey, TestProfile, TodoOpts, TodoStart } from './hub/types'
 import type { MemoryGraph } from './hub/graph'
 import type { RunDetail } from './hub/runs'
 import type { UsageReport } from './hub/usage'
 import type { FlowMap } from './hub/flowmap'
+import type { CodeList, CodeSearch, CodeText } from './hub/code-files'
 import type { ChatOutputs, ChatTranscript } from './hub/chat-view'
 import type { ScreenSnap } from './hub/screen'
 import type { LoopMode, LoopPick, SmartLoop } from './hub/loop'
@@ -59,6 +60,8 @@ export type ExtensionToWebviewMessage =
   | { type: 'session-ended'; sessionId: string }
   | { type: 'session-updated'; sessionId: string; label: string }
   | { type: 'hub-state'; hub: HubState }
+  /** A command this page sent was refused, and why. */
+  | { type: 'hub-refused'; command: WebviewToExtensionMessage; why: string }
   /** The fields that moved since the last one this view was sent. */
   | { type: 'hub-state'; delta: { set: Record<string, unknown>; del: string[] } }
   /** The mic's level, 0..1, about 12 a second while it listens; kept out of hub-state. */
@@ -80,6 +83,8 @@ export type ExtensionToWebviewMessage =
   | { type: 'usage'; id: string; usage?: UsageReport; problem?: string }
   /** The answer to flowmap-get. */
   | { type: 'flowmap'; id: string; map?: FlowMap; problem?: string }
+  /** The answer to code-get. */
+  | { type: 'code'; id: string; files?: CodeList; file?: CodeText; search?: CodeSearch; problem?: string }
   /** The answer to chat-get: the one asked for, a shot as a data URL; none of them for an unknown chat or a screen no window holds. */
   | { type: 'chat'; id: string; outputs?: ChatOutputs; transcript?: ChatTranscript; shot?: string; screen?: ScreenSnap & { typing: boolean }; problem?: string }
 
@@ -111,6 +116,8 @@ export type WebviewToExtensionMessage =
   | { type: 'usage-get'; id: string }
   /** The Flow map asks for cwd's map; answered by 'flowmap' with the same id. */
   | { type: 'flowmap-get'; id: string; cwd: string }
+  /** The Code page lists, reads or searches a folder; answered by 'code' with the same id. */
+  | { type: 'code-get'; id: string; root: string; what: 'files' | 'file' | 'search'; path?: string; q?: string; caseSensitive?: boolean; word?: boolean; regex?: boolean }
   /** The chat view asks for a chat's outputs, a transcript page, one screenshot or its terminal screen; answered by 'chat' with the same id. */
   | { type: 'chat-get'; id: string; sessionId: string; what: 'outputs' | 'transcript' | 'shot' | 'screen'; before?: number; path?: string }
   | { type: 'hub-send'; sessionId: string; text: string }
@@ -187,6 +194,7 @@ export type WebviewToExtensionMessage =
   | { type: 'hub-first-run'; dismissed: boolean }
   /** Takes an ended loop's card off Home. */
   | { type: 'hub-loop-seen'; id: string }
+  | { type: 'hub-loop-review'; id: string; /** The item's place in the end's items. */ n: number; review: 'good' | 'change' }
   /** Looks good or Redo on one stage of an Advanced mode run (a folder under <path>/.switchboard/stages). */
   | { type: 'hub-stage'; path: string; run: string; n: number; status: 'done' | 'redo' }
   /** Clears a smart model switch escalation: its model-learn.json rows go. */
@@ -253,9 +261,16 @@ export type WebviewToExtensionMessage =
   | { type: 'hub-sync-sign-in' }
   | { type: 'hub-sync-now' }
   | { type: 'hub-sync-off' }
+  /** Installs and clones what the other synced computers have and this one lacks. */
+  | { type: 'hub-sync-bring' }
+  /** Leaves what is missing now off this computer, so it is not offered again; undo offers all of it again. */
+  | { type: 'hub-sync-skip'; undo?: boolean }
   | { type: 'hub-update-check' }
   | { type: 'hub-update-reload' }
-  | { type: 'hub-setup' }
+  /** Deletes the old Switchboard versions no open window runs. */
+  | { type: 'hub-old-versions' }
+  /** noKey: pressed on another device, so no key box opens at the Mac. */
+  | { type: 'hub-setup'; noKey?: boolean }
   | { type: 'hub-rules-sync' }
   | { type: 'hub-role-model'; role: string; model: 'inherit' | 'fable' | 'opus' | 'sonnet' | 'haiku' }
   /** A codex role's -m and reasoning effort flags; 'default' leaves a flag out. */
@@ -277,6 +292,8 @@ export type WebviewToExtensionMessage =
   | { type: 'hub-window-tab'; op: 'merge' | 'split' | 'popout' | 'show'; workspace?: string }
   | { type: 'hub-awake'; on: boolean }
   | { type: 'hub-device'; id: string; allow: boolean }
+  /** Signs out every phone and laptop: the phone link and code change. */
+  | { type: 'hub-devices-out' }
   /** A stuck item (HubState.stuck) by id: stop its process (re-checked under the chat's claude), or dismiss it for 30 min. */
   | { type: 'hub-stuck-stop'; sessionId: string; id: string }
   | { type: 'hub-stuck-dismiss'; sessionId: string; id: string }
@@ -287,6 +304,8 @@ export type WebviewToExtensionMessage =
   | { type: 'hub-unlink'; from: string; to: string }
   | { type: 'hub-changes'; sessionId: string }
   | { type: 'hub-open-diff'; sessionId: string; file: string }
+  /** The Code page: open a known folder's file in the editor. */
+  | { type: 'hub-open-file'; root: string; file: string; line?: number }
   | { type: 'hub-search'; q: string }
   /** A Jarvis box question; the answer, or a start to confirm with hub-new-chat, lands in HubState.jarvis. */
   | { type: 'hub-jarvis'; q: string; voice?: boolean }
@@ -298,8 +317,8 @@ export type WebviewToExtensionMessage =
   | { type: 'hub-harden'; sessionId: string }
   /** One message for every uncommitted change in the chat's repo, into Source Control and RepoView.draft. */
   | { type: 'hub-draft-commit'; sessionId: string }
-  | { type: 'hub-todo-add'; path: string; text: string }
-  | { type: 'hub-todo-edit'; path: string; id: string; text: string }
+  | { type: 'hub-todo-add'; path: string; /** As typed, line breaks and all. */ text: string; opts?: TodoOpts; when?: TodoStart; /** Goes on top of the queue. */ next?: true }
+  | { type: 'hub-todo-edit'; path: string; id: string; text: string; /** null clears them; left out keeps them. */ opts?: TodoOpts | null }
   | { type: 'hub-todo-remove'; path: string; id: string }
   /** Puts back an item a chat ticked off. */
   | { type: 'hub-todo-restore'; path: string; id: string }
@@ -308,9 +327,13 @@ export type WebviewToExtensionMessage =
   | { type: 'hub-todo-dismiss'; path: string; id: string }
   | { type: 'hub-todo-move'; path: string; ids: string[] }
   /** Items and their open prerequisites, in a new chat or sent to a running one (to). */
-  | { type: 'hub-todo-run'; path: string; ids: string[]; to?: string; /** Claude unless Start picked Codex. */ ai?: 'claude' | 'codex'; /** The run's own picks (picker.ts fills what is unset while auto is not false): Claude model alias, effort level, ultracode (at xhigh it is --effort ultracode), no auto pick, start in the research folder with the research note. */ model?: string; effort?: 'low' | 'medium' | 'high' | 'xhigh' | 'max'; ultracode?: boolean; /** Claude only: --advisor, a model Claude consults mid-task. */ advisor?: string; auto?: boolean; research?: boolean }
+  | { type: 'hub-todo-run'; path: string; ids: string[]; to?: string; /** Any pick here replaces the item's own opts whole; none: the item's own, else Claude. */ ai?: AiId; worktree?: boolean; container?: boolean; loop?: LoopPick; /** The run's own picks (picker.ts fills what is unset while auto is not false): Claude model alias, effort level, ultracode (at xhigh it is --effort ultracode), no auto pick, start in the research folder with the research note. */ model?: string; effort?: 'low' | 'medium' | 'high' | 'xhigh' | 'max'; ultracode?: boolean; /** Claude only: --advisor, a model Claude consults mid-task. */ advisor?: string; auto?: boolean; research?: boolean }
   | { type: 'hub-todo-sync'; path: string; on: boolean }
-  | { type: 'hub-todo-pilot'; path: string; on?: boolean; paused?: boolean }
+  | { type: 'hub-todo-pilot'; path: string; on?: boolean; paused?: boolean; max?: number; smart?: boolean }
+  /** Smart order: sorts the project's queue once, now. */
+  | { type: 'hub-todo-sort'; path: string }
+  /** Replaces when the items start, whole; null: plain items of the queue again. */
+  | { type: 'hub-todo-when'; path: string; ids: string[]; when: TodoStart | null }
   | { type: 'hub-todo-replace'; path: string; remote: string }
 
 // ─── Transcript Types (from Claude Code JSONL files) ─────────────────────────

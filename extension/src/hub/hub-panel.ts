@@ -7,16 +7,16 @@ import * as vscode from 'vscode'
 import * as os from 'os'
 import { loadKept, saveKept, setOneWindow, tabTargets, TAB_COMMANDS, type TabKept } from './window-tabs'
 import * as path from 'path'
-import { cwdFromTranscript, hub } from './hub-service'
+import { cwdFromTranscript, emptyHub, hub } from './hub-service'
 import { editor, shortEditor } from '../editor'
 import { usageHistory } from './history'
 import { readSpend, setSpend } from './spend'
 import { applyPatch, codeModeOn, controlPatch, readControls } from './controls'
-import type { ChatRow, DeviceAsk, GitOp, JarvisReply, RepoView, SwitchboardKey, WindowColor } from './types'
+import type { ChatRow, DeviceAsk, GitOp, JarvisReply, RepoView, SwitchboardControls, SwitchboardKey, WindowColor } from './types'
 import { SHADES, titleBar, titleBarColors, windowColors } from './colors'
-import { FLAGGED, PROFILES, cleanName, onlyKept, readProfiles, savedProfile, savedProfiles } from './tools'
+import { FLAGGED, PROFILES, cleanName, onlyKept, readProfiles, savedProfile, savedProfiles, syncIndefinite } from './tools'
 import { globalOff, readPrecedence, readSmart, setPrecedence, watchTools } from './smart-tools'
-import { connections, ensureWeb, gitState, keepWebRetrying, installed, libraryInventory, listServers, newestPlan, phoneUrls, projectFolders, readChanges, readListeners, run, syncLibrary, webUrl } from './local'
+import { SECRET_FILE, connections, ensureWeb, keepWebRetrying, installed, libraryInventory, listServers, newestPlan, phoneUrls, projectFolders, readListeners, run, syncLibrary, webUrl } from './local'
 import { kitDir } from '../constants'
 import { newPanelState } from './hub-panel-state'
 import { refuse } from './hub-panel-shared'
@@ -24,27 +24,27 @@ import { sweepPanel } from './hub-panel-sweep'
 import { signInsPanel } from './hub-panel-signins'
 import { syncHandle, type Switches } from './sync'
 import { SWITCHBOARD_KEYS } from './routes'
-import { applyChatStart, codexPanel, liveWorktree, repoInUse } from './hub-panel-codex'
+import { claudeUsage, codexPanel, liveWorktree, repoInUse } from './hub-panel-codex'
 import { devPanel } from './hub-panel-dev'
-import { awsLogin, fixUpMerges, answerInTerminal, answerInCodex, openLogin, stopDev, closeCodexChat, codexClosed, followCodex, codexStarting, codexTied, sendToCodex, sendToContainer, continueInFreshChat, exportKit, runSetup, focusChat, newChat, openDiff, openNote, pickTools, rcServer, rcServers, resumeChat, saveChatTools, indefiniteDone, REFINE_TEXT, FINISH_TEXT, setBudget, setLoop, chatWorking, loopPrompt, autopilotPrompt, type RunOpts } from './actions'
+import { awsLogin, fixUpMerges, answerInTerminal, answerInCodex, openLogin, stopDev, closeCodexChat, codexClosed, followCodex, openCodexFolders, codexStarting, codexTied, sendToCodex, sendToContainer, continueInFreshChat, exportKit, runSetup, focusChat, newChat, openDiff, openFile, openNote, pickTools, rcServer, rcServers, resumeChat, saveChatTools, indefiniteDone, REFINE_TEXT, FINISH_TEXT, setBudget, setLoop, chatWorking } from './actions'
 import { dropEffortGuard, keepEffortDefault } from './picks'
 import { buildSmart, readSettings as readSmartSettings, writeSettings as writeSmartSettings } from './smart-select'
 import { applySmartSet } from './smart-tune'
-import { approvedFields, closeApprovedRetry, idleResearch, staysOpenOnApprove } from './approve'
+import { approvedFields, closeApprovedRetry, idleApproved, idleResearch, staysOpenOnApprove, typedSince } from './approve'
 import { openChat, tags, terminalAction, watchTerminals } from './terminals'
 import { signInTerminal } from './codex-login'
-import { onCodex } from './nemotron'
 import { validAiSetting } from './nemotron-provider'
 import { AIS, chatTerminal, closeChatTerminal } from './ais'
 import { readCodexAccount } from './codex-account'
 import { touch } from './idle'
 import { archiveRow, goneRow, readArchive, readChains, recordArchive, removeArchive, searchNotes } from './chains'
-import { dropLoopEnd, readLoopEnds } from './loop-ends'
+import { liveRuns, readLoopEnds, reviewItem, updateLoopEnd } from './loop-ends'
 import { noteLoopEnd } from './actions'
 import { newestNotes, readStarred, saveStar, starredRows } from './starred'
 import { loopOf, type LoopPick } from './loop'
 import { wrapRound } from './indefinite'
 import { TypedLoops } from './typed-loop'
+import { alive } from './run-files'
 import { rcTargets, readChats, transcriptOf } from './sessions'
 import { ask, crossNote, mergeProjects, projectName, repoPlan, repoTop, type RepoAsk } from './projects'
 import { RESEARCH_ROOT, dismissOffer, isResearch } from './research'
@@ -71,7 +71,7 @@ import { escalationsByProject, excludeSwitchboard, keepSwitchboardDir, readStage
 import { firstRunOf } from './first-run'
 import type { ExtensionToWebviewMessage, WebviewToExtensionMessage } from '../protocol'
 import { createLogger } from '../logger'
-import { keptSecret, PANEL_SECRET } from './lan'
+import { keptSecret, newSecret, PANEL_SECRET } from './lan'
 import { forgetAccessNote, syncAccessNote } from './access-note'
 import { Posters, tickWork } from './posters'
 import { fieldsJson } from './state-json'
@@ -86,7 +86,7 @@ import { LOGINS, pruneLinks, readLinks, readLogins, writeLogins } from './logins
 import { CODEX_EFFORTS, CODEX_MODELS, setRoleCodex, setRoleModel } from './roles'
 import { installGuard } from './git-guard'
 import { keyEnv, keyStatus, keyStore, reconcileKeys } from './keys'
-import { autoMergeOn, ghPath, git, gitOp, inWorktree, mainOf, mergeBusy, mergeOnEnd, readRepo, realOf, repoReadKey, repoRoot, setAutoMerge, worktreeFolder } from './git'
+import { autoMergeOn, chatProject, ghPath, git, gitOp, gitState, inWorktree, mainOf, mergeBusy, mergeOnEnd, FILTERS, OWN_GIT, readChanges, readRepo, realOf, repoKeys, repoReadKey, repoRoot, setAutoMerge, worktreeFolder } from './git'
 import { readShip, shipFolder } from './ship'
 import { idleChats, idleOffer } from './idle-chats'
 import { startedServer } from './reap'
@@ -99,24 +99,25 @@ import { draftCommit } from './commit-draft'
 import { jarvis } from './jarvis'
 import { installVoice, macVoice, voiceBox } from './voice'
 import { installKeeper, keepApp } from './keeper'
-import { acceptSuggestion, addTodo, chatApproved, changeTodo, START_GRACE_MS, dismissSuggestion, editTodo, finishItem, loadLocalTodos, loadTodos, extraTodoFolders, moveTodo, replaceRemoteTodo, restoreTicked, runMessage, runOrder, projectOf, setPilot, setTodoSync, startTodo, todoFolders } from './todo'
-import { randomUUID } from 'crypto'
+import { acceptSuggestion, chatApproved, changeTodo, START_GRACE_MS, dismissSuggestion, editTodo, finishItem, handAdd, handMove, handStart, loadLocalTodos, loadTodos, extraTodoFolders, replaceRemoteTodo, restoreTicked, runMessage, runOrder, projectOf, setPilot, setTodoSync, setWhen, sortTodo, todoFolders, todoOpts } from './todo'
 import { dailyTrend, fillDraft, notifyIndefiniteDone, notifyAwsExpiry, notifyPaused, notifyStuck } from './notify'
 import { listSnapshots, restoreSnapshot } from './snapshots'
 import { checkHealth, fixHealth } from './health'
 import { readSeen, updatePrompt, watchModels } from './model-watch'
 import { isRecord, tryLock } from '../fs-utils'
-import { listPipelines, savePipeline, seedPipeline, takeSeeded } from './pipelines'
-import { sendPush } from './web-push'
-import { STUCK, byOwner, fixText, loops, sampleDue, type OwnedStuck } from './stuck'
+import { listPipelines, savePipeline, seedPipeline } from './pipelines'
+import { dropSubscriptions, sendPush } from './web-push'
+import { STUCK, byOwner, fixText, loops, sampleDue, withoutRun, type OwnedStuck } from './stuck'
 import { psCost, sampleStuck, stopStuck } from './stuck-sampler'
+import { watchLoad } from './mac-load-sampler'
 import { readUploads, uploadEvents } from './uploads'
 import { containerAccount } from './container-login'
 import { applyIdea } from './ideas'
 import { readIdeas, writeIdeas } from './ideas-file'
 import { tidyMessage } from './tidy'
 import { learnWord } from './vocab'
-import { devRows, knownDev, needsWindow, postLocal, postWindow, readDev, readFocused, readOwnedStuck, readWindows, sendHome, serve, setAwake, writeFocused } from './dev'
+import { oldVersions } from './old-versions'
+import { devRows, knownDev, needsWindow, NEW_CHAT_MS, postLocal, postWindow, readDev, readFocused, readOwnedStuck, readWindows, sendHome, serve, setAwake, writeFocused } from './dev'
 
 const log = createLogger('Hub')
 // Off stops updates; the note stays.
@@ -277,7 +278,7 @@ export function startHub(context: vscode.ExtensionContext): void {
   void usageHistory.moveOldCache()
   hub.startCrowd()
   context.subscriptions.push({ dispose: () => hub.stopMirofish() })
-  store = context.globalState
+  const store = context.globalState
   for (const id of store.get<string[]>(HANDED_KEY) ?? []) S.handedOff.add(id)
   hub.runner = c => handleHubMessage(c as WebviewToExtensionMessage)
   hub.panelSecret = () => keptSecret(PANEL_SECRET)
@@ -286,6 +287,10 @@ export function startHub(context: vscode.ExtensionContext): void {
   if (context.extensionMode === vscode.ExtensionMode.Production) {
     const first = setTimeout(() => void updateModels(false), 60_000), every = setInterval(() => void updateModels(false), 6 * 3_600_000)
     context.subscriptions.push({ dispose: () => { clearTimeout(first); clearInterval(every) } })
+  }
+  if (context.extensionMode === vscode.ExtensionMode.Production) {
+    const count = setTimeout(() => void showOldVersions(), 90_000)
+    context.subscriptions.push({ dispose: () => clearTimeout(count) })
   }
   hub.sweep = sweepCall
   hub.voiceClip = b => voice ? voice.clip(b) : Promise.reject(new Error('Voice is not running in this window.'))
@@ -300,8 +305,7 @@ export function startHub(context: vscode.ExtensionContext): void {
   // A stored onFull 'compact' from an older Switchboard is ignored: a full chat always continues fresh.
   const kept = store.get<{ freshBranch?: boolean }>(KEEP_KEY) ?? {}
   hub.set({ keep: { ...hub.get().keep, onFull: 'fresh', freshBranch: kept.freshBranch === true } })
-  const controls = hub.get().controls
-  hub.set({ controls: { ...controls, switchboard: { ...controls.switchboard, ...store.get(CONTROLS_KEY) } } })
+  const refreshSwitches = bindSwitches(store)
   saveCompany()
   applyAsk()
   applyNoticeSpot()
@@ -310,9 +314,8 @@ export function startHub(context: vscode.ExtensionContext): void {
     if (!e.affectsConfiguration('workbench.notifications.position')) return
     const v = vscode.workspace.getConfiguration('workbench.notifications').inspect('position')?.globalValue
     if (v === undefined || v === noticeSpot(hub.get().controls.switchboard)) return
-    // Only the window Kenneth used saves it; the rest just follow, so a stale window never writes its old controls back.
+    // Only the window Kenneth used saves it; the rest follow at their next tick, so a stale window never writes its old controls back.
     if (vscode.window.state.focused) void setSwitchboard('noticeSpot', v as string)
-    else { const c = hub.get().controls; hub.set({ controls: { ...c, switchboard: { ...c.switchboard, noticeSpot: v as NoticeSpot } } }) }
   }))
   applyStatusBar()
   try { const why = applyAgentBrowsers(hub.get().controls.switchboard.showBrowsers); if (why) log.warn(`Agent browsers: ${why}`) } catch (e) { log.warn(`Agent browsers: ${e}`) }
@@ -404,7 +407,7 @@ export function startHub(context: vscode.ExtensionContext): void {
   addRefresher(async () => {
     if (Date.now() - smartAt < HISTORY_EVERY_MS) return
     smartAt = Date.now()
-    try { hub.set({ smart: buildSmart(undefined, id => hub.get().chats.find(c => c.sessionId === id)?.name) }) } catch (err) { log.warn('Smart select failed:', err) }
+    try { hub.set({ smart: await buildSmart(undefined, id => hub.get().chats.find(c => c.sessionId === id)?.name) }) } catch (err) { log.warn('Smart select failed:', err) }
   })
   // Once now as well, so New chat from the app or the phone works before the panel is ever opened.
   refreshProjects().catch(err => log.warn('Projects failed:', err))
@@ -425,7 +428,7 @@ export function startHub(context: vscode.ExtensionContext): void {
     hub.set({ plan, git, servers, rcServers: rcServers(), archive: readArchive(), webUrl: web, phoneUrls: await phoneUrls(web) })
     keepAccessNote()
     await refreshDev(servers)
-    hub.set({ starred: starredRows(stars, hub.get(), notes, readChains()), ideas: readIdeas(), loopEnds: readLoopEnds() })
+    hub.set({ starred: starredRows(stars, hub.get(), notes, readChains()), ideas: readIdeas(), loopEnds: readLoopEnds(), runs: liveRuns(hub.get().chats, savedProfile) })
     // Ship and the other projects' lists are several git runs per repo and worktree; Ship's own buttons read it at once.
     // A running merge, here or in another window, refreshes each tick so its steps show as they happen.
     const merging = hub.get().ship?.some(r => r.merging || mergeBusy(r.id))
@@ -444,27 +447,16 @@ export function startHub(context: vscode.ExtensionContext): void {
   // Also while the standalone app reads /hub/state with no panel shown, so its chats stay current.
   // Otherwise only the chats, even with no view open, so handoffs, closing and holds still work.
   const fast = setInterval(() => {
+    try { refreshSwitches() } catch (err) { log.warn('Switches failed:', err) }
     const work = tickWork(posters.shown, Date.now() - hub.stateReadAt < WATCHED_MS, vscode.window.state.focused, Date.now() - S.nearAt)
     if (work === 'full') void near()
     else refreshChats().catch(err => log.warn('Chats failed:', err))
   }, LIVE_EVERY_MS)
   // ps has no -o on Windows; the stuck check runs on macOS and Linux only.
   const stuck = process.platform === 'win32' ? undefined : setInterval(() => { void checkStuck() }, STUCK.sampleMs)
+  const load = watchLoad(() => hub.get(), macLoad => hub.set({ macLoad }), { codex: openCodexFolders })
   const heads = setInterval(awsHeadsUp, 5 * 60 * 1000)
-  // Research chats need no Approve: the Research window, which holds their terminals, closes each one left idle.
-  // Per chat, the idle spell already closed; a follow-up starts a new one that closes again.
-  const closed = new Map<string, number | undefined>()
-  const research = setInterval(() => {
-    if (!isResearch(ownWorkspace())) return
-    const chats = hub.get().chats
-    for (const id of closed.keys()) if (!chats.some(c => c.sessionId === id && c.live)) closed.delete(id)
-    for (const id of idleResearch(chats, hub.get().progress)) {
-      const at = chats.find(c => c.sessionId === id)?.updatedAt
-      if (closed.has(id) && closed.get(id) === at) continue
-      closed.set(id, at)
-      approveChat(id)
-    }
-  }, 60_000)
+  const leftOpen = setInterval(closeLeftOpen, 60_000)
   const offer = idleOffer({
     list: async () => {
       // The waits come first: the chats are judged with nothing awaited after.
@@ -497,7 +489,7 @@ export function startHub(context: vscode.ExtensionContext): void {
     close: approveChat,
   })
   const idle = setInterval(() => { void offer().catch(err => log.warn('Idle chat check failed:', err)) }, 5 * 60_000)
-  context.subscriptions.push({ dispose: () => { clearInterval(slow); clearInterval(fast); clearInterval(heads); clearInterval(research); clearInterval(idle); if (stuck) clearInterval(stuck) } })
+  context.subscriptions.push({ dispose: () => { clearInterval(slow); clearInterval(fast); clearInterval(heads); clearInterval(leftOpen); clearInterval(idle); if (stuck) clearInterval(stuck); load.dispose() } })
   const sub = hub.onChange(() => {
     syncFirstRun()
     if (S.pending || !posters.shown) return
@@ -509,6 +501,8 @@ export function startHub(context: vscode.ExtensionContext): void {
   context.subscriptions.push({ dispose: () => { sub.dispose(); if (S.pending) clearTimeout(S.pending) } })
   // Runs with or without a panel open: the hook server takes the feed either way.
   context.subscriptions.push(hub.onHandoff(h => { void continueInFreshChat(h, workspace()) }))
+  // One look through every saved profile, for a flag a crash or an older window left out of the file; after this only changed ones are read.
+  setTimeout(() => { try { syncIndefinite() } catch (err) { log.warn('Loop flags not checked:', err) } }, 20_000)
   context.subscriptions.push(hub.onIndefiniteDone(d => { noteLoopEnd(d); indefiniteDone(d.sessionId); notifyIndefiniteDone(d.sessionId, d.usage, d.reason) }))
   // A handed-off Claude chat runs exit; its terminal's shell would stay behind, so close that too.
   // A session can run in two processes at once (the Claude panel and a terminal), so every live one is tried.
@@ -522,6 +516,7 @@ export function startHub(context: vscode.ExtensionContext): void {
   context.subscriptions.push(hub.onPrompted(async id => {
     for (const pid of livePids(id)) (await chatTerminal(pid, vscode.window.terminals))?.show(true)
   }))
+  context.subscriptions.push(hub.onDropped(checkBackDropped))
   // The chat could not run exit itself: end its process, but only while it is idle, never mid-turn.
   // nativeTabs is read once when VS Code starts, so this window's start value is what the tab buttons can do.
   hub.set({ windowTabs: { mac: process.platform === 'darwin', live: process.platform === 'darwin' && vscode.workspace.getConfiguration('window').get('nativeTabs') === true } })
@@ -639,6 +634,15 @@ async function refreshCli(force = false): Promise<void> {
     writeLogins(next, LOGINS, links)
     hub.set({ signIns: { ...hub.get().signIns, apps: next, links: pruneLinks(links, next) } })
   }
+}
+
+/** Counts what old versions take, or removes them first. */
+async function showOldVersions(remove = false): Promise<void> {
+  const was = hub.get().oldVersions
+  if (was?.busy) return
+  if (remove) hub.set({ oldVersions: { count: was?.count ?? 0, bytes: was?.bytes ?? 0, busy: true } })
+  try { hub.set({ oldVersions: await oldVersions(path.dirname(extensionPath), remove) }) }
+  catch (err) { hub.set({ oldVersions: was }); log.warn('Old versions failed:', err) }
 }
 
 /** This window's project browser, the fallback for sign-ins with no Chrome pick of their own. */
@@ -760,7 +764,11 @@ async function refreshChanges(onTick = false): Promise<void> {
   S.changesAt = Date.now()
   const root = await repoRoot(cwd)
   let problem: string | undefined
-  const repo = root ? await readRepo(root, await ghPath()) : undefined
+  const repo = root ? await readRepo(root, await ghPath()).catch((err: Error) => {
+    if (err.message !== OWN_GIT) throw err
+    problem = `Changes were not read: ${OWN_GIT}`
+    return undefined
+  }) : undefined
   const key = root ? repoReadKey(root) : undefined
   const fileCache = changesByCwd.get(cwd)
   let files = key && fileCache?.key === key ? fileCache.files : undefined
@@ -773,6 +781,7 @@ async function refreshChanges(onTick = false): Promise<void> {
       files = []
     }
   }
+  if (!problem && files.length && root && (await repoKeys(root, `^(${FILTERS})$`))?.length) problem = 'This repo filters files through its own program, and Switchboard does not run it just to look. Some files here may not have changed.'
   if (watched !== id) return
   const was = hub.get().repo
   const keep = was?.sessionId === id ? { busy: was.busy, result: was.result } : {}
@@ -854,7 +863,7 @@ async function runDraft(sessionId: string): Promise<boolean | string> {
     if (r && shownRoot === root) hub.set({ repo: { ...r, draft } })
   }
   mark({ busy: true, at: Date.now() })
-  draftHead.set(root, (await git(root, ['log', '-1', '--format=%h'])).out.trim())
+  draftHead.set(root, (await git(root, ['log', '-1', '--no-show-signature', '--format=%h'])).out.trim())
   try {
     const d = await draftCommit(root)
     mark({ ...d, ...(d.text ? { box: fillDraft(root, d.text) } : {}), at: Date.now() })
@@ -887,23 +896,27 @@ async function runHarden(sessionId: string): Promise<boolean | string> {
 
 /** A to-do change, only for a project the panel lists; run starts a chat on the items or sends them to one. */
 async function todoCommand(m: Extract<WebviewToExtensionMessage, { type: `hub-todo-${string}` }>): Promise<boolean | string> {
-  if (m.type === 'hub-todo-run' && !m.to && await inHome(m.path, m)) return true
+  const sent = m.type === 'hub-todo-run' && !m.to && await inHome(m.path, m)
+  if (sent) return sent
   const list = hub.get().todos?.[m.path]
   // The panel offers an empty list before a chat's project has loaded one; the first item starts it.
   if (!list && m.type === 'hub-todo-add' && todoFolders(workspace()).includes(projectOf(m.path))) {
-    try { await changeTodo(projectOf(m.path), d => addTodo(d, m.text)); return true } catch (err) { return refuse(`could not change the to-do list (${(err as Error).message})`) }
+    try { await handAdd(projectOf(m.path), m); return true } catch (err) { return refuse(`could not change the to-do list (${(err as Error).message})`) }
   }
   if (!list) return refuse('that project has no to-do list here')
   try {
-    if (m.type === 'hub-todo-add') await changeTodo(m.path, d => addTodo(d, m.text))
-    else if (m.type === 'hub-todo-edit') await changeTodo(m.path, d => editTodo(d, m.id, m.text))
+    if (m.type === 'hub-todo-add') await handAdd(m.path, m)
+    else if (m.type === 'hub-todo-edit') await changeTodo(m.path, d => editTodo(d, m.id, m.text, undefined, m.opts))
     else if (m.type === 'hub-todo-remove') await changeTodo(m.path, d => finishItem(d, m.id))
     else if (m.type === 'hub-todo-restore') await changeTodo(m.path, d => restoreTicked(d, m.id))
     else if (m.type === 'hub-todo-accept') await changeTodo(m.path, d => acceptSuggestion(d, m.id))
     else if (m.type === 'hub-todo-dismiss') await changeTodo(m.path, d => dismissSuggestion(d, m.id))
-    else if (m.type === 'hub-todo-move') await changeTodo(m.path, d => moveTodo(d, m.ids))
+    else if (m.type === 'hub-todo-move') await handMove(m.path, m.ids)
+    // Not awaited: Claude takes up to a minute, and sort.busy shows it.
+    else if (m.type === 'hub-todo-sort') void sortTodo(m.path, claudeUsage).catch(err => log.warn('To-do sort failed:', err))
     else if (m.type === 'hub-todo-sync') await setTodoSync(m.path, m.on)
     else if (m.type === 'hub-todo-pilot') await changeTodo(m.path, d => setPilot(d, m))
+    else if (m.type === 'hub-todo-when') await changeTodo(m.path, d => setWhen(d, m.ids, m.when))
     else if (m.type === 'hub-todo-replace') {
       const why = await replaceRemoteTodo(m.path, m.remote)
       if (why) return refuse(`could not replace the remote list (${why})`)
@@ -912,15 +925,15 @@ async function todoCommand(m: Extract<WebviewToExtensionMessage, { type: `hub-to
       const items = runOrder(list.todo, m.ids)
       if (!items.length) return refuse('those to-do items are gone')
       const text = runMessage(items)
-      const mark = (chat: string | undefined) => changeTodo(m.path, d => items.reduce((out, t) => startTodo(out, t.id, chat), d))
       if (m.to) {
-        if (text.length > 4000) return refuse('too many items for one message; run them in a new chat')
+        if (text.length > 4000) return refuse(`${items.length > 1 ? 'too many items' : 'that item is too long'} for one message; start it in a new chat`)
         const sent = await sendToChat(m.to, text)
         if (sent !== true) return sent
-        await mark(m.to)
+        const chat = m.to
+        await changeTodo(m.path, d => handStart(d, items.map(t => t.id), chat))
         return true
       }
-      if (!await runInNewChat(m.path, items, true, runOpts(m), m.ai)) return refuse('those to-do items are already running in a chat')
+      if (!await runInNewChat(m.path, items, true, todoOpts(m))) return refuse('those to-do items are already running in a chat')
     }
     return true
   } catch (err) {
@@ -981,18 +994,27 @@ const LEARN_FILE = path.join(path.dirname(COMPANY_FILE), 'model-learn.json')
 
 /** usage-meter reads smart model switch and Advanced mode from company.json. */
 function saveCompany(): void {
-  const sb = hub.get().controls.switchboard
+  const sb = readSwitches()
   try { writeCompany(COMPANY_FILE, { smartModelSwitch: sb.smartModelSwitch !== false, advancedMode: sb.advancedMode ?? {}, coderView: sb.coderView, codexFirst: sb.codexFirst !== false }) } catch (err) { log.warn('company.json not written:', err) }
 }
 
-/** Coder view for every window: globalState like the other switches, and company.json. */
-function setCoderView(on: boolean): void {
-  const controls = hub.get().controls
-  const switchboard = { ...controls.switchboard, coderView: on }
+let readSwitches = () => hub.get().controls.switchboard
+
+export function bindSwitches(globalState: vscode.Memento): () => void {
+  store = globalState
+  // Cleared models disappear from the store. Only hooks belong to this window's settings.
+  const defaults = emptyHub().controls.switchboard
+  readSwitches = () => ({ ...defaults, ...syncedSwitches.read(), hooks: hub.get().controls.switchboard.hooks })
+  hub.limitSwitches = readSwitches
+  hub.set({ controls: { ...hub.get().controls, switchboard: readSwitches() } })
+  return () => applySwitches(readSwitches())
+}
+
+function saveSwitches(switchboard: SwitchboardControls, key?: SwitchboardKey) {
   const { hooks: _fromSettings, ...kept } = switchboard
-  void store?.update(CONTROLS_KEY, kept)
-  hub.set({ controls: { ...controls, switchboard } })
-  saveCompany()
+  const saved = store?.update(CONTROLS_KEY, kept)
+  applySwitches(switchboard, key)
+  return saved
 }
 
 const FIRST_RUN_KEY = 'switchboard.firstRunDismissed'
@@ -1016,14 +1038,9 @@ function syncFirstRun(): void {
 function setAdvanced(folder: string, on: boolean): string | undefined {
   if (!hub.get().projects.some(p => p.path === folder)) return `${folder} is not in the project list`
   if (on) { try { keepSwitchboardDir(folder) } catch (err) { return `could not make ${folder}/.switchboard (${(err as Error).message})` } }
-  const controls = hub.get().controls
-  const { [folder]: _was, ...rest } = controls.switchboard.advancedMode ?? {}
-  const switchboard = { ...controls.switchboard, advancedMode: on ? { ...rest, [folder]: true } : rest }
-  const { hooks: _fromSettings, ...kept } = switchboard
-  void store?.update(CONTROLS_KEY, kept)
-  hub.set({ controls: { ...controls, switchboard } })
-  saveCompany()
-  refreshStages(hub.get().chats)
+  const current = readSwitches()
+  const { [folder]: _was, ...rest } = current.advancedMode ?? {}
+  void saveSwitches({ ...current, advancedMode: on ? { ...rest, [folder]: true } : rest }, 'advancedMode')
   return undefined
 }
 
@@ -1048,7 +1065,7 @@ async function setSwitchboard(key: SwitchboardKey, value: boolean | number | str
   }
   if (key === 'name') value = cleanName(value)
   const valid = key === 'mainAi' || key === 'nemotronModel' ? validAiSetting(key, value)
-    : key === 'idleMinutes' ? value === null || [5, 15, 30, 60].includes(value as number) : key === 'pauseAt' ? value === null || (typeof value === 'number' && Number.isInteger(value) && value >= 50 && value <= 100) : key === 'codexModel' ? value === null || (CODEX_MODELS as readonly unknown[]).includes(value) : key === 'codexEffort' ? value === null || (CODEX_EFFORTS as readonly unknown[]).includes(value) : key === 'notices' ? (NOTICE_KINDS as readonly unknown[]).includes(value) : key === 'noticeSpot' ? (NOTICE_SPOTS as readonly unknown[]).includes(value) : key === 'claudeMode' || key === 'codexMode' ? value === 'bypass' || value === 'ask' || value === 'auto' : key === 'name' || typeof value === 'boolean'
+    : key === 'idleMinutes' ? value === null || [5, 15, 30, 60].includes(value as number) : key === 'pauseAt' || key === 'pauseAtFiveHour' ? (value === null && key === 'pauseAt') || (typeof value === 'number' && Number.isInteger(value) && value >= 50 && value <= 100) : key === 'codexModel' ? value === null || (CODEX_MODELS as readonly unknown[]).includes(value) : key === 'codexEffort' ? value === null || (CODEX_EFFORTS as readonly unknown[]).includes(value) : key === 'notices' ? (NOTICE_KINDS as readonly unknown[]).includes(value) : key === 'noticeSpot' ? (NOTICE_SPOTS as readonly unknown[]).includes(value) : key === 'claudeMode' || key === 'codexMode' ? value === 'bypass' || value === 'ask' || value === 'auto' : key === 'name' || typeof value === 'boolean'
   if (!valid) return
   if ((key === 'codexModel' || key === 'codexEffort' || key === 'mainAi' || key === 'nemotronModel') && value === null) value = undefined
   if (key === 'oneWindow') {
@@ -1058,20 +1075,26 @@ async function setSwitchboard(key: SwitchboardKey, value: boolean | number | str
     void store?.update(TABS_KEY, undefined)
     void vscode.window.showInformationMessage(`One window is ${value ? 'on' : 'off'}. Quit and reopen ${editor.name} for it to take effect.`)
   }
-  const controls = hub.get().controls
-  const switchboard = { ...controls.switchboard, [key]: value }
-  const { hooks: _fromSettings, ...kept } = switchboard
-  void store?.update(CONTROLS_KEY, kept)
+  await saveSwitches({ ...readSwitches(), [key]: value }, key)
+}
+
+function applySwitches(switchboard: SwitchboardControls, key?: SwitchboardKey): void {
+  const controls = hub.get().controls, previous = controls.switchboard
+  if (!key && JSON.stringify(previous) === JSON.stringify(switchboard)) return
+  const changed = (k: SwitchboardKey) => key === k || previous[k] !== switchboard[k]
+  const advanced = key === 'advancedMode' || JSON.stringify(previous.advancedMode) !== JSON.stringify(switchboard.advancedMode)
   hub.set({ controls: { ...controls, switchboard } })
-  if (key === 'statusBar') applyStatusBar()
-  if (key === 'noticeSpot') applyNoticeSpot()
-  if (key === 'smartModelSwitch' || key === 'codexFirst') saveCompany()
-  if (key === 'askClaude' || key === 'claudeMode' || key === 'askCodex' || key === 'codexMode' || key === 'codexModel' || key === 'codexEffort') applyAsk()
-  if (key === 'keepApp') keepApp(value !== false)
+  if (changed('statusBar')) applyStatusBar()
+  if (changed('noticeSpot')) applyNoticeSpot()
+  if (changed('smartModelSwitch') || changed('codexFirst') || changed('coderView') || advanced) saveCompany()
+  if (advanced) refreshStages(hub.get().chats)
+  if (changed('askClaude') || changed('claudeMode') || changed('askCodex') || changed('codexMode') || changed('codexModel') || changed('codexEffort')) applyAsk()
+  if (changed('keepApp')) keepApp(switchboard.keepApp !== false)
+  // Not in the other windows: one still on an older version would put its own rules back.
   if (key === 'syncRules') syncKit()
-  if (key === 'showBrowsers') { const why = applyAgentBrowsers(value === true); if (why) log.warn(`Agent browsers: ${why}`) }
+  if (changed('showBrowsers')) { const why = applyAgentBrowsers(switchboard.showBrowsers); if (why) log.warn(`Agent browsers: ${why}`) }
   // Turning it back on rewrites the note, so one deleted by hand comes back.
-  if (key === 'accessNote' && value) { forgetAccessNote(); keepAccessNote() }
+  if (key === 'accessNote' && switchboard.accessNote) { forgetAccessNote(); keepAccessNote() }
 }
 
 /** Writes remoteControlAtStartup; on, connects every live chat that is not connected yet. Off leaves connected chats alone. */
@@ -1079,18 +1102,16 @@ async function setSwitchboard(key: SwitchboardKey, value: boolean | number | str
 export const syncedSwitches: Switches = {
   // From the store: another window may have changed one since this one started.
   read: () => store?.get<Record<string, unknown>>(CONTROLS_KEY) ?? {},
+  refreshProjects: () => refreshProjects(),
   async apply(changed) {
-    const controls = hub.get().controls
-    const switchboard = { ...controls.switchboard, ...syncedSwitches.read() }
+    const switchboard = readSwitches()
     if (typeof changed.coderView === 'boolean') switchboard.coderView = changed.coderView
     if (isRecord(changed.advancedMode)) {
       // Kept whole: a project not on this computer yet must not drop out for the others.
       switchboard.advancedMode = changed.advancedMode as Record<string, boolean>
       for (const p of hub.get().projects) if (changed.advancedMode[p.path] === true) try { keepSwitchboardDir(p.path) } catch (err) { log.warn(`could not make ${p.path}/.switchboard:`, err) }
     }
-    const { hooks: _fromSettings, ...kept } = switchboard
-    await store?.update(CONTROLS_KEY, kept)
-    hub.set({ controls: { ...controls, switchboard } })
+    await saveSwitches(switchboard)
     for (const key of SWITCHBOARD_KEYS) if (key in changed) await setSwitchboard(key, changed[key] as boolean | number | string | null)
     saveCompany()
   },
@@ -1108,7 +1129,28 @@ export function setRemoteControl(on: boolean): string | undefined {
   return undefined
 }
 
-/** Shows a refusal on the Mac and hands it back, so /hub/command answers 400 with it. */
+// Per chat, the idle spell already closed; a follow-up starts a new one that closes again.
+const closed = new Map<string, number | undefined>()
+/**
+ * Research chats need no Approve: the Research window, which holds their terminals, closes each one left idle.
+ * An approved chat closes at its last Stop; a missed one, or a reload before it, leaves it open and its worktree unmerged.
+ */
+export function closeLeftOpen(): void {
+  const { chats, progress } = hub.get()
+  for (const id of closed.keys()) if (!chats.some(c => c.sessionId === id && c.live)) closed.delete(id)
+  const spell = (id: string) => chats.find(c => c.sessionId === id)?.updatedAt
+  const left = chats.filter(({ sessionId: id }) => !closed.has(id) || closed.get(id) !== spell(id))
+  if (isResearch(ownWorkspace())) for (const id of new Set(idleResearch(left, progress))) { closed.set(id, spell(id)); approveChat(id) }
+  // One waiting on its usage reset would come back after it.
+  const ours = (id: string) => !!tags.ourOf(id) && !hub.retryIds().includes(id)
+  const mine = left.filter(c => c.live && ours(c.sessionId))
+  if (!mine.length) return
+  // Asked last, and the read is big, so once per spell whatever it says.
+  const typed = (c: ChatRow, since: number) => { closed.set(c.sessionId, spell(c.sessionId)); return typedSince(transcriptOf(c), since) }
+  // From the file: with no view open the hub's own list stays empty.
+  for (const id of new Set(idleApproved(mine, progress, readArchive(), { ours, typed }))) closeApprovedChat(id)
+}
+
 /** Approve: History gets it with an approved stamp and its commit, then an idle chat exits and its Switchboard terminal closes. */
 function approveChat(id: string): true | string {
   const s = hub.get(), chat = s.chats.find(c => c.sessionId === id), p = s.progress.find(x => x.sessionId === id)
@@ -1117,17 +1159,34 @@ function approveChat(id: string): true | string {
   const report = p?.report ?? s.archive.find(a => a.sessionId === id)?.report
   recordArchive({ ...archiveRow(chat ?? p!, p?.startedAt), ...approvedFields(id, p?.commit), ...(report ? { report } : {}) })
   hub.set({ archive: readArchive() })
+  hub.dropRetry(id)
+  // The window that runs the chat keeps its resume.
+  tellWindows({ kind: 'retry-drop', id })
   // The worktree's work goes into the checkout's branch once the chat ends (hub-panel-codex runs the queue), unless Ship turned that off for the repo.
-  const cwd = (chat ?? p!).cwd, wt = worktreeFolder(cwd)
-  if (wt && autoMergeOn(mainOf(wt))) mergeOnEnd.set(id, cwd)
+  queueMergeBack(id, (chat ?? p!).cwd)
   void chatApproved(id, (chat ?? p!).cwd).catch(err => log.warn('Clearing the approved chat\'s missed rows failed:', err))
   // Mid-turn it keeps running; it shows in History and is closed by hand. A needs-you chat with a prompt waiting keeps running too; one with none closes.
   // waiting: the lead's turn ended and only background jobs or subagents keep it marked working.
   if (staysOpenOnApprove(p)) return true
   if (chat?.ai === 'codex') { closeCodexChat(id); return true }
-  const pids = s.chats.filter(c => c.sessionId === id && c.live && c.pid).map(c => c.pid)
-  closeChatTerminals(id, pids, 'Could not close the approved chat; close its terminal by hand.')
+  closeApprovedTerminals(id)
   return true
+}
+
+function queueMergeBack(id: string, cwd: string): void {
+  const wt = worktreeFolder(cwd)
+  if (wt && autoMergeOn(mainOf(wt))) mergeOnEnd.set(id, cwd)
+}
+
+function closeApprovedTerminals(id: string): void {
+  closeChatTerminals(id, hub.get().chats.filter(c => c.sessionId === id && c.live && c.pid).map(c => c.pid), 'Could not close the approved chat; close its terminal by hand.')
+}
+
+/** Approve's close for a chat approved earlier, so its row keeps that time. The merge queue is lost on a reload. */
+function closeApprovedChat(id: string): void {
+  const chat = hub.get().chats.find(c => c.sessionId === id)
+  if (chat) queueMergeBack(id, chat.cwd)
+  closeApprovedTerminals(id)
 }
 
 function suspendIdleChat(id: string): void {
@@ -1147,9 +1206,11 @@ function closeChatTerminals(id: string, pids: number[], warning: string): void {
     .catch(err => log.warn('Closing the chat failed:', err))
 }
 
+const tellWindows = (body: { kind: string; id: string }) => { for (const w of readWindows()) if (w.pid !== process.pid) void postWindow(w, body) }
+
 function snoozeEverywhere(id: string): void {
   hub.snooze(id)
-  for (const w of readWindows()) if (w.pid !== process.pid) void postWindow(w, { kind: 'stuck-snooze', id })
+  tellWindows({ kind: 'stuck-snooze', id })
 }
 
 /** Fix: a job or process is stopped first (stopStuck's checks), then the chat is told what happened and what to do. A string is why not. */
@@ -1160,7 +1221,7 @@ async function fixStuck(sessionId: string, id: string, auto = false): Promise<tr
   if (waits) return auto ? `it waits on you for ${waits}` : refuse(`that chat waits on you for ${waits}; answer it first`)
   const stop = item.kind !== 'agent' && item.pid !== undefined
   if (stop) {
-    const problem = await stopStuck(sessionId, id)
+    const problem = await stopStuck(sessionId, id, openCodexFolders())
     if (problem) return auto ? problem : refuse(problem)
     setTimeout(() => { void checkStuck(true) }, STUCK.stopWaitMs + 1000)
   }
@@ -1214,22 +1275,7 @@ async function updateModels(force: boolean, folder?: string): Promise<void> {
   } finally { release() }
 }
 
-/** The run's own picks a hub-new-chat or hub-todo-run carries. */
-const runOpts = (m: { model?: string; effort?: RunOpts['effort']; ultracode?: boolean; advisor?: string; auto?: boolean; research?: boolean; workbench?: boolean; container?: boolean }): RunOpts => ({ model: m.model, effort: m.effort, ultracode: m.ultracode, advisor: m.advisor, auto: m.auto, research: m.research, workbench: m.workbench, container: m.container })
-/** Claude gets its id here. Codex gets one when the terminal is tied to a rollout. */
-async function startChat(folder: string, m: Extract<WebviewToExtensionMessage, { type: 'hub-new-chat' }>): Promise<string | undefined> {
-  const claude = (m.ai ?? 'claude') === 'claude', codex = onCodex(m.ai)
-  const loop = (claude || codex) && m.loop?.mode !== 'turn' ? m.loop : undefined
-  const after = { folder, waitOn: m.waitOn, loop, smartLoop: m.smartLoop }
-  const id = claude && (m.waitOn?.length || m.group || loop || m.smartLoop) ? randomUUID() : undefined
-  const prompt = loop?.mode === 'autopilot' ? autopilotPrompt(loop.hours) : loop?.mode === 'goal' ? loopPrompt(true, loop.doneWhen)
-    : codex && loop?.mode === 'timer' && loop.text && !m.text?.trim() ? loop.text : ''
-  const text = [m.text, takeSeeded(folder), prompt].filter(Boolean).join('\n\n') || m.text
-  if (codex && !text?.trim() && (loop || m.waitOn?.length || m.group)) return 'a Codex chat needs a first message before it can loop, wait or join a group'
-  const problem = await newChat(folder, text, m.remote, m.branch, m.ai, m.tools, id, false, undefined, m.group, codex ? after : undefined, m.worktree === true, runOpts(m))
-  if (!problem && id) applyChatStart(id, after, pendingWaits)
-  return problem
-}
+// startChat is in hub-panel-codex.ts: to-do runs start through it too.
 function startWaits(now = Date.now()): void {
   for (const [id, w] of pendingWaits) {
     if (now - w.at > START_GRACE_MS) { pendingWaits.delete(id); log.warn(`Chat ${id.slice(0, 8)} never started, so its waits were dropped`); continue }
@@ -1320,6 +1366,9 @@ export function handleHubMessage(m: WebviewToExtensionMessage): boolean | string
       if (hub.get().update?.state !== 'installed') return refuse('Check for and install an update before reloading.')
       void vscode.commands.executeCommand('workbench.action.reloadWindow')
       return true
+    case 'hub-old-versions':
+      void showOldVersions(true)
+      return true
     case 'hub-mirofish-report': {
       // A saved report opens as a Markdown preview; the id names a file in the reports folder only.
       const file = savedReports().find(r => r.simId === m.simId)?.file
@@ -1374,7 +1423,7 @@ export function handleHubMessage(m: WebviewToExtensionMessage): boolean | string
         addResearchAsk(LIBRARY, m.id, question)
         const text = `/deep-research ${question}\n[adds to research: ${m.id}]\nThis follows up the saved report at ${path.join(LIBRARY, m.id)}, titled "${item.question}". Read it first; do not repeat what it covers. Report only what is new, with its own Sources section. If something changes an earlier statement, say so on a line starting "Changes the earlier report:". Do not edit the file; Switchboard adds the report to it.`
         const chat = { type: 'hub-new-chat', path: RESEARCH_ROOT, text, remote: hub.get().rc.atStartup, research: true } as const
-        void (hub.get().projects.some(p => p.path === RESEARCH_ROOT) ? Promise.resolve() : refreshProjects().catch(() => undefined)).then(() => inHome(RESEARCH_ROOT, chat)).then(sent => sent ? undefined : startChat(RESEARCH_ROOT, chat as Extract<WebviewToExtensionMessage, { type: 'hub-new-chat' }>)).then(problem => { if (problem) { cancelResearchAsk(LIBRARY, m.id, question); refuse(problem) } }).catch(err => { cancelResearchAsk(LIBRARY, m.id, question); refuse((err as Error).message) })
+        void (hub.get().projects.some(p => p.path === RESEARCH_ROOT) ? Promise.resolve() : refreshProjects().catch(() => undefined)).then(() => inHome(RESEARCH_ROOT, chat)).then(sent => sent === true ? undefined : sent || startChat(RESEARCH_ROOT, chat as Extract<WebviewToExtensionMessage, { type: 'hub-new-chat' }>)).then(problem => { if (problem) { cancelResearchAsk(LIBRARY, m.id, question); refuse(problem) } }).catch(err => { cancelResearchAsk(LIBRARY, m.id, question); refuse((err as Error).message) })
       } catch (err) { return refuse((err as Error).message) }
       return true
     }
@@ -1474,13 +1523,17 @@ export function handleHubMessage(m: WebviewToExtensionMessage): boolean | string
       return problem ? refuse(problem) : true
     }
     case 'hub-coder-view':
-      setCoderView(m.on)
+      void saveSwitches({ ...readSwitches(), coderView: m.on }, 'coderView')
       return true
     case 'hub-first-run':
       void store?.update(FIRST_RUN_KEY, m.dismissed).then(syncFirstRun)
       return true
     case 'hub-loop-seen':
-      dropLoopEnd(m.id)
+      updateLoopEnd({ id: m.id, seen: true })
+      hub.set({ loopEnds: readLoopEnds() })
+      return true
+    case 'hub-loop-review':
+      reviewItem(m.id, m.n, m.review)
       hub.set({ loopEnds: readLoopEnds() })
       return true
     case 'hub-stage': {
@@ -1510,17 +1563,17 @@ export function handleHubMessage(m: WebviewToExtensionMessage): boolean | string
       hub.set({ keep: { ...hub.get().keep, freshBranch: m.freshBranch } })
       return true
     }
-    case 'hub-new-chat':
-      if (m.repo) { void startInNewRepo(m.repo, m).then(problem => { if (problem) refuse(problem) }); return true }
-      // Naming the chat waits on a quick model call, so a refusal shows on the Mac but the route has already answered.
+    case 'hub-new-chat': {
       // A window opened for a new repo can get this before its own project scan lists the folder.
       // Research chats start in the Research folder's own window, so its watcher follows them and its tab sits beside the projects.
-      void (hub.get().projects.some(p => p.path === m.path) ? Promise.resolve() : refreshProjects().catch(() => undefined)).then(() => inHome(m.research ? RESEARCH_ROOT : m.path, m)).then(sent => {
-        if (sent) return
-        // A Claude chat's id is picked here so its waits and group can find it; a new Codex chat's id is only known once it runs.
-        void startChat(m.path, m).then(problem => { if (problem) refuse(problem) })
-      })
-      return true
+      const home = () => chatProject(m.path, hub.get().projects)
+      // A Claude chat's id is picked in startChat so its waits and group can find it; a new Codex chat's id is only known once it runs.
+      const made = m.repo ? startInNewRepo(m.repo, m)
+        : (hub.get().projects.some(p => p.path === home()) ? Promise.resolve() : refreshProjects().catch(() => undefined)).then(() => inHome(m.research ? RESEARCH_ROOT : home(), m)).then(sent => sent === true ? undefined : sent || startChat(m.path, m))
+      // Never a blank reason: another window reads that as "not mine" and starts the chat too.
+      const answer = made.then(problem => problem ? refuse(problem) : true, err => refuse((err as Error).message || String(err)))
+      return Promise.race([answer, new Promise<boolean>(done => { setTimeout(done, NEW_CHAT_MS, true).unref() })])
+    }
     case 'hub-idea':
       writeIdeas(applyIdea(readIdeas(), m))
       hub.set({ ideas: readIdeas() })
@@ -1672,6 +1725,8 @@ export function handleHubMessage(m: WebviewToExtensionMessage): boolean | string
     case 'hub-open-diff':
       void openDiff(m.sessionId, m.file).then(problem => { if (problem) refuse(problem) })
       return true
+    case 'hub-open-file':
+      return openFile(m.root, m.file, m.line).then(problem => problem ? refuse(problem) : true, err => refuse((err as Error).message))
     case 'hub-search': {
       const q = m.q.trim().slice(0, 100)
       hub.set({ search: q ? { q, hits: searchNotes(hub.get().archive, q) } : null })
@@ -1693,7 +1748,7 @@ export function handleHubMessage(m: WebviewToExtensionMessage): boolean | string
     }
     case 'hub-setup':
       syncKit(true)
-      void runSetup(extensionPath).catch(err => refuse(`Set up failed (${(err as Error).message})`))
+      void runSetup(extensionPath, m.noKey).catch(err => refuse(`Set up failed (${(err as Error).message})`))
       return true
     case 'hub-rules-sync':
       syncKit(true)
@@ -1754,11 +1809,20 @@ export function handleHubMessage(m: WebviewToExtensionMessage): boolean | string
       })
     case 'hub-device':
       return answerDevice(m.id, m.allow)
+    case 'hub-devices-out':
+      newSecret(SECRET_FILE)
+      dropSubscriptions()
+      void phoneUrls(hub.get().webUrl).then(urls => { hub.set({ phoneUrls: urls }); keepAccessNote() })
+      return true
     case 'hub-stuck-stop':
-      return stopStuck(m.sessionId, m.id).then(problem => {
+      return stopStuck(m.sessionId, m.id, openCodexFolders()).then(problem => {
         if (problem) return refuse(problem)
         // Past the SIGKILL step, so the item goes once its process has.
-        setTimeout(() => { void checkStuck(true) }, STUCK.stopWaitMs + 1000)
+        setTimeout(() => {
+          const macLoad = withoutRun(hub.get().macLoad, m.id, alive)
+          if (macLoad) hub.set({ macLoad })
+          void checkStuck(true)
+        }, STUCK.stopWaitMs + 1000)
         return true
       })
     case 'hub-stuck-dismiss':
@@ -1781,6 +1845,8 @@ export function handleHubMessage(m: WebviewToExtensionMessage): boolean | string
     case 'hub-todo-run':
     case 'hub-todo-sync':
     case 'hub-todo-pilot':
+    case 'hub-todo-when':
+    case 'hub-todo-sort':
     case 'hub-todo-replace':
       return todoCommand(m)
     default:
@@ -1824,7 +1890,7 @@ async function answerDevice(id: string, allow: boolean): Promise<boolean | strin
 // Dev terminals this window started and the tailscale serve each got, by terminal name; turned off when either ends.
 
 /** A chat opens in the window that has its folder open, so each project's chats stay in its own window.
- * False when that is this window, no window holds the folder, or it did not take the command. */
+ * False when that is this window, no window holds the folder, or it did not take the command; a string when it refused. */
 const inHome = async (folder: string | undefined, m: { type: string }) => {
   let sent = folder ? await sendHome(folder, m) : false
   // No window has the project: open one for it rather than start the chat in this other project's window.
@@ -1833,7 +1899,7 @@ const inHome = async (folder: string | undefined, m: { type: string }) => {
     void vscode.commands.executeCommand('vscode.openFolder', vscode.Uri.file(folder), { forceNewWindow: true })
     sent = await sendHome(folder, m, process.pid, undefined, 500, NEW_WINDOW_MS)
   }
-  if (sent) vscode.window.setStatusBarMessage(`Switchboard: opened in the ${projectName(folder!)} window`, 5000)
+  if (sent === true) vscode.window.setStatusBarMessage(`Switchboard: opened in the ${projectName(folder!)} window`, 5000)
   return sent
 }
 
@@ -1858,7 +1924,8 @@ async function startLoop(sessionId: string, loop: LoopPick): Promise<void> {
     if (loop.stop && was !== 'autopilot') return
     // Out of a loop mid-turn, a Claude chat hears it once the turn ends.
     const off = ends && working && reach && !loop.stop
-    const text = (await setLoop(sessionId, loop)) ?? (off ? FINISH_TEXT : loop.stop && working && reach && chat?.ai !== 'codex' ? wrapRound('stopped by you') : undefined)
+    const began = savedProfile(sessionId)?.indefinite
+    const text = (await setLoop(sessionId, loop)) ?? (off ? FINISH_TEXT : loop.stop && working && reach && chat?.ai !== 'codex' && began !== undefined ? wrapRound('stopped by you', began) : undefined)
     if (!text || !chat) return
     // Codex has no mod to queue through: type it into the terminal, if this window holds it.
     if (chat.ai === 'codex') {
@@ -1911,12 +1978,10 @@ export async function smartSwitch(payload: Record<string, unknown>): Promise<voi
   for (const t of terms) t!.dispose()
   const from = projectName(cwd), text = `${MOVED} ${from}.\n\n${prompt}`, remote = hub.get().rc.atStartup
   const m = { type: 'hub-new-chat', path: to, text, remote }
-  if (!await inHome(to, m)) {
-    const problem = await newChat(to, text, remote, undefined)
-    if (problem) {
-      void vscode.window.showWarningMessage(`that chat was about ${projectName(to)} but could not start there (${problem}). Your prompt is on the clipboard.`)
-      return log.warn(`Smart switch to ${to} failed: ${problem}`)
-    }
+  const sent = await inHome(to, m), problem = sent === true ? undefined : sent || await newChat(to, text, remote, undefined)
+  if (problem) {
+    void vscode.window.showWarningMessage(`that chat was about ${projectName(to)} but could not start there (${problem}). Your prompt is on the clipboard.`)
+    return log.warn(`Smart switch to ${to} failed: ${problem}`)
   }
   void vscode.window.showInformationMessage(`that chat was about ${projectName(to)}, so it moved there from ${from}. Your prompt is also on the clipboard.`)
 }
@@ -1926,7 +1991,7 @@ export async function smartSwitch(payload: Record<string, unknown>): Promise<voi
 async function startInNewRepo(repo: RepoAsk, m: Extract<WebviewToExtensionMessage, { type: 'hub-new-chat' }>): Promise<string | undefined> {
   const plan = repoPlan(repo, REPO_ROOTS[0], 'create' in repo ? await ghPath() : undefined)
   if (typeof plan === 'string') return plan
-  const failed = await new Promise<string | undefined>(done => execFile(plan.file, plan.args, { cwd: plan.cwd, timeout: 10 * 60_000 }, (err, _out, stderr) =>
+  const failed = await new Promise<string | undefined>(done => execFile(plan.file, plan.args, { cwd: plan.cwd, timeout: 10 * 60_000, windowsHide: true }, (err, _out, stderr) =>
     done(err ? `${'create' in repo ? 'gh repo create (the empty GitHub repo may exist now)' : 'git clone'} failed: ${String(stderr).trim().split('\n').pop() || err.message}` : undefined)))
   if (failed) {
     // The dialog closed and the draft is gone when this runs, so the phone gets the message back too.
@@ -1939,12 +2004,12 @@ async function startInNewRepo(repo: RepoAsk, m: Extract<WebviewToExtensionMessag
   const { repo: _made, ...start } = m
   void vscode.commands.executeCommand('vscode.openFolder', vscode.Uri.file(plan.folder), { forceNewWindow: true })
   const there: typeof start = { ...start, path: plan.folder }
-  if (await sendHome(plan.folder, there, process.pid, undefined, 500, NEW_WINDOW_MS)) return undefined
-  return startChat(plan.folder, m)
+  const sent = await sendHome(plan.folder, there, process.pid, undefined, 500, NEW_WINDOW_MS)
+  return sent === true ? undefined : sent || startChat(plan.folder, m)
 }
 const NEW_WINDOW_MS = 60_000
 
 // After every function it takes, so the consts it reads are set when it is built.
-const { refreshChats, runInNewChat, sendCodexWrap } = codexPanel({
+const { refreshChats, startChat, runInNewChat, sendCodexWrap, checkBackDropped } = codexPanel({
   state: () => S, store: () => store, workspace, pendingWaits, refuse, sendToChat, startWaits, refreshStages, controlsKey: CONTROLS_KEY, handedKey: HANDED_KEY,
 })

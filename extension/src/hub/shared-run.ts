@@ -3,7 +3,7 @@ import * as crypto from 'crypto'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
-import { tryLock } from '../fs-utils'
+import { replaceFile, tryLock } from '../fs-utils'
 
 type Options = {
   ttlMs: number
@@ -75,7 +75,7 @@ function write(directory: string, name: string, entry: Entry): void {
   const temp = `${file}.${process.pid}.${crypto.randomUUID()}.tmp`
   try {
     fs.writeFileSync(temp, JSON.stringify(entry), { mode: 0o600 })
-    fs.renameSync(temp, file)
+    replaceFile(temp, file)
     fs.chmodSync(file, 0o600)
   } finally { try { fs.rmSync(temp, { force: true }) } catch { /* best effort */ } }
 }

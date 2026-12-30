@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import * as fs from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
-import { claimCodexJob, jobLines, shouldOpenCodexJob } from '../src/hub/codex-jobs'
+import { claimCodexJob, jobLines, winCodexJob } from '../src/hub/codex-jobs'
 
 describe('jobLines', () => {
   it('renders supported Codex rollout records from a real role run', () => {
@@ -42,18 +42,6 @@ describe('failed steps', () => {
   })
 })
 
-describe('shouldOpenCodexJob', () => {
-  it('routes to the window taking the lead chat, or only the non-mirror when absent', () => {
-    assert.equal(shouldOpenCodexJob(true, true, false), true)
-    assert.equal(shouldOpenCodexJob(true, true, true), true)
-    assert.equal(shouldOpenCodexJob(true, false, true), false)
-    assert.equal(shouldOpenCodexJob(true, false, false), false)
-    assert.equal(shouldOpenCodexJob(false, false, false), true)
-    assert.equal(shouldOpenCodexJob(false, false, true), false)
-    assert.equal(shouldOpenCodexJob(false, true, true), false)
-  })
-})
-
 describe('claimCodexJob', () => {
   it('lets one of two windows on the same folder open a run, and a later resume claim again', () => {
     const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'codex-claims-')), 'codex-job-claims.json')
@@ -61,5 +49,22 @@ describe('claimCodexJob', () => {
     assert.equal(claimCodexJob(file, 'run-1', 1050), false)
     assert.equal(claimCodexJob(file, 'run-2', 1050), true)
     assert.equal(claimCodexJob(file, 'run-1', 1000 + 60_000), true)
+  })
+})
+
+describe('winCodexJob', () => {
+  const claims = () => path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'codex-claims-')), 'codex-job-claims.json')
+
+  it('gives the tab to the window with the lead chat terminal, even when another window hears first', async () => {
+    const file = claims()
+    const other = winCodexJob(Promise.resolve(false), () => claimCodexJob(file, 'run-1'), 50)
+    const holder = winCodexJob(Promise.resolve(true), () => claimCodexJob(file, 'run-1'), 50)
+    assert.deepEqual(await Promise.all([other, holder]), [false, true])
+  })
+
+  it('still opens one tab when no window holds the terminal or the check fails', async () => {
+    const file = claims()
+    const wins = await Promise.all([Promise.resolve(false), Promise.reject(new Error('ps failed'))].map(h => winCodexJob(h, () => claimCodexJob(file, 'run-1'), 10)))
+    assert.deepEqual(wins.sort(), [false, true])
   })
 })

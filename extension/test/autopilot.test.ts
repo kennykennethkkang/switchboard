@@ -25,7 +25,7 @@ const hub = {
   takes: () => true, queue: (_id: string, d: { text: string }) => { queued.push(d.text) }, link() {}, trueUp() {}, retryIds: () => [], setCodexWaits() {}, pauseTick() {}, goneDue: () => [], reopening: () => false, noteOpen() {}, waitingFolders: () => [], retrying: () => false,
 }
 const homed: object[] = []
-let homeTakes = false
+let homeTakes: boolean | string | Promise<boolean> = false
 const sent: string[] = [], queued: string[] = []
 const repo = path.join(home, 'project'), tree = path.join(repo, '.claude', 'worktrees', 'fix')
 fs.mkdirSync(tree, { recursive: true })
@@ -33,15 +33,15 @@ fs.mkdirSync(path.join(repo, '.git'))
 let nvidiaKey: string | undefined
 const titleAsked: boolean[] = []
 let codexBin: string | undefined = 'codex'
-const launched: { cwd: string; command: string; name: string; prefix: string; env: Record<string, string> }[] = [], cleaned: string[] = [], keys: string[] = [], notices: string[] = []
+const launched: { cwd: string; command: string; args?: string[]; name: string; prefix: string; env: Record<string, string> }[] = [], cleaned: string[] = [], keys: string[] = [], notices: string[] = []
 let listed = new Set<string>()
 let shellPid: number | undefined, closeShell: (() => void) | undefined, lastTerm: unknown
 const Module = require('module') as { _load: (...args: any[]) => any }
 const original = Module._load
 let main: Parameters<typeof import('../src/hub/hub-panel-codex').codexPanel>[0]
 const stubbed = Module._load = function (name, ...args) {
-  if (name === 'vscode') return { window: { showWarningMessage: (m: string) => { notices.push(m) } }, workspace: { isTrusted: true, workspaceFolders: [{ uri: { fsPath: repo } }] } }
-  if (name === './dev' && args[0].filename.endsWith('hub-panel.ts')) return { sendHome: async (_: string, m: object) => { homed.push(m); return homeTakes }, readWindows: () => [], needsWindow: () => false }
+  if (name === 'vscode') return { window: { showWarningMessage: (m: string) => { notices.push(m) }, setStatusBarMessage() {} }, workspace: { isTrusted: true, workspaceFolders: [{ uri: { fsPath: repo } }] } }
+  if (name === './dev' && args[0].filename.endsWith('hub-panel.ts')) return { sendHome: async (_: string, m: object) => { homed.push(m); return homeTakes }, readWindows: () => [], needsWindow: () => false, NEW_CHAT_MS: 85_000 }
   if (name === './hub-service') return { hub }
   if (name === './hub-panel-codex') {
     const mod = original.call(this, name, ...args)
@@ -56,8 +56,8 @@ const stubbed = Module._load = function (name, ...args) {
     addWorktree: async () => ({ ok: true, dir: tree }), cleanWorktree: async (w: string) => { cleaned.push(w); return true } }
   if (name === './ais') return { ...original.call(this, name, ...args), codexReady: async () => undefined, cliPath: async () => { if (codexBin === 'throws') throw Error('gone'); return codexBin }, readAis: async (open: Set<string>) => { listed = open; return { chats: state.chats } } }
   if (name === './terminals') return {
-    openChatTerminal: ({ cwd, name, env, shellArgs }: { cwd: string; name: string; env: Record<string, string>; shellArgs?: string[] }, prefix: string, chat?: string) => {
-      const launch = { cwd, name, env, prefix, command: shellArgs?.join(' ') ?? '' }
+    openChatTerminal: ({ cwd, name, env, shellPath, shellArgs }: { cwd: string; name: string; env: Record<string, string>; shellPath?: string; shellArgs?: string[] }, prefix: string, chat?: string) => {
+      const launch = { cwd, name, env, prefix, args: shellArgs, command: [shellPath, ...shellArgs ?? []].filter(Boolean).join(' ') }
       launched.push(launch)
       const term = { show() {}, sendText(s: string) { const file = /^\. '(.+\.sh)'$/.exec(s)?.[1]; launch.command = file ? fs.readFileSync(file, 'utf8') : s; keys.push(s) }, processId: Promise.resolve(shellPid), exitStatus: undefined as unknown, chat }
       closeShell = () => { term.exitStatus = { code: 0 }; lastTerm = term }
@@ -134,6 +134,28 @@ test('Codex waits until a pause lifts to send a pending wrap once', async t => {
   await panel.refreshChats()
   assert.equal(sent.length, 1)
   assert.match(sent[0], /Autopilot is stopping \(stopped by you\)/)
+})
+
+test('a check-back the chat turned down does not count as one of its sends', async t => {
+  const { chats } = state, id = '4c0e7a52-93b1-4d0f-8a66-1f2b3c4d5e6f', text = 'Watch tests'
+  t.after(() => { state.chats = chats })
+  saveProfile(id, { plugins: {}, skills: {}, checkBack: { everyMin: 10, count: 0, text } })
+  Object.assign(state, { chats: [{ sessionId: id, ai: 'claude', cwd: home, status: 'idle', live: true, takes: true, updatedAt: 10 }] })
+  const said: string[] = []
+  const panel = codexPanel({
+    state: () => ({ closingCodex: new Set(), handedOff: new Set(), codexBusySince: new Map() }) as never,
+    store: () => undefined, workspace: () => undefined, pendingWaits: new Map(), refuse: p => p,
+    sendToChat: (_, m) => { said.push(m); return true }, startWaits() {}, refreshStages() {}, controlsKey: 'c', handedKey: 'h',
+  })
+  const count = () => savedProfile(id)!.checkBack!.count
+  await panel.refreshChats()
+  assert.deepEqual([said, count()], [[text], 1])
+  const drop = { sessionId: id, text, why: 'the chat was stopped with Esc', at: 1 }
+  panel.checkBackDropped({ ...drop, text: 'a message of mine' })
+  assert.equal(count(), 1)
+  panel.checkBackDropped(drop)
+  panel.checkBackDropped(drop)
+  assert.equal(count(), 0)
 })
 
 test('a full Codex chat approved in another window gets no fresh chat', async t => {
@@ -230,8 +252,9 @@ test('Autopilot replaces a timer, updates only hours and hands off a pending Sto
   await setLoop(id, { mode: 'timer', everyMin: 30 })
   await setBudget(id, { maxCostUsd: 5, gate: 'make test' })
   const text = await setLoop(id, { mode: 'autopilot', hours: 3 })
-  assert.match(text!, /Start round 1 now\.\n\nAutopilot is on \(round 1, 3.0 h left\)/)
   const onAt = savedProfile(id)!.indefinite
+  assert.match(text!, /Start round 1 now\.\n\nAutopilot is on \(round 1, 3.0 h left\)/)
+  assert.ok(text!.includes(`run-${onAt}.json`))
   assert.ok(onAt)
   assert.equal(savedProfile(id)!.checkBack, undefined)
   assert.equal(await setLoop(id, { mode: 'autopilot' }), undefined)
@@ -292,6 +315,8 @@ test("a loop switched on mid-turn starts at the turn's end, with no first-round 
   const { chats } = state, was = progress.state
   const turns = async (n: number) => { for (let i = 0; i < n; i++) await new Promise(r => setImmediate(r)) }
   const wait = async (ms: number) => { await turns(20); t.mock.timers.tick(ms); await turns(500) }
+  // The status file is read from disk, so a slow disk needs more turns than a fixed count.
+  const text = async () => { for (const end = performance.now() + 5_000; !queued.length && performance.now() < end;) await turns(1) }
   // Claude Code's own status, read fresh: the rows above can be seconds old.
   const row = path.join(home, '.claude', 'sessions', `${process.pid}.json`)
   const status = (s: string) => { fs.mkdirSync(path.dirname(row), { recursive: true }); fs.writeFileSync(row, JSON.stringify({ pid: process.pid, sessionId: id, cwd: repo, status: s })) }
@@ -310,11 +335,14 @@ test("a loop switched on mid-turn starts at the turn's end, with no first-round 
   await start({ mode: 'autopilot', hours: 3 }, 'working')
   status('idle')
   await wait(10_000)
+  await text()
   assert.match(queued[0], /Start round 1 now/)
   // Off and on again meanwhile: only the last one's text.
   await start({ mode: 'autopilot', hours: 3 }, 'working')
   await start({ mode: 'autopilot', hours: 1 }, 'working')
   await wait(10_000)
+  await text()
+  await turns(500)
   assert.equal(queued.length, 1)
   // Switched off again meanwhile.
   await start({ mode: 'autopilot', hours: 3 }, 'working')
@@ -726,6 +754,26 @@ test('a damaged Codex record keeps every worktree and the chat list still refres
   assert.deepEqual(cleaned, [])
 })
 
+test('the cleanup leaves a worktree a chat is just starting in', async t => {
+  const now = Date.now(), mark = path.join(tree, '.git'), panel = startPanelIn(otherWindow())
+  fs.writeFileSync(mark, 'gitdir: x')
+  t.after(() => fs.rmSync(mark))
+  Object.assign(state, { projects: [{ path: repo, name: 'Project' }], chats: [], starred: [], progress: [] })
+  let clock = now
+  t.mock.method(Date, 'now', () => clock)
+  cleaned.length = 0
+  await panel.refreshChats()
+  const later = async (min: number, claimed: number) => {
+    clock = now + min * 60_000
+    fs.utimesSync(mark, (now + claimed * 60_000) / 1000, (now + claimed * 60_000) / 1000)
+    await panel.refreshChats()
+    return cleaned.filter(w => w === fs.realpathSync.native(tree)).length
+  }
+  assert.equal(await later(11, 11), 0)
+  await panel.refreshChats()
+  assert.equal(await later(22, 11), 1)
+})
+
 for (const loop of [{ mode: 'goal', doneWhen: 'Green' }, { mode: 'timer', everyMin: 30, text: 'Watch tests' }, { mode: 'autopilot', hours: 3 }] as const) {
   test('New Codex chat ties waits and ' + loop.mode + ' to the rollout in its worktree once', async t => {
     if (loop.mode === 'timer') {
@@ -752,7 +800,7 @@ for (const loop of [{ mode: 'goal', doneWhen: 'Green' }, { mode: 'timer', everyM
     await panel.refreshChats()
     await panel.refreshChats()
     assert.deepEqual(waits.get(sessionId)?.on, [id])
-    assert.equal(readSmartRows().filter(r => r.session === sessionId && r.kind === 'loop').length, 1)
+    assert.equal((await readSmartRows()).filter(r => r.session === sessionId && r.kind === 'loop').length, 1)
     const profile = savedProfile(sessionId)
     if (loop.mode === 'timer') assert.deepEqual(profile?.checkBack, { everyMin: 30, count: 0, text: 'Watch tests' })
     else assert.ok(profile?.indefinite)
@@ -905,9 +953,33 @@ test('a message still waiting its turn when the Codex terminal closes is not rep
 test('a Codex chat with waits or a group needs a first message', async () => {
   Object.assign(state, { projects: [{ path: repo, name: 'Project' }], chats: [], starred: [], progress: [] })
   const n = launched.length
-  handleHubMessage({ type: 'hub-new-chat', path: repo, remote: false, ai: 'codex', auto: false, group: 'g' })
-  await new Promise(resolve => setImmediate(resolve))
+  assert.match(String(await handleHubMessage({ type: 'hub-new-chat', path: repo, remote: false, ai: 'codex', auto: false, group: 'g' })), /needs a first message/)
   assert.equal(launched.length, n)
+})
+
+test('a new chat answers once it started or was refused, and one refused in its own window does not start here', async t => {
+  Object.assign(state, { projects: [{ path: repo, name: 'Project' }], chats: [], starred: [], progress: [] })
+  t.after(() => { homeTakes = false; codexBin = 'codex' })
+  const start = () => handleHubMessage({ type: 'hub-new-chat', path: repo, text: 'Fix', remote: false, ai: 'codex', auto: false, worktree: true })
+  const n = launched.length
+  assert.equal(await start(), true)
+  assert.equal(launched.length, n + 1)
+  codexBin = undefined
+  assert.equal(await start(), 'codex is not on PATH')
+  codexBin = 'throws'
+  assert.equal(await start(), 'gone')
+  codexBin = 'codex'
+  homeTakes = 'Docker is not installed'
+  assert.equal(await start(), homeTakes)
+  homeTakes = true
+  assert.equal(await start(), true)
+  assert.equal(launched.length, n + 1)
+  // Still starting when the phone's request is about to end: it counts as started.
+  homeTakes = new Promise(() => {})
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const slow = start()
+  t.mock.timers.tick(85_000)
+  assert.equal(await slow, true)
 })
 
 test('a Codex chat first seen after a long sleep still gets its loop and no warning', async () => {
@@ -961,7 +1033,7 @@ test('a To-do run on Codex keeps its item while Codex starts, then hands it to t
   assert.deepEqual((state as { starting?: string[] }).starting, [claim])
 
   const sessionId = randomUUID(), file = launched[n].command.match(/cat '([^']+)'/)?.[1]
-  const message = file ? fs.readFileSync(file, 'utf8') : launched[n].command
+  const message = file ? fs.readFileSync(file, 'utf8') : launched[n].args!.at(-1)!
   assert.match(message, /id cdx1/)
   const row = codexRow([JSON.stringify({ type: 'session_meta', payload: { id: sessionId, cwd: tree } }), JSON.stringify({ type: 'event_msg', payload: { type: 'user_message', message } })], later)
   Object.assign(state, { chats: [row] })
@@ -1045,7 +1117,8 @@ test('a local Codex pick creates one 32K manifest, resumes it and refuses an off
     assert.doesNotMatch(l.command, /xhigh/)
     assert.equal(l.env.NVIDIA_API_KEY, undefined)
     assert.match(l.env.NO_PROXY, /127\.0\.0\.1,localhost$/)
-    assert.match(l.command, /^export NO_PROXY="\$NO_PROXY,127\.0\.0\.1,localhost"$/m)
+    // Windows starts Codex with no shell, so the env above is all it reads.
+    if (process.platform !== 'win32') assert.match(l.command, /^export NO_PROXY="\$NO_PROXY,127\.0\.0\.1,localhost"$/m)
   }
   if (process.platform !== 'win32') assert.ok(keys.slice(-2).every(k => k.startsWith('. ')), 'the long command is in a file')
 })
@@ -1064,4 +1137,40 @@ test('only a chat on this Mac gets its title without asking Claude, and an archi
   assert.equal(launched.at(-1)!.env.NO_PROXY, undefined)
   assert.equal(await resumeChat(gone, 'codex'), undefined)
   assert.match(launched.at(-1)!.command, /switchboard-nemotron-3.5-bolt-e2b/)
+})
+
+test('a new chat asked for in a worktree starts there while it exists, else in the project', async () => {
+  const { liveIn, realOf } = require('../src/hub/git') as typeof import('../src/hub/git')
+  Object.assign(state, { projects: [{ path: repo, name: 'Project' }], chats: [], starred: [] })
+  const mark = path.join(tree, '.git'), old = Date.now() / 1000 - 3600
+  const start = async (at: string, more = {}) => {
+    const n = launched.length
+    handleHubMessage({ type: 'hub-new-chat', path: at, text: 'Fix', remote: false, ai: 'codex', auto: false, ...more })
+    await new Promise(resolve => setTimeout(resolve, 20))
+    return launched.slice(n).map(l => l.cwd)
+  }
+  assert.deepEqual(await start(tree), [repo])
+  fs.writeFileSync(mark, 'gitdir: x')
+  try {
+    fs.utimesSync(mark, old, old)
+    assert.equal(liveIn([])(realOf(tree)), false)
+    assert.deepEqual(await start(path.join(tree, 'web')), [tree])
+    // Not live yet, but no merge may take the folder.
+    assert.equal(liveIn([])(realOf(tree)), true)
+    assert.deepEqual(await start(tree, { loop: { mode: 'autopilot', hours: 3 } }), [tree])
+    assert.deepEqual(await start(path.join(home, 'other', '.claude', 'worktrees', 'fix')), [])
+    // A worktree opened as its own project stays one.
+    Object.assign(state, { projects: [{ path: tree, name: 'Fix' }] })
+    assert.deepEqual(await start(tree), [tree])
+  } finally { fs.rmSync(mark) }
+})
+
+test('an Autopilot chat gets its own branch unless the switch says no', async () => {
+  Object.assign(state, { projects: [{ path: repo, name: 'Project' }], chats: [], starred: [] })
+  for (const [worktree, cwd] of [[undefined, tree], [true, tree], [false, repo]] as const) {
+    const n = launched.length
+    handleHubMessage({ type: 'hub-new-chat', path: repo, text: 'Fix', remote: false, ai: 'codex', auto: false, loop: { mode: 'autopilot', hours: 3 }, ...(worktree === undefined ? {} : { worktree }) })
+    await new Promise(resolve => setImmediate(resolve))
+    assert.deepEqual(launched.slice(n).map(l => l.cwd), [cwd])
+  }
 })

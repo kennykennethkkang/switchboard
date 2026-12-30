@@ -125,6 +125,17 @@
 .fm-rank li > button:focus-visible { outline: 2px solid var(--hub-blue); outline-offset: -2px; }
 .fm-rank li > button[aria-pressed='true'] { background: var(--hub-elev); box-shadow: inset 2px 0 var(--hub-blue); }
 @media (hover: hover) and (pointer: fine) { .fm-rank li > button:hover { background: var(--hub-elev); } }
+/* narrow: the names need the width more than the last change does */
+@media (min-width: 601px) and (max-width: 760px) {
+  .fm-rank li > button, .fm-rank-h { grid-template-columns: minmax(0, 1fr) 130px 40px 116px; }
+  .fm-r-last, .fm-rank-h > span:nth-child(3) { display: none; }
+  .fm[open][data-side] { grid-template-columns: minmax(0, 1fr) 300px; }
+}
+/* an open part takes 380px: keep the names, drop the columns its card repeats */
+@media (min-width: 601px) and (max-width: 1100px) {
+  .fm[data-side] :is(.fm-rank-h, .fm-rank li > button) { grid-template-columns: minmax(0, 1fr) 110px; }
+  .fm[data-side] :is(.fm-r-last, .fm-r-n, .fm-rank-h > span:nth-child(n + 3)) { display: none; }
+}
 .fm-r-name { display: grid; min-width: 0; }
 .fm-r-name b { font-weight: 600; color: var(--hub-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fm-r-name small, .fm-r-last small { font-size: 12px; color: var(--hub-mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
@@ -172,6 +183,14 @@
   .fm-find input { height: 32px; }
 }
 
+/* a phone on its side: the counts in one low row, so the list keeps most of the height */
+@media (max-height: 520px) and (min-width: 601px) and (pointer: coarse) {
+  .fm-top { padding-block: 8px; }
+  .fm-top .pk-stats { grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px; }
+  .fm-top .pk-stats > div, .fm-top .pk-stats > div > button { padding: 6px 10px; }
+  :root .fm-top .pk-stats dd:not(.pk-hint) { font-size: 20px; }
+  .fm-top .pk-stats .pk-hint { display: none; }
+}
 /* phone: ion's 32px numbers made the part counts tall */
 @media (max-width: 760px) and (pointer: coarse) {
   :root .fm-top .pk-stats dd:not(.pk-hint) { font-size: 22px; }

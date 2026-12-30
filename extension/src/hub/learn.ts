@@ -16,6 +16,7 @@ import { transcriptFile } from './chat-view'
 import { slugOf } from './flowmap'
 import { hub, resetMs } from './hub-service'
 import { holdForLoad } from './load'
+import { pausePct, type PauseAt } from './pause-at'
 import { probeMemory } from './probe'
 import { projectName, repoTop } from './projects'
 import { saveSnapshot } from './snapshots'
@@ -33,12 +34,11 @@ const KEEP_IDS = 300
 
 export const improveDue = (now: number, last: number) => now - last >= EVERY_MS
 
-/** pauseAt undefined is the default 99; null is the pause off, so only a spent limit holds it. A window past its reset is stale, as in pauseDue. */
-export function usageOk(u: { windows: Array<{ kind?: string; percentUsed: number; resetsAt?: string }>; pauseAt: number | null | undefined; paused: boolean; retrying: boolean }, now = Date.now()): boolean {
+/** Every window under its pause %; with the pause off only a spent limit holds it. A window past its reset is stale, as in pauseDue. */
+export function usageOk(u: { windows: Array<{ kind?: string; percentUsed: number; resetsAt?: string }>; paused: boolean; retrying: boolean } & PauseAt, now = Date.now()): boolean {
   if (u.paused || u.retrying) return false
-  const cap = u.pauseAt === null ? 100 : u.pauseAt ?? 99
   // Codex windows are another account; only Claude's hold Claude chats.
-  return u.windows.every(w => w.kind?.startsWith('codex_') || w.percentUsed < cap || resetMs(w.resetsAt) <= now)
+  return u.windows.every(w => w.kind?.startsWith('codex_') || w.percentUsed < (pausePct(w.kind, u) ?? 100) || resetMs(w.resetsAt) <= now)
 }
 
 type Judged = { id: string; side: string; pass: boolean[]; items?: number }
@@ -185,7 +185,7 @@ export function leanArgs(claude = path.join(os.homedir(), '.claude'), mcpFile = 
 }
 const realRun: Runner = (args, cwd) => new Promise(done => {
   const call = cliCall(claudeBinary(), [...leanArgs(), ...args])
-  const c = spawn(call.cmd, call.args, { windowsVerbatimArguments: call.windowsVerbatimArguments, cwd, stdio: 'ignore', env: learnEnv() })
+  const c = spawn(call.cmd, call.args, { windowsVerbatimArguments: call.windowsVerbatimArguments, windowsHide: true, cwd, stdio: 'ignore', env: learnEnv() })
   const t = setTimeout(() => c.kill(), RUN_MS)
   c.on('error', () => { clearTimeout(t); done(1) })
   c.on('exit', code => { clearTimeout(t); done(code ?? 1) })
@@ -460,8 +460,8 @@ export async function learnTick(run: Runner = realRun, todo = (folder: string, t
     if (queue.length) { queue.length = 0; saveQueue() }
     return
   }
-  const windows = [...(s.limitsKept?.windows ?? []), ...s.live.flatMap(l => l.limits)]
-  if (!usageOk({ windows, pauseAt: s.controls.switchboard.pauseAt, paused: !!s.pause, retrying: hub.retrying() }, now)) return
+  const windows = [...(s.limitsKept?.windows ?? []), ...s.live.flatMap(l => l.limits)], { pauseAt, pauseAtFiveHour } = s.controls.switchboard
+  if (!usageOk({ windows, pauseAt, pauseAtFiveHour, paused: !!s.pause, retrying: hub.retrying() }, now)) return
   // First sight: the clock starts now, so turning it on never fires a run straight away.
   if (st.improveAt === undefined) { writeState({ ...st, improveAt: now }); return }
   const due = improveDue(now, st.improveAt)

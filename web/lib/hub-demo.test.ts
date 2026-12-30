@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { demoApply, demoChat, demoFx, demoHub, demoRunDetails, demoSplit, demoTick, demoUpload } from './hub-demo'
+import { demoApply, demoChat, demoCode, DEMO_CODE_ROOT, demoFx, demoHub, demoRunDetails, demoSplit, demoTick, demoUpload } from './hub-demo'
 import { startAi } from './main-ai'
 import type { HubState } from './hub-types'
 
@@ -185,6 +185,107 @@ test('a demo run starts the picked item and its prerequisite, like the extension
   assert.equal(codex.chats[0].ai, 'codex')
 })
 
+test('the demo keeps an item\'s line breaks and options through add, edit and run', () => {
+  const at = '/Users/k/GitHub/Armasu', opts = { ai: 'codex' as const, worktree: true }
+  let h = demoApply(demoHub(0), { type: 'hub-todo-add', path: at, text: 'Fix it\n\n- one', opts })
+  const last = () => h.todos![at].todo.at(-1)!
+  const { id } = last()
+  assert.deepEqual([last().text, last().body, last().opts], ['Fix it - one', 'Fix it\n\n- one', opts])
+  h = demoApply(h, { type: 'hub-todo-edit', path: at, id, text: 'Fix it' })
+  assert.deepEqual([last().text, last().body, last().opts], ['Fix it', undefined, opts])
+  const run = demoApply(h, { type: 'hub-todo-run', path: at, ids: [id] })
+  assert.equal(run.chats[0].ai, 'codex')
+  assert.deepEqual(run.todos![at].todo.at(-1)!.opts, opts)
+  assert.notEqual(demoApply(h, { type: 'hub-todo-run', path: at, ids: [id], ai: 'claude' }).chats[0].ai, 'codex')
+  h = demoApply(h, { type: 'hub-todo-edit', path: at, id, text: 'Fix it', opts: null })
+  assert.ok(!('opts' in last()))
+})
+
+test('the demo sets when an item starts, adds one with a start or on top, and keeps how many run at once', () => {
+  const at = '/Users/k/GitHub/Armasu', later = Date.now() + 3_600_000
+  let h = demoHub()
+  const list = () => h.todos![at], item = (id: string) => list().todo.find(t => t.id === id)!, held = (id: string) => list().plan!.held.find(x => x.id === id)?.why
+  assert.equal(item('dt4').opts?.doneWhen?.split('\n').length, 2)
+  // The sample list has each kind.
+  assert.deepEqual(['dt13', 'dt16', 'dt17', 'dt18'].map(held), ['date', 'after', 'parked', 'date'])
+  h = demoApply(h, { type: 'hub-todo-when', path: at, ids: ['dt4'], when: { notBefore: later } })
+  assert.deepEqual([item('dt4').notBefore, held('dt4')], [later, 'date'])
+  // The value is replaced whole.
+  h = demoApply(h, { type: 'hub-todo-when', path: at, ids: ['dt4'], when: { after: 'dt7' } })
+  assert.deepEqual([item('dt4').when, item('dt4').notBefore, held('dt4')], [{ after: 'dt7' }, 0, 'after'])
+  h = demoApply(h, { type: 'hub-todo-when', path: at, ids: ['dt4'], when: null })
+  assert.deepEqual([item('dt4').when, held('dt4')], [undefined, undefined])
+  h = demoApply(h, { type: 'hub-todo-add', path: at, text: 'First thing', next: true })
+  assert.equal(list().todo[0].text, 'First thing')
+  h = demoApply(h, { type: 'hub-todo-add', path: at, text: 'Some day', when: { parked: true, notBefore: later } })
+  assert.deepEqual([list().todo.at(-1)!.when, list().todo.at(-1)!.notBefore], [{ parked: true }, later])
+  assert.match(list().plan!.hold!.text, /waiting on/)
+  h = demoApply(h, { type: 'hub-todo-pilot', path: at, max: 3 })
+  assert.deepEqual([list().pilot!.max, list().pilot!.on], [3, true])
+  // One runs and three may, so nothing holds the next.
+  assert.equal(list().plan!.hold, undefined)
+})
+
+test('the demo puts the queue in order after about a second, says why and can go back', () => {
+  const at = '/Users/k/GitHub/Armasu', now = Date.now()
+  let h = demoHub()
+  const list = () => h.todos![at], ids = () => list().todo.map(t => t.id), queued = () => list().plan!.runs.flatMap(r => r.ids)
+  // The sample starts with it on and one sort done.
+  assert.deepEqual([list().pilot!.smart, Object.keys(list().sort!.why).sort(), list().sort!.from.length], [true, queued().sort(), ids().length])
+  assert.notDeepEqual(list().sort!.from, ids())
+  h = demoApply(h, { type: 'hub-todo-pilot', path: at, smart: false })
+  assert.equal(list().pilot!.smart, undefined)
+  h = demoApply(h, { type: 'hub-todo-add', path: at, text: 'Fix the crash on checkout' })
+  const was = list()
+  // On by itself it only sets the switch.
+  h = demoApply(h, { type: 'hub-todo-pilot', path: at, smart: true })
+  assert.deepEqual([list().pilot!.smart, list().todo, list().sort, list().plan], [true, was.todo, was.sort, was.plan])
+  h = demoApply(h, { type: 'hub-todo-sort', path: at })
+  assert.deepEqual([list().sort!.busy, list().todo], [true, was.todo])
+  h = demoTick(h, now + 200)
+  assert.equal(list().sort!.busy, true)
+  h = demoTick(h, Date.now() + 1200)
+  const { why, from, busy } = list().sort!
+  assert.deepEqual([busy, from], [undefined, was.todo.map(t => t.id)])
+  assert.equal(list().todo.find(t => t.id === queued()[0])!.text, 'Fix the crash on checkout')
+  assert.ok(queued().every(id => why[id] && why[id].length <= 80))
+  // Held and running items stay where they were.
+  for (const [i, t] of was.todo.entries()) if (!queued().includes(t.id)) assert.equal(ids()[i], t.id)
+  h = demoApply(h, { type: 'hub-todo-move', path: at, ids: from })
+  assert.deepEqual([ids(), list().sort], [from, undefined])
+})
+
+test('a move by hand in the demo ends the Undo and drops the reasons of the row and the one it passed', () => {
+  const at = '/Users/k/GitHub/Armasu', all = ['a', 'b', 'c', 'd'], hub = demoHub()
+  const h = { ...hub, todos: { ...hub.todos, [at]: { todo: all.map(id => ({ id, text: 'do ' + id, at: 1 })), sort: { at: 1, why: Object.fromEntries(all.map(id => [id, 'why ' + id])), from: ['d', 'c', 'b', 'a'] } } } }
+  const left = (ids: string[]) => { const s = demoApply(h, { type: 'hub-todo-move', path: at, ids }).todos![at].sort; return s && [s.from.length, Object.keys(s.why).join('')] }
+  assert.deepEqual(left(['b', 'c', 'a', 'd']), [0, 'bd'])
+  assert.deepEqual(left(['c', 'a', 'b', 'd']), [0, 'bd'])
+  assert.deepEqual(left(['b', 'a', 'd', 'c']), [0, 'abcd'])
+  assert.deepEqual(left(all), [4, 'abcd'])
+  assert.equal(left(['d', 'c', 'b', 'a']), undefined)
+})
+
+test('with fewer than two to start the demo sorts nothing and says so', () => {
+  const at = '/Users/k/GitHub/switchboard'
+  let h = demoApply(demoHub(), { type: 'hub-todo-sort', path: at })
+  const was = h.todos![at].todo
+  h = demoTick(h, Date.now() + 1200)
+  assert.deepEqual([h.todos![at].todo, h.todos![at].sort!.busy, h.todos![at].sort!.note], [was, undefined, 'Fewer than two items can start, so there is nothing to sort'])
+})
+
+test('with every item waiting the demo says when the next one starts; a start time that came goes first', () => {
+  const at = '/Users/k/GitHub/notes', now = Date.now()
+  let h = demoApply(demoHub(), { type: 'hub-todo-pilot', path: at, on: true })
+  h = demoApply(h, { type: 'hub-todo-add', path: at, text: 'Plain' })
+  const id = h.todos![at].todo[0].id
+  h = demoApply(h, { type: 'hub-todo-when', path: at, ids: [id], when: { notBefore: now + 86_400_000 } })
+  assert.match(h.todos![at].plan!.hold!.text, /^Next to-do starts tomorrow at /)
+  h = demoApply(h, { type: 'hub-todo-add', path: at, text: 'Other' })
+  h = demoApply(h, { type: 'hub-todo-add', path: at, text: 'Due', when: { notBefore: now - 1000 } })
+  assert.deepEqual(h.todos![at].plan!.runs.map(r => h.todos![at].todo.find(t => t.id === r.ids[0])!.text), ['Due', 'Other'])
+})
+
 test('demo sign-ins name only folders the projects list has', () => {
   const h = demoHub(0), paths = h.projects.map(p => p.path), s = h.signIns!
   for (const f of [...Object.keys(s.projects), s.window!, ...Object.keys(s.links ?? {})]) assert.ok(paths.includes(f), f)
@@ -199,6 +300,13 @@ test('the demo opens with a stuck job and a quiet agent; Dismiss and Stop take o
   assert.deepEqual(h.stuck?.map(i => i.kind), ['job', 'agent'])
   assert.deepEqual(demoApply(h, { type: 'hub-stuck-dismiss', sessionId: 'd-work', id: 'agent:d-work:q2' }).stuck?.map(i => i.kind), ['job'])
   assert.deepEqual(demoApply(h, { type: 'hub-stuck-stop', sessionId: 'd-wrap', id: 'job:d-wrap:t9' }).stuck?.map(i => i.kind), ['agent'])
+})
+
+test('Stop on a run in the demo takes that run off Live', () => {
+  const h = demoHub(0), run = h.macLoad!.jobs.find(j => j.sessionId)!
+  const after = demoApply(h, { type: 'hub-stuck-stop', sessionId: run.sessionId!, id: run.id })
+  assert.deepEqual(after.macLoad!.jobs, h.macLoad!.jobs.filter(j => j !== run))
+  assert.deepEqual(after.stuck, h.stuck)
 })
 
 test('a demo Jarvis question proposes a start for an instruction and answers anything else', () => {
@@ -398,4 +506,30 @@ test('Nemotron: a new chat takes the picked model, else the saved one, and savin
   const off = { ...saved, ais: h.ais.map(a => a.id === 'nemotron' ? { ...a, installed: false, models: undefined } : a) }
   assert.equal(startAi(off), 'claude')
   assert.equal(startAi(demoApply(off, { type: 'hub-key-save', name: 'NVIDIA_API_KEY', value: 'demo-value' })), 'nemotron')
+})
+
+test('demo code project lists, reads and searches', () => {
+  const h = demoHub()
+  const { files, changes } = demoCode(h, DEMO_CODE_ROOT, 'files').files!
+  assert.equal(files.length, 25)
+  assert.equal(changes.length, 2)
+  assert.deepEqual(files.filter(f => f.secret).map(f => f.path), ['.env'])
+  const texts = files.map(f => demoCode(h, DEMO_CODE_ROOT, 'file', { path: f.path }).file!).filter(f => f.text !== undefined)
+  assert.equal(texts.length, 5)
+  for (const f of texts) assert.ok(f.lines! >= 30 && f.lines! <= 120, String(f.lines))
+  assert.ok(demoCode(h, DEMO_CODE_ROOT, 'file', { path: '.env' }).file!.note)
+  assert.ok(demoCode(h, DEMO_CODE_ROOT, 'search', { q: 'receipt' }).search!.hits.length > 3)
+  assert.ok(demoCode(h, DEMO_CODE_ROOT, 'search', { q: '(', regex: true }).search!.problem)
+  assert.ok(demoCode(h, h.ship!.flatMap(s => s.trees)[0].id, 'files').files!.files.length > 3)
+  assert.deepEqual(demoCode(h, '/nope', 'files'), { problem: 'Switchboard does not know this folder' })
+  // The changed lines are lines of the sample files.
+  const shown = demoApply(h, { type: 'hub-changes', sessionId: DEMO_CODE_ROOT }).changes!.files
+  assert.deepEqual(shown.map(f => f.path), changes.map(c => c.path))
+  for (const f of shown) {
+    const text = demoCode(h, DEMO_CODE_ROOT, 'file', { path: f.path }).file!.text!.split('\n')
+    const all = f.diff!.split('\n'), head = /^@@ .*\+(\d+)/.exec(all[0]), rows = head ? all.slice(1) : all
+    const from = head ? Number(head[1]) - 1 : 0
+    assert.equal(demoCode(h, DEMO_CODE_ROOT, 'file', { path: f.path }).file!.diff, f.status === 'untracked' ? undefined : f.diff)
+    assert.deepEqual(rows.filter(r => r[0] !== '-').map(r => r.slice(1)), text.slice(from, from + rows.filter(r => r[0] !== '-').length))
+  }
 })

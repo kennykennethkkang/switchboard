@@ -13,8 +13,16 @@ export const PANEL_SECRET = path.join(os.homedir(), '.claude', 'switchboard', 'p
 
 /** A secret kept in a file, so a restart does not change it; made, or replaced when bad, on first read. */
 export function keptSecret(file: string): string {
-  const kept = (() => { try { return fs.readFileSync(file, 'utf8').trim() } catch { return '' } })()
-  if (/^[0-9a-f]{64}$/.test(kept)) return kept
+  return readSecret(file) ?? newSecret(file)
+}
+
+/** The secret in the file; undefined when there is none, or none that can be read. */
+export function readSecret(file: string): string | undefined {
+  try { return /^[0-9a-f]{64}$/.exec(fs.readFileSync(file, 'utf8').trim())?.[0] } catch { return undefined }
+}
+
+/** A new secret in the file; what the old one let in is out. */
+export function newSecret(file: string): string {
   const secret = crypto.randomBytes(32).toString('hex')
   fs.mkdirSync(path.dirname(file), { recursive: true })
   // Rename, so a window starting at the same moment never reads half a secret.

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { STUCK, canStop, detect, fixDue, fixText, loops, waitsOnUser, newWatch, parsePs, redact, sampleDue, snoozed, stopTree, type Proc } from '../src/hub/stuck'
-import type { ChatProgress, ChatRow } from '../src/hub/types'
+import { STUCK, canStop, detect, fixDue, fixText, loops, waitsOnUser, newWatch, parsePs, redact, sampleDue, snoozed, stopTarget, withoutRun, stopTree, type Proc } from '../src/hub/stuck'
+import type { ChatProgress, ChatRow, MacLoad } from '../src/hub/types'
 
 const MIN = 60_000
 const T0 = 10_000_000
@@ -45,7 +45,8 @@ test('job: with no output file, plain age over 30 min', () => {
 
 test('job: a dev server is quiet by design, so silence never flags it; a test run still does', () => {
   const quiet = (command: string, label?: string) => detect(input({ progress: [prog({ subJobs: [{ id: 'j1', agent: 'a1', command, ...(label ? { label } : {}), startedAt: T0 - 40 * MIN }] })], procs: [], outAt: new Map([['j1', T0 - 31 * MIN]]) }), newWatch(), T0)
-  for (const c of ['npx next dev -p 3010 > /tmp/dev.log 2>&1', 'pnpm dev', 'npm run dev', 'vite --port 5173', 'python3 -m http.server 8000', 'npm run backend', 'uvicorn app:app --reload', 'node node_modules/vite/bin/vite.js --port 5631 --strictPort']) assert.deepEqual(quiet(c), [], c)
+  for (const c of ['npx next dev -p 3010 > /tmp/dev.log 2>&1', 'pnpm dev', 'npm run dev', 'vite --port 5173', 'python3 -m http.server 8000', 'npm run backend', 'uvicorn app:app --reload', 'node node_modules/vite/bin/vite.js --port 5631 --strictPort', 'cd /tmp/x && HOME=/tmp/x/home node app/dist/app.js -p 3141 --no-open', 'php -S localhost:8000']) assert.deepEqual(quiet(c), [], c)
+  for (const c of ['node --test --port 3010', 'python3 -m pytest --port=8000', 'npx tsx e2e/run.ts --port 3132', 'node node_modules/.bin/playwright test --port 3010', 'python3 crowd.py -p 30 options.json']) assert.equal(quiet(c).length, 1, c)
   assert.deepEqual(quiet('bash run.sh', 'Start Next dev server on 3010'), [])
   assert.equal(quiet('pnpm test').length, 1)
   assert.equal(quiet('npm run devtools-check').length, 1)
@@ -118,8 +119,31 @@ test('stopTree: SIGTERM to the subtree, deepest first, then SIGKILL after 5 s to
   await again.done
   assert.deepEqual(sent, ['SIGTERM 300'])
   sent.length = 0
+  // A child that outlives its shell moves to launchd, and still gets SIGKILL.
+  ps = tree()
+  const orphan = await stopTree({ pid: 300, start: ps.find(p => p.pid === 300)!.start }, 100, new Set(), { ...deps, wait: async () => { ps = ps.filter(p => p.pid !== 300).map(p => p.pid === 400 ? { ...p, ppid: 1 } : p) } })
+  await orphan.done
+  assert.deepEqual(sent, ['SIGTERM 400', 'SIGTERM 300', 'SIGKILL 400'])
+  sent.length = 0
   assert.match((await stopTree({ pid: 900, start: T0 - 60 * MIN }, 100, new Set(), deps)).problem!, /not under/)
   assert.deepEqual(sent, [])
+})
+
+test('stopTarget: a stuck item or a run on Live, only by its own id and chat', () => {
+  const job = { id: '300:5000', pid: 300, kind: 'test' as const, name: 'pnpm test', sessionId: 's', startedAt: 5000, cores: 1, peak: 1, cpuSec: 1, rss: 1, procs: 1 }
+  const s = {
+    stuck: [{ id: 'proc:s:400:6000', kind: 'process' as const, sessionId: 's', what: 'x', since: T0, pid: 400, started: 6000 }, { id: 'agent:s:a1', kind: 'agent' as const, sessionId: 's', what: 'x', since: T0 }],
+    macLoad: { at: T0, cores: 8, ram: 1, busy: 1, load: 1, by: {}, chats: {}, names: {}, jobs: [job, { ...job, id: '900:7000', pid: 900, sessionId: undefined }], past: [], hour: [] },
+  }
+  assert.deepEqual(stopTarget(s, 's', '300:5000'), { pid: 300, start: 5000 })
+  assert.deepEqual(stopTarget(s, 's', 'proc:s:400:6000'), { pid: 400, start: 6000 })
+  for (const [chat, id] of [['other', '300:5000'], ['s', '900:7000'], ['s', 'agent:s:a1'], ['s', '301:5000']]) assert.equal(stopTarget(s, chat, id), undefined, id)
+  assert.equal(stopTarget({}, 's', '300:5000'), undefined)
+  // After the stop the run leaves the list at once, unless its process is still there.
+  assert.deepEqual(withoutRun(s.macLoad, '300:5000', () => false)!.jobs.map(j => j.pid), [900])
+  assert.equal(withoutRun(s.macLoad, '300:5000', pid => pid === 300), undefined)
+  assert.equal(withoutRun(s.macLoad, 'proc:s:400:6000', () => false), undefined)
+  assert.equal(withoutRun(undefined, '300:5000', () => false), undefined)
 })
 
 test('snooze: a dismissed item hides for 30 min, then shows again', () => {
@@ -340,6 +364,35 @@ test('dueFix: a quiet subagent note waits for the turn end too, so one that fini
   h.set({ progress: h.get().progress.map(p => ({ ...p, waiting: true })) }, T0 + MIN)
   h.setStuck(detect(input({ progress: [prog({ waiting: true })], procs: [] }), newWatch(), T0 + MIN), T0 + MIN)
   assert.deepEqual(h.dueFix(T0 + MIN).fix, [])
+})
+
+test('stopStuck ends a run of a Codex chat, never the chat, a shared Codex server or a run of another chat', { skip: process.platform === 'win32' }, async t => {
+  const { spawn } = await import('child_process')
+  const { hub } = await import('../src/hub/hub-service')
+  const { stopStuck } = await import('../src/hub/stuck-sampler')
+  // Shells named codex, each with a run under it; the second one's run sits under a shared Codex server.
+  const codex = (script: string) => { const p = spawn('/bin/sh', ['-c', script], { argv0: 'codex', stdio: ['ignore', 'pipe', 'ignore'] }); t.after(() => { p.kill('SIGKILL') }); return p }
+  const line = (p: ReturnType<typeof codex>) => new Promise<number>(r => p.stdout!.once('data', d => r(Number(String(d).trim()))))
+  const a = codex('sleep 60 & echo $!; wait'), b = codex(`bash -c 'exec -a "codex app-server" sleep 60' & echo $!; wait`)
+  const [runA, server] = await Promise.all([line(a), line(b)])
+  t.after(() => { for (const pid of [runA, server]) try { process.kill(pid, 'SIGKILL') } catch { /* gone */ } })
+  await new Promise(r => setTimeout(r, 300))
+  const alive = (pid: number) => { try { process.kill(pid, 0); return true } catch { return false } }
+  const chat = (sessionId: string): ChatRow => ({ pid: 0, sessionId, name: sessionId, cwd: '/r', link: '', live: true, why: [], ai: 'codex' })
+  const run = (pid: number, sessionId: string) => ({ id: `${pid}:1`, pid, kind: 'test' as const, name: 'pnpm test', sessionId, startedAt: Date.now(), cores: 1, peak: 1, cpuSec: 1, rss: 1, procs: 1 })
+  const was = hub.get()
+  t.after(() => hub.set({ chats: was.chats, macLoad: was.macLoad }))
+  hub.set({ chats: [chat('cx-a'), chat('cx-b')], macLoad: { jobs: [run(runA, 'cx-a'), run(runA, 'cx-b'), run(a.pid!, 'cx-a'), run(server, 'cx-b')] } as unknown as MacLoad })
+  const open = [{ sessionId: 'cx-a', pid: a.pid, at: Date.now() }, { sessionId: 'cx-b', pid: b.pid, at: Date.now() }]
+  assert.match((await stopStuck('cx-a', `${runA}:1`, []))!, /not running/)
+  assert.match((await stopStuck('cx-a', `${runA}:1`, [{ ...open[0], at: Date.now() - 60_000 }]))!, /not running/)
+  assert.match((await stopStuck('cx-b', `${runA}:1`, open))!, /not under/)
+  assert.match((await stopStuck('cx-a', `${a.pid}:1`, open))!, /chat itself/)
+  assert.match((await stopStuck('cx-b', `${server}:1`, open))!, /protected/)
+  assert.ok(alive(runA) && alive(server))
+  assert.equal(await stopStuck('cx-a', `${runA}:1`, open), undefined)
+  for (let i = 0; i < 40 && alive(runA); i++) await new Promise(r => setTimeout(r, 50))
+  assert.equal(alive(runA), false)
 })
 
 test('exited: a background shell output file that ends on its exit line', async () => {

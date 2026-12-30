@@ -4,6 +4,7 @@
  */
 import * as fs from 'fs'
 import * as path from 'path'
+import { replaceFile } from '../fs-utils'
 import { isKeyName, redact, type KeyStore } from './keys'
 import type { ApiKeyName, EnvSetup } from './types'
 
@@ -42,7 +43,7 @@ const writeAtomic = (file: string, text: string) => {
   try {
     fs.writeFileSync(tmp, text, { mode: 0o600 })
     fs.chmodSync(tmp, 0o600)
-    fs.renameSync(tmp, file)
+    replaceFile(tmp, file)
   } finally { fs.rmSync(tmp, { force: true }) }
 }
 

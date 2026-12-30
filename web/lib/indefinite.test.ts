@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { indefiniteHint, indefiniteOn, loopRunning } from './indefinite'
+import { indefiniteHint, indefiniteOn, loopRunning, restingLine } from './indefinite'
 
 const p = (indefinite?: number) => ({ plugins: {}, skills: {}, ...(indefinite ? { indefinite } : {}) })
 
@@ -25,6 +25,13 @@ test('the hint says No limit set while it is on with no hours, cost or gate', ()
   assert.doesNotMatch(indefiniteHint(on, now, { maxHours: 2 }), /No limit set/)
   assert.doesNotMatch(indefiniteHint(on, now, { gate: 'pnpm test' }), /No limit set/)
   assert.doesNotMatch(indefiniteHint(p(), now), /No limit set/)
+})
+
+test('an idle chat with a loop on says it rests, then that it went quiet', () => {
+  const run = { kind: 'autopilot', name: 'Autopilot', detail: '2 h left' } as const
+  assert.equal(restingLine(run, 60_000), 'Between rounds. Autopilot goes on by itself')
+  assert.equal(restingLine(run, 30 * 60_000), 'Autopilot is on, but nothing has happened for 30 min. Send it a message to go on')
+  assert.equal(restingLine({ kind: 'timer', name: 'Timer', detail: 'every 30 min' }, 60_000), 'Waits for its timer, every 30 min')
 })
 
 const HOUR = 3_600_000, NOW = 100 * HOUR

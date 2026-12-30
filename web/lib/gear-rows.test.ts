@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { chatGroups, benchPrompt, modelsLine, blockHits, pauseValue, gearRows, keywordHit, roleModels, sweepBadge, sweepTip, sweptNow } from './gear-rows'
+import { chatGroups, benchPrompt, modelsLine, blockHits, pauseEdit, pauseValue, gearRows, keywordHit, roleModels, sweepBadge, sweepTip, sweptNow } from './gear-rows'
 import type { Connection, Installed, SweepRecord } from './hub-types'
 import { demoHub } from './hub-demo'
 
@@ -136,8 +136,17 @@ test('settings blocks that are not rows are found by their words', () => {
   assert.ok(labels('sign in').includes('Accounts'))
   assert.ok(labels('api key').includes('API keys'))
   assert.ok(labels('credits').includes('About and credits'))
+  for (const q of ['loop', 'autopilot', 'goal', 'timer']) assert.deepEqual(labels(q), ['Loops and Autopilot'])
   assert.deepEqual(blockHits('zzz'), [])
   assert.deepEqual(blockHits(''), [])
+})
+
+test('pauseEdit: a new weekly % keeps the 5-hour one, sent along only when it would move', () => {
+  assert.deepEqual(pauseEdit('pauseAt', 90, { pauseAt: 99 }), [['pauseAtFiveHour', 95], ['pauseAt', 90]])
+  assert.deepEqual(pauseEdit('pauseAt', 99, { pauseAt: 80 }), [['pauseAtFiveHour', 80], ['pauseAt', 99]])
+  assert.deepEqual(pauseEdit('pauseAt', 98, { pauseAt: 99 }), [['pauseAt', 98]])
+  assert.deepEqual(pauseEdit('pauseAt', 80, { pauseAt: 99, pauseAtFiveHour: 97 }), [['pauseAt', 80]])
+  assert.deepEqual(pauseEdit('pauseAtFiveHour', 97, { pauseAt: 99 }), [['pauseAtFiveHour', 97]])
 })
 
 test('pauseValue: on brings back the last value, else 99; off is null', () => {

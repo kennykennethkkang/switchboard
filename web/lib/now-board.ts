@@ -23,7 +23,7 @@ export const stoppedRows = (list?: TodoList) => {
 export const showVerify = (progress?: ChatProgress) => progress?.state === 'done'
 
 type Held = NonNullable<TodoList['plan']>['held'][number]['why']
-const HELD: Record<Held, string> = { blocked: 'Blocked', you: 'Your step', stopped: 'Stopped', ok: 'Needs your OK', date: 'Scheduled' }
+const HELD: Record<Held, string> = { blocked: 'Blocked', you: 'Your step', stopped: 'Stopped', ok: 'Needs your OK', date: 'Scheduled', after: 'Waits its turn', parked: 'Not in the queue' }
 /** The tag over an Up next row: why it waits when the plan holds it, else its To-do number. */
 export function nextTag({ t, you }: NextRow, n?: number, held?: Held): { tag: string; kind?: 'you' | 'stopped' | 'held' } {
   if (you) return { tag: 'Your step', kind: 'you' }

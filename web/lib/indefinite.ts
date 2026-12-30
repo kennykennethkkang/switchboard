@@ -24,6 +24,10 @@ export function indefiniteHint(p: ChatProfile | undefined, now: number, budget: 
   return `On since ${ran}. Turns itself off when the chat ends with "Run indefinitely: done"${open ? '. No limit set' : ''}`
 }
 
+/** Over an idle chat whose loop is on: resting between rounds, or quiet too long to be that. */
+export const restingLine = (run: LoopRun, quietMs: number): string => run.kind === 'timer' ? `Waits for its timer, ${run.detail}`
+  : quietMs < 10 * 60_000 ? `Between rounds. ${run.name} goes on by itself` : `${run.name} is on, but nothing has happened for ${formatDuration(quietMs, 'ago')}. Send it a message to go on`
+
 /** A loop a chat runs on its own: its plain name and how far it is. stopping: Autopilot is on its last round. */
 export type LoopRun = { kind: 'goal' | 'autopilot' | 'timer'; name: string; detail: string; stopping?: true }
 

@@ -67,7 +67,7 @@ export function sweepPanel(refresh: () => void, workspace: () => string | undefi
     if (kind === 'skill') {
       const claude = path.join(os.homedir(), '.claude')
       const [from, to] = enabled ? ['skills-archive', 'skills'] : ['skills', 'skills-archive']
-      if (!/^[\w.-]+$/.test(name)) return
+      if (!/^[\w.-]+$/.test(name) || /^\.+$/.test(name)) return
       try {
         await fs.promises.mkdir(path.join(claude, to), { recursive: true })
         await fs.promises.rename(path.join(claude, from, name), path.join(claude, to, name))

@@ -13,7 +13,7 @@ describe('codexPanel runInNewChat', () => {
       if (request === 'vscode') return noop
       if (request === './actions') return { codexClaims: () => [], newChat: async (...a: unknown[]) => { calls.push(a); return undefined } }
       if (request === './hub-service') return { hub: { set() {}, get: () => ({ chats: [], todos: {}, controls: { switchboard } }) } }
-      if (request === './todo') return { claimTodo: async () => true, runLabel: () => undefined, runMessage: () => 'msg', changeTodo: async () => {}, startTodo: (d: unknown) => d }
+      if (request === './todo') return { claimTodo: async () => true, runLabel: () => undefined, runMessage: () => 'msg', runningChats: () => new Set(), changeTodo: async () => {}, startTodo: (d: unknown) => d }
       return original.call(this, request, ...args)
     }
     const drop = () => { delete require.cache[require.resolve('../src/hub/hub-panel-codex')] }

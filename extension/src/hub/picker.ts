@@ -8,6 +8,7 @@ import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import { localOnly } from './test-lab'
+import { PYTHON } from './windows'
 import type { AiStatus, AutoPick } from './types'
 
 /** Whether a run gets the auto pick: its own auto (New chat, the Start popover) wins, else the gear's Auto pick per task, on unless false. */
@@ -58,9 +59,9 @@ export const codexFull = (windows: Array<{ kind?: string; percentUsed: number; r
   windows.some(w => (w.kind === 'codex_five_hour' || w.kind === 'codex_seven_day') && w.percentUsed > CODEX_FULL && !(reset(w.resetsAt) <= now))
 
 type Run = (preset: string, input: string) => Promise<string | undefined>
-const viaJev: Run = (preset, input) => new Promise(done => execFile('python3', [JEV, 'ask', '--preset', preset, '--input', input],
+const viaJev: Run = (preset, input) => new Promise(done => execFile(PYTHON, [JEV, 'ask', '--preset', preset, '--input', input],
   // jev.py reads its own OpenRouter key inside the timeout; a cold Keychain read here stalled 4 s first.
-  { timeout: 5000, maxBuffer: 1 << 20 }, (err, out) => done(err ? undefined : String(out))))
+  { timeout: 5000, maxBuffer: 1 << 20, windowsHide: true }, (err, out) => done(err ? undefined : String(out))))
 
 import type { Difficulty } from './pick-run'
 export * from './pick-run'

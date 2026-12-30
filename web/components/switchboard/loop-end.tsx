@@ -1,7 +1,7 @@
 'use client'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import type { LoopEnd } from '@/lib/hub-types'
-import { endFacts, endSum, endTitle } from '@/lib/loop-end'
+import { endCounts, endFacts, endTitle, NO_LIST } from '@/lib/loop-end'
 import './loop-end.css'
 
 type Props = { ends: LoopEnd[]; onOpen: (id: string) => void; onSeen: (id: string) => void }
@@ -22,18 +22,32 @@ const Waits = ({ e }: { e: LoopEnd }) => e.you.length > 0 && <div className="le-
   <ul>{e.you.map((t, n) => <li key={n}><span>{t}</span></li>)}</ul>
 </div>
 
-const Acts = ({ e, onOpen, onSeen }: { e: LoopEnd } & Omit<Props, 'ends'>) => <div className="le-acts">
-  <button type="button" className="hub-btn sm" aria-label={`Open chat: ${e.name}`} onClick={() => onOpen(e.sessionId)}>Open chat</button>
-  <button type="button" className="hub-btn sm primary" aria-label={`Got it: ${e.name}`} onClick={() => onSeen(e.id)}>Got it</button>
-</div>
+function End({ e, onOpen, onSeen }: { e: LoopEnd } & Omit<Props, 'ends'>) {
+  const [open, setOpen] = useState(false)
+  const more = useId()
+  const { done, you } = endCounts(e)
+  return <section className="loop-end" aria-label={`${endTitle(e)}: ${e.name}`}>
+    <header className="le-head">
+      <div className="le-line">
+        <h2>{endTitle(e)}</h2>
+        <span className="le-name">{e.name}</span>
+        <span className="le-sum">{done}{done && you && ', '}{you && <b className="le-you">{you}</b>}{!done && !you && NO_LIST}</span>
+      </div>
+      <div className="le-acts">
+        <button type="button" className="hub-btn sm" aria-expanded={open} aria-controls={open ? more : undefined} aria-label={`${open ? 'Hide' : 'Show'} details: ${e.name}`} onClick={() => setOpen(o => !o)}>{open ? 'Hide' : 'Show'}</button>
+        <button type="button" className="hub-btn sm" aria-label={`Open chat: ${e.name}`} onClick={() => onOpen(e.sessionId)}>Open chat</button>
+        <button type="button" className="hub-btn sm primary" aria-label={`Got it: ${e.name}`} onClick={() => onSeen(e.id)}>Got it</button>
+      </div>
+    </header>
+    {open && <div id={more} className="le-more">
+      <p className="le-facts">{endFacts(e).join(' · ')}</p>
+      <Waits e={e} />
+      {(e.items.length > 0 || e.checks) && <div className="le-body"><Items e={e} /></div>}
+    </div>}
+  </section>
+}
 
-/** One line with the counts and what waits for you; the changes are open on a wide screen and folded on a phone. */
+/** One folded line each: the counts, and what waits for you. */
 export function LoopEnds({ ends, ...on }: Props) {
-  const [open] = useState(() => typeof matchMedia !== 'undefined' && !matchMedia('(max-width: 760px)').matches)
-  return <>{ends.map(e => <section key={e.id} className="loop-end" aria-label={`${endTitle(e)}: ${e.name}`}>
-    <header className="le-head"><div><h2>{endTitle(e)}</h2><p>{e.name} · {endFacts(e).join(' · ')}</p></div><Acts e={e} {...on} /></header>
-    <p className="le-sum">{endSum(e)}</p>
-    <Waits e={e} />
-    {(e.items.length > 0 || e.checks) && <details open={open}><summary>What it changed</summary><div className="le-body"><Items e={e} /></div></details>}
-  </section>)}</>
+  return <>{ends.map(e => <End key={e.id} e={e} {...on} />)}</>
 }

@@ -9,11 +9,12 @@ import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { useFlash } from '@/hooks/use-flash'
 import type { HubState, SettingKey, SwitchboardKey } from '@/lib/hub-types'
 import { editorName } from '@/lib/editor'
-import { chatGroups, benchPrompt, blockHits, gearRows, modelsLine, pauseValue, sweepBadge, sweptNow } from '@/lib/gear-rows'
+import { chatGroups, benchPrompt, blockHits, gearRows, modelsLine, pauseEdit, pauseValue, sweepBadge, sweptNow } from '@/lib/gear-rows'
 import { withFamilies } from '@/lib/model-effort'
 import { AI_NAME, aiChoices, nemotronModels, nemotronNote, nemotronPick, startAi } from '@/lib/main-ai'
 import { nemotronLabel, type NemotronRef } from '@/lib/nemotron'
-import type { HubCommand } from '@/lib/vscode-bridge'
+import { vscodeBridge, type HubCommand } from '@/lib/vscode-bridge'
+import { onMac } from '@/lib/mac-only'
 import { SignIns, showNvidiaKey } from './sign-ins'
 import { UpdateButton, updateLine, updateOf, versionLabel } from './account'
 import { Credits } from './credits'
@@ -22,7 +23,9 @@ import { ToolPrecedence } from './tool-precedence'
 import { PhoneAlerts, phoneAlertsShown } from './phone-alerts'
 import { ADVANCED_HINT } from './stages'
 import { ago } from '@/lib/look'
+import { pausePct } from '../../../extension/src/hub/pause-at'
 import { advancedRows, raiseLine, raisesFor } from '@/lib/stages-ui'
+import { SyncDevices } from './sync-devices'
 import './gear.css'
 
 export function Switch({ on, onChange, label, text, disabled }: { on: boolean; onChange: (next: boolean) => void; label: string; text?: string; disabled?: boolean }) {
@@ -137,6 +140,7 @@ export function Gear({ hub, send, problem, start = 'Chats', folder }: { hub: Hub
   const [at, setAt] = useState<Section>(start)
   const c = hub.controls.claude
   const sb = hub.controls.switchboard
+  const old = hub.oldVersions
   const set = (key: SettingKey, value: boolean | string | null) => send({ type: 'hub-setting', key, value })
   const own = (key: SwitchboardKey, value: boolean | number | string | null) => send({ type: 'hub-switchboard', key, value })
   const query = q.trim().toLowerCase()
@@ -175,7 +179,7 @@ export function Gear({ hub, send, problem, start = 'Chats', folder }: { hub: Hub
   const ais = aiChoices(hub), main = startAi(hub), nemo = ais.find(a => a.id === 'nemotron'), nemoRef = nemotronPick(hub), aiSection: Section = coder ? 'Models' : 'Chats'
   const mains = ais.filter(a => !a.step && a.id !== 'hermes')
   const aiRows: Row[] = [
-    ...(mains.length > 1 ? [{ section: aiSection, label: 'Main AI', hint: `Claude, Codex or Nemotron. New chat and Home start with it; you can still pick per chat. Research, Workbench and to-do runs start on Claude.${sb.mainAi && sb.mainAi !== main ? ` ${AI_NAME[sb.mainAi]} is not set up, so chats start on Claude for now.` : ''}`,
+    ...(mains.length > 1 ? [{ section: aiSection, label: 'Main AI', hint: `Claude, Codex or Nemotron. New chat and Home start with it; you can still pick per chat. Research, Workbench and Plan items that chats add start on Claude.${sb.mainAi && sb.mainAi !== main ? ` ${AI_NAME[sb.mainAi]} is not set up, so chats start on Claude for now.` : ''}`,
       control: <Pick label="Main AI" options={mains.map(a => [a.id, a.name])} value={main} onChange={v => own('mainAi', v === 'claude' ? null : v)} /> }] : []),
     ...(nemo ? [{ section: aiSection, label: 'Nemotron model', hint: nemoRef ? `New Nemotron chats. ${nemotronNote(nemoRef)}` : `Free to try, open weights, for small tasks and drafts. It runs in Codex. ${hub.ais.find(a => a.id === 'nemotron')?.detail}. NVIDIA may use text you send to its servers to improve its models.`,
       control: nemo.step ? <button type="button" className="hub-link" onClick={() => { setAt('Accounts'); setQ(''); showNvidiaKey(hub) }}>{nemo.step}</button>
@@ -195,13 +199,17 @@ export function Gear({ hub, send, problem, start = 'Chats', folder }: { hub: Hub
       control: <Switch label="Continue at usage limit" on={hub.keep.autoContinue} onChange={next => set('autoContinueAtUsageLimit', next)} /> },
     { section: 'Chats', label: 'Auto resume after usage limit', hint: 'A chat the limit cut off, even at 100%, resumes a minute after it resets, every time. Its cut-off subagents are resumed by id and its workflows rerun from their saved runs. Off, only Claude Code\'s own Continue at usage limit brings the chat back, and subagents stay stopped. A pause set by Pause near the limit always resumes.',
       control: <Switch label="Auto resume after usage limit" on={sb.autoResume !== false} onChange={next => own('autoResume', next)} /> },
-    { section: 'Chats', label: 'Pause near the limit', hint: 'When the 5-hour or weekly limit reaches this %, every chat is told to stop and wait; Switchboard resumes them in order a minute after it resets. With several agents running, the 5-hour limit pauses a little earlier, by how many run and on which models, down to 90%, so their last replies still fit. Terminals stay open.',
-      control: <span style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>
+    { section: 'Chats', label: 'Pause near the limit', hint: 'When the 5-hour or the weekly limit reaches its %, every chat is told to stop and wait; Switchboard resumes them in order a minute after it resets. Codex chats pause at the same % of their own limits. Terminals stay open.',
+      control: <span className="hub-set-ctl" style={{ gap: 12 }}>
         <Switch label="Pause near the limit" on={sb.pauseAt !== null} onChange={next => own('pauseAt', pauseValue(next, lastPause))} />
-        {sb.pauseAt !== null && <input key={sb.pauseAt ?? 99} type="number" min={50} max={100} className="hub-select" aria-label="Pause chats at %" title="50 to 100" defaultValue={sb.pauseAt ?? 99} style={{ width: 64, cursor: 'text' }}
-          onBlur={e => { const v = Math.round(Number(e.target.value)); if (v >= 50 && v <= 100 && v !== (sb.pauseAt ?? 99)) own('pauseAt', v) }}
-          onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} />}
-        {sb.pauseAt !== null && <span aria-hidden style={{ color: 'var(--hub-ash)' }}>%</span>}
+        {([['pauseAtFiveHour', 'five_hour', '5-hour'], ['pauseAt', 'seven_day', 'Week']] as const).map(([key, kind, name]) => {
+          const pct = pausePct(kind, sb)
+          return pct !== null && <label key={key} style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>{name}
+            <input key={pct} type="number" min={50} max={100} className="hub-select" aria-label={`Pause at % of the ${name.toLowerCase()} limit`} title="50 to 100" defaultValue={pct} style={{ width: 64, cursor: 'text' }}
+              onBlur={e => { const v = Math.round(Number(e.target.value)); if (v >= 50 && v <= 100 && v !== pct) for (const [k, p] of pauseEdit(key, v, sb)) own(k, p) }}
+              onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} />
+            <span aria-hidden style={{ color: 'var(--hub-ash)' }}>%</span></label>
+        })}
       </span> },
     { section: 'Chats', label: 'Auto-start chats', hint: 'When nothing runs in this window\'s project, a chat starts on the next to-do item. Never while a usage limit is used up or a pause is on.',
       control: <Switch label="Auto-start chats" on={sb.autoStart !== false} onChange={next => own('autoStart', next)} /> },
@@ -231,6 +239,8 @@ export function Gear({ hub, send, problem, start = 'Chats', folder }: { hub: Hub
       control: <Switch label="Keep Switchboard app running" on={sb.keepApp !== false} onChange={next => own('keepApp', next)} /> },
     { section: 'Chats', label: 'Test anti-copy hardening (experimental)', hint: 'Tries BLA\'s anti-clone hardening on a copy of your build and tells you if the app still works. Off by default.',
       control: <Switch label="Test anti-copy hardening (experimental)" on={!!sb.hardenBuild} onChange={next => own('hardenBuild', next)} /> },
+    ...(old ? [{ section: 'Chats' as const, label: 'Old Switchboard versions', hint: [old.note, old.count ? `${old.count} old version${old.count === 1 ? '' : 's'}${old.bytes ? `, ${old.bytes < 1e9 ? `${Math.round(old.bytes / 1e6)} MB` : `${(old.bytes / 1e9).toFixed(1)} GB`}` : ''}. ${ed} clears them only when it fully restarts. Any an open window still runs is kept.` : !old.note && 'None to remove.'].filter(Boolean).join(' '),
+      control: <button type="button" className="hub-btn" disabled={old.busy || (!old.count && !old.note)} onClick={() => send({ type: 'hub-old-versions' })}>{old.busy ? 'Removing' : 'Remove old versions'}</button> }] : []),
     { section: 'Chats', label: 'Fresh branch for new chats', hint: 'A chat that continues from a full one starts on its own git branch.',
       control: <Switch label="Fresh branch for new chats" on={hub.keep.freshBranch} onChange={next => send({ type: 'hub-keep', freshBranch: next })} /> },
     { section: 'Chats', label: 'Brief for new chats', hint: 'New chats first read what other chats in the project are doing.',
@@ -312,7 +322,9 @@ export function Gear({ hub, send, problem, start = 'Chats', folder }: { hub: Hub
 
   const lists = gearRows(hub, query)
   const shown = [coderRow, ...(coder ? rows : rows.filter(r => SIMPLE_ROWS.includes(r.label)))]
-  const hits = query ? shown.filter(row => `${row.label} ${row.hint ?? ''} ${row.section}`.toLowerCase().includes(query)) : []
+  const isHit = (row: Row) => `${row.label} ${row.hint ?? ''} ${row.section}`.toLowerCase().includes(query)
+  const hits = query ? shown.filter(isHit) : []
+  const more = query ? rows.filter(r => !shown.includes(r) && isHit(r)).length : 0
   const blocks = blockHits(query)
   const listHits = query ? lists.filter(l => l.match) : []
 
@@ -340,15 +352,16 @@ export function Gear({ hub, send, problem, start = 'Chats', folder }: { hub: Hub
       <>
         <Line row={updRow} />
         <Line row={{ section: 'Installed', label: 'Set up', hint: 'Installs the plugins, mods, MCP servers, rules and roles Switchboard works with. Skips what you have.',
-          control: <button type="button" className="hub-btn" onClick={() => send({ type: 'hub-setup' })}>Set up</button> }} />
-        <Line row={{ section: 'Installed', label: 'Export kit', hint: 'Roles, skills, plugins and mods as one folder you can copy to another Mac.',
+          control: <button type="button" className="hub-btn" onClick={() => send({ type: 'hub-setup', ...(vscodeBridge?.isVSCode || onMac() ? {} : { noKey: true }) })}>Set up</button> }} />
+        <Line row={{ section: 'Installed', label: 'Export kit', hint: 'Roles, skills, plugins and mods as one folder you can copy to another computer.',
           control: <button type="button" className="hub-btn" onClick={() => send({ type: 'hub-kit-export' })}>Export</button> }} />
         <Line row={{ section: 'Installed', label: 'Sync', hint: hub.sync?.on
-          ? `Signed in as ${hub.sync.login ?? 'GitHub'}, last sync ${hub.sync.last ? syncAgo(hub.sync.last) : 'never'}${hub.sync.note ? `. ${hub.sync.note}` : ''}. Syncs by itself every 15 minutes.`
+          ? `Signed in as ${hub.sync.login ?? 'GitHub'}, last sync ${hub.sync.last ? syncAgo(hub.sync.last) : 'never'}. Syncs by itself every 15 minutes.`
           : 'Sign in with GitHub to keep memory, the vault and settings the same on every computer.',
           control: hub.sync?.on
             ? <><button type="button" className="hub-btn" disabled={hub.sync.busy} onClick={() => send({ type: 'hub-sync-now' })}>{hub.sync.busy ? 'Syncing' : 'Sync now'}</button> <button type="button" className="hub-btn" title="Stops syncing. Your files stay as they are." onClick={() => send({ type: 'hub-sync-off' })}>Turn off sync</button></>
             : <button type="button" className="hub-btn" onClick={() => send({ type: 'hub-sync-sign-in' })}>Sign in with GitHub</button> }} />
+        <SyncDevices sync={hub.sync} send={send} />
         <Sweep hub={hub} send={send} />
         <ToolPrecedence hub={hub} send={send} />
         <h4 style={sub}>Installed</h4>
@@ -403,8 +416,10 @@ export function Gear({ hub, send, problem, start = 'Chats', folder }: { hub: Hub
               {hits.map(r => <Line key={r.label} row={r} pane={nameOf(r.section)} />)}
               {blocks.map(b => <Line key={b.label} row={{ section: b.to ?? 'Chats', label: b.label, hint: b.hint,
                 control: b.to ? <button type="button" className="hub-btn" onClick={() => { setAt(b.to!); setQ('') }}>Open</button> : null }} />)}
+              {more > 0 && <Line row={{ section: 'Chats', label: `${more} more in the Coder view`, hint: 'The Simple view leaves these settings out. The switch is at the top of General.',
+                control: <button type="button" className="hub-btn" onClick={() => send({ type: 'hub-coder-view', on: true })}>Turn on Coder view</button> }} />}
               {listHits.length > 0 && <><h4 style={sub}>Installed</h4>{installed(listHits)}</>}
-              {!hits.length && !blocks.length && !listHits.length && <p role="status" style={{ color: 'var(--hub-ash)', margin: '8px 0' }}>No setting matches "{q.trim()}". Find looks through chats and commands.</p>}
+              {!hits.length && !more && !blocks.length && !listHits.length && <p role="status" style={{ color: 'var(--hub-ash)', margin: '8px 0' }}>No setting matches "{q.trim()}". Find looks through chats and commands.</p>}
             </>
           : body(pane)}
         {!query && pane === 'Integrations' && !!hub.spend?.length && <p style={{ color: 'var(--hub-ash)', margin: '16px 0 0', fontSize: 13 }}>Spend limits for paid tools are on <a href="#usage" className="hub-link">Usage</a>.</p>}

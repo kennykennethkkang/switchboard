@@ -167,12 +167,12 @@ describe('Autopilot', () => {
   const { feed, held } = require('../kit/mods/usage-meter/hooks/state')
   it('asks for the same wrap-up from the mod and the extension', () => {
     for (const reason of ['stopped by you', 'time is up']) {
-      assert.equal(mod.wrapRound(reason), wrapRound(reason))
+      assert.equal(mod.wrapRound(reason, 7), wrapRound(reason, 7))
       assert.equal(mod.wrapMore(reason), wrapMore(reason))
       assert.equal(mod.wrapMax(reason), wrapMax(reason))
       assert.equal(mod.unfinished(reason), unfinished(reason))
     }
-    assert.match(wrapRound('stopped by you'), /Finish the item you are on, and everything that belongs to it/)
+    assert.match(wrapRound('stopped by you', 7), /Finish the item you are on, and everything that belongs to it/)
   })
   for (const [id, limit, reason] of [
     ['pause', { stopAt: 5 }, 'stopped by you'],
@@ -193,7 +193,7 @@ describe('Autopilot', () => {
       } finally {
         feed.pausing = feed.handedOff = held.hold = undefined
       }
-      assert.equal(await mod.indefiniteStop(engine, ''), wrapRound(reason))
+      assert.equal(await mod.indefiniteStop(engine, ''), wrapRound(reason, 1))
     })
   }
   const onAt = 1_000_000
@@ -214,13 +214,13 @@ describe('Autopilot', () => {
     const next = () => mod.indefiniteStop(engine, 'Run indefinitely: done')
     const first = await next()
     assert.match(first, /round 1, 3.0 h left/)
-    assert.equal(first, autopilotRound(1, '3.0 h left'))
+    assert.equal(first, autopilotRound(1, '3.0 h left', onAt))
     log = '## Round 1\n## Round 2\n## Round 3'
     exitCode = 1
     now += 1_800_000
-    assert.equal(await next(), scoutRound(4, '2.5 h left') + '\n\nThe gate `make check` failed. Its last output:\nfailure')
+    assert.equal(await next(), scoutRound(4, '2.5 h left', onAt) + '\n\nThe gate `make check` failed. Its last output:\nfailure')
     cfg.stopAt = ++now
-    assert.equal(await next(), wrapRound('stopped by you'))
+    assert.equal(await next(), wrapRound('stopped by you', onAt))
     now += 60_000
     assert.equal(await next(), wrapMore('stopped by you'))
     now += 60_000
@@ -250,7 +250,7 @@ describe('Autopilot', () => {
   it('waiting for its own subagents uses up no wrap-up turn', async () => {
     let agents: object[] = [{ id: 'a', status: 'running' }]
     const { e, said } = stopping('waits', { stopAt: 5 }, () => agents)
-    assert.equal(await mod.indefiniteStop(e, ''), wrapRound('stopped by you'))
+    assert.equal(await mod.indefiniteStop(e, ''), wrapRound('stopped by you', now - 1000))
     for (let i = 0; i < 10; i++) { now += 60_000; assert.equal(await mod.indefiniteStop(e, 'waiting for qa'), undefined) }
     assert.ok(await mod.indefiniteCfg(e, true))
     // A report that never comes: it is asked again, and ends in the end.
@@ -259,7 +259,7 @@ describe('Autopilot', () => {
     assert.equal(await mod.indefiniteCfg(e, true), undefined)
     const two = stopping('reports', { maxCostUsd: 1 }, () => agents)
     Object.assign(two.e.session, { usage: async () => ({ cost: { usd: 2 } }) })
-    assert.equal(await mod.indefiniteStop(two.e, ''), wrapRound('cost cap reached'))
+    assert.equal(await mod.indefiniteStop(two.e, ''), wrapRound('cost cap reached', now - 1000))
     assert.equal(await mod.indefiniteStop(two.e, 'waiting for qa'), undefined)
     assert.ok(await mod.indefiniteCfg(two.e, true))
     agents = []
@@ -309,8 +309,8 @@ import { codexAutopilot } from '../src/hub/indefinite'
 it('Codex scouts on round four and includes a failed gate instead of the goal prompt', () => {
   const log = '## Round 1\n## Round 2\n## Round 3'
   const text = codexAutopilot(log, { gate: 'check', maxHours: 1 }, 0, 1_800_000, 'oops')
-  assert.equal(text, scoutRound(4, '0.5 h left') + '\n\nThe gate `check` failed. Its last output:\noops')
-  assert.equal(codexAutopilot(undefined, { gate: 'check' }, 0, 1, ''), autopilotRound(1, 'until stopped'))
+  assert.equal(text, scoutRound(4, '0.5 h left', 0) + '\n\nThe gate `check` failed. Its last output:\noops')
+  assert.equal(codexAutopilot(undefined, { gate: 'check' }, 0, 1, ''), autopilotRound(1, 'until stopped', 0))
 })
 
 it('a fresh Claude Autopilot chat ignores the previous Goal file', async () => {
@@ -335,5 +335,5 @@ it('Claude wraps if the time cap expires during the gate', async () => {
     fs: { read: async () => JSON.stringify({ timer: { onAt: 1, maxHours: 1, autopilot: true, gate: 'check' } }) },
     process: { run: async () => { now++; return { exitCode: 0 } } },
   }
-  assert.equal(await mod.indefiniteStop(engine, ''), wrapRound('time is up'))
+  assert.equal(await mod.indefiniteStop(engine, ''), wrapRound('time is up', 1))
 })

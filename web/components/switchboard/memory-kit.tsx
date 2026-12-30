@@ -1,7 +1,7 @@
 'use client'
 
 /** Bits the memory map and notebook share: loading, the dialog shell, notes, homes, health flags, body text with [[links]]. */
-import { useDialog } from '@/hooks/use-dialog'
+import { useDialog, useDialogEscape } from '@/hooks/use-dialog'
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { GROUPS, demoGraph, groupOf, loadGraph, projectOf, relations, type GraphNode, type Group, type MemoryGraph } from '@/lib/memory-graph'
 import './memory-kit.css'
@@ -142,14 +142,9 @@ export function Search({ value, onChange, label, inputRef, onEnter }: { value: s
 export function Shell({ className, onClose, onEsc, findRef, children }: { className: string; onClose: () => void; onEsc?: () => boolean; findRef?: RefObject<HTMLInputElement | null>; children: ReactNode }) {
   const dlg = useRef<HTMLDialogElement>(null)
   useDialog(dlg, d => d.focus())
+  useDialogEscape(() => { if (!onEsc?.()) onClose() })
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      // Browsers do not let every dialog cancel be stopped, so Esc is taken here. A dialog on top keeps its own.
-      if (e.key === 'Escape' && !e.isComposing && !e.defaultPrevented && document.querySelectorAll('dialog:modal').length === 1) {
-        e.preventDefault()
-        if (!onEsc?.()) onClose()
-        return
-      }
       if (e.key !== '/' || e.metaKey || e.ctrlKey || (e.target as Element).closest?.('input, textarea')) return
       findRef?.current?.focus(); e.preventDefault()
     }

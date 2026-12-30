@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
+import { createRequire } from 'module'
 import type { Installed } from '../src/hub/types'
 import { ask, askMode } from '../src/hub/projects'
 import { FLAGGED, clearIndefinite, isNoCodeMode, indefiniteOn, syncIndefinite, chatSettings, cleanName, handoffSettings, isNoRemote, nameNote, cleanProfile, defaultProfile as makeDefaultProfile, startProfile, profileSettings as makeProfileSettings, onDemandExtras, readProfiles, resumeSettingsArg, saveProfile, savedProfiles, toolsNote, turnOn, uiSdkNote, withLibrary, TOOLS_NOTE, onlyKept } from '../src/hub/tools'
@@ -191,6 +192,21 @@ test('saveProfile and readProfiles round trip; resume finds the settings file', 
   assert.match(settings, /tool_on when the task calls for it: a, phone\./)
   assert.equal(resumeSettingsArg('abc', dir), '')
   assert.throws(() => saveProfile('../x', p, dir))
+})
+
+test('saveProfile: a reader never sees a half written profile', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tools-'))
+  const id = '0f8fad5b-d9cb-469f-a165-70867728950e', p = { plugins: { 'a@b': false }, skills: {}, indefinite: 5 }
+  saveProfile(id, p, dir)
+  const real = createRequire(__filename)('fs') as typeof fs, write = real.writeFileSync, seen: (number | undefined)[] = []
+  t.mock.method(real, 'writeFileSync', (f: string, data: string, o?: fs.WriteFileOptions) => {
+    write(f, data.slice(0, 10), o)
+    seen.push(indefiniteOn(id, dir))
+    write(f, data, o)
+  })
+  saveProfile(id, p, dir)
+  assert.deepEqual(seen, [5, 5])
+  assert.equal(fs.statSync(path.join(dir, `${id}.json`)).mode & 0o777, process.platform === 'win32' ? 0o666 : 0o600)
 })
 
 test('chatSettings: a to-do chat starts with Remote Control off, a normal new chat keeps the user setting', () => {
@@ -549,6 +565,7 @@ test('indefinite: the flag file lists every profile that has it, and survives cl
   // handoff: the fresh id gets it, the old id drops it
   const carried = readProfiles([a], dir)[a]
   handoffSettings(a, c, carried, dir)
+  syncIndefinite(dir, file, c)
   clearIndefinite(a, dir, file)
   assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), { [c]: 111 })
   assert.equal(readProfiles([a], dir)[a].indefinite, undefined)
@@ -557,6 +574,19 @@ test('indefinite: the flag file lists every profile that has it, and survives cl
   assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), {})
   assert.deepEqual(clearIndefinite(b, dir, file), { plugins: {}, skills: {} })
   assert.equal(clearIndefinite('8f8fad5b-d9cb-469f-a165-70867728950e', dir, file), undefined)
+})
+
+test('indefinite: a changed chat is read with the listed ones only; no file yet reads all', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tools-')), file = path.join(dir, 'flags')
+  const [a, b, c] = ['5', '6', '7'].map(n => `${n}f8fad5b-d9cb-469f-a165-70867728950e`)
+  const on = (id: string, indefinite?: number) => saveProfile(id, { plugins: {}, skills: {}, ...(indefinite ? { indefinite } : {}) }, dir)
+  on(a, 1); on(b, 2)
+  assert.deepEqual(syncIndefinite(dir, file, a), { [a]: 1, [b]: 2 })
+  on(a); on(c, 3)
+  assert.deepEqual(syncIndefinite(dir, file, b), { [b]: 2 })
+  assert.deepEqual(syncIndefinite(dir, file, c), { [b]: 2, [c]: 3 })
+  fs.writeFileSync(file, '{broken')
+  assert.deepEqual(syncIndefinite(dir, file, b), { [b]: 2, [c]: 3 })
 })
 
 test('indefinite: a budget widens the file entry, a plain number still reads as onAt', () => {

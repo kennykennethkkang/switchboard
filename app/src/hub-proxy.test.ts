@@ -5,7 +5,7 @@
 import '../../extension/test/temp-home'
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { allowed, codeLogin, macOnly, hostOk, lanNames, macNames, macNamesRead, commandSession, deniedAs, deviceAsks, editorOf, forwardedIp, lanCookie, lanFor, lanGate, lanSetCookie, commandFolder, liveToken, phoneCode, phoneSecret, pickWindow, pipeUpstream, proxyHub, signInPage, tailscaleName, tailscaleProblem, uaSummary, waitPage } from './hub-proxy'
+import { allowed, codeLogin, macOnly, hostOk, lanNames, macNames, macNamesRead, commandSession, deniedAs, deviceAsks, editorOf, forwardedIp, lanCookie, lanFor, lanGate, lanSetCookie, commandFolder, liveToken, phoneCode, phoneSecret, pickWindow, pipeUpstream, proxyHub, signInPage, stateDelta, tailscaleName, tailscaleProblem, uaSummary, waitPage } from './hub-proxy'
 import { MAC_ONLY_GIT } from '../../web/lib/hub-types'
 import * as crypto from 'crypto'
 import * as fs from 'fs'
@@ -14,7 +14,7 @@ import type { AddressInfo } from 'net'
 import * as os from 'os'
 import * as path from 'path'
 import * as zlib from 'zlib'
-import { macNamesOf, phoneServeArgs } from '../../extension/src/hub/lan'
+import { macNamesOf, newSecret, phoneServeArgs } from '../../extension/src/hub/lan'
 
 const w = (workspace: string, mtimeMs: number, port = 1) => ({ port, hubToken: 't', workspace, mtimeMs })
 
@@ -90,10 +90,19 @@ describe('macOnly', () => {
     assert.equal(macOnly('{"type":"hub-jarvis","q":"x"}'), false)
     assert.equal(macOnly('not json'), false)
   })
-  it('keeps keys, sign-ins, AWS, setup, links, dev servers and pushes on the Mac', () => {
+  it('keeps keys, sign-ins, AWS, links and pushes on the Mac', () => {
     for (const type of ['hub-key-save', 'hub-key-remove', 'hub-key-test', 'hub-login-add', 'hub-login-open', 'hub-login-delete', 'hub-aws-add', 'hub-aws-login', 'hub-aws-delete',
-      'hub-open-url', 'hub-mirofish-open', 'hub-dev-start', 'hub-setup', 'hub-rules-sync', 'hub-kit-export', 'hub-toggle', 'hub-switchboard', 'hub-browser']) assert.equal(macOnly(JSON.stringify({ type })), true, type)
+      'hub-ai-login', 'hub-container-login', 'hub-container-code', 'hub-sync-sign-in', 'hub-sync-bring', 'hub-env-setup', 'hub-devices-out', 'hub-open-diff', 'hub-open-note', 'hub-research-reveal', 'hub-research-pdf',
+      'hub-open-url', 'hub-open-file', 'hub-mirofish-open', 'hub-kit-export', 'hub-browser']) assert.equal(macOnly(JSON.stringify({ type })), true, type)
     for (const op of ['sync', 'commit-push', 'pr', 'ship', 'discard', 'delete-branch']) assert.equal(macOnly(JSON.stringify({ type: 'hub-git', sessionId: 's', op })), true, op)
+  })
+  it('lets a signed-in device change settings, merge, set up and start dev servers, but not cut its own access', () => {
+    for (const type of ['hub-switchboard', 'hub-toggle', 'hub-rules-sync', 'hub-dev-start', 'hub-auto-merge', 'hub-loop']) assert.equal(macOnly(JSON.stringify({ type })), false, type)
+    for (const op of ['merge-back', 'merge-all']) assert.equal(macOnly(JSON.stringify({ type: 'hub-git', sessionId: 's', op })), false, op)
+    assert.equal(macOnly('{"type":"hub-switchboard","key":"autoMerge","value":true}'), false)
+    assert.equal(macOnly('{"type":"hub-switchboard","key":"keepApp","value":false}'), true)
+    for (const c of ['"hub-terminal","id":"t","act":"show"', '"hub-web"', '"hub-setup"', '"hub-window-tab","op":"merge"']) assert.equal(macOnly(`{"type":${c}}`), true, c)
+    for (const c of ['"hub-terminal","id":"t","act":"close"', '"hub-web","phone":true', '"hub-setup","noKey":true']) assert.equal(macOnly(`{"type":${c}}`), false, c)
   })
   it('lets the phone chat, answer, read, upload and keep to-dos', () => {
     for (const type of ['hub-send', 'hub-answer', 'hub-new-chat', 'hub-focus-chat', 'hub-changes', 'hub-todo-add', 'hub-todo-run', 'hub-star', 'hub-search', 'hub-dev-stop', 'hub-setting'])
@@ -253,6 +262,10 @@ describe('phoneSecret', () => {
     if (process.platform !== 'win32') assert.equal(fs.statSync(file).mode & 0o777, 0o600)
     fs.writeFileSync(file, 'short')
     assert.notEqual(phoneSecret(file), 'short')
+    // Sign out all devices.
+    const next = newSecret(file)
+    assert.notEqual(next, first)
+    assert.equal(phoneSecret(file), next)
   })
 })
 
@@ -402,6 +415,12 @@ describe('device approval', () => {
     assert.equal(asks.state(a.id), 'gone')
     assert.equal(asks.answer(a.id, true), false)
     assert.ok(asks.ask(d))
+  })
+  it('signing every device out forgets one just allowed', () => {
+    const asks = deviceAsks(() => 0), a = asks.ask(d)!
+    asks.answer(a.id, true)
+    asks.clear()
+    assert.equal(asks.state(a.id), 'gone')
   })
   it('allow and deny are answered once and read once', () => {
     const asks = deviceAsks(() => 0)
@@ -589,6 +608,16 @@ describe('proxyHub to-do', () => {
     assert.equal((await call(`127.0.0.1:${port}`, 'GET', '/hub/chat/other?session=s-1')).status, 404)
   })
 
+  it('passes the code reads on with only their own fields, GET only', async () => {
+    hops.length = 0
+    for (const q of ['/hub/code/files?root=%2Fp&token=evil', '/hub/code/file?root=%2Fp&path=a.ts&x=1', '/hub/code/search?root=%2Fp&q=a&case=1&word=1&regex=1']) {
+      assert.equal((await call(`127.0.0.1:${port}`, 'GET', q)).status, 204, q)
+    }
+    assert.deepEqual(hops.map(h => h.url), ['/hub/code/files?root=%2Fp', '/hub/code/file?root=%2Fp&path=a.ts', '/hub/code/search?root=%2Fp&q=a&case=1&word=1&regex=1'])
+    assert.equal((await call(`127.0.0.1:${port}`, 'POST', '/hub/code/files', '{}')).status, 404)
+    assert.equal(macOnly('{"type":"hub-open-file","root":"/p","file":"a"}'), true)
+  })
+
   it('passes a screen read on with only the chat and ansi, and to the window that holds the chat', async () => {
     hops.length = 0; other.length = 0
     assert.equal((await call(`127.0.0.1:${port}`, 'GET', '/hub/chat/screen?session=s-1&ansi=1&token=evil&x=1')).status, 204)
@@ -742,6 +771,25 @@ describe('proxyHub to-do', () => {
     const unknown = await getState({ 'X-Base': '"nope"' })
     assert.equal(unknown.headers['x-delta'], undefined)
     assert.equal(JSON.parse(unknown.body.toString()).pad.length, 600)
+  })
+
+  it('sends the changed part of a big field to a page that can patch, and the whole field to an older page', async () => {
+    const state = (n: number) => Buffer.from(JSON.stringify({ pad: 'x'.repeat(90_000), progress: Array.from({ length: 40 }, (_, i) => ({ sessionId: `s${i}`, text: 'y'.repeat(100), n: i === 3 ? n : 0 })) }))
+    stateDelta('"p1"', state(1), '')
+    const d = stateDelta('"p2"', state(2), '"p1"', true)!
+    assert.deepEqual(d, { set: {}, del: [], patch: { progress: { a: [[0, 3], { f: 3, p: { o: { n: { v: 2 } } } }, [4, 36]] } } })
+    assert.deepEqual(Object.keys(stateDelta('"p2"', state(2), '"p1"')!.set), ['progress'])
+    // Past the states kept whole, the field goes whole again.
+    for (let i = 3; i < 13; i++) stateDelta(`"p${i}"`, state(i), '')
+    assert.deepEqual(Object.keys(stateDelta('"p13"', state(13), '"p1"', true)!.set), ['progress'])
+  })
+
+  it('still knows a state many states back, as with several pages open or a slow phone', async () => {
+    const first = await getState({})
+    for (let i = 10; i < 40; i++) { stamp = i; await getState({}) }
+    const d = await getState({ 'X-Base': String(first.headers.etag) })
+    assert.deepEqual(JSON.parse(d.body.toString()), { set: { stamp: 39 }, del: [] })
+    stamp = 0
   })
 
   it('stops', () => { app.close(); up.close(); up2.close() })
@@ -986,5 +1034,20 @@ describe('proxyHub stuck', () => {
       })
       assert.deepEqual(got.stuck.map(i => i.id), ['real'])
     } finally { app.close(); b.close() }
+  })
+})
+
+describe('a slow window', () => {
+  it('answers 504, so the page does not call it closed', async () => {
+    const hung = http.createServer(() => {})
+    await new Promise<void>(ok => hung.listen(0, '127.0.0.1', ok))
+    const win = { port: (hung.address() as AddressInfo).port, hubToken: 't', workspace: '/w', mtimeMs: 1, pid: process.pid }
+    let port = 0
+    const app = http.createServer((req, res) => void proxyHub(req, res, port, '/w', undefined, async () => [win], () => 's', 50))
+    await new Promise<void>(ok => app.listen(0, '127.0.0.1', ok))
+    port = (app.address() as AddressInfo).port
+    const status = await new Promise(ok => http.get({ host: '127.0.0.1', port, path: '/hub/state', headers: { Host: `127.0.0.1:${port}`, 'X-Switchboard': '1' } }, r => { r.resume(); ok(r.statusCode) }))
+    assert.equal(status, 504)
+    app.closeAllConnections(); hung.closeAllConnections(); app.close(); hung.close()
   })
 })

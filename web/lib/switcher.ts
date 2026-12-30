@@ -50,7 +50,8 @@ export function defaultCommands(o: { cards: Cards; repoChanges: boolean; vscode:
     ...go('now', 'Now', 'home today needs'),
     ...go('chats', 'Chats', 'sessions history'),
     ...go('plan', 'Plan', 'todo to-do jev'),
-    ...go('live', 'Live', 'mirofish crowd ab crowd-ab simulation feed'),
+    ...go('live', 'Live', 'tests builds running processor cpu cores load memory heat hot slow mirofish crowd ab crowd-ab simulation feed'),
+    ...go('files', 'Files', 'code read search grep open'),
     ...go('ship', 'Ship', 'git dev servers terminals ci'),
     ...go('map-board', 'Map: Agents', 'board'),
     ...go('map-flow', 'Map: Code', 'flow'),
@@ -60,7 +61,7 @@ export function defaultCommands(o: { cards: Cards; repoChanges: boolean; vscode:
     { id: 'do:new', label: 'New chat', group: 'Do', keywords: 'start' },
     { id: 'do:check-updates', label: 'Check for updates', group: 'Do', keywords: 'upgrade version' },
     { id: 'do:sign-in', label: 'Sign in', group: 'Do', keywords: 'github sync account' },
-    ...(o.repoChanges ? [
+    ...(o.repoChanges && !o.simple ? [
       { id: 'do:commit', label: 'Commit', group: 'Do' as const, keywords: 'git message' },
       { id: 'do:push', label: 'Push: open the Git panel', group: 'Do' as const, keywords: 'git origin' },
       { id: 'do:open-diff', label: 'Open diff', group: 'Do' as const, keywords: 'changes files' },

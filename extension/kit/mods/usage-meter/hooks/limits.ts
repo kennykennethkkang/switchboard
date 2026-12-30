@@ -2,7 +2,7 @@ import type { EngineInterface } from 'claude-code'
 import { readCompany } from './company'
 import { poll, start } from './feed'
 import { OWN, restoreFeed } from './handoff'
-import { post } from './hub'
+import { post, tellDropped } from './hub'
 import { company, feed, held, st } from './state'
 
 // Usage hold: owned here, so a chat pauses near the limit and resumes after the reset with no Switchboard window open.
@@ -12,10 +12,11 @@ export type HubPause = { kind?: unknown; percent?: unknown; resumeAt?: unknown }
 // Digits under 1e12 are seconds (Codex rollouts write resets_at so), as in Switchboard's resetMs.
 export const msOf = (r?: string | number) => (typeof r === 'number' ? r : !r ? NaN : /^\d+(\.\d+)?$/.test(r.trim()) ? (Number(r) < 1e12 ? Number(r) * 1000 : Number(r)) : Date.parse(r))
 export const kindText = (k: string) => k.replace(/_/g, '-')
-/** The fullest window at its % or over: pauseAt (99 by default, null off), or five for the 5-hour one. One past its reset, or resumed by hand up to a time, counts as empty. */
-export function overLimit(windows: Window[], pauseAt: number | null | undefined, now: number, resumed: Record<string, number> = {}, five = pauseAt): Hold | undefined {
+/** The fullest window at its % or over: five (95 by default) for the 5-hour one, pauseAt (99, null off) for the rest; a lower pauseAt with no five holds both. One past its reset, or resumed by hand up to a time, counts as empty. */
+export function overLimit(windows: Window[], pauseAt: number | null | undefined, now: number, resumed: Record<string, number> = {}, five?: number): Hold | undefined {
   if (pauseAt === null) return undefined
-  const w = windows.filter(l => l.percentUsed >= ((l.kind === 'five_hour' ? five : pauseAt) ?? 99) && msOf(l.resetsAt) > Math.max(now, resumed[l.kind] ?? -Infinity)).sort((a, b) => b.percentUsed - a.percentUsed)[0]
+  const rest = pauseAt ?? 99, hours = five ?? Math.min(95, rest)
+  const w = windows.filter(l => l.percentUsed >= (l.kind === 'five_hour' ? hours : rest) && msOf(l.resetsAt) > Math.max(now, resumed[l.kind] ?? -Infinity)).sort((a, b) => b.percentUsed - a.percentUsed)[0]
   return w && { kind: w.kind, percent: Math.floor(w.percentUsed), resetsAt: msOf(w.resetsAt) }
 }
 /** The fullest five_hour window not yet past its reset, in percent; 0 with none, so the gate fails open. */
@@ -81,6 +82,8 @@ export async function takeResume($: EngineInterface, text: string) {
 }
 /** The limit cut this chat off after its last resume: Switchboard's next resume prompt is no double. */
 export function cutAgain() { held.resumedAt = undefined }
+/** A resume prompt that never went in is no double either, so Send again gets through. */
+export function resumeDropped(text: string) { if (HUB_RESUME.test(text)) cutAgain() }
 export const resumeText = (step?: string) => `${OWN}usage limit reset. Carry on from where you stopped${step ? `: ${step}` : ''}. Resume any subagents cut off with SendMessage.`
 /** Every poll, idle or not: starts the hold, keeps its status line, and after the reset lifts it with one prompt if it cut work off. */
 export async function holdTick($: EngineInterface) {
@@ -108,9 +111,10 @@ export async function holdTick($: EngineInterface) {
       held.resumedAt = undefined
       return void (await $.ui.toast('Usage limit reset: unpaused'))
     }
-    await $.ui.toast('Resumed: limit reset')
     const step = [...feed.tasks.values()].find(t => t.status === 'in_progress')?.subject ?? feed.prompt
-    await $.prompt.submit({ text: resumeText(step) })
+    const text = resumeText(step)
+    const { drop } = await $.prompt.submit({ text })
+    await $.ui.toast(drop === undefined ? 'Resumed: limit reset' : `Limit reset, not resumed: ${await tellDropped($, text, drop)}`)
   } finally { st.holdBusy = false }
 }
 /** The denial while held; a denied call means the chat was mid-work, so it gets the resume prompt. */

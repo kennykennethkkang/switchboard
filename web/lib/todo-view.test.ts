@@ -100,6 +100,13 @@ describe('statusOf', () => {
     assert.equal(status(list.todo[2], list), 'ready')
     assert.equal(status(list.todo[4], list, c => c === 'live'), 'ready')
   })
+  it('an item set to run after another waits for it, also while that one runs', () => {
+    const list: TodoList = { todo: [item('b', { when: { after: 'a' } }), item('a', { chat: 'live' })] }
+    const w = waitOf(list.todo[0], c => c === 'live', t, list)
+    assert.deepEqual([w?.why, w?.on?.id], ['after', 'a'])
+    assert.equal(status({ ...list.todo[0], when: { after: 'gone' } }, list), 'ready')
+    assert.equal(status(item('p', { when: { parked: true } })), 'waiting')
+  })
   it('a prerequisite link to an item that is done, or to nothing, changes nothing; a loop does not hang', () => {
     const list: TodoList = { todo: [item('p', { before: 'gone' }), item('a', { before: 'b' }), item('b', { before: 'a' })], ticked: [{ id: 'gone', text: 'gone', at: 1 }] }
     assert.equal(status(list.todo[0], list), 'ready')

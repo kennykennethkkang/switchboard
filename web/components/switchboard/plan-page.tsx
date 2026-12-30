@@ -67,8 +67,9 @@ export function PlanPage({ hub, folder, todo, today, jev }: { hub: HubState; fol
   const sel = chips.some(p => baseName(p.f) === proj) ? proj : null
   const shown = per.filter(p => !sel || baseName(p.f) === sel), cnt = (k: 'decide' | 'running' | 'queue' | 'waiting' | 'stopped') => shown.reduce((x, p) => x + p.a[k].length, 0)
   const tn = { decide: cnt('decide'), queue: cnt('queue') + cnt('waiting'), running: cnt('running'), stopped: cnt('stopped'), done: shown.reduce((x, p) => x + p.done, 0) }
-  // a saved Stopped tab falls back once the picked project has no stopped items
-  const cur: PlanTab = tab === 'stopped' && !tn.stopped ? 'decide' : tab
+  // On the line, running and stopped items are in the Queue tab.
+  tn.queue += tn.running + tn.stopped
+  const cur: PlanTab = tab === 'running' || tab === 'stopped' ? 'queue' : tab
   const stats = <PageStats label="Plan numbers" items={[
     { label: 'To decide', value: n.decide, tone: n.decide ? 'yellow' : undefined, onClick: () => go('decide') },
     { label: 'Queued or waiting', value: n.queue, onClick: () => b || sum('queue') ? go('queue') : reveal('waiting') },
@@ -97,7 +98,7 @@ export function PlanPage({ hub, folder, todo, today, jev }: { hub: HubState; fol
     {stats}
     {next}
     <div className="pl-bar">
-      <Seg label="Status" value={cur} onChange={setTab} options={[['decide', 'Decide', tn.decide], ['queue', 'Queue', tn.queue], ['running', 'Running', tn.running], ['done', 'Done', tn.done], ...(tn.stopped ? [['stopped', 'Stopped', tn.stopped] as [PlanTab, string, number]] : [])]} />
+      <Seg label="Status" value={cur} onChange={setTab} options={[['decide', 'Decide', tn.decide], ['queue', 'Queue', tn.queue], ['done', 'Done', tn.done]]} />
       {chips.length > 1 && <div className="pl-chips" role="group" aria-label="Project">
         <button type="button" aria-pressed={!sel} onClick={() => setProj(null)}>All</button>
         {chips.map(p => <button key={p.f} type="button" aria-pressed={sel === baseName(p.f)} onClick={() => setProj(baseName(p.f))}>{baseName(p.f)}</button>)}

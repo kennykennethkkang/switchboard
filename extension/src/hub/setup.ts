@@ -5,6 +5,7 @@
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
+import { isDeepStrictEqual } from 'util'
 import type { ApiKey } from './types'
 import { readJsonOr } from '../fs-utils'
 import { cliCall } from './windows'
@@ -33,10 +34,10 @@ export type SkillRepo = { repo: string; names: string[]; path?: string; file?: s
 export type Tool = { uv: string; skill?: { repo: string; path: string; name: string; file?: string }; mcp?: { name: string; command: string } }
 /** What Codex has, from its config.toml. */
 /** askOld: the switchboard entry was added without --codex, so Codex lacks chats_wait, chats_check, hub_ask and hub_recall. */
-export type CodexState = { plugins: string[]; marketplaces: string[]; mcps: string[]; askOld?: true }
+export type CodexState = { plugins: string[]; marketplaces: string[]; mcps: string[]; oldKeyed?: string[]; editedKeyed?: string[]; askOld?: true }
 type PluginList = Pick<SetupKit, 'plugins' | 'marketplaces'>
 /** What the machine has: plugin ids, marketplace names, user-scope MCP server names; plain: those holding a literal header, left out of mcps. */
-export type SetupState = { plugins: string[]; marketplaces: string[]; mcps: string[]; plain: string[]; codex: CodexState; claudeTools?: PluginList }
+export type SetupState = { plugins: string[]; marketplaces: string[]; mcps: string[]; oldKeyed?: string[]; editedKeyed?: string[]; plain: string[]; codex: CodexState; claudeTools?: PluginList }
 
 /** Prefer the kit's source and keep any marketplace Codex already uses for the same plugin. */
 export function codexMissing({ codex, claudeTools }: SetupState, kit?: PluginList): PluginList {
@@ -61,13 +62,14 @@ export function codexMissing({ codex, claudeTools }: SetupState, kit?: PluginLis
 /** The terminal's env carries the key; kit/setup-run.mjs moves it to the OS secret store, never into a command or config. */
 export const KEY_ENV = 'API_KEY_21ST'
 const MODS = '~/.claude/switchboard/mods'
+const HELPER = '~/.claude/switchboard/setup-run.mjs'
 const ASK = '~/.claude/switchboard/ask/ask-server.mjs'
 
 /** One step for kit/setup-run.mjs: say a line, or copy then run, only when ifExists is there; key: store the key and add that server; skills: clone the repo and copy those in;
  * own: copy those bundled skills from the folder, where missing or an older copy of ours. needs: skipped with a note when one of these commands is missing.
- * unless: skipped when this command answers --version. then: run after run succeeds.
+ * ifRuns: only when this command works, without a word otherwise. unless: skipped when this command answers --version. then: run after run succeeds.
  * wait: seconds after which a still running command counts as done. ~/ is the home folder. */
-export type SetupStep = { label?: string; say?: string; needs?: string[]; unless?: string; then?: string[]; wait?: number; ifExists?: string; copy?: { from: string; to: string }; run?: string[]; quiet?: true; key?: { name: string; url: string; header: string }; skills?: SkillRepo; own?: { from: string; names: string[] } }
+export type SetupStep = { label?: string; say?: string; needs?: string[]; ifRuns?: string[]; unless?: string; then?: string[]; wait?: number; ifExists?: string; copy?: { from: string; to: string }; run?: string[]; quiet?: true; key?: { name: string; url: string; header: string }; skills?: SkillRepo; own?: { from: string; names: string[] } }
 
 const KEY_LABEL: Record<ApiKey['name'], string> = { GEMINI_API_KEY: 'Gemini', OPENROUTER_API_KEY: 'OpenRouter (Jev, MiroFish)', PERPLEXITY_API_KEY: 'Perplexity', FIRECRAWL_API_KEY: 'Firecrawl', ZEP_API_KEY: 'Zep (MiroFish)', NVIDIA_API_KEY: 'NVIDIA' }
 const KEY_URL: Partial<Record<ApiKey['name'], string>> = { OPENROUTER_API_KEY: 'https://openrouter.ai/keys', FIRECRAWL_API_KEY: 'https://www.firecrawl.dev/app/api-keys', ZEP_API_KEY: 'https://app.getzep.com', NVIDIA_API_KEY: 'https://build.nvidia.com/settings/api-keys' }
@@ -76,19 +78,27 @@ const keyLine = (k: ApiKey) => `${KEY_LABEL[k.name]} key: ${!k.saved ? `missing.
 
 /** key21st: whether the env holds the key. modsDir: the bundled marketplace, copied out since the extension folder moves on update. skillsDir: kit/skills.
  * keys: Sign-ins' API keys, one line each. */
-/** sh that reads the saved key from the Keychain or the 0600 file (keys.ts) at launch, so no config holds it. */
-const keyLaunch = (env: string, cmd: string[], platform: NodeJS.Platform) =>
-  `${env}=$(${platform === 'darwin' ? `security find-generic-password -s switchboard -a ${env} -w` : `cat "$HOME/.claude/switchboard/keys/${env}"`}) exec ${cmd.join(' ')}`
-
 export function setupSteps(kit: SetupKit, o: SetupState & { key21st: boolean; modsDir: string; skillsDir: string; platform?: NodeJS.Platform; keys?: ApiKey[] }): SetupStep[] {
   const out: SetupStep[] = []
   const platform = o.platform ?? process.platform
-  // Keyed stdio servers, the same launch line for Claude and Codex; null when skipped.
-  const keyed = new Map<string, string[] | null>()
-  for (const m of kit.mcps) {
-    if (!m.command || !m.keyEnv) continue
-    const ok = o.keys?.some(k => k.name === m.keyEnv && k.saved) && platform !== 'win32'
-    keyed.set(m.name, ok ? ['--', 'sh', '-c', keyLaunch(m.keyEnv, m.command, platform)] : null)
+  const helper = { from: path.join(path.dirname(o.skillsDir), 'setup-run.mjs'), to: HELPER }
+  if (kit.mcps.some(m => m.keyEnv && (o.mcps.includes(m.name) || o.codex.mcps.includes(m.name)))) out.push({ label: 'Key helper', ifExists: HELPER, copy: helper })
+  const keyed = (m: SetupKit['mcps'][number], client: 'claude' | 'codex') => {
+    if (!m.command || !m.keyEnv) return false
+    const cx = client === 'codex', state = cx ? o.codex : o
+    const old = state.oldKeyed?.includes(m.name)
+    if (!o.keys?.some(k => k.name === m.keyEnv && k.saved)) {
+      if (!cx) out.push({ say: `${m.name}: no key saved, skipped. Paste it in Switchboard: Settings, Accounts, API keys, then run Set up again.` })
+      return true
+    }
+    const label = cx ? `${m.name} (Codex)` : m.name
+    if (state.editedKeyed?.includes(m.name)) out.push({ say: `${label}: its entry was changed, so Set up left it alone. It still starts from the project folder, where a cloned repo could read its key. Run "${client} mcp remove ${m.name}", then Set up again.` })
+    if (!old && (state.mcps.includes(m.name) || (!cx && o.plain.includes(m.name)))) return true
+    const needs = cx ? { needs: ['codex'] } : {}
+    const target = cx ? [m.name] : ['--scope', 'user', m.name]
+    if (old) out.push({ label: `${label} (old entry)`, ...needs, run: [client, 'mcp', 'remove', ...target] })
+    out.push({ label, ...needs, copy: helper, run: [client, 'mcp', 'add', ...target, '--', 'node', HELPER, '--keyed', m.keyEnv, ...m.command] })
+    return true
   }
   const claude = (label: string, ...args: string[]) => out.push({ label, run: ['claude', ...args] })
   for (const [name, repo] of Object.entries(kit.marketplaces)) if (!o.marketplaces.includes(name)) claude(name, 'plugin', 'marketplace', 'add', repo)
@@ -98,12 +108,7 @@ export function setupSteps(kit: SetupKit, o: SetupState & { key21st: boolean; mo
   else out.push({ label: 'Refresh mods', ifExists: MODS, copy, run: ['claude', 'plugin', 'marketplace', 'update', 'kenneth-mods'] })
   for (const id of [...kit.plugins, ...kit.mods.map(m => `${m}@kenneth-mods`)]) if (!o.plugins.includes(id)) claude(id, 'plugin', 'install', id)
   for (const m of kit.mcps) {
-    if (keyed.has(m.name)) {
-      const cmd = keyed.get(m.name)
-      if (cmd && !o.mcps.includes(m.name)) claude(m.name, 'mcp', 'add', '--scope', 'user', m.name, ...cmd)
-      else if (!cmd) out.push({ say: platform === 'win32' ? `${m.name}: not added on Windows, its launch line needs sh.` : `${m.name}: no key saved, skipped. Paste it in Switchboard: Settings, Accounts, API keys, then run Set up again.` })
-      continue
-    }
+    if (keyed(m, 'claude')) continue
     // A new key always goes to the store; a plain-text one is moved there without asking, except on linux, which has no store.
     if (m.keyHeader && (o.key21st || (o.plain.includes(m.name) && platform !== 'linux'))) { out.push({ label: m.name, key: { name: m.name, url: m.url!, header: m.keyHeader } }); continue }
     if (o.mcps.includes(m.name)) continue
@@ -121,12 +126,7 @@ export function setupSteps(kit: SetupKit, o: SetupState & { key21st: boolean; mo
   for (const [name, repo] of Object.entries(missing.marketplaces)) codex(name, 'plugin', 'marketplace', 'add', repo)
   for (const id of missing.plugins) codex(id, 'plugin', 'add', id)
   for (const m of kit.mcps) {
-    if (cx.mcps.includes(m.name)) continue
-    if (keyed.has(m.name)) {
-      const cmd = keyed.get(m.name)
-      if (cmd) codex(m.name, 'mcp', 'add', m.name, ...cmd)
-      continue
-    }
+    if (keyed(m, 'codex') || cx.mcps.includes(m.name)) continue
     // The entry is written before codex starts a browser login, which would hang Set up.
     if (!m.keyHeader) out.push({ label: `${m.name} (Codex)`, needs: ['codex'], wait: 20, run: ['codex', 'mcp', 'add', m.name, '--url', m.url!] })
     else if (o.key21st) out.push({ say: `${m.name} for Codex: not added, its key goes in an x-api-key header that codex mcp add cannot set.` })
@@ -152,14 +152,24 @@ export function setupSteps(kit: SetupKit, o: SetupState & { key21st: boolean; mo
     if (n.os && !n.os.includes(platform)) continue
     out.push({ label: n.pkg, needs: ['npm'], unless: n.pkg, run: ['npm', 'install', '-g', n.pkg], ...(n.then ? { then: n.then } : {}) })
   }
+  // For Claude, Codex and ~/.agents at once. noca has no --version, and no Windows build.
+  if (platform !== 'win32') out.push({ label: 'NOCA skill', ifRuns: ['noca', 'agent-skill', '--help'], run: ['noca', 'agent-skill', 'install'] })
   const oauth = kit.mcps.filter(m => m.url && !m.keyHeader).map(m => m.name)
   out.push({ say: '' }, ...(o.keys ?? []).map(k => ({ say: keyLine(k) })), { say: `Set up done. Sign in to ${oauth.join(', ')} with /mcp in a chat, then run /reload-plugins in chats that were already open.` },
     { say: `In Codex, sign in with ${oauth.map(n => `codex mcp login ${n}`).join(', ')}.` })
   return out
 }
 
-const names = (file: string, pick: (j: Record<string, unknown>) => unknown) => {
-  try { return Object.keys((pick(JSON.parse(fs.readFileSync(file, 'utf8'))) ?? {}) as object) } catch { return [] }
+// oldKeyed: only the two sh commands Set up used to write, including their exact arguments. editedKeyed: one of them with something changed.
+function oldKeyedEntries(entry: (name: string) => string, matches: (name: string, line: string) => boolean) {
+  const oldKeyed: string[] = [], editedKeyed: string[] = []
+  for (const [name, key, pkg] of [['perplexity', 'PERPLEXITY_API_KEY', '@perplexity-ai/mcp-server'], ['firecrawl', 'FIRECRAWL_API_KEY', 'firecrawl-mcp']]) {
+    const mac = `${key}=$(security find-generic-password -s switchboard -a ${key} -w) exec npx -y ${pkg}`
+    const linux = `${key}=$(cat "$HOME/.claude/switchboard/keys/${key}") exec npx -y ${pkg}`
+    if (matches(name, mac) || matches(name, linux)) oldKeyed.push(name)
+    else if (entry(name).includes(`exec npx -y ${pkg}`)) editedKeyed.push(name)
+  }
+  return { ...(oldKeyed.length ? { oldKeyed } : {}), ...(editedKeyed.length ? { editedKeyed } : {}) }
 }
 
 /** A server whose headers hold a literal value, as Set up before 0.18 wrote the 21st key; it counts as missing so a rerun replaces it. */
@@ -170,7 +180,18 @@ export function codexState(file: string): CodexState {
   let toml = ''
   try { toml = fs.readFileSync(file, 'utf8') } catch { /* no Codex */ }
   const ask = toml.match(/^\[mcp_servers\.switchboard\]\s*\n((?:(?!\[).*\n?)*)/m)?.[1]
-  return { plugins: codexTables(toml, 'plugins'), marketplaces: codexTables(toml, 'marketplaces'), mcps: codexTables(toml, 'mcp_servers'), ...(ask && !/^args\s*=.*--codex/m.test(ask) ? { askOld: true as const } : {}) }
+  // Mask multiline strings as in codexTables: a prompt can contain a whole server entry.
+  const tables = toml.replace(/"""(?:\\[\s\S]|[^\\])*?"""(?!")|'''[\s\S]*?'''(?!')|#.*|"(?:\\.|[^"\\\n])*"|'[^'\n]*'/g, m => /^("""|''')/.test(m) ? '""' : m[0] === '#' ? '' : m).split(/(?=^[ \t]*\[)/m)
+  const headerOf = (name: string) => new RegExp(String.raw`^\s*\[\s*mcp_servers\s*\.\s*(?:"${name}"|'${name}'|${name})\s*([.\]])`)
+  const old = oldKeyedEntries(name => tables.filter(t => headerOf(name).test(t)).join(''), (name, line) => {
+    // A subtable such as env means the user changed the entry.
+    const header = headerOf(name)
+    const entries = tables.filter(t => header.test(t))
+    if (entries.length !== 1 || entries[0].match(header)?.[1] !== ']') return false
+    const arg = entries[0].replace(header, '').trim().match(/^command\s*=\s*"sh"\s+args\s*=\s*\[\s*"-c"\s*,\s*(.+?)\s*,?\s*\]$/)?.[1]
+    return arg === JSON.stringify(line) || arg === `'${line}'`
+  })
+  return { plugins: codexTables(toml, 'plugins'), marketplaces: codexTables(toml, 'marketplaces'), mcps: codexTables(toml, 'mcp_servers'), ...old, ...(ask && !/^args\s*=.*--codex/m.test(ask) ? { askOld: true as const } : {}) }
 }
 
 /** Enable the Switchboard footer and turn off installed GATED plugins. */
@@ -202,12 +223,14 @@ export function setupState(home: string): SetupState {
   })
   const repos: Record<string, string> = {}
   for (const [name, m] of Object.entries(known)) if (m?.source?.source === 'github' && typeof m.source.repo === 'string') repos[name] = m.source.repo
-  const plainOnes = names(path.join(home, '.claude.json'), j => Object.fromEntries(Object.entries((j.mcpServers ?? {}) as object).filter(([, m]) => plain(m))))
+  const servers = (readJsonOr(path.join(home, '.claude.json')) as { mcpServers?: Record<string, object> } | undefined)?.mcpServers ?? {}
+  const plainOnes = Object.keys(servers).filter(n => plain(servers[n]))
   return {
     plugins: Object.keys(installed),
     marketplaces: Object.keys(known),
     ...(tools.length ? { claudeTools: { plugins: tools, marketplaces: repos } } : {}),
-    mcps: names(path.join(home, '.claude.json'), j => j.mcpServers).filter(n => !plainOnes.includes(n)),
+    mcps: Object.keys(servers).filter(n => !plainOnes.includes(n)),
+    ...oldKeyedEntries(name => JSON.stringify(servers[name] ?? ''), (name, line) => isDeepStrictEqual({ type: 'stdio', env: {}, ...servers[name] }, { type: 'stdio', env: {}, command: 'sh', args: ['-c', line] })),
     plain: plainOnes,
     codex: codexState(path.join(process.env.CODEX_HOME || path.join(home, '.codex'), 'config.toml')),
   }

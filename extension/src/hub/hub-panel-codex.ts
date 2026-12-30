@@ -1,4 +1,6 @@
-import type { ChatRow, IndefiniteBudget, TodoItem } from './types'
+import type { ChatRow, DroppedPrompt, HubState, IndefiniteBudget, TodoItem, TodoOpts } from './types'
+import type { WebviewToExtensionMessage } from '../protocol'
+import { takeSeeded } from './pipelines'
 import type { PanelState } from './hub-panel-state'
 import { createLogger } from '../logger'
 import * as vscode from 'vscode'
@@ -9,7 +11,7 @@ import { indefiniteOn, readProfiles } from './tools'
 import { newestPlanFile } from './local'
 import { logLoop, readSettings } from './smart-select'
 import { tuneOf } from './smart-tune'
-import { setLoop, type ChatStart, codexClaims, openCodexFolders, bindCodexTerminals, codexExited, closeCodexChat, codexTied, sendToCodex, continueInFreshChat, headBranch, newChat, fixUpMerges, restartInPlace, resumeChat, indefiniteDone, noteLoopEnd, setCheckBack, noteCheckBack, type RunOpts } from './actions'
+import { autopilotPrompt, loopPrompt, setLoop, type ChatStart, codexClaims, openCodexFolders, bindCodexTerminals, codexExited, closeCodexChat, codexTied, sendToCodex, continueInFreshChat, headBranch, newChat, fixUpMerges, restartInPlace, resumeChat, indefiniteDone, noteLoopEnd, setCheckBack, noteCheckBack, type RunOpts } from './actions'
 import { readDoneCheck, stampedChats } from './approve'
 import { revivedChats, syncTerminals } from './terminals'
 import { codexFiles, endedCodex, lastCodexPrompt, lastCodexTurn, readAis, rolloutLines } from './ais'
@@ -20,16 +22,17 @@ import { execFile } from 'child_process'
 import * as fs from 'fs'
 import { readGroups } from './split'
 import { sweepContainers } from './devcontainer'
-import { autoMergeOn, cleanWorktree, endedMerges, endedWorktrees, gitOp, liveIn, mainOf, mergeDue, mergeOnEnd, queueEnded, realOf, sweepChats, triedLately, worktreeDirs, type MergeClock } from './git'
-import { learnTick, usageOk } from './learn'
+import { autoMergeOn, chatProject, claimTree, cleanWorktree, endedMerges, endedWorktrees, gitOp, liveIn, mainOf, mergeDue, mergeOnEnd, queueEnded, realOf, startingTree, sweepChats, triedLately, worktreeDirs, type MergeClock } from './git'
+import { learnTick } from './learn'
 import { codexFull } from './picker'
 import { CLAUDE_AFTER_MS, codexWait } from './limit-pause'
+import { pausePct } from './pause-at'
 import { holdForLoad, overloaded, releaseHeld } from './load'
 import { RESTARTED } from './cut-off'
 import { onCodex } from './nemotron'
 import { rememberChats } from './reap'
 import { codeTask } from './smart-pick'
-import { autoStartPlan, changeTodo, claimTodo, holdReason, holdShown, START_GRACE_MS, clearGoneChats, loadTodos, moveTodoChat, runLabel, runMessage, projectOf, startTodo } from './todo'
+import { type RunLabel, nextAutoRun, autoStartPlan, changeTodo, claimTodo, holdReason, holdShown, START_GRACE_MS, clearGoneChats, loadTodos, moveTodoChat, runLabel, runMessage, runningChats, projectOf, sortTick, startTodo } from './todo'
 import { follow, outcomeIn } from '../../ask/chats.mjs'
 import { randomUUID } from 'crypto'
 import { notifyIndefiniteDone, notifyMerged } from './notify'
@@ -54,11 +57,26 @@ export const liveWorktree = (chats: ChatRow[]) => {
 type PendingWaits = Map<string, { on: string[]; at: number }>
 
 /** The loop text went in the first prompt, so only the pick is saved here. */
-export function applyChatStart(id: string, { folder, waitOn, loop, smartLoop }: ChatStart, pendingWaits: PendingWaits) {
+export function applyChatStart(id: string, { folder, waitOn, loop, loopAt, smartLoop }: ChatStart, pendingWaits: PendingWaits) {
   if (waitOn?.length) pendingWaits.set(id, { on: waitOn, at: Date.now() })
   if (smartLoop && tuneOf(readSettings(), 'loop').mode !== 'off') logLoop(id, folder, smartLoop)
-  if (loop) void setLoop(id, loop).catch(err => log.warn(`Loop not set for ${id.slice(0, 8)}: ${(err as Error).message}`))
+  if (loop) void setLoop(id, loop, loopAt).catch(err => log.warn(`Loop not set for ${id.slice(0, 8)}: ${(err as Error).message}`))
 }
+
+/** The usage hold for the next item, by its own AI's windows. Nemotron has none. */
+export function todoUsage(queue: Parameters<typeof nextAutoRun>[0], s: HubState) {
+  const ai = nextAutoRun(queue)?.at(-1)?.opts?.ai ?? 'claude', codex = ai === 'codex'
+  if (!codex && ai !== 'claude') return { limited: false, resetAt: undefined }
+  const { pauseAt, pauseAtFiveHour } = s.controls.switchboard, pause = codex ? s.codexPause : s.pause
+  const windows = [...s.live.flatMap(l => l.limits), ...(codex ? s.codexKept ?? [] : [])].filter(w => !!w.kind?.startsWith('codex_') === codex)
+  // A window past its reset is stale, as in usageOk.
+  const full = windows.filter(w => w.percentUsed >= (pausePct(w.kind, { pauseAt, pauseAtFiveHour }) ?? 100) && !(resetMs(w.resetsAt) <= queue.now))
+  const resets = full.map(w => resetMs(w.resetsAt)).filter(r => r > queue.now)
+  return { limited: !!pause || full.length > 0 || (!codex && hub.retrying()), resetAt: resets.length ? Math.max(...resets) : pause?.resumeAt }
+}
+
+/** Claude's own limit, whatever AI the next to-do is on: a sort always asks Claude. */
+export const claudeUsage = () => todoUsage({ todo: [], tried: new Set(), now: Date.now() }, hub.get())
 
 /** The chats (every AI) and what follows from them: Codex terminals, indefinite rounds, check-backs, keep going and Codex handoffs. */
 export function codexPanel(d: {
@@ -108,6 +126,7 @@ export function codexPanel(d: {
     // A chat a crash cut off is not done: its worktree is neither merged nor removed until it is back.
     const cut = hub.waitingFolders().map(cwd => ({ cwd, live: true }))
     if (open) for (const w of [...endedWorktrees(wtSeen, sweepChats(chats, [...hub.get().progress, ...held, ...open, ...cut]), Date.now(), worktreeDirs(chats.map(c => c.cwd), roots), fast), ...fast]) {
+      if (startingTree(w)) continue
       void cleanWorktree(w).then(gone => { if (gone) log.info(`Removed merged worktree ${w}`); else queueEnded(mergeOnEnd, w, auto && autoMergeOn(mainOf(w))) }).catch(err => log.warn('Worktree cleanup failed:', err))
     }
     if (Date.now() - boxSweptAt > 30_000) {
@@ -205,7 +224,7 @@ export function codexPanel(d: {
     wraps.set(c.sessionId, { on, n: n + 1 })
     if (c.updatedAt !== undefined) roundSent.set(c.sessionId, c.updatedAt)
     try {
-      const problem = await sendToCodex(c, n ? wrapMore(end) : wrapRound(end))
+      const problem = await sendToCodex(c, n ? wrapMore(end) : wrapRound(end, on))
       if (problem) throw new Error(problem)
     } catch (err) {
       wraps.set(c.sessionId, { on, n })
@@ -293,6 +312,10 @@ export function codexPanel(d: {
     } finally { gating.delete(c.sessionId) }
   }
 
+  // A check-back the chat turned down does not use up a turn.
+  const checkSent = new Map<string, string>()
+  const checkBackDropped = (d: DroppedPrompt) => { if (checkSent.get(d.sessionId) === d.text) { checkSent.delete(d.sessionId); noteCheckBack(d.sessionId, Date.now(), -1) } }
+
   // Check-back: one owner per chat, the window whose hub takes its messages (hub.takes), so no two windows both send.
   // The profile on disk holds the setting and count; noteCheckBack writes before the send, so a slow send is not repeated.
   async function checkBacks(): Promise<void> {
@@ -302,7 +325,9 @@ export function codexPanel(d: {
     const view = mine.map(c => ({ sessionId: c.sessionId, status: c.status, updatedAt: c.updatedAt && Math.max(c.updatedAt, c.openedAt ?? 0), takes: c.takes, open: hasOpenWork(s.progress.find(p => p.sessionId === c.sessionId)), stopped: s.archive.some(a => a.sessionId === c.sessionId) }))
     for (const id of dueCheckBacks(Date.now(), view, cb)) {
       noteCheckBack(id)
-      const sent = await sendToChat(id, checkBackText(cb[id]))
+      const text = checkBackText(cb[id]).trim()
+      checkSent.set(id, text)
+      const sent = await sendToChat(id, text)
       if (sent !== true) { noteCheckBack(id, Date.now(), -1); log.warn(`Check-back not sent to ${id.slice(0, 8)}: ${sent}`) }
     }
     // Approved or ended chats drop the setting.
@@ -337,25 +362,22 @@ export function codexPanel(d: {
   /** The inputs autoStartPlan and holdReason share for one folder. resumed, failed and tried starts belong to this window, so only its own folder gets them. */
   function gateFor(folder: string, on: boolean, own: boolean, pressure?: number) {
     const s = hub.get(), now = Date.now(), chats = s.chats
-    const windows = s.live.flatMap(l => l.limits), pauseAt = s.controls.switchboard.pauseAt
-    const cap = pauseAt === null ? 100 : pauseAt ?? 99
-    const resets = windows.filter(w => !w.kind?.startsWith('codex_') && w.percentUsed >= cap).map(w => resetMs(w.resetsAt)).filter(r => r > now)
+    const queue = {
+      todo: s.todos?.[folder]?.todo ?? [], tried: own ? autoTried : new Set<string>(), now,
+      trees: s.ship?.flatMap(r => r.trees.map(t => t.name)),
+    }
     const started = own ? [...resumed.values()].filter(r => r.folder === folder).map(r => r.at) : []
     return {
       // The project's own pilot wins over the global switch; other chats in the project no longer hold it.
-      on, pilot: s.todos?.[folder]?.pilot, folder, todo: s.todos?.[folder]?.todo ?? [], tried: own ? autoTried : new Set<string>(), now,
+      on, pilot: s.todos?.[folder]?.pilot, folder, ...queue,
       live: liveIds(),
       ...(pressure === undefined ? {} : { memory: { level: pressure, chats: chats.filter(c => c.live).length } }),
-      // Same hold as Learn: a pause, a retry, or at pauseAt; a window with no chats of its own must not start one mid-pause.
-      limited: !usageOk({ windows, pauseAt, paused: !!s.pause, retrying: hub.retrying() }),
+      ...todoUsage(queue, s),
       resumed: started.length ? Math.max(...started) : undefined,
       failedAt: own ? claimFailed.get(folder) : undefined,
-      resetAt: resets.length ? Math.max(...resets) : undefined,
       links: s.links, label: (id: string) => chats.find(c => c.sessionId === id)?.name ?? id.slice(0, 8),
       // A wait on a finished chat is dropped; a handoff is followed to the chat that took over.
       open: (id: string) => { const t = follow(s, id); return outcomeIn(s, t, now).finished ? undefined : t },
-      // Worktrees Ship has not merged yet, in any repo: an item may wait on another repo's tree.
-      trees: s.ship?.flatMap(r => r.trees.map(t => t.name)),
     }
   }
 
@@ -388,7 +410,6 @@ export function codexPanel(d: {
     }
     // Read fresh: another window may have turned it off since this one started.
     const on = d.store()?.get<{ autoStart?: boolean }>(d.controlsKey)?.autoStart !== false
-    if (on !== s.controls.switchboard.autoStart) hub.set({ controls: { ...s.controls, switchboard: { ...s.controls.switchboard, autoStart: on } } })
     const ws = workspace()
     // Holds show for every folder, with or without a window of its own; only the own folder auto-starts.
     const own = ws ? projectOf(ws) : undefined
@@ -397,6 +418,8 @@ export function codexPanel(d: {
     const folder = own
     // newChat refuses a folder the project list does not have yet; wait for it rather than burn the item.
     if (folder === os.homedir() || folder === path.parse(folder).root || !s.projects.some(p => p.path === folder)) return
+    // Not awaited: the next start never waits for a sort.
+    void sortTick(folder, claudeUsage).catch(err => log.warn('Smart order failed:', err))
     autoBusy = true
     try {
       if (!s.todos?.[folder]) await loadTodos([folder])
@@ -408,12 +431,33 @@ export function codexPanel(d: {
     } finally { autoBusy = false }
   }
 
+  /** Claude gets its id here. Codex gets one when the terminal is tied to a rollout. */
+  async function startChat(asked: string, m: Extract<WebviewToExtensionMessage, { type: 'hub-new-chat' }>, todo?: { claim: string; label?: RunLabel; code: boolean; beside: boolean }): Promise<string | undefined> {
+    const folder = todo ? asked : chatProject(asked, hub.get().projects), tree = folder === asked || m.research ? undefined : claimTree(asked)
+    const ai = m.ai ?? 'claude', claude = ai === 'claude', codex = onCodex(ai)
+    const loop = (claude || codex) && m.loop?.mode !== 'turn' ? m.loop : undefined
+    const at = Date.now(), after = { folder, waitOn: m.waitOn, loop, loopAt: at, smartLoop: m.smartLoop, ...(todo ? { claim: todo.claim } : {}) }
+    const id = todo?.claim ?? (claude && (m.waitOn?.length || m.group || loop || m.smartLoop) ? randomUUID() : undefined)
+    const prompt = loop?.mode === 'autopilot' ? autopilotPrompt(loop.hours, at) : loop?.mode === 'goal' ? loopPrompt(true, loop.doneWhen)
+      : codex && loop?.mode === 'timer' && loop.text && !m.text?.trim() ? loop.text : ''
+    const text = [m.text, !todo && takeSeeded(folder), prompt].filter(Boolean).join('\n\n') || m.text
+    if (codex && !text?.trim() && (loop || m.waitOn?.length || m.group)) return 'a Codex chat needs a first message before it can loop, wait or join a group'
+    // Beside another to-do chat it never shares the checkout; newChat leaves a folder with no repo as it is.
+    const worktree = tree ?? m.worktree ?? (!!todo?.beside || hub.get().controls.switchboard.codeWorktrees !== false && (loop?.mode === 'autopilot' ? !m.research : !!todo?.code))
+    const { model, effort, ultracode, advisor, auto, research, workbench } = m
+    const picks = { model, effort, ultracode, advisor, auto, research, workbench, container: claude ? m.container : undefined }
+    const run: RunOpts = Object.fromEntries(Object.entries(picks).filter(([, v]) => v !== undefined))
+    const problem = await newChat(folder, text, m.remote, m.branch, ai, m.tools, id, !!todo, todo?.label, m.group, codex ? after : undefined, worktree, Object.keys(run).length ? run : undefined)
+    if (!problem && claude && id) applyChatStart(id, after, pendingWaits)
+    return problem
+  }
+
   /**
    * Claims the items for a fresh chat id on the stored list before it starts, so two windows or taps cannot both start
    * them; false when they were taken meanwhile. manual: the Run button (claimItems). A chat that cannot start frees them.
-   * run, ai: the Start button's own picks; an auto start has none and runs on Claude. A Codex chat takes the claim over once it has an id.
+   * A Codex chat takes the claim over once it has an id.
    */
-  async function runInNewChat(folder: string, items: TodoItem[], manual = false, run?: RunOpts, ai: 'claude' | 'codex' = 'claude'): Promise<boolean> {
+  async function runInNewChat(folder: string, items: TodoItem[], manual = false, picked?: TodoOpts): Promise<boolean> {
     const sessionId = randomUUID()
     const live = liveIds()
     // On before the claim shows, so no page calls the item stopped.
@@ -423,10 +467,14 @@ export function codexPanel(d: {
     const unmark = () => changeTodo(folder, d => items.reduce((out, t) => (d.todo.find(x => x.id === t.id)?.chat === sessionId ? startTodo(out, t.id, undefined) : out), d))
     // The claim gave them a run number; read them back for the chat's label.
     const fresh = hub.get().todos?.[folder]?.todo ?? []
-    const label = runLabel(items.map(t => fresh.find(x => x.id === t.id) ?? t), folder)
-    // Judged on the items, not runMessage: its own wording ("add it to the to-do") reads as code work.
-    const own = hub.get().controls.switchboard.codeWorktrees !== false && codeTask(items.map(t => t.text).join('\n'))
-    void newChat(folder, runMessage(items), false, undefined, ai, undefined, sessionId, true, label, undefined, ai === 'codex' ? { folder, claim: sessionId } : undefined, own, run).catch(err => (err as Error).message).then(problem => {
+    const claimedItems = items.map(t => fresh.find(x => x.id === t.id) ?? t)
+    const label = runLabel(claimedItems, folder)
+    const opts = picked ?? claimedItems.at(-1)?.opts
+    // The prompt's own wording ("add it to the to-do") reads as code work.
+    const code = codeTask(claimedItems.map(t => t.text).join('\n'))
+    const others = runningChats(fresh, live, Date.now())
+    others.delete(sessionId)
+    void startChat(folder, { type: 'hub-new-chat', path: folder, remote: false, text: runMessage(claimedItems), ...opts }, { claim: sessionId, label, code, beside: others.size > 0 }).catch(err => (err as Error).message).then(problem => {
       prepare(sessionId, false)
       if (!problem) return
       refuse(problem)
@@ -496,5 +544,5 @@ export function codexPanel(d: {
     hub.dropRetry(c.sessionId)
     return true
   }
-  return { refreshChats, runInNewChat, sendCodexWrap }
+  return { refreshChats, startChat, runInNewChat, sendCodexWrap, checkBackDropped }
 }

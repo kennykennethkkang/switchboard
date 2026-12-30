@@ -15,7 +15,7 @@ export const showGuide = (id?: string) => window.dispatchEvent(new CustomEvent(O
 const read = (k: string) => { try { return localStorage.getItem(k) } catch { return null } }
 const keep = (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* private mode */ } }
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
-const phone = () => matchMedia('(max-width: 760px)').matches
+const phone = () => matchMedia('(max-width: 760px), (max-height: 520px) and (pointer: coarse)').matches
 const parts = (target: string) => target.split(',').map(s => s.trim())
 const meets = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
 const guideBox = () => document.querySelector('.gd-panel')?.getBoundingClientRect()

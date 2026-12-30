@@ -2,6 +2,7 @@
  * Learn automatically: when improve-system is due, which self-improve runs get applied, which ended chats get an aar.
  */
 
+import './temp-home'
 import { describe, it } from 'node:test'
 import * as fs from 'fs'
 import * as os from 'os'
@@ -36,6 +37,12 @@ describe('schedule', () => {
     assert.equal(usageOk({ windows: w(99), pauseAt: undefined, paused: false, retrying: false }), false)
     assert.equal(usageOk({ windows: w(99), pauseAt: null, paused: false, retrying: false }), true)
     assert.equal(usageOk({ windows: w(100), pauseAt: null, paused: false, retrying: false }), false)
+    // the 5-hour window has its own, 95 unless set
+    const five = (p: number) => [{ kind: 'five_hour', percentUsed: p }, { kind: 'seven_day', percentUsed: 98 }]
+    assert.equal(usageOk({ windows: five(94), pauseAt: 99, paused: false, retrying: false }), true)
+    assert.equal(usageOk({ windows: five(95), pauseAt: 99, paused: false, retrying: false }), false)
+    assert.equal(usageOk({ windows: five(95), pauseAt: 99, pauseAtFiveHour: 97, paused: false, retrying: false }), true)
+    assert.equal(usageOk({ windows: five(99), pauseAt: null, pauseAtFiveHour: 97, paused: false, retrying: false }), true)
     // a spent Codex window does not hold Claude work
     assert.equal(usageOk({ windows: [{ kind: 'codex_five_hour', percentUsed: 100 }, { kind: 'five_hour', percentUsed: 50 }], pauseAt: 99, paused: false, retrying: false }), true)
     assert.equal(usageOk({ windows: [], pauseAt: 99, paused: true, retrying: false }), false)

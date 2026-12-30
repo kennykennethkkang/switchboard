@@ -24,8 +24,8 @@ function MergeProgress({ step }: { step?: ShipRepo['step'] }) {
 }
 
 /** A repo's worktrees on Ship: merge one, all that are ready, or let them merge on their own. They go into the branch the checkout is on. */
-export function ShipTrees({ repo, only, globalOff, phone, send, onPick }: {
-  repo: ShipRepo; only?: ShipTree; globalOff: boolean; phone: boolean; send: (c: HubCommand) => void; onPick: (id: string) => void
+export function ShipTrees({ repo, only, globalOff, send, onPick }: {
+  repo: ShipRepo; only?: ShipTree; globalOff: boolean; send: (c: HubCommand) => void; onPick: (id: string) => void
 }) {
   // 'all' or a worktree's id: whose confirm is open, and what was just pressed (held until the list shows it, 30 s at most).
   const [ask, setAsk] = useState<string>()
@@ -62,7 +62,7 @@ export function ShipTrees({ repo, only, globalOff, phone, send, onPick }: {
   return (
     <Sec id="sp-trees" title={only ? 'Merge this worktree' : 'Worktrees'} count={only ? undefined : repo.trees.length}
       note={`${auto ? `Each one merges into ${into} about 2 minutes after its chat ends, as uncommitted changes.` : globalOff ? 'Auto merge is off for every repo in Settings. Merge them here.' : 'Auto merge is off for this repo. Merge them here.'}${repo.branch && !/^(main|master)$/.test(repo.branch) ? ` Merges go to ${repo.branch}, this folder's branch; to merge into main, switch the branch on the Git card first.` : ''}`}
-      actions={!phone && <Switch label={`Auto merge for ${repo.name}`} text="Auto merge" on={auto} disabled={globalOff} onChange={on => send({ type: 'hub-auto-merge', repo: repo.id, on })} />}>
+      actions={<Switch label={`Auto merge for ${repo.name}`} text="Auto merge" on={auto} disabled={globalOff} onChange={on => send({ type: 'hub-auto-merge', repo: repo.id, on })} />}>
       {trees.length > 0 && <ul role="list" className="sp-trees">
         {trees.map(t => {
           const s = treeState(t, repo.merging), label = s.can === 'queue' ? 'Merge when it ends' : `Merge into ${into}`
@@ -72,7 +72,7 @@ export function ShipTrees({ repo, only, globalOff, phone, send, onPick }: {
               <span className="sp-badge" data-tone={repo.step?.tree === t.name ? 'blue' : s.tone}>{repo.step?.tree === t.name ? 'Merging now' : sent === t.id || (sent === 'all' && s.can === 'merge') ? 'Merging' : s.text}</span>
               <span className="sp-tree-acts">
                 {!only && <button type="button" className="hub-btn sm" aria-label={`Review ${t.name}`} onClick={() => onPick(t.id)}>Review</button>}
-                {!phone && s.can !== 'no' && <button type="button" className={`hub-btn sm${only && s.can === 'merge' && !busy && ask !== t.id ? ' primary' : ''}`} aria-label={`${label}: ${t.name}`} aria-disabled={busy || undefined} aria-expanded={ask === t.id}
+                {s.can !== 'no' && <button type="button" className={`hub-btn sm${only && s.can === 'merge' && !busy && ask !== t.id ? ' primary' : ''}`} aria-label={`${label}: ${t.name}`} aria-disabled={busy || undefined} aria-expanded={ask === t.id}
                   onClick={e => { if (!busy) open(t.id)(e) }}>{label}</button>}
               </span>
               {confirm(t.id, s.can === 'queue'
@@ -85,11 +85,10 @@ export function ShipTrees({ repo, only, globalOff, phone, send, onPick }: {
         })}
       </ul>}
       {!trees.length && <p className="sp-empty">No worktrees here. A chat started with Own worktree shows up in this list.</p>}
-      {!only && !phone && ready.length > 1 && <div className="sp-all-wrap" onKeyDown={e => { if (e.key === 'Escape' && ask === 'all') close() }}>
+      {!only && ready.length > 1 && <div className="sp-all-wrap" onKeyDown={e => { if (e.key === 'Escape' && ask === 'all') close() }}>
         <button type="button" className="hub-btn sm sp-all" aria-disabled={busy || undefined} aria-expanded={ask === 'all'} onClick={e => { if (!busy) open('all')(e) }}>Merge all {ready.length} into {into}</button>
         {confirm('all', `Merge ${ready.length} worktrees into ${into}? The repo's checks run after each one, and one that breaks them is undone and kept. Nothing is committed or pushed.`, 'Merge all')}
       </div>}
-      {phone && ready.length > 0 && <p className="sp-empty">Merge from the Mac.</p>}
       <p ref={status} tabIndex={-1} className="sp-merge" role="status" data-bad={!busy && repo.merge && !repo.merge.ok ? true : undefined}>
         {busy ? <MergeProgress step={repo.step} /> : repo.merge ? `${repo.merge.text} (${when(repo.merge.at)})` : ''}
       </p>

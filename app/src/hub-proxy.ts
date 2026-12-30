@@ -24,6 +24,8 @@ const LINGER_MS = 5_000
 const CLIP_MAX = 5 * 1024 * 1024
 // A tool pick or a sync with origin runs well past 5 s; the panel never times them out, so the app waits too.
 const COMMAND_MS = 120_000
+// A loaded Mac can take seconds to answer; the page keeps what it has meanwhile.
+const STATE_MS = 15_000
 
 export function pipeUpstream(r: http.IncomingMessage, res: http.ServerResponse, headers: http.OutgoingHttpHeaders): void {
   if (res.destroyed || res.socket?.destroyed || res.writableEnded || res.headersSent) { r.resume(); return }
@@ -73,16 +75,9 @@ export function commandFolder(body: string): string | undefined {
   } catch { return undefined }
 }
 
-// The mic records the room, and a spoken reply (hub-jarvis with voice) plays in it; the rest reach keys, sign-ins, AWS, setup, links opened on the Mac, dev servers and pushes.
-const MAC_ONLY = new Set(['hub-device', 'hub-voice', 'hub-open-url', 'hub-mirofish-open', 'hub-mirofish-report', 'hub-dev-start', 'hub-setup', 'hub-rules-sync', 'hub-kit-export', 'hub-toggle', 'hub-switchboard', 'hub-browser', 'hub-harden', 'hub-auto-merge'])
-
-/** A command that only this Mac may send, never the phone. */
+/** A command that only this Mac may send, never the phone; web/lib/mac-only.ts holds the list. */
 export function macOnly(body: string): boolean {
-  try {
-    const c = JSON.parse(body) as { type?: unknown; op?: unknown; voice?: unknown }
-    if (typeof c?.type !== 'string') return false
-    return MAC_ONLY.has(c.type) || (c.type === 'hub-jarvis' && c.voice !== undefined) || /^hub-(key|login|aws)-/.test(c.type) || (c.type === 'hub-git' && MAC_ONLY_GIT.has(c.op as GitOp))
-  } catch { return false }
+  try { return macOnlyCommand(JSON.parse(body)) } catch { return false }
 }
 
 /** The chat a command names (send, answer, focus, git...), so it can go to the window holding that chat's terminal. */
@@ -121,7 +116,8 @@ export function hostOk(h: http.IncomingHttpHeaders, port: number, lan?: Lan): bo
 /** names: this Mac's MagicDNS name, the only Host a phone may use. plain: served over http (no tailnet certs). */
 export type Lan = { secret: string; names: string[]; plain?: boolean }
 import { keptSecret, PANEL_SECRET, phoneCode, type MacNames } from '../../extension/src/hub/lan'
-import { MAC_ONLY_GIT, type GitOp } from '../../web/lib/hub-types'
+import { diffJson, type Delta, type Patch } from '../../web/lib/hub-share'
+import { MAC_ONLY_TEXT, macOnly as macOnlyCommand } from '../../web/lib/mac-only'
 export { macNames, macNamesRead, phoneCode, tailscaleName, tailscaleProblem } from '../../extension/src/hub/lan'
 /** Hosts the phone may use: the ts.net name and its short MagicDNS form. plain: what serve runs, else no tailnet certs. */
 export const lanNames = (m: MacNames, serving?: 'https' | 'http') => ({ names: m.tailscale ? [m.tailscale, m.tailscale.split('.')[0]] : [], plain: serving ? serving === 'http' : !m.https })
@@ -211,6 +207,8 @@ export function deviceAsks(now = Date.now) {
       asks.delete(id)
       return a.allow ? 'allowed' : 'denied'
     },
+    /** Every device was signed out, one just allowed too. */
+    clear: () => asks.clear(),
   }
 }
 
@@ -308,6 +306,7 @@ export async function tellWindows(body: object): Promise<void> {
 }
 
 const CHAT_READS = new Set(['/hub/chat/outputs', '/hub/chat/transcript', '/hub/chat/shot', '/hub/chat/screen'])
+const CODE_READS = new Set(['/hub/code/files', '/hub/code/file', '/hub/code/search'])
 
 const chatId = (v: unknown) => typeof v === 'string' && /^[\w-]{1,64}$/.test(v) ? v : undefined
 /** The chat a screen read or typed keys name: only the window holding its terminal has the screen and can type. */
@@ -317,34 +316,55 @@ export function screenSession(route: string, u: URL, body: string): string | und
   try { return chatId((JSON.parse(body) as { session?: unknown })?.session) } catch { return undefined }
 }
 
-// The last few states sent, per top-level field as JSON text. Archive and changes are most of a state and rarely move,
-// so a page that holds one of these gets only the fields that differ (see fetchHubWhy).
+// The last states sent, as one hash per top-level field. Archive and changes are most of a state and rarely move,
+// so a page that holds one of these gets only the fields that differ (see fetchHubWhy). Every open page adds one per
+// change, and a phone on a slow link comes back many states later.
 const sentStates = new Map<string, Record<string, string>>()
-const KEEP_STATES = 4
+const KEEP_STATES = 200
+// The newest few states whole, so a page that is up to date gets one changed list item, not its whole field. Fields that did not change are shared.
+const wholeStates = new Map<string, Record<string, unknown>>()
+const KEEP_WHOLE = 8
+// Under this a field goes whole. Past the other in one reply, comparing holds the app up longer than sending.
+const PATCH_OVER = 2000, COMPARE_MAX = 500_000
+const hashOf = (text: string | Buffer) => crypto.createHash('sha1').update(text).digest('base64')
 
-/** Remembers this state under its etag. When base is a remembered state and the difference is smaller than the whole, returns it. */
-export function stateDelta(etag: string, raw: Buffer, base: string): { set: Record<string, unknown>; del: string[] } | undefined {
+/** Remembers this state under its etag. When base is a remembered state and the difference is smaller than the whole, returns it.
+ * patches: the page can apply them; one loaded before 0.21.318 cannot. */
+export function stateDelta(etag: string, raw: Buffer, base: string, patches = false): Delta | undefined {
   let obj: Record<string, unknown>
   try { obj = JSON.parse(raw.toString('utf8')) as Record<string, unknown> } catch { return undefined }
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return undefined
-  const now = Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, JSON.stringify(v)]))
+  const sizes: Record<string, number> = {}
+  const now = Object.fromEntries(Object.entries(obj).map(([k, v]) => { const text = JSON.stringify(v); sizes[k] = text.length; return [k, hashOf(text)] }))
   const old = sentStates.get(base)
   sentStates.delete(etag)
   sentStates.set(etag, now)
   if (sentStates.size > KEEP_STATES) sentStates.delete(sentStates.keys().next().value as string)
+  const held = wholeStates.get(base), newest = [...wholeStates.keys()].at(-1), shared = newest === undefined ? undefined : { hashes: sentStates.get(newest), state: wholeStates.get(newest)! }
+  wholeStates.delete(etag)
+  wholeStates.set(etag, Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, shared?.hashes?.[k] === now[k] ? shared.state[k] : v])))
+  if (wholeStates.size > KEEP_WHOLE) wholeStates.delete(wholeStates.keys().next().value as string)
   if (!old) return undefined
-  const set = Object.fromEntries(Object.keys(now).filter(k => old[k] !== now[k]).map(k => [k, obj[k]]))
+  const set: Record<string, unknown> = {}, patch: Record<string, Patch> = {}
+  let size = 0, compared = 0
+  for (const k of Object.keys(now).filter(k => old[k] !== now[k])) {
+    const fits = patches && held && k in held && sizes[k] > PATCH_OVER && compared + sizes[k] < COMPARE_MAX
+    if (fits) compared += sizes[k]
+    const p = fits ? diffJson(held[k], obj[k]) : undefined, small = p ? JSON.stringify(p).length : Infinity
+    if (p && small < sizes[k]) patch[k] = p
+    else set[k] = obj[k]
+    size += k.length + Math.min(small, sizes[k]) + 4
+  }
   const del = Object.keys(old).filter(k => !(k in now))
-  const size = Object.keys(set).reduce((n, k) => n + k.length + now[k].length + 4, 0)
-  return size < raw.length * 0.8 ? { set, del } : undefined
+  return size < raw.length * 0.8 ? { set, del, ...(Object.keys(patch).length ? { patch } : {}) } : undefined
 }
 
 /** list: the window files, swapped in tests so none reaches a real window. */
-export async function proxyHub(req: http.IncomingMessage, res: http.ServerResponse, port: number, workspace: string, lan?: Lan, list = windows, panel = () => keptSecret(PANEL_SECRET)): Promise<void> {
+export async function proxyHub(req: http.IncomingMessage, res: http.ServerResponse, port: number, workspace: string, lan?: Lan, list = windows, panel = () => keptSecret(PANEL_SECRET), stateMs = STATE_MS): Promise<void> {
   let u: URL
   try { u = new URL(req.url ?? '/', 'http://x') } catch { res.writeHead(400).end(); return }
   const route = req.method === 'GET' && u.pathname === '/hub/state' ? 'state' : req.method === 'GET' && u.pathname === '/hub/voice' ? 'voice' : req.method === 'GET' && u.pathname === '/hub/graph' ? 'graph' : req.method === 'GET' && u.pathname === '/hub/runs' ? 'runs' : req.method === 'GET' && u.pathname === '/hub/usage' ? 'usage' : req.method === 'GET' && u.pathname === '/hub/flowmap' ? 'flowmap'
-    : req.method === 'GET' && CHAT_READS.has(u.pathname) ? u.pathname.slice('/hub/'.length) : req.method === 'POST' && u.pathname === '/hub/command' ? 'command' : req.method === 'POST' && u.pathname === '/hub/chat/keys' ? 'chat/keys'
+    : req.method === 'GET' && (CHAT_READS.has(u.pathname) || CODE_READS.has(u.pathname)) ? u.pathname.slice('/hub/'.length) : req.method === 'POST' && u.pathname === '/hub/command' ? 'command' : req.method === 'POST' && u.pathname === '/hub/chat/keys' ? 'chat/keys'
     : req.method === 'POST' && u.pathname === '/hub/upload' ? 'upload' : req.method === 'POST' && u.pathname === '/hub/voice' ? 'clip' : req.method === 'POST' && u.pathname === '/hub/split' ? 'split' : undefined
   if (!route || !allowed(req.headers, port, lan)) { res.writeHead(route ? 403 : 404).end(); return }
   if (route === 'upload') return proxyUpload(req, res, u, workspace, list)
@@ -354,7 +374,7 @@ export async function proxyHub(req: http.IncomingMessage, res: http.ServerRespon
     body += chunk
     if (body.length > MAX_BODY) { res.writeHead(413).end(); return }
   }
-  if (lan && route === 'command' && macOnly(body)) { res.writeHead(403, { 'Content-Type': 'text/plain' }).end('Only the Mac can do that, not the phone.'); return }
+  if (lan && route === 'command' && macOnly(body)) { res.writeHead(403, { 'Content-Type': 'text/plain' }).end(MAC_ONLY_TEXT); return }
   const files = await list()
   const folder = route === 'command' ? commandFolder(body) : undefined
   let win = pickWindow(files, workspace, undefined, folder)
@@ -373,10 +393,10 @@ export async function proxyHub(req: http.IncomingMessage, res: http.ServerRespon
     if (holder) win = holder
   }
   // Reads pass their own fields only, so a token the page put in the query never reaches the window.
-  const fields = route === 'runs' ? ['session', 'role'] : route === 'flowmap' ? ['cwd'] : route === 'chat/outputs' ? ['session'] : route === 'chat/transcript' ? ['session', 'before'] : route === 'chat/shot' ? ['session', 'path'] : route === 'chat/screen' ? ['session', 'ansi'] : []
+  const fields = route === 'runs' ? ['session', 'role'] : route === 'flowmap' ? ['cwd'] : route === 'chat/outputs' ? ['session'] : route === 'chat/transcript' ? ['session', 'before'] : route === 'chat/shot' ? ['session', 'path'] : route === 'chat/screen' ? ['session', 'ansi'] : route === 'code/files' ? ['root'] : route === 'code/file' ? ['root', 'path'] : route === 'code/search' ? ['root', 'q', 'case', 'word', 'regex'] : []
   const query = new URLSearchParams(fields.flatMap(k => { const v = u.searchParams.get(k); return v === null ? [] : [[k, v]] })).toString()
   const token = (route === 'command' || route === 'chat/keys') && req.headers.origin !== undefined ? panel() : win.hubToken
-  const up = http.request({ host: '127.0.0.1', port: win.port, method: req.method, path: `/hub/${route}${query ? `?${query}` : ''}`, headers: { 'Content-Type': 'application/json', 'X-Switchboard-Token': token }, timeout: route === 'state' || route === 'voice' || route === 'chat/screen' ? 5000 : COMMAND_MS }, r => {
+  const up = http.request({ host: '127.0.0.1', port: win.port, method: req.method, path: `/hub/${route}${query ? `?${query}` : ''}`, headers: { 'Content-Type': 'application/json', 'X-Switchboard-Token': token }, timeout: route === 'state' ? stateMs : route === 'voice' || route === 'chat/screen' ? 5000 : COMMAND_MS }, r => {
     const head = { 'Content-Type': r.headers['content-type'] ?? 'text/plain', 'Cache-Control': 'no-store' }
     if (route !== 'state' || r.statusCode !== 200) { pipeUpstream(r, res, head); return }
     // The page polls state every 2s: a 304 when nothing changed, else gzip, since a full state runs to a few hundred KB.
@@ -389,15 +409,17 @@ export async function proxyHub(req: http.IncomingMessage, res: http.ServerRespon
       const etag = `"${crypto.createHash('sha1').update(raw).digest('hex')}"`
       if (req.headers['if-none-match'] === etag) { res.writeHead(304, { ETag: etag, 'Cache-Control': 'no-store' }).end(); return }
       const gzip = /\bgzip\b/.test(String(req.headers['accept-encoding'] ?? ''))
-      const sent = stateDelta(etag, raw, String(req.headers['x-base'] ?? ''))
+      const sent = stateDelta(etag, raw, String(req.headers['x-base'] ?? ''), req.headers['x-patch'] === '1')
       const body = sent ? Buffer.from(JSON.stringify(sent)) : raw
       res.writeHead(200, { ...head, ETag: etag, Vary: 'Accept-Encoding, X-Base', ...(sent ? { 'X-Delta': '1' } : {}), ...(gzip ? { 'Content-Encoding': 'gzip' } : {}) })
       res.end(gzip ? zlib.gzipSync(body) : body)
     })
   })
+  // 504: a window is there but slow, which the page must not call a closed one.
+  let slow = false
   res.once('close', () => { if (req.method === 'GET' && !res.writableEnded) up.destroy() })
-  up.on('error', () => { if (!res.destroyed && !res.writableEnded && !res.headersSent) res.writeHead(502).end() })
-  up.on('timeout', () => up.destroy())
+  up.on('error', () => { if (!res.destroyed && !res.writableEnded && !res.headersSent) res.writeHead(slow ? 504 : 502).end() })
+  up.on('timeout', () => { slow = true; up.destroy() })
   up.end(body)
 }
 

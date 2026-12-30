@@ -6,6 +6,7 @@ import * as path from 'path'
 import { withLock } from '../fs-utils'
 import { APPROVE_QUESTION } from './approve'
 import { doneText, otherText } from './progress'
+import { PYTHON } from './windows'
 import type { Ask, AskQuestion, ChatProgress, Choice } from './types'
 
 /** say: a notice with no question (call.py --say). */
@@ -18,7 +19,7 @@ const SCRIPT = path.join(os.homedir(), '.claude', 'skills', 'phone', 'call.py')
 const CALL_MS = 10 * 60_000
 
 const dialPy: Dial = c => new Promise(resolve => {
-  execFile('python3', [SCRIPT, c.text, c.context ?? '', ...(c.say ? ['--say'] : [])], { timeout: CALL_MS, windowsHide: true }, (err, out) => {
+  execFile(PYTHON, [SCRIPT, c.text, c.context ?? '', ...(c.say ? ['--say'] : [])], { timeout: CALL_MS, windowsHide: true }, (err, out) => {
     const code = !err ? 0 : typeof (err as { code?: unknown }).code === 'number' ? (err as { code: number }).code : 1
     resolve({ code, answer: /^ANSWER: (.*)$/m.exec(String(out))?.[1]?.trim() })
   })

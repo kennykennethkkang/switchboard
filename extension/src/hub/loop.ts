@@ -171,10 +171,13 @@ const spoken = (t: string) => t.replace(QUOTED, ' x ').replace(/[ \t]+/g, ' ').r
 function stopped(text: string): LoopMode | undefined {
   const t = plain(text), all = STOP.exec(words(t))
   if (all) return (all[1] ?? all[2]) as LoopMode
-  for (const s of sentences(spoken(t))) {
+  const lines = sentences(spoken(t))
+  for (const [n, s] of lines.entries()) {
     const parts = s.split(/[,:()]|\s-\s/).map(words)
     const i = parts.findIndex(p => STOP.test(p) || STOP_AND.test(p)), first = parts.slice(0, i)
-    if (i < 0 || first.some(p => COND.test(p)) || IF_NEXT.test(parts[i + 1] ?? '') || (/^then\b/.test(parts[i]) && first.some(p => TIMED.test(p)))) continue
+    if (i < 0 || first.some(p => COND.test(p)) || IF_NEXT.test(parts[i + 1] ?? '')) continue
+    const timed = i === 0 ? TIMED.test(lines[n - 1] ?? '') : first.some(p => TIMED.test(p))
+    if (timed && /^then\b/.test(parts[i])) continue
     const m = STOP.exec(parts[i])
     return (m?.[1] ?? m?.[2] ?? 'autopilot') as LoopMode
   }
@@ -276,10 +279,15 @@ const READ: Record<LoopMode, string> = {
   timer: 'it asks to repeat or check back', proactive: 'it runs on a schedule or an event',
 }
 
+/** The whole message orders a run for a time, as in "run autopilot for 8 hours": Tidy's read does not undo it.
+ * One word more is Tidy's call: "run autopilot for 3 hours in New chat has a typo" talks about it. */
+const RUN_NOW = new RegExp(`^\\W*${POLITE}(?:i(?:'d like| want| need) (?:you )?to )?(?:run|start|go|use|do|turn on|switch on)\\s+(?:it\\s+|this\\s+)?(?:on\\s+|an?\\s+|the\\s+)?autopilot\\s+(?:for\\s+)?(?:about\\s+|the next\\s+)?\\d[\\d.]*\\s*(?:hours?|hrs?|h|minutes?|mins?|days?)(?:\\s+(?:now|please|pls))?[.!\\s]*$`)
+
 /** Auto: read (the model's, from Tidy) when there is one, else the rule pick from the words; for a plain task the learned table (kind loop, per task label) may know better. */
 export function autoLoop(text: string, task: string, stats: Stats = {}, settings: SmartSettings = {}, read?: LoopMode): AutoLoop {
   // A named mode beats the word rules and the learned table.
   const named = namedLoop(text)
+  if (named?.mode === 'autopilot' && RUN_NOW.test(plain(text))) return { mode: 'autopilot', rule: 'autopilot', why: `you named it ("${named.hit}")` }
   if (read && read !== 'turn' && named?.mode !== 'turn') return { mode: read, rule: read, why: READ[read], ...(read === 'timer' ? { everyMin: everyOf(text) } : {}) }
   if (named && (read !== 'turn' || named.mode === 'turn')) return { mode: named.mode, rule: named.mode, why: `you named it ("${named.hit}")`, ...(named.mode === 'timer' ? { everyMin: everyOf(text) } : {}) }
   let rule: LoopMode = 'turn', why = 'nothing asks to repeat, keep going or run on a schedule'

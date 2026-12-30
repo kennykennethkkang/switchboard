@@ -8,7 +8,7 @@ import { autoLine } from '@/lib/auto-reason'
 import { nemotronNote } from '@/lib/main-ai'
 import { nemotronLabel, type NemotronRef } from '@/lib/nemotron'
 
-export const lab: CSSProperties = { display: 'flex', gap: 8, alignItems: 'center', minWidth: 0, color: 'var(--hub-mute)', fontSize: 13 }
+const lab: CSSProperties = { display: 'flex', gap: 8, alignItems: 'center', minWidth: 0, color: 'var(--hub-mute)', fontSize: 13 }
 const hint: CSSProperties = { font: '400 12px/1.4 var(--hub-sans)', color: 'var(--hub-mute)', minWidth: 0 }
 
 /** task: the text Auto reads, for the one-line pick under the switch. watch: the new model watch's aliases and benched bases. usage: the 5h % of the account that will run it (fiveHourUse); from 60% Auto holds the costly picks and says so. nemotron: its models and the one it will run; it has no Auto or effort. Hermes gets nothing. */

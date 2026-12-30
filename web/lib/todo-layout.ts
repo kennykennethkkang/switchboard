@@ -1,5 +1,5 @@
 // Pure parts of the to-do panel; statusOf in todo-view.ts says where an item stands.
-import type { TickedItem, TodoItem, TodoList } from './hub-types'
+import type { TickedItem, TodoItem, TodoList, TodoProof } from './hub-types'
 import { inside, ordered } from './todo'
 import { recentDone, statusOf, titleOf, waitOf, type Status, type Wait } from './todo-view'
 
@@ -29,20 +29,6 @@ export function splitA({ open, inbox }: Rows) {
   }
 }
 
-export type Section = keyof ReturnType<typeof splitA>
-/** Each section's size across projects, for the chips up top. */
-export const countA = (all: Rows[]) => {
-  const n: Record<Section, number> = { decide: 0, running: 0, queue: 0, stopped: 0, waiting: 0 }
-  for (const r of all) for (const [k, v] of Object.entries(splitA(r))) n[k as Section] += v.length
-  return n
-}
-
-/** Move up or down one queue row: the spot in the whole list next to the neighbour on screen, or undefined at an end. */
-export const stepTo = (all: string[], shown: string[], id: string, dir: -1 | 1) => {
-  const i = shown.indexOf(id), to = i < 0 ? undefined : shown[i + dir]
-  return to === undefined ? undefined : all.indexOf(to)
-}
-
 /** Collapsed sections, as stored; anything unreadable opens them all. */
 export const closedOf = (raw: string | null): string[] => {
   try { const v = JSON.parse(raw ?? '[]'); return Array.isArray(v) ? v.filter(x => typeof x === 'string') : [] } catch { return [] }
@@ -56,10 +42,22 @@ export function waitText(w: Wait, day: (at: number) => string): { label: string;
     case 'date': return { label: `Starts ${day(w.until ?? 0)}`, detail: 'Auto-run leaves it until then. Start anyway runs it now.' }
     case 'stopped': return { label: 'Stopped', detail: 'Its chat ended before it finished.' }
     case 'you': return { label: 'Your step', detail: 'Only you can do this one.' }
+    case 'parked': return { label: 'Not in the queue', detail: 'Auto-run leaves it. Start anyway runs it now.' }
     case 'blocked': return { label: 'Blocked', detail: 'A chat marked this as blocked.' }
     case 'after': return { label: 'Waiting', detail: w.on ? `Runs after "${titleOf(w.on)}" is done.` : 'Runs after another item is done.' }
   }
 }
+
+type Checked = Pick<TodoItem, 'opts' | 'proof'>
+/** The checks, each with what a chat showed for it; state is unset while no chat showed anything. */
+export function checksOf(t: Checked): Array<{ check: string } & Partial<TodoProof>> {
+  return (t.opts?.doneWhen?.split('\n') ?? []).map(check => t.proof?.find(p => p.check === check) ?? { check, ...(t.proof?.length ? { state: 'unknown', how: '' } : {}) })
+}
+const tally = (t: Checked) => { const all = checksOf(t), met = all.filter(c => c.state === 'met').length, n = `${all.length} ${all.length === 1 ? 'check' : 'checks'}`; return { all: met === all.length, words: met === all.length ? n : `${met} of ${n}` } }
+/** A done item's proof in short. */
+export const metText = (t: Checked) => (t.opts?.doneWhen && t.proof?.length ? `${tally(t).words} met` : undefined)
+/** How far a stopped item came. */
+export const unproven = (t: Checked) => { const c = tally(t); return c.all ? undefined : `${c.words} proven` }
 
 /** Snooze lengths. Kept on this device until the store has a field for it. */
 export const snoozeTo = (now: number, kind: 'tomorrow' | 'week') => now + (kind === 'week' ? 7 : 1) * DAY

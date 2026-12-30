@@ -5,7 +5,7 @@
  * in flow order, and per part the chats, tools and memory notes behind it. Lazy-loaded by switchboard.tsx; read-only.
  * Under 600px it is a list.
  */
-import { useDialog } from '@/hooks/use-dialog'
+import { useDialog, useDialogEscape } from '@/hooks/use-dialog'
 import { createContext, memo, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { readStore, writeStore } from '@/lib/store'
 import { BaseEdge, Controls, EdgeText, Handle, MarkerType, Position, ReactFlow, ReactFlowProvider, useReactFlow, type Edge, type EdgeProps, type Node, type NodeProps } from '@xyflow/react'
@@ -260,6 +260,12 @@ export function FlowMapView({ isDemo, cwds, here, cwd: chatCwd, hub, onClose }: 
     return { ...all, parts, links: all.links.filter(l => ids.has(l.from) || ids.has(l.to)), match: ids }
   }, [all, q])
   const part = all?.parts.find(p => p.id === picked)
+  useDialogEscape(e => {
+    const t = e.target
+    if (t instanceof HTMLInputElement && t.type === 'search') { if (q) setQ(''); else { t.blur(); dlg.current?.focus() } }
+    else if (picked) setPicked(undefined)
+    else onClose()
+  })
   const chats = map?.nodes.filter(n => n.kind === 'chat').length ?? 0
   // opens on the ranked list; the graph is the other tab
   const [mode, setMode] = useState<'list' | 'graph'>('list')
@@ -270,14 +276,7 @@ export function FlowMapView({ isDemo, cwds, here, cwd: chatCwd, hub, onClose }: 
 
   return (
     <dialog ref={dlg} className="fm" aria-label="Code" tabIndex={-1} data-side={part ? '' : undefined} data-picked={part ? '' : undefined}
-      onCancel={e => { e.preventDefault(); if (picked) setPicked(undefined); else onClose() }}
-      onKeyDown={e => {
-        if (e.key !== 'Escape') return
-        e.preventDefault()
-        const t = e.target as HTMLElement
-        if (t instanceof HTMLInputElement && t.type === 'search') { if (q) setQ(''); else { t.blur(); dlg.current?.focus() } return }
-        if (picked) setPicked(undefined); else onClose()
-      }}>
+      onCancel={e => { e.preventDefault(); if (picked) setPicked(undefined); else onClose() }}>
       <header className="fm-bar">
         <div className="fm-title">
           <h2>Code</h2>

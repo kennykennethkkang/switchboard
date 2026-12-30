@@ -48,8 +48,11 @@ export function ordered(todo: TodoItem[]): Array<{ t: TodoItem; depth: number }>
  */
 export const startable = (t: TodoItem, live: (chat?: string) => boolean) => t.why !== 'you' && !live(t.chat)
 
-/** The first item that can start, in list order. */
-export const upNext = (list: TodoList, live: (chat?: string) => boolean) => ordered(list.todo).map(r => r.t).find(t => startable(t, live))
+/** The queue's first that can start, else the first in list order that nobody keeps out of it. */
+export function upNext(list: TodoList, live: (chat?: string) => boolean, now = Date.now()): TodoItem | undefined {
+  const queue = list.plan?.runs.flatMap(r => r.ids) ?? [], can = ordered(list.todo).map(r => r.t).filter(t => startable(t, live))
+  return queue.map(id => can.find(t => t.id === id)).find(Boolean) ?? can.find(t => !t.when && (t.notBefore ?? 0) <= now)
+}
 
 /** Items the to-do list shows: hand steps (why 'you') show under Finish up instead. */
 export const openCount = (l?: TodoList) => l?.todo.filter(t => t.why !== 'you').length ?? 0
@@ -84,12 +87,6 @@ export function aiPath(id: string | undefined, chats: ChatRow[], archive: Archiv
   return steps.filter((ai, i) => ai !== steps[i - 1]).map(ai => AI_NAME[ai] ?? ai).join(' to ')
 }
 
-/** Top-level ids after moving id by step (-1 up, 1 down) or to a place (index). */
-export function moved(ids: string[], id: string, to: number): string[] {
-  const out = ids.filter(x => x !== id), at = Math.max(0, Math.min(out.length, to))
-  return ids.includes(id) ? [...out.slice(0, at), id, ...out.slice(at)] : ids
-}
-
 /** The project with the most open items and your steps, or undefined when every list is empty. */
 export const busiestTodo = (todos: Record<string, TodoList>) => {
   const [best] = Object.entries(todos).map(([f, l]) => [f, openCount(l) + finishUp(l).length] as const).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1])
@@ -98,15 +95,28 @@ export const busiestTodo = (todos: Record<string, TodoList>) => {
 
 /** A chip in the autopilot chain: n is the To-do number (queued ones get the number they will take); a run's chip is its last item, pre: its prerequisites. */
 export type Step = { id: string; n?: number; text: string; state: 'done' | 'running' | 'next' | 'queued' | 'held'; why?: Held; pre?: number; auto?: true; chat?: string }
-export type Held = 'blocked' | 'you' | 'stopped' | 'ok' | 'date'
-/** Why auto-start leaves an item alone (the extension's todo.ts hold, same order); none when it would start. Items in a live chat are filtered out before this. */
-export const holdOf = (t: TodoItem, now: number): Held | undefined =>
-  t.why === 'blocked' ? 'blocked' : t.why === 'you' ? 'you' : t.needsOk ? 'ok' : t.notBefore && t.notBefore > now ? 'date' : t.chat || t.stopped ? 'stopped' : undefined
+export type Held = 'blocked' | 'you' | 'stopped' | 'ok' | 'date' | 'after' | 'parked'
+/** The open item t runs after (the extension's todo.ts waitsFor); none once that one is off the list, or when it waits for t itself. */
+export function waitsFor(t: TodoItem, open: TodoItem[]): TodoItem | undefined {
+  const to = t.when?.after ? open.find(x => x.id === t.when?.after) : undefined, seen = new Set(to ? [to] : [])
+  for (const x of seen) for (const y of open) if (y.id === x.when?.after || y.before === x.id) seen.add(y)
+  return seen.has(t) ? undefined : to
+}
+/** The open items one can run after: not itself, not one that waits for it, not your own steps. An id not on the list yet gets them all. */
+export function canWaitFor(id: string, open: TodoItem[]): TodoItem[] {
+  const behind = new Set([id])
+  for (const b of behind) for (const x of open) if (x.when?.after === b || open.some(t => t.id === b && t.before === x.id)) behind.add(x.id)
+  return open.filter(x => x.why !== 'you' && !behind.has(x.id))
+}
+/** Why auto-start leaves an item alone (the extension's todo.ts hold, same order); none when it would start. Items in a live chat are filtered out before this. open: the whole list, for what it runs after. */
+export const holdOf = (t: TodoItem, now: number, open: TodoItem[] = []): Held | undefined =>
+  t.why === 'blocked' ? 'blocked' : t.why === 'you' ? 'you' : t.needsOk ? 'ok' : t.when?.parked && !t.notBefore ? 'parked'
+    : t.chat || t.stopped ? 'stopped' : t.notBefore && t.notBefore > now ? 'date' : waitsFor(t, open) ? 'after' : undefined
 /** num: each queued row's run number; held: rows auto-start never starts; starts: each run's first row, in order. */
 export type Pilot = { on: boolean; paused: boolean; mode: 'running' | 'idle' | 'off' | 'paused' | 'empty'; steps: Step[]; running: Step[]; queued: number; head: string; note: string; num: Map<string, number>; held: Map<string, Held>; starts: string[]; /** Why the next item waits (the extension plan's hold). */ hold?: NonNullable<TodoList['plan']>['hold'] }
 const STATE: Record<Step['state'], string> = { done: 'Done', running: 'Running', next: 'Next', queued: 'Queued', held: 'Held' }
 /** The word a held row or chip shows. */
-export const HELD: Record<Held, string> = { blocked: 'Blocked', you: 'Waits on you', stopped: 'Stopped', ok: 'Needs your OK', date: 'Waits for its date' }
+export const HELD: Record<Held, string> = { blocked: 'Blocked', you: 'Waits on you', stopped: 'Stopped', ok: 'Needs your OK', date: 'Waits for its date', after: 'Waits for another item', parked: 'Not in the queue' }
 const tag = (n?: number) => (n ? `To-do ${n}` : 'a to-do')
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`
 /** What a screen reader says for a chip. */
@@ -124,12 +134,12 @@ export function autopilot(list: TodoList, autoStart: boolean, live: (chat?: stri
     .map(t => ({ id: t.id, n: t.run, text: t.text, state: 'done', ...(t.auto ? { auto: true } : {}) }))
   const running: Step[] = rows.filter(t => live(t.chat)).map(t => ({ id: t.id, n: t.run, text: t.text, state: 'running', chat: t.chat, ...(t.auto ? { auto: true } : {}) }))
   const wait = rows.filter(t => !live(t.chat)), byId = new Map(list.todo.map(t => [t.id, t]))
-  const runs = list.plan ? list.plan.runs.filter(r => r.ids.every(id => byId.has(id) && !live(byId.get(id)!.chat))) : wait.filter(t => !holdOf(t, now)).map(t => ({ n: undefined, ids: [t.id] }))
+  const runs = list.plan ? list.plan.runs.filter(r => r.ids.every(id => byId.has(id) && !live(byId.get(id)!.chat))) : wait.filter(t => !holdOf(t, now, list.todo)).map(t => ({ n: undefined, ids: [t.id] }))
   const num = new Map(runs.flatMap(r => (r.n ? r.ids.map(id => [id, r.n] as const) : [])))
   const queue: Step[] = runs.map((r, i) => { const t = byId.get(r.ids.at(-1)!)!; return { id: t.id, ...(r.n ? { n: r.n } : {}), text: t.text, state: i ? 'queued' : 'next', ...(r.ids.length > 1 ? { pre: r.ids.length - 1 } : {}) } })
   const inRun = new Set(runs.flatMap(r => r.ids)), why = new Map(list.plan?.held.map(h => [h.id, h.why]))
   // A row in no run waits on something; a chat that died since the plan was sent reads as stopped.
-  const held = new Map(wait.filter(t => !inRun.has(t.id)).map(t => [t.id, why.get(t.id) ?? holdOf(t, now) ?? 'stopped'] as const))
+  const held = new Map(wait.filter(t => !inRun.has(t.id)).map(t => [t.id, why.get(t.id) ?? holdOf(t, now, list.todo) ?? 'stopped'] as const))
   const heldSteps: Step[] = [...held].map(([id, w]) => ({ id, text: byId.get(id)!.text, state: 'held', why: w }))
   const steps = [...done, ...running, ...queue, ...heldSteps], next = queue[0], last = queue.at(-1)?.n ?? running.at(-1)?.n
   const r = running.find(x => x.auto) ?? running[0]
@@ -138,9 +148,9 @@ export function autopilot(list: TodoList, autoStart: boolean, live: (chat?: stri
   if (!on) return { ...base, mode: 'off', head: 'Auto-run is off: press Start on an item', note: 'Turn on Auto-run next and each item starts by itself when the one before it is done.' }
   if (paused) return { ...base, mode: 'paused', head: 'Paused: nothing new starts. Running chats keep going.', note: queue.length ? `${queue.length} queued. Resume to pick up where it stopped.` : 'Resume to pick up where it stopped.' }
   if (r) return { ...base, mode: 'running', head: r.auto ? `Autopilot is running ${tag(r.n)}${last && last !== r.n ? ` of ${last}` : ''}` : `${tag(r.n)} is running, started by hand`,
-    note: `Runs beside your other chats. ${next ? (hold ? `${hold.text}.` : `Next: ${tag(next.n)} starts by itself when this one is done.`) : 'Nothing queued after it.'}` }
+    note: `Runs beside your other chats. ${next ? (hold ? `${hold.text}.` : `Next: ${tag(next.n)} starts by itself when this one is done.`) : hold ? `${hold.text}.` : 'Nothing queued after it.'}` }
   if (next) return { ...base, mode: 'idle', head: hold ? hold.text : `Next: ${tag(next.n)} starts by itself when no to-do chat is running`, note: 'Runs beside your other chats. Start now goes at once.' }
-  return { ...base, mode: 'empty', head: 'Auto-run is on. Nothing queued.', note: heldNote(held) }
+  return { ...base, mode: 'empty', head: hold ? hold.text : 'Auto-run is on. Nothing queued.', note: heldNote(held) }
 }
 
 /** The line under an empty queue: a stopped item says Start again, the rest what to clear. */
@@ -156,15 +166,12 @@ export const pilotLanes = (todos: Record<string, TodoList>, autoStart: boolean, 
   Object.entries(todos).map(([folder, l]) => ({ folder, pilot: autopilot(l, autoStart, live) })).filter(x => x.pilot.steps.length > 0)
 
 /** The small cues on an item row. to: the item it waits on, or the chat it runs in or came from. */
-export type Cue = { k: 'waits' | 'running' | 'from'; text: string; to?: string }
+export type Cue = { k: 'waits' | 'from'; text: string; to?: string }
 export function rowCues(t: TodoItem, list: TodoList, chats: ChatRow[]): Cue[] {
   const named = (id: string) => chats.find(c => c.sessionId === id)?.name
   const pre = list.todo.filter(x => x.before === t.id)
   const out: Cue[] = []
   if (pre.length) out.push({ k: 'waits', text: `Waits on ${pre.map(x => x.short ?? x.text).join(', ')}`, to: pre[0].id })
-  // A gone chat shows as the row's STOPPED badge, not as running.
-  const run = t.chat ? chats.find(c => c.sessionId === t.chat && c.live) : undefined
-  if (run) out.push({ k: 'running', text: `Running in ${run.name ?? 'a chat'}`, to: run.sessionId })
   const from = t.name ?? (t.from ? named(t.from) : undefined)
   if (t.from && from) out.push({ k: 'from', text: `From ${from}`, to: t.from })
   return out

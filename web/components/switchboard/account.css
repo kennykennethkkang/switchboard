@@ -15,7 +15,9 @@
 
 .acct-pop { width: 288px; padding: 6px; gap: 0; justify-items: stretch; text-align: left; z-index: 40; animation: acct-in 140ms var(--hub-ease-out); }
 /* fixed so the rail's scroll box does not clip it; the row sits at the rail's foot */
-.acct[data-where='rail'] .acct-pop { position: fixed; top: auto; right: auto; left: 10px; bottom: 64px; }
+.acct[data-where='rail'] .acct-pop { position: fixed; top: auto; right: auto; left: calc(10px + env(safe-area-inset-left)); bottom: 64px; }
+/* the sticky rail is its own layer, so page blocks would draw over the open menu */
+.nav:has(.acct-pop) { z-index: 40; }
 @keyframes acct-in { from { opacity: 0; transform: translateY(4px); } }
 .acct-sec { display: grid; gap: 10px; padding: 10px; }
 .acct-sec + .acct-sec { border-top: 1px solid var(--hub-hair); }

@@ -91,6 +91,7 @@ describe('merging into the branch being worked on', () => {
   it('Merge back on a committed worktree keeps a copy of its ignored files', async () => {
     commit(main, '.gitignore', 'secret.local\n')
     const wt = add('ignored'); commit(wt, 'i.txt'); fs.writeFileSync(path.join(wt, 'secret.local'), 's\n')
+    fs.utimesSync(path.join(wt, '.git'), 0, 0)
     assert.equal((await gitOp(wt, { op: 'merge-back', confirmed: true }, undefined, false, idle)).ok, true)
     const kept = path.join(main, '.git', 'switchboard-merged')
     assert.equal(fs.readFileSync(path.join(kept, fs.readdirSync(kept)[0], 'ignored', 'secret.local'), 'utf8'), 's\n')

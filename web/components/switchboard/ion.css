@@ -145,7 +145,7 @@
 :root .hub-page-title { font: 500 26px/1.1 var(--hub-sans); letter-spacing: -0.02em; color: var(--hub-ink); }
 :root .hub-page-sub { margin-top: 6px; font-size: 14px; color: var(--hub-mute); }
 :root .hub-top > .hub-page-head + .hub-note { margin-left: auto; }
-:root .hub-top > .hub-note ~ .hub-top-acts { margin-left: 0; }
+:root .hub-top > .hub-note:not(.hub-inert-note) ~ .hub-top-acts { margin-left: 0; }
 :root .hub-top > .hub-note {
   display: inline-flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 10px; box-sizing: border-box;
   border: 1px solid var(--ion-edge-hi); border-radius: 4px; background: var(--io-chip);
@@ -179,13 +179,14 @@
 }
 :root .hub-chip { border-radius: 4px; }
 :root .hub-filter > button { border-radius: 8px !important; }
-@media (min-width: 761px) { :root .tdx-add > :is(input, select, .hub-btn) { box-sizing: border-box; height: 34px; min-height: 34px; } }
+@media (min-width: 761px) and (pointer: fine) { :root .tdx-add > :is(input, select, .hub-btn) { box-sizing: border-box; height: 34px; min-height: 34px; } }
 :root :is(.sp-badge, .pk-n, .nav-n, .tdx-tag, .tdx-proj, .hub kbd) { border-radius: 4px; }
 :root :is(.hub-card, .sp-item, .nav-item, .nav-find, .hub-search, .hub-select) { border-radius: 8px; }
 :root .hub :is(input[type='text'], input[type='search'], input[type='number'], input:not([type])):not(.hub-palette > input, .hub-jarvis-bar > input) { border-radius: 8px; }
 :root :is(.hub-search, .hub-select) { background: var(--io-well); border-color: var(--hub-field); }
 :root :is(.pk-seg, .map-modes, .lab-seg) { padding: 3px; border-radius: 8px; border: 1px solid var(--ion-edge); background: var(--io-well); }
 :root :is(.pk-seg > button, .map-modes button, .lab-seg > button) { border-radius: 5px; min-height: 30px; }
+@media (pointer: coarse) { :root :is(.pk-seg > button, .map-modes button, .lab-seg > button) { min-height: 44px; } }
 :root :is(.pk-seg > button[aria-pressed='true'], .map-modes button[aria-pressed='true'], .lab-seg > button[aria-checked='true']) { background: color-mix(in oklab, var(--ion) 18%, transparent); color: var(--hub-ink); box-shadow: none; }
 :root .pk-seg > button[aria-pressed='true']::after { content: none; }
 :root :is(.hub-pop, .hub-menu, .hub-palette) { border-radius: 12px; }
@@ -203,7 +204,7 @@
 :root .hub [style*='11px']:not(svg, svg *) { font-size: 12px !important; }
 :root .hub :is(code, samp, kbd) { font-size: max(12px, 0.9em); }
 
-/* phone: 44px targets, tighter head */
+/* phone: tighter head */
 @media (max-width: 760px) {
   :root .nav-item { font-size: 12px; }
   :root .hub-col > .hub-top { padding: 14px 14px 12px; flex-wrap: wrap; }
@@ -211,9 +212,19 @@
   /* title keeps the row with the actions; the note wraps under it */
   :root .hub-top > .hub-page-head { flex: 1 1 calc(100% - 120px); min-width: 0; }
   :root .hub-top > .hub-note { order: 3; margin-left: 0; min-height: 24px; }
+}
+/* a phone on its side: one low header row, so the page gets the height */
+@media (max-height: 520px) and (pointer: coarse) {
+  :root .hub-col > .hub-top { min-height: 0; padding-block: 8px; }
+  :root .hub-page-sub { display: none; }
+}
+/* 44px targets on every touch screen, and at phone width with a mouse too */
+@media (pointer: coarse), (max-width: 760px) {
   :root .hub :is(button, a.hub-btn, select, summary, [role='button'], [role='tab'], .hub-search, input[type='text'], input[type='search'], input[type='number'], input:not([type])):not([role='switch']) { min-height: 44px; }
+  /* the Guide sits outside .hub */
+  :root .hub-btn, :root .hub-btn.sm { min-height: 44px; }
   :root .hub-jarvis-bar > .hub-btn { min-height: 44px; min-width: 44px; }
-  :root :is(.acct-btn, .hub-more-btn, .tdx-check) { min-width: 44px; }
+  :root :is(.acct-btn, .hub-more-btn, .hub-wait-x, .tdx-check) { min-width: 44px; }
 }
 
 /* Increase Contrast: rims and hairlines to 3:1, muted text up */

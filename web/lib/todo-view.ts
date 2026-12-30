@@ -1,6 +1,6 @@
 // Pure parts of the to-do panel.
 import type { HubState, TickedItem, TodoItem, TodoList } from './hub-types'
-import { holdOf, type Held } from './todo'
+import { holdOf, waitsFor, type Held } from './todo'
 import { todoTitle } from '../../extension/src/hub/todo-title'
 
 export type Shipped = { sha: string; subject: string }
@@ -58,13 +58,13 @@ export type Wait = { why: Held | 'after'; on?: TodoItem; until?: number }
  */
 export function waitOf(t: TodoItem, live: (chat?: string) => boolean, now: number, list?: TodoList): Wait | undefined {
   if (live(t.chat)) return undefined
-  const own = holdOf(t, now)
-  if (own) return { why: own, ...(own === 'date' ? { until: t.notBefore } : {}) }
+  const own = holdOf(t, now, list?.todo)
+  if (own) return { why: own, ...(own === 'date' ? { until: t.notBefore } : own === 'after' ? { on: waitsFor(t, list?.todo ?? []) } : {}) }
   const seen = new Set([t.id])
   const behind = (x: TodoItem): TodoItem | undefined => {
     for (const p of list?.todo.filter(y => y.before === x.id && !seen.has(y.id)) ?? []) {
       seen.add(p.id)
-      if (!live(p.chat) && (holdOf(p, now) || behind(p))) return p
+      if (!live(p.chat) && (holdOf(p, now, list?.todo) || behind(p))) return p
     }
     return undefined
   }

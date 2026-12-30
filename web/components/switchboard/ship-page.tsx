@@ -87,7 +87,7 @@ function Detail({ hub, cards, pick, onPick, onChat, phone, send, dev, terminals,
     : 'Nothing to ship.'
   // A repo whose last worktree just merged keeps the card, and its outcome, up here.
   const top = !!tree || row.trees.length > 0 || !!row.merge || !!row.merging
-  const trees = <ShipTrees key={`trees-${row.id}`} repo={row} only={tree} globalOff={hub.controls.switchboard.autoMerge === false} phone={phone} send={send} onPick={onPick} />
+  const trees = <ShipTrees key={`trees-${row.id}`} repo={row} only={tree} globalOff={hub.controls.switchboard.autoMerge === false} send={send} onPick={onPick} />
   return (
     <div className="sp-detail" data-loading={!repo || undefined}>
       <header className="sp-head">

@@ -127,11 +127,18 @@ describe('keep awake', () => {
 })
 
 describe('postCommand', () => {
-  it('counts a run, a refusal with a reason and a slow answer as taken, so the command never runs in two windows', async () => {
+  it('counts a run, a refusal with a reason and a slow answer as taken, so the command never runs in two windows', async t => {
+    // The post's own timeout only passes on tick, so a busy machine cannot turn a quick answer into a slow one.
+    t.mock.timers.enable({ apis: ['setTimeout'] })
     const h = new HubService()
     const seen: string[] = []
     let answer: boolean | string = true
-    h.runner = async c => { seen.push(c.type); if (answer === 'slow') await new Promise(r => setTimeout(r, 300)); return answer === 'slow' ? true : answer }
+    h.runner = async c => {
+      seen.push(c.type)
+      if (answer !== 'slow') return answer
+      t.mock.timers.tick(50)
+      return new Promise<boolean>(() => {})
+    }
     const server = http.createServer((req, res) => {
       let body = ''
       req.on('data', d => { body += d })
@@ -149,11 +156,12 @@ describe('postCommand', () => {
     try {
       assert.equal(await post(chat), true)
       answer = 'that project has no to-do list here'
-      assert.equal(await post(chat), true)
+      assert.equal(await post(chat), answer)
       answer = false
       assert.equal(await post(chat), false)
       answer = 'slow'
       assert.equal(await post(chat, 50), true)
+      answer = true
       assert.equal(await post(chat, undefined, () => 'no'), false)
       // A panel-only command goes through with the panel secret.
       assert.equal(await post({ type: 'hub-open-url', url: 'https://example.com' } as { type: string }), true)
@@ -172,8 +180,33 @@ describe('postCommand', () => {
   })
 })
 
+it('a new chat refused seconds later in its own window hands the reason back', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-win-'))
+  let asked = 0
+  const server = http.createServer((req, res) => {
+    asked++
+    req.resume()
+    req.on('end', () => {
+      t.mock.timers.tick(5000)
+      res.writeHead(400).end('Docker is not installed')
+    })
+  })
+  await new Promise<void>(r => server.listen(0, '127.0.0.1', r))
+  fs.writeFileSync(path.join(dir, `abc-${process.pid}.json`), JSON.stringify({ pid: process.pid, port: (server.address() as { port: number }).port, hubToken: 't', workspace: '/r/Armasu' }))
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  try {
+    assert.equal(await sendHome('/r/Armasu', { type: 'hub-new-chat' }, 0, dir), 'Docker is not installed')
+    assert.equal(asked, 1)
+  } finally {
+    server.closeAllConnections()
+    await new Promise(r => server.close(r))
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 describe('window posts', () => {
-  it('use a fresh socket each time, and a window that resets or is gone is false, not an uncaught error', async () => {
+  it('use a fresh socket each time, and a window that resets or is gone is false, not an uncaught error', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] })
     const seen: Array<string | undefined> = []
     const uncaught: unknown[] = []
     const onUncaught = (e: unknown) => { uncaught.push(e) }
@@ -201,6 +234,7 @@ describe('window posts', () => {
     }
     assert.equal(await postWindow(w, { kind: 'dev-stop' }), false)
     assert.equal(await postCommand(w, chat, undefined, () => 't'), false)
+    t.mock.timers.reset()
     await new Promise(r => setTimeout(r, 20))
     process.off('uncaughtException', onUncaught)
     assert.deepEqual(uncaught, [])
@@ -220,7 +254,10 @@ describe('sendHome', () => {
     fs.rmSync(dir, { recursive: true, force: true })
   })
 
-  it('waits for a window that is mid-reload instead of opening the chat here', async () => {
+  it('waits for a window that is mid-reload instead of opening the chat here', async t => {
+    // A post that times out counts as taken: give a busy machine a minute instead of 2 s.
+    const real = setTimeout
+    t.mock.method(globalThis, 'setTimeout', (f: () => void, ms: number) => real(f, ms === 2000 ? 60_000 : ms))
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-win-'))
     const seen: string[] = []
     const server = http.createServer((req, res) => { seen.push(req.url ?? ''); req.resume(); req.on('end', () => res.writeHead(200).end()) })

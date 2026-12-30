@@ -2,7 +2,7 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import type { TodoItem, TodoList } from './hub-types'
 import { titleOf } from './todo-view'
-import { rowsOf, splitA, countA, stepTo, closedOf, toggled, waitText, snoozeTo, snoozed, liveSnoozes, splitKnown, DAY } from './todo-layout'
+import { rowsOf, splitA, closedOf, toggled, waitText, snoozeTo, snoozed, liveSnoozes, splitKnown, checksOf, metText, unproven, DAY } from './todo-layout'
 
 const now = 100 * DAY, no = () => false
 const item = (id: string, more: Partial<TodoItem> = {}): TodoItem => ({ id, text: `do ${id}`, at: 1, ...more })
@@ -44,24 +44,6 @@ describe('layouts', () => {
     assert.deepEqual(ids(a.running), ['run'])
     assert.deepEqual(ids(a.waiting), ['d', 'y'])
   })
-  it('counts each section across projects, for the chips', () => {
-    assert.deepEqual(countA([rows, rows]), { decide: 4, running: 2, queue: 2, stopped: 2, waiting: 4 })
-    assert.deepEqual(countA([]), { decide: 0, running: 0, queue: 0, stopped: 0, waiting: 0 })
-  })
-})
-
-describe('stepTo', () => {
-  // run sits between a and b in the list but not in the queue, so one step skips it.
-  const all = ['a', 'run', 'b', 'c'], shown = ['a', 'b', 'c']
-  it('moves next to the neighbour you can see', () => {
-    assert.equal(stepTo(all, shown, 'b', -1), 0)
-    assert.equal(stepTo(all, shown, 'a', 1), 2)
-  })
-  it('the ends go nowhere', () => {
-    assert.equal(stepTo(all, shown, 'a', -1), undefined)
-    assert.equal(stepTo(all, shown, 'c', 1), undefined)
-    assert.equal(stepTo(all, shown, 'zz', 1), undefined)
-  })
 })
 
 describe('closed sections', () => {
@@ -92,6 +74,28 @@ describe('waitText', () => {
   })
   it('removes a date prefix from a scheduled row title', () => {
     assert.equal(titleOf(item('a', { text: 'On or after 2026-11-30, compare options' })), 'compare options')
+  })
+})
+
+describe('proof', () => {
+  const opts = { doneWhen: 'tests pass\nthe file opens' }, met = { check: 'tests pass', state: 'met' as const, how: '12 pass' }, bad = { check: 'the file opens', state: 'unmet' as const, how: 'empty file' }
+  it('puts what a chat showed on each check', () => {
+    assert.deepEqual(checksOf(item('a')), [])
+    assert.deepEqual(checksOf(item('a', { opts })), [{ check: 'tests pass' }, { check: 'the file opens' }])
+    assert.deepEqual(checksOf(item('a', { opts, proof: [bad, met] })), [met, bad])
+    assert.deepEqual(checksOf(item('a', { opts, proof: [met] })), [met, { check: 'the file opens', state: 'unknown', how: '' }])
+  })
+  it('counts them for a done item and a stopped one', () => {
+    const all = [met, { ...bad, state: 'met' as const }]
+    assert.equal(metText({ opts, proof: all }), '2 checks met')
+    assert.equal(metText({ opts: { doneWhen: 'tests pass' }, proof: [met] }), '1 check met')
+    assert.equal(metText({ opts, proof: [met, bad] }), '1 of 2 checks met')
+    assert.equal(metText({ opts }), undefined)
+    assert.equal(metText({}), undefined)
+    assert.equal(unproven({ opts, proof: [met, bad] }), '1 of 2 checks proven')
+    assert.equal(unproven({ opts }), '0 of 2 checks proven')
+    assert.equal(unproven({ opts, proof: all }), undefined)
+    assert.equal(unproven({}), undefined)
   })
 })
 

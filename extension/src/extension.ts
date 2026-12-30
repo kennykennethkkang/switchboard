@@ -28,6 +28,7 @@ import { readRuns } from './hub/runs'
 import { usageHistory } from './hub/history'
 import { buildFlowMap, flowChatDirs, flowLabels, flowRoots, withLimits } from './hub/flowmap'
 import { readGroups } from './hub/split'
+import { codeGet, UNKNOWN_FOLDER } from './hub/code-files'
 import { chatOutputs, chatShot, chatTranscript, progressOutputs } from './hub/chat-view'
 import { readScreenElsewhere, readWindows } from './hub/dev'
 import { readScreen } from './hub/screen'
@@ -397,6 +398,12 @@ function wirePanel(panel: VisualizerPanel): void {
         break
       }
 
+      case 'code-get': {
+        const { id, root, what } = message
+        void codeGet(hub.get(), root, what, message).then(a => panel.postMessage({ type: 'code', id, ...(a ?? { problem: UNKNOWN_FOLDER }) }), err => panel.postMessage({ type: 'code', id, problem: (err as Error).message }))
+        break
+      }
+
       case 'chat-get': {
         const { id, sessionId, what, before, path: file } = message
         // A Codex chat has no Claude transcript; its outputs come from hook progress.
@@ -417,8 +424,12 @@ function wirePanel(panel: VisualizerPanel): void {
         break
       }
 
-      default:
-        handleHubMessage(message)
+      default: {
+        const tell = (r: boolean | string) => { if (typeof r === 'string') panel.postMessage({ type: 'hub-refused', command: message, why: r }) }
+        const r = handleHubMessage(message)
+        if (r instanceof Promise) r.then(tell, err => tell((err as Error).message))
+        else tell(r)
+      }
     }
   })
 }

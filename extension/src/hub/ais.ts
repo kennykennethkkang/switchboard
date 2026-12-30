@@ -17,6 +17,7 @@ import { keyStatus } from './keys'
 import { fitLocal, HOSTED, hostedRefs, isLocal, isNemotron, localRefs, nemotronSetup, NVIDIA_URL, OLLAMA_MIN, OLLAMA_URL } from './nemotron'
 import { rememberSource, rolloutRef } from './nemotron-provider'
 import { readChats } from './sessions'
+import { STUCK } from './stuck'
 import { isTempDir } from './temp'
 import { resumeSettingsArg } from './tools'
 import type { AiId, AiStatus, ChatRow } from './types'
@@ -41,6 +42,17 @@ export const isCodexCommand = (cmd: string) => {
   const [first = '', second = ''] = cmd.trim().split(/\s+/).map(w => w.split(/[\\/]/).pop() ?? '')
   return /^codex(\.js)?$/.test(first) || (first === 'node' && /^codex(\.js)?$/.test(second))
 }
+
+/** A Codex process and when it was recorded (openCodexFolders). */
+export type CodexPid = { sessionId?: string; pid?: number; at: number }
+/** Chats with each Codex one's process, for Live and Stop only: a row's own pid stays 0. npm's launcher can stay as the parent of the real Codex. */
+export const codexRoots = (chats: ChatRow[], open: CodexPid[], procs: { pid: number; ppid: number; start: number; command: string }[]): ChatRow[] => chats.map(c => {
+  const o = c.ai === 'codex' ? open.find(o => o.pid && o.sessionId === c.sessionId) : undefined, p = o && procs.find(x => x.pid === o.pid)
+  // Started after its record: the pid went to another Codex.
+  if (!p || p.start > o.at + STUCK.startSlackMs || !isCodexCommand(p.command)) return c
+  const real = /^(?:\S*\/)?node\s/.test(p.command) ? procs.find(x => x.ppid === p.pid && isCodexCommand(x.command)) : p
+  return { ...c, pid: real?.pid ?? 0 }
+})
 
 // Text typed before Codex's screen is up can be lost.
 export const CODEX_BOOT_MS = 3_000
@@ -131,7 +143,7 @@ const loginState = (ai: AiId, args: string[]) => {
   const was = loginSeen.get(ai)
   if (was && Date.now() - was.at < PATH_MS) return was.on
   const on = cliPath(ai).then(bin => bin ? new Promise<boolean | undefined>(done =>
-    { const c = cliCall(bin, args); execFile(c.cmd, c.args, { windowsVerbatimArguments: c.windowsVerbatimArguments, timeout: 5000 }, (_e, out, err) => done(signedIn(ai, `${out}${err}`))) }) : undefined)
+    { const c = cliCall(bin, args); execFile(c.cmd, c.args, { windowsVerbatimArguments: c.windowsVerbatimArguments, windowsHide: true, timeout: 5000 }, (_e, out, err) => done(signedIn(ai, `${out}${err}`))) }) : undefined)
   loginSeen.set(ai, { at: Date.now(), on })
   return on
 }

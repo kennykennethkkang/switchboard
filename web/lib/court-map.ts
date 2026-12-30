@@ -11,6 +11,7 @@ import { aiOf } from './main-ai'
 import { onCodex } from './nemotron'
 import { chatSmart } from './smart'
 import { chatRun, raiseLine, raisesFor, stageView } from './stages-ui'
+import { headline } from './mac-load'
 import { liveDrafts } from './research-draft'
 import { budgetOf, minutesLeft } from './research-budget'
 import { deployTasks } from './deploy'
@@ -107,6 +108,8 @@ export function buildCourt(h: HubState, stage?: { w: number; h: number }, mem?: 
   const realmOf = new Map(realms.flatMap(g => g.cards.map(c => [c.chat.sessionId, g.window?.workspace ?? ''] as const)))
 
   const council = box('council', 'council', [0, 0], COUNCIL, 'Switchboard council')
+  // The council says so while the computer works hard; Live has the runs behind it.
+  if (h.macLoad && h.macLoad.busy >= h.macLoad.cores * 0.6) council.task = headline(h.macLoad).word.toLowerCase()
   nodes.push(council)
 
   // Ring: the AIs, then the garden and armory. A wide stage stretches it sideways, a tall one squeezes it.
@@ -407,8 +410,9 @@ const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`
 /** The Council's line, plaque and card alike: AIs that have chats, chats, agents. */
 export function courtSummary(c: Court) {
   const yards = c.nodes.filter(n => n.kind === 'courtyard')
+  const busy = c.nodes.find(n => n.kind === 'council')?.task
   // No plural on AI: the pixel font draws a lowercase l and a capital I alike, so "AIs" read "Als".
-  return `${new Set(yards.map(y => y.ai)).size} AI · ${plural(yards.length, 'chat')} · ${plural(c.nodes.filter(n => n.kind === 'desk').length, 'agent')}`
+  return `${new Set(yards.map(y => y.ai)).size} AI · ${plural(yards.length, 'chat')} · ${plural(c.nodes.filter(n => n.kind === 'desk').length, 'agent')}${busy ? ` · ${busy}` : ''}`
 }
 
 /** The chat a node opens: its own, else the nearest parent's. */

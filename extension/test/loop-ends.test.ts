@@ -3,17 +3,17 @@ import * as assert from 'node:assert/strict'
 import * as fs from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
-import { dropLoopEnd, loopEnd, parseRun, readLoopEnds, readRun, saveLoopEnd, updateLoopEnd } from '../src/hub/loop-ends'
-import { wrapRound } from '../src/hub/indefinite'
+import { liveRuns, loopEnd, parseRun, readLoopEnds, readRun, reviewItem, saveLoopEnd, updateLoopEnd } from '../src/hub/loop-ends'
+import { autopilotRound, wrapRound } from '../src/hub/indefinite'
 import type { ChatProfile, ChatProgress } from '../src/hub/types'
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'loop-ends-'))
 const profile = (budget?: ChatProfile['budget']): ChatProfile => ({ plugins: {}, skills: {}, indefinite: 1000, budget })
 const progress = { sessionId: 's', cwd: '/p', state: 'done', roles: [], tasks: [], startedAt: 0, at: 0, report: { done: ['Fixed login'], left: [], you: ['Sign in'] }, tests: { command: 'pnpm test', ok: false, at: 1, failed: 2, total: 10 } } as ChatProgress
-const runFile = (root: string, v: unknown) => {
+const runFile = (root: string, v: unknown, name = 'last-run.json') => {
   const dir = path.join(root, '.switchboard', 'autopilot')
   fs.mkdirSync(dir, { recursive: true })
-  fs.writeFileSync(path.join(dir, 'last-run.json'), typeof v === 'string' ? v : JSON.stringify(v))
+  fs.writeFileSync(path.join(dir, name), typeof v === 'string' ? v : JSON.stringify(v))
 }
 
 describe('parseRun', () => {
@@ -29,9 +29,36 @@ describe('parseRun', () => {
     assert.doesNotMatch(r.you[0], /abcdefghijklmnop/)
   })
   it('reads the example the wrap round gives', () => {
-    const example = /last-run\.json[^{]*(\{.*\})\./.exec(wrapRound('time is up'))![1]
+    const example = /run-7\.json[^{]*(\{.*\})\./.exec(wrapRound('time is up', 7))![1]
     const r = parseRun(JSON.parse(example))!
-    assert.ok(r.rounds && r.items.length && r.items[0].check && r.checks && r.you.length)
+    assert.ok(r.rounds && r.items.length && r.items[0].check && r.items[0].see && r.checks && r.you.length)
+  })
+  it('reads the examples a round gives, and keeps the newest items', () => {
+    const text = autopilotRound(1, '3.0 h left', 7)
+    const file = JSON.parse(/run-7\.json[^{]*(\{.*?\})\. Keep/.exec(text)![1]), item = JSON.parse(/run-7\.json as (\{.*?\})/.exec(text)![1])
+    const r = parseRun({ ...file, items: [...Array(50).fill({ text: 'old', kept: true }), item] })!
+    assert.ok(r.now && r.items.length === 40 && r.items[39].see)
+  })
+})
+
+describe('liveRuns', () => {
+  it('reads the run of each live Autopilot chat, never the project file for a worktree', () => {
+    const root = tmp(), tree = path.join(root, '.claude', 'worktrees', 'x')
+    fs.mkdirSync(path.join(tree, 'web'), { recursive: true })
+    runFile(root, { now: 'In the project', items: [] })
+    const chats = [{ sessionId: 'main', cwd: root, live: true }, { sessionId: 'tree', cwd: path.join(tree, 'web'), live: true }, { sessionId: 'gone', cwd: root, live: false }, { sessionId: 'goal', cwd: root, live: true }]
+    const of = (id: string) => profile(id === 'goal' ? undefined : { autopilot: true })
+    assert.deepEqual(liveRuns(chats, of), { main: { now: 'In the project', items: [], you: [] } })
+    runFile(tree, { now: 'In the worktree', items: [] })
+    assert.equal(liveRuns(chats, of).tree.now, 'In the worktree')
+    // The run's own file, named by when it began, beats the shared one.
+    runFile(root, { now: 'Its own', items: [] }, 'run-1000.json')
+    runFile(root, { now: 'Another run', items: [] }, 'run-2000.json')
+    assert.equal(liveRuns(chats, of).main.now, 'Its own')
+    // An older usage-meter ends the run in the shared file.
+    runFile(root, { items: [], checks: 'all pass' })
+    fs.utimesSync(path.join(root, '.switchboard', 'autopilot', 'last-run.json'), new Date(), new Date(Date.now() + 5000))
+    assert.equal(liveRuns(chats, of).main.checks, 'all pass')
   })
 })
 
@@ -60,17 +87,23 @@ describe('loopEnd', () => {
 })
 
 describe('loop-ends.json', () => {
-  it('saves newest first, once per run, and forgets after a week or a drop', () => {
+  it('saves newest first, once per run, keeps a review and the seen mark, and forgets after 30 days', () => {
     const file = path.join(tmp(), 'loop-ends.json')
     const make = (id: string, endedAt = Date.now()) => ({ ...loopEnd({ sessionId: id }, { cwd: '/p' }, profile(), undefined, endedAt)! })
     saveLoopEnd(make('a'), file); saveLoopEnd(make('b'), file); saveLoopEnd({ ...make('a'), rounds: 4 }, file)
     assert.deepEqual(readLoopEnds(file).map(e => [e.sessionId, e.rounds]), [['a', 4], ['b', undefined]])
     updateLoopEnd({ id: 'a-1000', limitPct: 35 }, file)
     assert.equal(readLoopEnds(file)[0].limitPct, 35)
-    dropLoopEnd('a-1000', file)
-    updateLoopEnd({ id: 'a-1000', limitPct: 35 }, file)
-    assert.deepEqual(readLoopEnds(file).map(e => e.sessionId), ['b'])
-    assert.deepEqual(readLoopEnds(file, Date.now() + 8 * 24 * 3_600_000), [])
+    saveLoopEnd({ ...make('c'), items: [{ text: 'A', kept: true }, { text: 'B', kept: true }] }, file)
+    reviewItem('c-1000', 1, 'change', file); reviewItem('c-1000', 9, 'good', file); reviewItem('none', 0, 'good', file)
+    assert.deepEqual(readLoopEnds(file)[0].items, [{ text: 'A', kept: true }, { text: 'B', kept: true, review: 'change' }])
+    updateLoopEnd({ id: 'c-1000', items: [{ text: 'A', kept: true }, { text: 'B', kept: true }] }, file)
+    assert.equal(readLoopEnds(file)[0].items[1].review, 'change')
+    updateLoopEnd({ id: 'a-1000', seen: true }, file)
+    updateLoopEnd({ id: 'a-1000', limitPct: 36 }, file)
+    assert.deepEqual(readLoopEnds(file).map(e => [e.sessionId, e.seen]), [['c', undefined], ['a', true], ['b', undefined]])
+    assert.equal(readLoopEnds(file, Date.now() + 8 * 24 * 3_600_000).length, 3)
+    assert.deepEqual(readLoopEnds(file, Date.now() + 31 * 24 * 3_600_000), [])
     fs.writeFileSync(file, '{"no":"list"}')
     assert.deepEqual(readLoopEnds(file), [])
   })

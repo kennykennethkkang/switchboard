@@ -40,7 +40,7 @@ export function StuckStrip({ stuck = [], needs = [], fails = [], approvals = [],
   const n = stuck.length + needs.length + fails.length + learning.length + (approve ? approvals.length : 0)
   if (!n) return null
   const now = Date.now()
-  const jump = (id: string, label = 'Open chat') => <button type="button" className="hub-btn sm" style={{ minHeight: 44 }} aria-label={`${label}: ${name(id)}`} onClick={() => onJump(id)}>{label}</button>
+  const jump = (id: string, label = 'Open chat') => <button type="button" className="hub-btn sm" aria-label={`${label}: ${name(id)}`} onClick={() => onJump(id)}>{label}</button>
   const askRow = (r: NeedRow) => (
     <li key={`ask-${r.sessionId}`} data-tone="red" style={rule(r.sessionId)}>
       <i aria-hidden />
@@ -52,7 +52,7 @@ export function StuckStrip({ stuck = [], needs = [], fails = [], approvals = [],
         {r.ask?.preview && r.ask.preview !== r.question && <span className="hub-stuck-meta"><code>{r.ask.preview}</code></span>}
       </span>
       <span className="hub-stuck-acts">
-        {oneClick(r.ask).map((o, i) => <button key={i} type="button" className="hub-btn sm hub-stuck-opt" style={{ minHeight: 44 }} disabled={o === 'Approve' && !!r.block} title={o === 'Approve' && r.block ? heldText(r.block, simple) : undefined} aria-describedby={o === 'Approve' && r.block ? heldId(r.sessionId) : undefined} onClick={() => onAnswer(r.sessionId, r.ask!.id, [i])}>{o}</button>)}
+        {oneClick(r.ask).map((o, i) => <button key={i} type="button" className="hub-btn sm hub-stuck-opt" disabled={o === 'Approve' && !!r.block} title={o === 'Approve' && r.block ? heldText(r.block, simple) : undefined} aria-describedby={o === 'Approve' && r.block ? heldId(r.sessionId) : undefined} onClick={() => onAnswer(r.sessionId, r.ask!.id, [i])}>{o}</button>)}
         {!r.ask && r.question && <PlainReply question={r.question} revision={r.at} onSend={text => send({ type: 'hub-send', sessionId: r.sessionId, text })} />}
         {jump(r.sessionId, oneClick(r.ask).length ? (simple ? 'Reply in chat' : 'Other answer in chat') : 'Answer in chat')}
       </span>

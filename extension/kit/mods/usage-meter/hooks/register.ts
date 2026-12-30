@@ -2,7 +2,7 @@
 // to every open Switchboard window, and carries back what was typed in any of them (a
 // message, Remote Control, a compaction). Draws nothing in the terminal.
 import type { EngineInterface, Register } from 'claude-code'
-import { budgetDenial, heavy, memoryHold, pausedDenial, readCompany, startsToday } from './company'
+import { budgetDenial, fullRun, heavy, loadHold, memoryHold, pausedDenial, readCompany, startsToday } from './company'
 import { askHome, count, midTurnNote, ownerOf, poll, postLive, readNote, settle, start } from './feed'
 import { ASK, ASK_RULE, EDITS, FRESH, KEEP, KEPT_TOOLS, OWN, RECALL, RESULTS_KEPT, afterTool, asksApproval, checkFresh, errorEntry, freshStart, keepError, handedOff, handoff, heldBack, notePlan, noteTasks, restoreFeed, saveFeed, stagesRule, unanswered, wrapUp } from './handoff'
 import { POLL_MS, cwdOf, homeDir, norm, post } from './hub'
@@ -191,8 +191,13 @@ export const register: Register = on => {
       const held = await heldBack($)
       if (held) return { deny: held }
     }
-    if (tool === 'Bash' && heavy(String((e as { command?: unknown }).command))) {
-      const low = await memoryHold($, 'test run, build, dev server or browser').catch(() => undefined)
+    let waited: string | undefined
+    const shell = tool === 'Bash' ? String((e as { command?: unknown }).command) : ''
+    if (heavy(shell)) {
+      const what = 'test run, build, dev server or browser'
+      let low = await memoryHold($, what).catch(() => undefined)
+      if (!low && fullRun(shell)) waited = await loadHold($).catch(() => undefined)
+      if (waited) low = await memoryHold($, what).catch(() => undefined)
       if (low) return { deny: low }
     }
     const file = (e as { file_path?: unknown; notebook_path?: unknown }).file_path ?? (e as { notebook_path?: unknown }).notebook_path
@@ -225,10 +230,9 @@ export const register: Register = on => {
       await afterTool($, command, ran.text ?? '')
     }
     if (tool === 'mcp__openrouter__get-credits' && ran.deny === undefined) await afterTool($, '', ran.text ?? '')
-    if (ran.deny === undefined && !(e as { agentId?: string }).agentId && st.notes.length) {
-      return { ...ran, context: [...(ran.context ?? []), ...st.notes.splice(0).map(midTurnNote)] }
-    }
-    return ran
+    const notes = waited ? [waited] : []
+    if (ran.deny === undefined && !(e as { agentId?: string }).agentId) notes.push(...st.notes.splice(0).map(midTurnNote))
+    return notes.length ? { ...ran, context: [...(ran.context ?? []), ...notes] } : ran
   })
 
   // Every compaction of the main chat keeps the handoff, whatever started it.

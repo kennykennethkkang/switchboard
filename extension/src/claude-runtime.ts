@@ -212,7 +212,7 @@ export async function startClaudeRuntime(
     hookServer.onRaw(onHook)
     hookServer.onCodexRun(({ payload, mirror }) => {
       hub.hook(payload, Date.now(), mirror)
-      try { codexJobHook(payload, mirror) } catch (err) { log.warn('Codex job tab failed:', err) }
+      codexJobHook(payload).catch(err => log.warn('Codex job tab failed:', err))
     })
     context.subscriptions.push({ dispose: disposeCodexJobs })
     context.subscriptions.push(hub.onMissed(m => {

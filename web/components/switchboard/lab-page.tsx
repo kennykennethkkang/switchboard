@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useFlash } from '@/hooks/use-flash'
 import type { Project, TestApp, TestKind, TestLab, TestLabRun, TestPlan, TestProfile, TestTool } from '@/lib/hub-types'
+import { copyText } from '@/lib/copy'
 import type { HubCommand } from '@/lib/vscode-bridge'
 import { Switch, Pick } from './gear'
 import { rebalance } from '@/lib/lab'
@@ -18,7 +19,6 @@ const short = (n: number) => (n >= 1000 ? `${n / 1000}k` : String(n))
 const usd = (n: number) => (n < 1 ? `$${n.toFixed(2)}` : `$${+n.toFixed(2)}`)
 const name = (p: string) => (p === '*' ? 'Default' : p)
 const ago = (at: number) => { const m = Math.max(1, Math.round((Date.now() - at) / 60e3)); return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago` }
-const copy = async (t: string) => { try { await navigator.clipboard.writeText(t); return true } catch { return false } }
 
 /** One segmented choice as a radio group. */
 // A saved value off the preset list (an older or hand-edited profile) still shows as picked.
@@ -96,7 +96,7 @@ function Plan({ plan, project }: { plan?: TestPlan; project: string }) {
       </ol>
       <div className="lab-total">
         <span><b>{usd(plan.cost)}</b> total</span><span><b>{plan.minutes}</b> min</span>
-        <button type="button" className="lab-btn" onClick={async () => setCopied(await copy(cmd))}>{copied ? 'Copied' : 'Copy command'}</button>
+        <button type="button" className="lab-btn" onClick={async () => setCopied(await copyText(cmd))}>{copied ? 'Copied' : 'Copy command'}</button>
       </div>
     </>
   )

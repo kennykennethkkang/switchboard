@@ -157,6 +157,10 @@ describe('ask-server', () => {
       s.send({ id: 40, method: 'tools/call', params: { name: 'todo_add', arguments: { text: 'Set up the db', before_id: 'a1' } } })
       await s.next(m => m.id === 40)
       assert.deepEqual(JSON.parse(seen.filter(r => r.url?.startsWith('/hub/todo'))[2].body), { op: 'add', cwd: home, text: 'Set up the db', before: 'a1', beforeId: 'a1', session: 'sess1' })
+      const proof = [{ check: 1, state: 'met', how: 'pnpm test: 12 pass' }]
+      s.send({ id: 41, method: 'tools/call', params: { name: 'todo_done', arguments: { id: 'p1', proof } } })
+      await s.next(m => m.id === 41)
+      assert.deepEqual(JSON.parse(seen.filter(r => r.url?.startsWith('/hub/todo'))[3].body), { op: 'done', cwd: home, id: 'p1', proof, session: 'sess1' })
       s.send({ id: 5, method: 'tools/call', params: { name: 'todo_done', arguments: {} } })
       assert.equal((await s.next(m => m.id === 5)).result.isError, true)
     } finally { s.child.kill(); srv.close() }

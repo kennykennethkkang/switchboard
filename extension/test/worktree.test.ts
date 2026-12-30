@@ -8,7 +8,7 @@ import { execFileSync } from 'child_process'
 import { newChatCommand, repoTop } from '../src/hub/projects'
 import { addWorktree, cleanWorktree, endedWorktrees, failedTests, fixUpDue, fixUpPrompt, gitOp, liveIn, mergeDue, mergeNote, mergeWorktrees, noteFixUp, QUIET_MS, readRepo, removeTree, sweepChats, triedLately, worktreeDirs, type MergeClock } from '../src/hub/git'
 import { MAC_ONLY_GIT } from '../src/hub/types'
-import { excludeWorktrees } from '../src/hub/advanced'
+import { excludeSwitchboard, excludeWorktrees } from '../src/hub/advanced'
 import { commandProblem } from '../src/hub/routes'
 
 const sh = (cwd: string, ...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim()
@@ -73,9 +73,12 @@ describe('worktree chats', () => {
   it('merges but keeps the worktree while a chat runs in it', async () => {
     sh(wt, 'reset', '-q', '--hard', 'main')
     fs.writeFileSync(path.join(wt, 'k.txt'), 'k\n'); sh(wt, 'add', '.'); sh(wt, 'commit', '-qm', 'keep')
-    const r = await gitOp(wt, { op: 'merge-back', confirmed: true }, undefined, true)
-    assert.equal(r.ok, true, r.text)
-    assert.match(r.text, /Merged; worktree kept while the chat runs/)
+    // In use, or just made or claimed for a chat that is not live yet.
+    for (const inUse of [true, false]) {
+      const r = await gitOp(wt, { op: 'merge-back', confirmed: true }, undefined, inUse)
+      assert.equal(r.ok, true, r.text)
+      assert.match(r.text, /Merged; worktree kept while the chat runs/)
+    }
     assert.ok(fs.existsSync(path.join(main, 'k.txt')))
     assert.ok(fs.existsSync(wt))
     assert.match(sh(main, 'branch', '--list', 'worktree-fix'), /worktree-fix/)
@@ -84,6 +87,7 @@ describe('worktree chats', () => {
   it('merges, removes the worktree and its branch', async () => {
     sh(wt, 'reset', '-q', '--hard', 'main')
     fs.writeFileSync(path.join(wt, 'a.txt'), 'wt\n'); sh(wt, 'commit', '-qam', 'wt2')
+    fs.utimesSync(path.join(wt, '.git'), 0, 0)
     const r = await gitOp(wt, { op: 'merge-back', confirmed: true })
     assert.equal(r.ok, true, r.text)
     assert.equal(fs.readFileSync(path.join(main, 'a.txt'), 'utf8'), 'wt\n')
@@ -308,7 +312,8 @@ describe('merge all worktrees', () => {
 
   it('needs a confirm and refuses from the phone', async () => {
     assert.match((await gitOp(main, { op: 'merge-all' })).text, /Confirm/)
-    assert.ok(MAC_ONLY_GIT.has('merge-all'))
+    // A signed-in device may merge too.
+    assert.equal(MAC_ONLY_GIT.has('merge-all'), false)
   })
 
   it('folds uncommitted and committed work into main uncommitted, skips live and clashing ones', async () => {
@@ -525,267 +530,208 @@ describe('merge all worktrees', () => {
   })
 })
 
-describe('a worktree with main\'s uncommitted files copied in', () => {
+describe('Autopilot notes and own worktrees', () => {
   let tmp = '', main = ''
+  const NOTES = path.join('.switchboard', 'autopilot')
+  const put = (root: string, f: string, text: string) => { const p = path.join(root, NOTES, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, text) }
+  const read = (root: string, f: string) => { try { return fs.readFileSync(path.join(root, NOTES, f), 'utf8') } catch { return undefined } }
+  const add = async (slug: string) => { const r = await addWorktree(main, slug); assert.ok(r.ok); return r.dir }
   const pass = async () => ({ ok: true, text: 'checks passed' })
-  const add = (slug: string) => { const w = path.join(main, '.claude', 'worktrees', slug); sh(main, 'worktree', 'add', '-q', '-b', `worktree-${slug}`, w); return w }
-  const copyMain = (wt: string, ...paths: string[]) => execFileSync(process.execPath, [path.join(__dirname, '..', 'ask', 'copy-main.mjs'), ...paths], { cwd: wt, encoding: 'utf8', stdio: 'pipe' })
-  const put = (dir: string, f: string, text: string) => fs.writeFileSync(path.join(dir, f), text)
-  const read = (dir: string, f: string) => fs.readFileSync(path.join(dir, f), 'utf8')
-  const lines = (edits: Record<number, string>) => Array.from({ length: 12 }, (_, i) => edits[i] ?? `l${i}`).join('\n') + '\n'
-  // a.txt has an uncommitted edit in main, b.txt is new there.
   beforeEach(() => {
-    tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'sb-wtcopy-')))
+    tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'sb-wtnotes-')))
     main = path.join(tmp, 'repo')
     fs.mkdirSync(main)
     sh(main, 'init', '-q', '-b', 'main')
-    sh(main, 'config', 'user.email', 't@t'); sh(main, 'config', 'user.name', 'T'); sh(main, 'config', 'commit.gpgsign', 'false'); sh(main, 'config', 'core.autocrlf', 'false')
-    put(main, 'a.txt', lines({})); put(main, 'gone.txt', 'g\n')
+    sh(main, 'config', 'user.email', 't@t'); sh(main, 'config', 'user.name', 'T'); sh(main, 'config', 'commit.gpgsign', 'false')
+    fs.writeFileSync(path.join(main, 'a.txt'), '1\n')
     sh(main, 'add', '.'); sh(main, 'commit', '-qm', 'init')
-    excludeWorktrees(main)
-    put(main, 'a.txt', lines({ 1: 'main' })); put(main, 'b.txt', lines({ 1: 'new' }))
+    put(main, 'backlog.md', '# Backlog\n\n| 1 | Slow list | next |\n')
+    put(main, 'log.md', '# Log\n\n## Round 1\n\nSearch.\n')
+    put(main, 'for-you.md', '- Sign in to Stripe\n')
   })
   afterEach(() => fs.rmSync(tmp, { recursive: true, force: true }))
 
-  it('merges when main edits those files again', async () => {
-    const wt = add('one')
-    fs.rmSync(path.join(main, 'gone.txt'))
-    assert.match(copyMain(wt), /^Copied 3 /)
-    assert.equal(read(wt, 'a.txt') + read(wt, 'b.txt'), read(main, 'a.txt') + read(main, 'b.txt'))
-    assert.ok(!fs.existsSync(path.join(wt, 'gone.txt')))
-    put(wt, 'c.txt', 'c\n')
-    put(main, 'a.txt', lines({ 1: 'main 2' })); put(main, 'b.txt', lines({ 1: 'new 2' })); put(main, 'gone.txt', 'back\n')
-    const r = await mergeWorktrees(main, () => false, pass, wt)
-    assert.match(r.text, /^Merged one /)
-    assert.equal(read(main, 'a.txt'), lines({ 1: 'main 2' }))
-    assert.equal(read(main, 'b.txt'), lines({ 1: 'new 2' }))
-    assert.equal(read(main, 'gone.txt'), 'back\n')
-    assert.equal(read(main, 'c.txt'), 'c\n')
+  it('start with the project\'s backlog, round log and steps for you, out of git', async () => {
+    put(main, 'run-5.json', '{}')
+    const wt = await add('run')
+    for (const f of ['backlog.md', 'log.md', 'for-you.md']) assert.equal(read(wt, f), read(main, f))
+    // An earlier run's own file stays where it is.
+    assert.equal(read(wt, 'run-5.json'), undefined)
+    assert.equal(sh(wt, 'status', '--porcelain') + sh(main, 'status', '--porcelain'), '')
+    fs.rmSync(path.join(main, '.switchboard'), { recursive: true })
+    assert.equal(fs.existsSync(path.join(await add('none'), '.switchboard')), false)
   })
-
-  it('merges its own edits to them three-way', async () => {
-    const wt = add('one')
-    copyMain(wt)
-    put(wt, 'a.txt', lines({ 1: 'main', 9: 'wt' })); put(wt, 'b.txt', lines({ 1: 'new', 9: 'wt' }))
-    // A second copy keeps the first one's base for the files edited since.
-    copyMain(wt)
-    put(main, 'a.txt', lines({ 1: 'main 2' })); put(main, 'b.txt', lines({ 1: 'new 2' }))
-    const r = await mergeWorktrees(main, () => false, pass, wt)
-    assert.match(r.text, /^Merged one /)
-    assert.equal(read(main, 'a.txt'), lines({ 1: 'main 2', 9: 'wt' }))
-    assert.equal(read(main, 'b.txt'), lines({ 1: 'new 2', 9: 'wt' }))
+  it('come back with a merge: new files too, and the lines both sides added', async () => {
+    const wt = await add('run')
+    fs.writeFileSync(path.join(wt, 'a.txt'), '2\n')
+    put(wt, 'backlog.md', '# Backlog\n\n| 1 | Slow list | done |\n')
+    put(wt, 'log.md', read(wt, 'log.md') + '\n## Round 2\n\nFrom the worktree.\n')
+    put(wt, 'run-7.json', '{"items":[]}')
+    put(wt, path.join('patches', 'x.patch'), 'x\n')
+    // The name every run shared once: a run going in the project would read it as its own.
+    put(wt, 'last-run.json', '{}')
+    put(main, 'log.md', read(main, 'log.md') + '\n## Round 2\n\nFrom the project.\n')
+    put(main, 'for-you.md', '')
+    const r = await mergeWorktrees(main, () => false, pass)
+    assert.equal(r.ok, true, r.text)
+    assert.equal(fs.existsSync(wt), false)
+    assert.equal(read(main, 'backlog.md'), '# Backlog\n\n| 1 | Slow list | done |\n')
+    const log = read(main, 'log.md')!
+    assert.ok(log.startsWith('# Log\n\n## Round 1\n\nSearch.\n'))
+    for (const s of ['From the worktree.', 'From the project.', 'Search.']) assert.equal(log.split(s).length, 2, s)
+    assert.doesNotMatch(log, /^[<=>]{7}/m)
+    // The run never touched it, so the project's edit stands.
+    assert.equal(read(main, 'for-you.md'), '')
+    assert.equal(read(main, 'run-7.json'), '{"items":[]}')
+    assert.equal(read(main, path.join('patches', 'x.patch')), 'x\n')
+    assert.equal(read(main, 'last-run.json'), undefined)
   })
-
-  it('never takes back main\'s work for a copy that was dropped or put back to the last commit', async () => {
-    const wt = add('one')
-    copyMain(wt)
-    put(wt, 'a.txt', lines({ 9: 'wt' })); fs.rmSync(path.join(wt, 'b.txt'))
-    const r = await mergeWorktrees(main, () => false, pass, wt)
-    assert.match(r.text, /^Merged one /)
-    assert.equal(read(main, 'a.txt'), lines({ 1: 'main', 9: 'wt' }))
-    assert.equal(read(main, 'b.txt'), lines({ 1: 'new' }))
+  it('come back from a worktree with nothing to merge, and one the project deleted stays deleted', async () => {
+    const wt = await add('scout')
+    put(wt, 'log.md', read(wt, 'log.md') + '\n## Round 2 (scout)\n')
+    fs.rmSync(path.join(main, NOTES, 'for-you.md'))
+    assert.equal(await cleanWorktree(wt), true)
+    assert.match(read(main, 'log.md')!, /Round 2 \(scout\)\n$/)
+    assert.equal(read(main, 'for-you.md'), undefined)
   })
-
-  it('keeps all of main\'s change when a copy put back gets part of it again', async () => {
-    const wt = add('one'), all = lines({ 1: 'main', 2: 'main', 7: 'main' })
-    put(main, 'a.txt', all)
-    copyMain(wt)
-    put(wt, 'a.txt', lines({ 1: 'main', 2: 'main' }))
-    const r = await mergeWorktrees(main, () => false, pass, wt)
-    assert.match(r.text, /^Merged one /)
-    assert.equal(read(main, 'a.txt'), all)
+  it('of a worktree made some other way are merged whole, nothing lost or doubled', async () => {
+    const wt = path.join(main, '.claude', 'worktrees', 'hand')
+    sh(main, 'worktree', 'add', '-q', '-b', 'worktree-hand', wt)
+    put(wt, 'log.md', '# Log\n\n## Round 1\n\nSearch.\n\n## Round 2\n\nHand.\n')
+    put(main, 'log.md', '# Log\n\n## Round 1\n\nSearch.\n\n## Round 2\n\nMain.\n')
+    excludeWorktrees(main); excludeSwitchboard(main)
+    assert.equal(await cleanWorktree(wt), true)
+    const log = read(main, 'log.md')!
+    for (const s of ['Search.', 'Hand.', 'Main.']) assert.equal(log.split(s).length, 2, s)
   })
-
-  it('keeps a worktree whose edit brings back a line main took out, or whose new file is hardly main\'s any more', async () => {
-    const wt = add('one')
-    put(main, 'a.txt', 'l0\nl1\nl2\nM\nl7\nl8\nl9\nl10\nl11\n'); put(main, 'b.txt', 'x\ny\n')
-    copyMain(wt)
-    put(wt, 'a.txt', 'l0\nl1\nl2\nM\nl5\nwt\nl7\nl8\nl9\nl10\nl11\n'); put(wt, 'b.txt', 'x\nz\nw\n')
-    const r = await mergeWorktrees(main, () => false, pass, wt)
-    assert.match(r.text, /Kept one: clashes with main \(both changed the same lines in a\.txt, b\.txt\)/)
+  it('that git tracks are left to git', async () => {
+    sh(main, 'add', '-f', '.switchboard'); sh(main, 'commit', '-qm', 'notes')
+    put(main, 'log.md', '# Log\n\nEdited, not committed.\n')
+    const wt = await add('tracked')
+    assert.equal(sh(wt, 'status', '--porcelain'), '')
+    assert.equal(await cleanWorktree(wt), true)
+    assert.equal(read(main, 'log.md'), '# Log\n\nEdited, not committed.\n')
   })
-
-  const plugin = (v: string) => `{\n  "name": "p",\n  "version": "${v}"\n}\n`
-
-  it('merges its edits to the lines main changed, as long as main left those alone since', async () => {
-    put(main, 'line.txt', lines({ 8: '}' })); put(main, 'plugin.json', plugin('0.6.26')); sh(main, 'add', 'line.txt', 'plugin.json'); sh(main, 'commit', '-qm', 'more')
-    const wt = add('one')
-    put(main, 'line.txt', lines({ 4: 'if (live && !hosted && busy(id))', 8: 'end()' })); put(main, 'plugin.json', plugin('0.6.29'))
-    copyMain(wt)
-    // Next to main's line, on it, with a brace main had taken out there, and the version above main's.
-    const line = lines({ 4: 'if (live && !hosted && cutOff(id))', 8: 'end()\n}' })
-    put(wt, 'a.txt', lines({ 1: 'main', 2: 'wt' })); put(wt, 'line.txt', line); put(wt, 'plugin.json', plugin('0.6.30'))
-    sh(wt, 'status', '--short')
-    copyMain(wt)
-    put(main, 'a.txt', lines({ 1: 'main', 9: 'main 2' }))
-    const r = await mergeWorktrees(main, () => false, pass, wt)
-    assert.match(r.text, /^Merged one /)
-    assert.equal(read(main, 'a.txt'), lines({ 1: 'main', 2: 'wt', 9: 'main 2' }))
-    assert.equal(read(main, 'line.txt'), line)
-    assert.equal(read(main, 'plugin.json'), plugin('0.6.30'))
+  it('that cannot be written back keep the worktree', async () => {
+    const wt = await add('stuck')
+    put(wt, 'log.md', 'new\n')
+    fs.rmSync(path.join(main, '.switchboard'), { recursive: true }); fs.writeFileSync(path.join(main, '.switchboard'), '')
+    assert.equal(await cleanWorktree(wt), false)
+    assert.equal(read(wt, 'log.md'), 'new\n')
+    assert.ok(sh(main, 'worktree', 'list').includes('stuck'))
+    // Fixed by hand, the next try brings them back once.
+    fs.rmSync(path.join(main, '.switchboard'))
+    assert.equal(await cleanWorktree(wt), true)
+    assert.equal(read(main, 'log.md'), 'new\n')
   })
-
-  it('clashes without a note of the copy, until a second run notes the copies not edited yet', async () => {
-    const wt = add('one'), copy = read(main, 'a.txt'), own = lines({ 1: 'main', 2: 'wt' })
-    copyMain(wt)
-    sh(wt, 'update-ref', '-d', `refs/worktree/switchboard-copied/${sh(main, 'rev-parse', 'HEAD').trim()}`)
-    put(wt, 'a.txt', own)
-    assert.match((await mergeWorktrees(main, () => false, pass, wt)).text, /both changed the same lines in a\.txt/)
-    put(wt, 'a.txt', copy)
-    assert.match(copyMain(wt), /; 2 already matched\n$/)
-    put(wt, 'a.txt', own)
-    assert.match((await mergeWorktrees(main, () => false, pass, wt)).text, /^Merged one /)
-    assert.equal(read(main, 'a.txt'), own)
+  it('keep every round when worktrees close at the same time', async () => {
+    const wts: string[] = []
+    for (const n of [1, 2, 3, 4, 5]) { const w = await add(`w${n}`); put(w, 'log.md', read(w, 'log.md') + `\n## Round 2\n\nFrom w${n}.\n`); wts.push(w) }
+    put(main, 'log.md', read(main, 'log.md') + '\n## Round 2\n\nFrom the project.\n')
+    assert.deepEqual(await Promise.all(wts.map(w => cleanWorktree(w))), wts.map(() => true))
+    const log = read(main, 'log.md')!
+    for (const s of ['the project', 'w1', 'w2', 'w3', 'w4', 'w5']) assert.equal(log.split(`From ${s}.`).length, 2, s)
   })
-
-  it('takes no later note for a copy that was put back and edited', async () => {
-    const theirs = read(main, 'a.txt'), own = lines({ 1: 'wt' })
-    // git leaves 0:0 as the time of every file it unstages.
-    const unstage = (wt: string) => { sh(wt, 'add', 'a.txt'); sh(wt, 'reset', '-q') }
-    const putBack = (wt: string) => { sh(wt, 'checkout', '--', 'a.txt'); put(wt, 'a.txt', own) }
-    for (const [slug, steps] of [
-      ['unstaged', (wt: string) => { unstage(wt); copyMain(wt); putBack(wt); unstage(wt) }],
-      ['matching', (wt: string) => { putBack(wt); put(main, 'a.txt', own); copyMain(wt); put(main, 'a.txt', theirs) }],
-    ] as [string, (wt: string) => void][]) {
-      const wt = add(slug)
-      copyMain(wt)
-      steps(wt)
-      assert.match((await mergeWorktrees(main, () => false, pass, wt)).text, /both changed the same lines in a\.txt/, slug)
-      assert.equal(read(main, 'a.txt'), theirs, slug)
+  it('keep each round in one piece when two runs log at once', async () => {
+    const round = (who: string) => `\n## Round 2\n\nItem of ${who}.\n\nChecks: same gate.\nRisk: 12, Low.\nKept.\n\nLearned:\n- ${who}\n`
+    const wt = await add('pair'), was = read(main, 'log.md')!
+    put(wt, 'log.md', was + round('the run'))
+    put(main, 'log.md', was + round('the project'))
+    assert.equal(await cleanWorktree(wt), true)
+    assert.equal(read(main, 'log.md'), was + round('the project') + round('the run'))
+  })
+  it('that the run emptied leave the project\'s copy alone', async () => {
+    const wt = await add('empty'), was = read(main, 'log.md')
+    put(wt, 'log.md', '\n')
+    assert.equal(await cleanWorktree(wt), true)
+    assert.equal(read(main, 'log.md'), was)
+  })
+  it('keep a table whole when both sides changed rows near each other', async () => {
+    const table = (...rows: string[]) => `# Backlog\n\n| # | Item |\n|---|---|\n${rows.map(r => `| ${r} |\n`).join('')}`
+    put(main, 'backlog.md', table('1', '2', '3', '4'))
+    const wt = await add('rows')
+    put(wt, 'backlog.md', table('1 run', '2', '3', '4 run', '5 run'))
+    put(main, 'backlog.md', table('1 main', '2', '3', '4 main'))
+    assert.equal(await cleanWorktree(wt), true)
+    assert.equal(read(main, 'backlog.md'), table('1 main', '1 run', '2', '3', '4 main', '4 run', '5 run'))
+  })
+  it('leave an item one side moved to Done there, and only there', async () => {
+    const two = (next: string[], done: string[]) => `## Next\n\n${next.map(r => `| ${r} |\n`).join('')}\n## Done\n\n${done.map(r => `| ${r} |\n`).join('')}`
+    for (const [slug, mover, other] of [['mine', 'main', 'wt'], ['theirs', 'wt', 'main']]) {
+      put(main, 'backlog.md', two(['1', '2', '3'], ['0']))
+      const wt = await add(slug), at = (who: string) => who === 'main' ? main : wt
+      put(at(mover), 'backlog.md', two(['1', '3'], ['0', '2']))
+      put(at(other), 'backlog.md', two(['1', '2', '3 edited'], ['0']))
+      assert.equal(await cleanWorktree(wt), true)
+      assert.equal(read(main, 'backlog.md'), two(['1', '3 edited'], ['0', '2']), slug)
     }
   })
-
-  it('clashes on those lines once main edited them again', async () => {
-    const wt = add('one')
-    copyMain(wt)
-    put(wt, 'a.txt', lines({ 1: 'main', 2: 'wt' })); put(main, 'a.txt', lines({ 1: 'main 2', 2: 'main 2' }))
-    const r = await mergeWorktrees(main, () => false, pass, wt)
-    assert.match(r.text, /Kept one: clashes with main \(both changed the same lines in a\.txt\)/)
-    assert.equal(read(main, 'a.txt'), lines({ 1: 'main 2', 2: 'main 2' }))
+  it('keep every row when one side renames its heading or labels tables another way', async () => {
+    const rows = '| # | Item |\n|---|---|\n| 1 |\n| 2 |\n| 3 |\n'
+    put(main, 'backlog.md', `# Backlog\n\n## Next\n\n${rows}`)
+    const wt = await add('renamed')
+    put(wt, 'backlog.md', `# Backlog\n\n## Inbox\n\n- new\n\n## Next\n\n${rows}`)
+    put(main, 'backlog.md', `# Backlog\n\n## Next (round 5)\n\n${rows}`)
+    assert.equal(await cleanWorktree(wt), true)
+    assert.ok(read(main, 'backlog.md')!.endsWith(rows))
+    put(main, 'backlog.md', '**Next**\n\n| 1 |\n| 2 |\n| 3 |\n\n**Done**\n\n')
+    const bold = await add('bold')
+    put(bold, 'backlog.md', '**Next**\n\n| 1 |\n| 2 |\n| 3 edited |\n\n**Done**\n\n')
+    put(main, 'backlog.md', '**Next**\n\n| 1 |\n| 3 |\n\n**Done**\n\n| 2 |\n')
+    assert.equal(await cleanWorktree(bold), true)
+    assert.match(read(main, 'backlog.md')!, /\*\*Done\*\*\n\n\| 2 \|\n$/)
   })
-
-  it('never takes main\'s change out for a copy put back with git and edited on the same lines', async () => {
-    const it8 = (name: string) => `it('${name}', () => {\n  const r = run('${name}')\n  assert.equal(r.ok, true)\n})`
-    put(main, 'a.txt', lines({ 3: 'if (ready) {', 5: 'f(a: string)' })); put(main, 'plugin.json', plugin('0.6.26')); sh(main, 'add', 'a.txt', 'plugin.json'); sh(main, 'commit', '-qm', 'more')
-    const fork = { 3: 'if (ready) {', 5: 'f(a: string)' }
-    // Both edits share words, so the text alone looks built on main's copy.
-    for (const [slug, theirs, own] of [
-      ['word', { 3: 'if (ready && !live(id)) {' }, { 3: 'if (ready && open(id)) {' }],
-      ['arg', { 5: 'f(a: string, b?: number)' }, { 5: 'f(a: string, c?: number)' }],
-      ['block', { 7: 'l7\n' + it8('one') }, { 7: 'l7\n' + it8('two') }],
-      ['part', { 1: 'main', 7: 'main' }, { 1: 'main', 7: 'wt' }],
-    ] as [string, Record<number, string>, Record<number, string>][]) {
-      const all = lines({ ...fork, ...theirs })
-      put(main, 'a.txt', all); put(main, 'plugin.json', plugin('0.6.29'))
-      const wt = add(slug)
-      copyMain(wt)
-      sh(wt, 'checkout', '--', 'a.txt', 'plugin.json')
-      put(wt, 'a.txt', lines({ ...fork, ...own })); put(wt, 'plugin.json', plugin('0.6.27'))
-      // A second copy leaves the edited file, and what was noted of it, alone.
-      copyMain(wt)
-      const r = await mergeWorktrees(main, () => false, pass, wt)
-      assert.match(r.text, /clashes with main \(both changed the same lines in a\.txt\)/, slug)
-      assert.equal(read(main, 'a.txt'), all, slug)
-      assert.equal(read(main, 'plugin.json'), plugin('0.6.29'))
-    }
+  it('that were emptied and filled again after a failed removal come back once', async () => {
+    const wt = await add('refilled'), was = read(main, 'log.md')!
+    put(wt, 'log.md', '')
+    sh(main, 'worktree', 'lock', '--reason', `pid ${process.pid}`, wt)
+    assert.equal((await removeTree(main, wt, true)).ok, false)
+    put(wt, 'log.md', was + '\n## Round 2\n')
+    put(main, 'log.md', was + '\n## Round 2 of the project\n')
+    sh(main, 'worktree', 'unlock', wt)
+    assert.equal((await removeTree(main, wt, true)).ok, true)
+    assert.equal(read(main, 'log.md')!.split('## Round 1').length, 2)
   })
-
-  it('keeps all of main\'s change when lines of a copy were put back by hand', async () => {
-    put(main, 'a.txt', lines({ 3: '昔の行' })); sh(main, 'commit', '-qm', 'more', 'a.txt')
-    const theirs = { 1: 'main', 3: '新しい行', 7: 'l7\nmain' }
-    put(main, 'a.txt', lines(theirs))
-    for (const [slug, own] of [['added', { ...theirs, 7: 'l7' }], ['changed', { ...theirs, 3: '昔の行' }]] as [string, Record<number, string>][]) {
-      const wt = add(slug)
-      copyMain(wt)
-      put(wt, 'a.txt', lines(own))
-      await mergeWorktrees(main, () => false, pass, wt)
-      assert.equal(read(main, 'a.txt'), lines(theirs), slug)
-    }
+  it('of two first runs stay apart too', async () => {
+    fs.rmSync(path.join(main, NOTES), { recursive: true })
+    const log = (who: string) => `# Log of ${who}\n\n## Round 1\n\nItem.\nKept.\n\n## Round 2\n\nItem of ${who}.\n`
+    const a = await add('a'), b = await add('b')
+    put(a, 'log.md', log('a')); put(b, 'log.md', log('b'))
+    assert.deepEqual([await cleanWorktree(a), await cleanWorktree(b)], [true, true])
+    assert.equal(read(main, 'log.md'), log('a') + log('b'))
+    assert.deepEqual(fs.readdirSync(path.join(main, NOTES)), ['log.md'])
   })
-
-  // Windows has no exec bit.
-  it('keeps the exec bit main set', { skip: process.platform === 'win32' }, async () => {
-    const wt = add('one')
-    fs.chmodSync(path.join(main, 'a.txt'), 0o755)
-    copyMain(wt)
-    put(wt, 'a.txt', lines({ 1: 'main', 9: 'wt' })); fs.chmodSync(path.join(wt, 'a.txt'), 0o644)
-    const r = await mergeWorktrees(main, () => false, pass, wt)
-    assert.match(r.text, /^Merged one /)
-    assert.equal(read(main, 'a.txt'), lines({ 1: 'main', 9: 'wt' }))
-    assert.equal(fs.statSync(path.join(main, 'a.txt')).mode & 0o777, 0o755)
+  it('come back on the next Merge all when the first could not write them', async () => {
+    const wt = await add('later'), dir = path.join(main, '.switchboard')
+    fs.writeFileSync(path.join(wt, 'a.txt'), '3\n')
+    put(wt, 'log.md', 'from the run\n')
+    fs.rmSync(dir, { recursive: true }); fs.writeFileSync(dir, '')
+    assert.match((await mergeWorktrees(main, () => false, pass)).text, /notes did not go back/)
+    assert.match((await mergeWorktrees(main, () => false, pass)).text, /notes did not go back/)
+    fs.rmSync(dir)
+    // Two tries is all it gets by itself; this is its own Merge on Ship.
+    await mergeWorktrees(main, () => false, pass, wt)
+    assert.equal(read(main, 'log.md'), 'from the run\n')
   })
-
-  it('brings in a file the worktree wrote itself, also when main had the same one and dropped it', async () => {
-    const wt = add('one')
-    put(wt, 'b.txt', lines({ 1: 'new' }))
-    assert.match(copyMain(wt), /; 1 already matched\n$/)
-    fs.rmSync(path.join(main, 'b.txt'))
-    const r = await mergeWorktrees(main, () => false, pass, wt)
-    assert.match(r.text, /^Merged one /)
-    assert.equal(read(main, 'b.txt'), lines({ 1: 'new' }))
+  it('stay out of a worktree where git would see them', async () => {
+    fs.writeFileSync(path.join(main, '.gitignore'), '!.switchboard/\n'); sh(main, 'add', '.gitignore'); sh(main, 'commit', '-qm', 'ignore')
+    const wt = await add('seen')
+    assert.equal(fs.existsSync(path.join(wt, '.switchboard')), false)
   })
-
-  it('keeps work done after the worktree merged main\'s new commits in', async () => {
-    const wt = add('one')
-    copyMain(wt)
-    put(main, 'n.txt', 'n\n'); put(main, 'gone.txt', 'edited\n'); sh(main, 'add', 'n.txt', 'gone.txt'); sh(main, 'commit', '-qm', 'n')
-    sh(wt, 'add', '-A'); sh(wt, 'commit', '-qm', 'wt'); sh(wt, 'merge', '-q', '--no-edit', 'main')
-    fs.rmSync(path.join(wt, 'n.txt')); put(wt, 'gone.txt', 'g\n')
-    copyMain(wt)
-    const r = await mergeWorktrees(main, () => false, pass, wt)
-    assert.match(r.text, /^Merged one /)
-    assert.ok(!fs.existsSync(path.join(main, 'n.txt')))
-    assert.equal(read(main, 'gone.txt'), 'g\n')
+  it('keep their mode, and a read-only one does not hold the worktree', { skip: process.platform === 'win32' }, async () => {
+    const at = (f: string) => path.join(main, NOTES, f)
+    fs.chmodSync(at('for-you.md'), 0o600); fs.chmodSync(at('backlog.md'), 0o444)
+    const wt = await add('modes')
+    put(wt, 'for-you.md', '- Sign in to Vercel\n')
+    assert.equal(await cleanWorktree(wt), true)
+    assert.equal(read(main, 'for-you.md'), '- Sign in to Vercel\n')
+    assert.deepEqual(['for-you.md', 'backlog.md'].map(f => fs.statSync(at(f)).mode & 0o777), [0o600, 0o444])
   })
-
-  it('writes over nothing that is in the way', () => {
-    const wt = add('one')
-    for (const d of ['dir', 'new/deep']) fs.mkdirSync(path.join(main, d), { recursive: true })
-    put(main, 'dir/x.txt', 'x\n'); put(main, 'swap', 's\n'); put(main, '.gitignore', 'local.cfg\nout/\n')
-    sh(main, 'add', 'dir', 'swap', '.gitignore'); sh(main, 'commit', '-qm', 'dir'); sh(wt, 'merge', '-q', 'main')
-    // Main swaps a folder and a file, adds a folder, and tracks what was ignored.
-    fs.rmSync(path.join(main, 'dir'), { recursive: true }); put(main, 'dir', 'file\n')
-    fs.rmSync(path.join(main, 'swap')); fs.mkdirSync(path.join(main, 'swap')); put(main, 'swap/in.txt', 'in\n')
-    put(main, 'new/deep/n.txt', 'n\n'); put(main, '.gitignore', '\n'); put(main, 'local.cfg', 'main\n'); put(main, 'out', 'main\n')
-    put(wt, 'dir/own.txt', 'own\n'); put(wt, 'swap', 'own\n'); put(wt, 'new', 'own\n'); put(wt, 'local.cfg', 'own\n')
-    fs.mkdirSync(path.join(wt, 'out')); put(wt, 'out/o.txt', 'own\n')
-    assert.match(copyMain(wt), /Left alone, the worktree has its own:\ndir\nlocal\.cfg\nnew\/deep\/n\.txt\nout\nswap\nswap\/in\.txt\n$/)
-    for (const f of ['dir/own.txt', 'swap', 'new', 'local.cfg', 'out/o.txt']) assert.equal(read(wt, f), 'own\n')
-    // With nothing of its own there, the swap goes through.
-    const two = add('two')
-    copyMain(two)
-    assert.equal(read(two, 'dir') + read(two, 'swap/in.txt'), 'file\nin\n')
-  })
-
-  it('costs main nothing when a copy is cut off halfway', { skip: process.platform === 'win32' || process.getuid?.() === 0 }, async () => {
-    const wt = add('one')
-    fs.rmSync(path.join(main, 'gone.txt')); fs.mkdirSync(path.join(main, 'ro')); put(main, 'ro/r.txt', 'r\n')
-    fs.mkdirSync(path.join(wt, 'ro')); fs.chmodSync(path.join(wt, 'ro'), 0o555)
-    assert.throws(() => copyMain(wt), /ro\/r\.txt/)
-    fs.chmodSync(path.join(wt, 'ro'), 0o755)
-    assert.ok(!fs.existsSync(path.join(wt, 'gone.txt')))
-    put(wt, 'c.txt', 'c\n'); put(main, 'gone.txt', 'g\n')
-    const r = await mergeWorktrees(main, () => false, pass, wt)
-    assert.match(r.text, /^Merged one /)
-    assert.equal(read(main, 'gone.txt') + read(main, 'c.txt') + read(main, 'ro/r.txt'), 'g\nc\nr\n')
-  })
-
-  it('copies only the paths named, takes newer copies on a second run and leaves the worktree\'s own edits', () => {
-    const wt = add('one')
-    copyMain(wt, 'a.txt')
-    assert.ok(!fs.existsSync(path.join(wt, 'b.txt')))
-    put(main, 'a.txt', lines({ 1: 'main 2' })); put(wt, 'b.txt', 'mine\n')
-    assert.match(copyMain(wt), /^Copied 1 .*\nLeft alone, the worktree has its own:\nb\.txt\n$/s)
-    assert.equal(read(wt, 'a.txt'), lines({ 1: 'main 2' }))
-    assert.equal(read(wt, 'b.txt'), 'mine\n')
-    put(main, 'a.txt', lines({}))
-    copyMain(wt)
-    assert.equal(read(wt, 'a.txt'), lines({}))
-    fs.mkdirSync(path.join(wt, 'sub'))
-    assert.match(copyMain(path.join(wt, 'sub'), '../nope.txt'), /^Main has changed none of ..\/nope\.txt\n$/)
-    assert.throws(() => copyMain(main), /not a worktree/)
-    fs.mkdirSync(path.join(main, 'nested')); sh(path.join(main, 'nested'), 'init', '-q')
-    assert.throws(() => copyMain(wt), (e: { stderr: string }) => /^error: .*nested/.test(e.stderr) && !/at .*\.mjs/.test(e.stderr))
+  it('that cannot be copied in still let the chat start', { skip: process.platform === 'win32' }, async () => {
+    const exclude = path.join(main, '.git', 'info', 'exclude')
+    excludeWorktrees(main); fs.chmodSync(exclude, 0o444)
+    await add('ro')
+    fs.chmodSync(exclude, 0o644)
   })
 })
 

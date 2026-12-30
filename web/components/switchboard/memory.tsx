@@ -5,7 +5,7 @@
  * Lazy-loaded by switchboard.tsx (the Next build splits it out; the app bundle inlines it). Read-only: the panel gets the graph
  * from the extension, the app from its own /hub/graph proxy.
  */
-import { useDialog } from '@/hooks/use-dialog'
+import { useDialog, useDialogEscape } from '@/hooks/use-dialog'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import ForceGraph3D, { type ForceGraph3DInstance } from '3d-force-graph'
 import { AdditiveBlending, CanvasTexture, Fog, Group as Obj, LinearFilter, NormalBlending, Sprite, SpriteMaterial, type Object3D, type PerspectiveCamera, type WebGLRenderer } from 'three'
@@ -343,6 +343,7 @@ function MemoryMap({ isDemo, onClose }: ViewProps) {
   const zoomBy = zoom3d
   const fitAll = () => { setPicked(undefined); setOnly(undefined); fitRef.current?.() }
 
+  useDialogEscape(() => { if (picked) { setPicked(undefined); setOnly(undefined) } else onClose() })
   // / to search; in the graph + / = zoom in, - out, 0 refit. Not while typing. On document: after a canvas click focus sits on body.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

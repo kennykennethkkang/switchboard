@@ -22,8 +22,10 @@ export function endFacts(e: Pick<LoopEnd, 'rounds' | 'startedAt' | 'endedAt' | '
     ...(e.limitPct === undefined ? [] : [`${e.limitPct < 1 ? 'under 1%' : `about ${Math.round(e.limitPct)}%`} of a 5 hour limit`])]
 }
 
-/** "5 kept, 1 taken back, 2 wait for you". */
-export function endSum(e: Pick<LoopEnd, 'items' | 'you'>): string {
+export const NO_LIST = 'No list of changes. Open the chat to read its last message.'
+
+/** done: "5 kept, 1 taken back". you: "2 wait for you". */
+export function endCounts(e: Pick<LoopEnd, 'items' | 'you'>): { done: string; you: string } {
   const kept = e.items.filter(i => i.kept).length, back = e.items.length - kept
-  return [kept && `${kept} kept`, back && `${back} taken back`, e.you.length && `${e.you.length} ${e.you.length === 1 ? 'waits' : 'wait'} for you`].filter(Boolean).join(', ') || 'No list of changes. Open the chat to read its last message.'
+  return { done: [kept && `${kept} kept`, back && `${back} taken back`].filter(Boolean).join(', '), you: e.you.length ? `${e.you.length} ${e.you.length === 1 ? 'waits' : 'wait'} for you` : '' }
 }

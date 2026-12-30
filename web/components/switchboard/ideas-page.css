@@ -89,7 +89,7 @@ button.idp-note:focus-visible { outline: 2px solid var(--hub-blue); outline-offs
   .idp-add-more, .idp-edit { grid-template-columns: minmax(0, 1fr); }
   .idp-search { max-width: none; }
 }
-@media (max-width: 760px) and (pointer: coarse) {
+@media (pointer: coarse) {
   .idp > .pk-seg > button { min-height: 44px; }
   .idp-input, .idp-add-t { min-height: 44px; }
   .idp-link { display: inline-flex; align-items: center; min-height: 44px; }

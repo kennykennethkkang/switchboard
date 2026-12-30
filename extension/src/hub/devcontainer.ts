@@ -58,7 +58,7 @@ export function defaultConfigFile(dir = DATA): string {
 const LIVE_PIDS = `for f in ${CONFIG}/sessions/*.json; do p=\${f##*/}; p=\${p%.json}; case $p in ''|*[!0-9]*) continue;; esac; [ "$p" != "$$" ] && grep -qs claude /proc/$p/cmdline && echo "$p"; done; true`
 
 export const dockerBin = () => ['/opt/homebrew/bin/docker', '/usr/local/bin/docker'].find(p => fs.existsSync(p)) ?? 'docker'
-const docker = (args: string[]) => new Promise<string>((ok, no) => execFile(dockerBin(), args, { timeout: 20_000 }, (err, out) => err ? no(err) : ok(out)))
+const docker = (args: string[]) => new Promise<string>((ok, no) => execFile(dockerBin(), args, { timeout: 20_000, windowsHide: true }, (err, out) => err ? no(err) : ok(out)))
 
 /** "<chat folder>\n<pid>" for each claude running in a chat container. Every container sees all of DATA/sessions, so the folder label tells whose file it is. */
 export async function containerChats(run = docker): Promise<Set<string>> {

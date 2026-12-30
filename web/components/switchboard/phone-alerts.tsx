@@ -14,11 +14,17 @@ export function phoneAlertsShown(): 'switch' | 'hint' | 'https' | undefined {
   return ios() && !standalone() ? 'hint' : undefined
 }
 
+const tell = async (sub: PushSubscription) => {
+  const r = await fetch('/push/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sub) })
+  if (!r.ok) throw new Error(`The Mac said ${r.status}`)
+}
+
 export function PhoneAlerts() {
   const [on, setOn] = useState(false)
   const [note, setNote] = useState('')
   useEffect(() => {
-    void navigator.serviceWorker.getRegistration('/').then(r => r?.pushManager.getSubscription()).then(s => setOn(!!s)).catch(() => {})
+    // Sent again, since Sign out all devices drops it at the Mac.
+    void navigator.serviceWorker.getRegistration('/').then(r => r?.pushManager.getSubscription()).then(async s => { if (s) { await tell(s); setOn(true) } }).catch(() => {})
   }, [])
 
   const turnOn = async () => {
@@ -28,9 +34,7 @@ export function PhoneAlerts() {
     await navigator.serviceWorker.ready
     const { key } = await (await fetch('/push/key')).json() as { key: string }
     const raw = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))
-    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw })
-    const r = await fetch('/push/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sub) })
-    if (!r.ok) throw new Error(`The Mac said ${r.status}`)
+    await tell(await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw }))
   }
   const turnOff = async () => {
     // The Mac drops it on the next send, when the push service answers 410.

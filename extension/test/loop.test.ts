@@ -309,7 +309,7 @@ test('Auto: work on the autopilot feature is a turn, work done on autopilot is n
 test('Auto: "turn mode" wins wherever it stands, and a plain request read as one task gets no hint to ask for it', () => {
   for (const read of [undefined, 'autopilot'] as const) assert.equal(autoLoop('run on autopilot later, for now turn mode', 'fix', {}, {}, read).mode, 'turn')
   assert.equal(namedLoop('switch from turn mode to autopilot')?.mode, 'autopilot')
-  const a = autoLoop('run autopilot for 2 hours', 'fix', {}, {}, 'turn')
+  const a = autoLoop('run autopilot', 'fix', {}, {}, 'turn')
   assert.deepEqual([a.mode, a.about, a.why], ['turn', undefined, 'it reads as one task'])
 })
 
@@ -320,6 +320,20 @@ test("Auto: Tidy's read of the message beats the word rules, but not \"turn mode
   assert.equal(autoLoop('look at CI every 2 hours', 'fix', {}, {}, 'timer').everyMin, 60)
   assert.equal(autoLoop('turn mode, keep going on your own', 'fix', {}, {}, 'autopilot').mode, 'turn')
   assert.deepEqual(pickOf(autoLoop('work by yourself for 6 hours on speed', 'fix', {}, {}, 'autopilot'), 'work by yourself for 6 hours on speed'), { mode: 'autopilot', hours: 6 })
+})
+
+test("Auto: a message that is only the order and a time starts autopilot, whatever Tidy made of it; one word more is Tidy's call", () => {
+  for (const t of ['I want to run Autopilot for 8 hr', 'Run autopilot for 3 hours.', 'please use autopilot for 2 hours', 'Run auto-pilot for 1.5 hours now', 'turn on autopilot for the next 5 hours please'])
+    assert.equal(autoLoop(t, 'fix', {}, {}, 'turn').mode, 'autopilot', t)
+  for (const t of ['Fix the autopilot button, it says run for 8 hours', 'I want to run autopilot from my phone, add a button', 'when I run autopilot for 3 hours the page freezes', 'Autopilot ran for 8 hours and stopped, why', 'turn mode: run autopilot for 2 hours crashes the page',
+    'I want to use autopilot for 8 hours, how does it work?', 'Run autopilot for 1.5 hours? Is that enough', 'I want to run autopilot for 3 hours but the button is greyed out, why?', 'Can you run autopilot for 2 hours? just asking, does it cost money',
+    'Run autopilot for 3 hours is what the button says, rename it', 'Turn on autopilot for 2 hours fails with an error, fix it', 'Start autopilot for 8 hr is the button text, make it shorter',
+    'Run autopilot for 3 hours crashed yesterday, look into it', 'I need to run autopilot for 2 hours before it crashes, find out why',
+    'Run autopilot for 3 hours needs a confirm dialog', 'Run autopilot for 3 hours should show a confirm first', 'Start autopilot for 8 hours shows the wrong end time', 'Run autopilot for 2 hours never ends',
+    'Run autopilot for 3 hours in New chat has a typo', 'Run autopilot for 3 hours on a phone looks cramped', 'Start autopilot for 8 hours and the page goes blank', 'Run autopilot for 3 hours with the switch off is broken', 'I want to run autopilot for 8 hours and see the cost first',
+    'Turn on autopilot for 2 hours takes too long to load', 'Run autopilot for 3 hours has a typo in New chat', 'Run autopilot for 3 hours will not start on Windows', 'I want to run autopilot for 3 hours. The switch does nothing',
+    'I want to run autopilot for 8 hours, nothing happens', 'Run autopilot for 3 hours: rename this option to Work alone', 'I want to run autopilot for 8 hours, tell me the cost', 'Run autopilot for 3 hours on Windows never ends', 'I want to run autopilot for 3 hours on my phone, is that possible?'])
+    assert.equal(autoLoop(t, 'fix', {}, {}, 'turn').mode, 'turn', t)
 })
 
 test('Auto: learning never starts autopilot by itself', () => {

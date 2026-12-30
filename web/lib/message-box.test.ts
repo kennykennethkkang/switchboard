@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { boxNote, effortCommand, MAX_OPTS, readOpts, replyBox, sendFailure, sendKeywords, withKeywords, writeOpts } from './message-box'
+import { boxNote, dropOf, effortCommand, MAX_OPTS, readOpts, replyBox, sendFailure, sendKeywords, withKeywords, writeOpts } from './message-box'
 import type { ChatRow } from './hub-types'
 
 const row = (extra: Partial<ChatRow>): ChatRow => ({ pid: 1, sessionId: 's1', cwd: '/w', link: '', live: true, why: [], ...extra })
@@ -31,6 +31,29 @@ describe('send failure', () => {
     assert.equal(sendFailure(a, null), undefined)
     assert.equal(sendFailure(undefined, { text: 'send failed: x', at: 1, for: a }), undefined)
     assert.equal(sendFailure(a, { text: 'star failed: x', at: 1 }), undefined)
+  })
+})
+
+describe('a message the chat turned down', () => {
+  const cmd = { type: 'hub-send', sessionId: 's1', text: ' fix it\n' } as const
+  const row = { sessionId: 's1', text: 'fix it', why: 'the chat was stopped with Esc', at: 5 }
+  it('is found by its chat and text, as the hub sent it', () => {
+    assert.equal(dropOf([row], cmd, 0), row.why)
+    assert.equal(dropOf([{ ...row, sessionId: 's2' }], cmd, 0), undefined)
+    assert.equal(dropOf([{ ...row, text: 'other' }], cmd, 0), undefined)
+    const long = 'x'.repeat(5000)
+    assert.equal(dropOf([{ ...row, text: long.slice(0, 4000) }], { ...cmd, text: long }, 0), row.why)
+  })
+  it('is not an earlier send of the same words', () => {
+    assert.equal(dropOf([row], cmd, 5), undefined)
+    assert.equal(dropOf([row, { ...row, at: 6 }], cmd, 5), row.why)
+  })
+  it('is not one that went in when it was sent again', () => {
+    assert.equal(dropOf([{ ...row, sent: true }], cmd, 0), undefined)
+  })
+  it('needs a send and rows', () => {
+    assert.equal(dropOf(undefined, cmd, 0), undefined)
+    assert.equal(dropOf([row], undefined, 0), undefined)
   })
 })
 

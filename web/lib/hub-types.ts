@@ -4,6 +4,7 @@
  * Live arrives from each Claude Code session's usage mod (POST /hub); the rest
  * the extension gathers itself.
  */
+import type { LoopPick } from './loop'
 
 export type Limit = { kind: string; percentUsed: number; resetsAt?: string }
 export type KeptLimits = { at: number; windows: Limit[]; out?: { resetsAt?: number; text?: string } }
@@ -18,8 +19,6 @@ export type SessionLive = {
   compactAt?: number
   limits: Limit[]
   costUsd?: number
-  /** Subagent id to its model. */
-  agents?: Record<string, string>
   /** The latest prompt, redacted and cut short by the usage mod. */
   prompt?: string
   /** The latest file a tool read or wrote, and when it changed. */
@@ -82,6 +81,18 @@ export type JevProject = { project: string; jobs: { done: boolean; gate: boolean
 /** One agent action from a MiroFish sim, newest first in the feed. */
 export type MirofishPost = { at: string; who: string; platform: string; action: string; text?: string; /** text is Switchboard's English of a non-English post. */ translated?: boolean }
 export type LocalModel = { name: string; bytes: number; until?: string }
+/** What a running command is. */
+export type JobKind = 'test' | 'browser' | 'check' | 'build' | 'server' | 'emulator' | 'model' | 'other'
+/** Where the processor goes: job kinds, then the chats' own programs, their commands too short to see, VS Code, the system, other apps, and what no list explains. */
+export type LoadPart = JobKind | 'ai' | 'quick' | 'editor' | 'system' | 'apps' | 'rest'
+/** One command running now with everything under it. cores: how much of the processor it uses. usualMs: how long it took before. */
+export type LoadJob = { id: string; pid: number; kind: JobKind; name: string; where?: string; sessionId?: string; chat?: string; startedAt: number; cores: number; peak: number; cpuSec: number; rss: number; procs: number; usualMs?: number }
+/** One that ended. ok, failed, total: what its tests said, when the chat's hook told, at saidAt. No cores or memory: it was over between two looks. */
+export type PastJob = Pick<LoadJob, 'id' | 'kind' | 'name' | 'where' | 'sessionId' | 'chat' | 'startedAt' | 'cpuSec'> & { endedAt: number; peak?: number; rss?: number; ok?: boolean; failed?: number; total?: number; saidAt?: number }
+/** 30 s of the processor: cores in use, by what and by chat (session id). n: looks in it. */
+export type LoadPoint = { at: number; busy: number; by: Partial<Record<LoadPart, number>>; chats: Record<string, number>; n: number }
+/** What loads this computer (mac-load.ts). heat: macOS's own level, 0 normal, 1 warm, 2 hot, 3 critical. memFree: percent. names: the chats in it. blind: no list of processes here (Windows), so totals only. */
+export type MacLoad = { at: number; cores: number; ram: number; busy: number; load: number; heat?: number; memFree?: number; swapUsed?: number; blind?: true; by: Partial<Record<LoadPart, number>>; chats: Record<string, number>; names: Record<string, string>; jobs: LoadJob[]; past: PastJob[]; hour: LoadPoint[] }
 export type MirofishState = { simId: string; step: 'rounds' | 'report' | 'done'; round: number; rounds: number; percent: number; startedAt?: string; elapsedMs?: number; etaMs?: number; reportReady: boolean; reportExcerpt?: string; feed?: MirofishPost[]; /** While the report is written: percent and sections done. */ reportPercent?: number; reportSections?: number; reportError?: string; /** Switchboard stopped retrying the report. */ reportGaveUp?: boolean; reportId?: string; /** The report is saved in ~/.claude/switchboard/mirofish. */ saved?: boolean; /** The rounds have not moved for 30 minutes. */ stalled?: boolean }
 /** A MiroFish report Switchboard saved; only the newest carries its markdown. */
 export type MirofishReport = { simId: string; reportId?: string; title: string; at: string; summary?: string; requirement?: string; file: string; markdown?: string; /** markdown is Switchboard's English of a non-English report. */ translated?: boolean }
@@ -177,6 +188,8 @@ export type DailyTrend = { day: string; chats: TrendValue; costUsd: TrendValue; 
 
 export type HubState = {
   update?: { current: string; latest?: string; state: 'idle' | 'checking' | 'available' | 'installed' | 'current' | 'error'; note?: string; checkedAt?: number }
+  /** Old Switchboard folders the button in Settings can remove, and why none when note says so (old-versions.ts). An older extension sends none. */
+  oldVersions?: { count: number; bytes: number; busy?: true; note?: string }
   live: SessionLive[]
   /** Last known limits from limits.json, so the meter still reads with no live chat; out: a limit was hit, until resetsAt (epoch ms). */
   limitsKept?: KeptLimits
@@ -265,8 +278,8 @@ export type HubState = {
   trend?: DailyTrend
   /** The SkillSpector sweep (kit/sweep.mjs): one result per plugin or skill name; busy while a sweep or an add runs; note: the last add's or sweep's outcome; progress: Sweep all's count so far. An older extension sends none. */
   sweep?: { busy: boolean; tools: Record<string, SweepRecord>; note?: string; progress?: { done: number; total: number } }
-  /** GitHub sync of memory, the vault and prefs (sync.ts): on after Sign in until Turn off; login and last sync time (ms); busy while a run goes; note: the last problem. */
-  sync?: { on: boolean; login?: string; last?: number; busy: boolean; note?: string }
+  /** GitHub sync of memory, the vault and prefs (sync.ts): on after Sign in until Turn off; login and last sync time (ms); busy while a run goes; note: the last problem. devices: every synced computer, this one marked me. missing: what the others have and this one lacks. skipped: how many of those were said no to. bringing: the step Bring over is on. */
+  sync?: { on: boolean; login?: string; last?: number; busy: boolean; note?: string; devices?: SyncDevice[]; missing?: Missing; skipped?: number; bringing?: string }
   /** Spend limits per paid tool (spend.ts): mode, cap and this month's count; an older extension sends none. */
   spend?: SpendRow[]
   /** Projects with a dev script; an older extension sends none. */
@@ -302,6 +315,8 @@ export type HubState = {
   mirofish?: MirofishState
   /** Models Ollama currently has loaded in memory. */
   localModels?: LocalModel[]
+  /** Commands running on this computer and its last hour (mac-load.ts); an older extension sends none. */
+  macLoad?: MacLoad
   /** Saved MiroFish reports, newest first (mirofish.ts); an older extension sends none. */
   mirofishReports?: MirofishReport[]
   /** The newest crowd-ab run while fresh; an older extension sends none. */
@@ -312,6 +327,8 @@ export type HubState = {
   testRuns?: TestLiveRun[]
   /** Projects with a site or app to deploy (deploy.ts); an older extension sends none. */
   deploys?: Deploy[]
+  /** Messages Claude Code turned down (a chat stopped with Esc), oldest first, for 2 hours; at always grows. An older extension sends none. */
+  dropped?: DroppedPrompt[]
   /** Agents, jobs and processes that look stuck (stuck.ts), snoozed ones left out; an older extension sends none. */
   stuck?: StuckItem[]
   /** Chats the usage meter thinks are worth a research run: a score from 0 to 1 and a one-line reason, newest last; an older extension sends none. */
@@ -324,8 +341,10 @@ export type HubState = {
   researchFolders?: { names: string[]; auto: boolean; busy?: boolean; undo?: { moved: number; at: number }; problem?: string }
   /** Workbench: this device in one line, the changes made outside projects, newest first, what reports suggest, and why the last Undo was refused. An older extension sends none. */
   adjust?: { device: string; changes: Change[]; suggestions: SuggestedChanges[]; said?: { id: string; text: string } }
-  /** Goal and Autopilot loops that ended and wait to be seen, newest first (loop-ends.ts). An older extension sends none. */
+  /** Goal and Autopilot loops that ended, newest first; seen ones are off Home (loop-ends.ts). An older extension sends none. */
   loopEnds?: LoopEnd[]
+  /** What each chat on Autopilot has done so far, by sessionId; a run with no file yet is left out. An older extension sends none. */
+  runs?: Record<string, LoopNow>
   /** First-run checklist, each step done or not; dismissed hides the card. An older extension sends none. */
   firstRun?: { github: boolean; claude: boolean; project: boolean; chat: boolean; approved: boolean; dismissed?: boolean }
   /** source-check runs, newest first: each source with its band, score 0 to 100 and reasons; report: the HTML report path. An older extension sends none. */
@@ -353,7 +372,7 @@ export type ShipRepo = { id: string; name: string; branch?: string; files: numbe
 export type RepoFile = { path: string; status: 'modified' | 'added' | 'deleted' | 'renamed' | 'untracked' | 'conflict'; from?: string }
 export type GitOp = 'sync' | 'commit' | 'commit-push' | 'switch' | 'create' | 'undo' | 'discard' | 'pr' | 'stash' | 'pop' | 'delete-branch' | 'rerun' | 'ship' | 'push' | 'merge-back' | 'merge-all'
 /** Git ops only the Mac may run: the phone hides them and the app's proxy refuses them. push (fast-forward only) is the phone's. */
-export const MAC_ONLY_GIT: ReadonlySet<GitOp> = new Set<GitOp>(['sync', 'commit-push', 'pr', 'ship', 'discard', 'delete-branch', 'merge-back', 'merge-all'])
+export const MAC_ONLY_GIT: ReadonlySet<GitOp> = new Set<GitOp>(['sync', 'commit-push', 'pr', 'ship', 'discard', 'delete-branch'])
 /** sync: the one sync button (Publish branch, Pull N, Push N or Fetch). github: the repo's page, from the branch's remote (origin by default). pr: the branch's open PR when gh can tell. busy: the op running now; result: the last one's outcome. */
 export type RepoView = {
   /** A Claude worktree (own-worktree chat): Merge back puts its work in the branch the main checkout is on. */
@@ -391,7 +410,7 @@ export type KeepSetting = 'autoCompactEnabled' | 'autoCompactWindow' | 'autoCont
 export type SettingKey = KeepSetting | 'remoteControlAtStartup' | 'agentPushNotifEnabled' | 'inputNeededNotifEnabled' | 'model' | 'effortLevel' | 'tui' | 'statusLine'
 export type ClaudeControls = { model?: 'fable' | 'opus' | 'sonnet' | 'haiku'; effortLevel?: 'low' | 'medium' | 'high' | 'xhigh' | 'max'; tui: 'default' | 'fullscreen'; statusLine: boolean; push: boolean; needInput: boolean }
 /** Switchboard's own switches, kept in VS Code's globalState. idleMinutes null: never hide. */
-export type SwitchboardControls = { hooks: boolean; statusBar: boolean; idleMinutes: number | null; brief: boolean; askBrain: boolean; syncRules: boolean; accessNote: boolean; autoStart: boolean; autoFix: boolean; /** A chat the usage limit cut off resumes at the reset, its subagents and workflows named; off only when false. */ autoResume?: boolean; name: string; /** Stop a chat's dev servers and test browsers when it ends; off only when false. */ stopServers?: boolean; askClaude?: boolean; /** Claude chat permissions: bypass (default), ask or auto; unset reads askClaude. */ claudeMode?: 'bypass' | 'ask' | 'auto'; askCodex?: boolean; /** Codex chat permissions: bypass (default), ask or auto (Codex's own reviewer in a workspace sandbox); unset reads askCodex. */ codexMode?: 'bypass' | 'ask' | 'auto'; keepApp?: boolean; hardenBuild?: boolean; pauseAt?: number | null; learn?: boolean; /** Every window as a native macOS tab (window.nativeTabs); takes a quit and reopen. */ oneWindow?: boolean; /** Agent browsers in a window; off runs Playwright MCP headless. */ showBrowsers?: boolean; /** VS Code toasts for agent notices; off uses the status bar. Read only when notices is unset. */ toasts?: boolean; /** Where agent notices go: the Mac or Windows notification center (unset), a VS Code pop-up, or the status bar. */ notices?: 'system' | 'toast' | 'status'; /** Where VS Code toasts show (workbench.notifications.position); unset is top right. */ noticeSpot?: 'top-right' | 'bottom-left' | 'bottom-right'; /** Phone mode: questions, needs-you, done and usage pauses ring Kenneth through the phone skill. */ phone?: boolean; /** Roles move up a model when a cheap one misses; off only when false. */ smartModelSwitch?: boolean; /** Route new engineer and code review jobs to Codex when it has room. */ codexFirst?: boolean; /** Advanced mode (stage folders) per project path, set with hub-advanced; off unless true. */ advancedMode?: Record<string, boolean>; /** Model for new and resumed Codex chats (-m); unset leaves it to config.toml. */ codexModel?: string; /** Reasoning effort for Codex chats (-c model_reasoning_effort=); unset leaves it to config.toml. */ codexEffort?: string; /** The AI New chat and Home start with; unset is Claude. */ mainAi?: 'claude' | 'codex' | 'nemotron'; /** Model for new Nemotron chats, a nemotron.ts ref; unset takes the first one there is. */ nemotronModel?: string; /** Coder view: every page and control; off is the Simple view, unset too, and unset also shows the first-run choice. Global, saved in company.json by hub-coder-view. */ coderView?: boolean; /** Auto pick per task: new chats and Start runs get their model and effort picked from the task; off only when false. */ autoPick?: boolean; /** Merge every idle worktree into main after 15 minutes with no new chat in the repo; off only when false. */ autoMerge?: boolean; /** New code chats and To-do runs start in their own worktree, even in an idle project; off only when false. */ codeWorktrees?: boolean }
+export type SwitchboardControls = { hooks: boolean; statusBar: boolean; idleMinutes: number | null; brief: boolean; askBrain: boolean; syncRules: boolean; accessNote: boolean; autoStart: boolean; autoFix: boolean; /** A chat the usage limit cut off resumes at the reset, its subagents and workflows named; off only when false. */ autoResume?: boolean; name: string; /** Stop a chat's dev servers and test browsers when it ends; off only when false. */ stopServers?: boolean; askClaude?: boolean; /** Claude chat permissions: bypass (default), ask or auto; unset reads askClaude. */ claudeMode?: 'bypass' | 'ask' | 'auto'; askCodex?: boolean; /** Codex chat permissions: bypass (default), ask or auto (Codex's own reviewer in a workspace sandbox); unset reads askCodex. */ codexMode?: 'bypass' | 'ask' | 'auto'; keepApp?: boolean; hardenBuild?: boolean; /** The % that pauses every limit but the 5-hour ones; null is the pause off. Read it with pausePct. */ pauseAt?: number | null; pauseAtFiveHour?: number; learn?: boolean; /** Every window as a native macOS tab (window.nativeTabs); takes a quit and reopen. */ oneWindow?: boolean; /** Agent browsers in a window; off runs Playwright MCP headless. */ showBrowsers?: boolean; /** VS Code toasts for agent notices; off uses the status bar. Read only when notices is unset. */ toasts?: boolean; /** Where agent notices go: the Mac or Windows notification center (unset), a VS Code pop-up, or the status bar. */ notices?: 'system' | 'toast' | 'status'; /** Where VS Code toasts show (workbench.notifications.position); unset is top right. */ noticeSpot?: 'top-right' | 'bottom-left' | 'bottom-right'; /** Phone mode: questions, needs-you, done and usage pauses ring Kenneth through the phone skill. */ phone?: boolean; /** Roles move up a model when a cheap one misses; off only when false. */ smartModelSwitch?: boolean; /** Route new engineer and code review jobs to Codex when it has room. */ codexFirst?: boolean; /** Advanced mode (stage folders) per project path, set with hub-advanced; off unless true. */ advancedMode?: Record<string, boolean>; /** Model for new and resumed Codex chats (-m); unset leaves it to config.toml. */ codexModel?: string; /** Reasoning effort for Codex chats (-c model_reasoning_effort=); unset leaves it to config.toml. */ codexEffort?: string; /** The AI New chat and Home start with; unset is Claude. */ mainAi?: 'claude' | 'codex' | 'nemotron'; /** Model for new Nemotron chats, a nemotron.ts ref; unset takes the first one there is. */ nemotronModel?: string; /** Coder view: every page and control; off is the Simple view, unset too, and unset also shows the first-run choice. Global, saved in company.json by hub-coder-view. */ coderView?: boolean; /** Auto pick per task: new chats and Start runs get their model and effort picked from the task; off only when false. */ autoPick?: boolean; /** Merge every idle worktree into main after 15 minutes with no new chat in the repo; off only when false. */ autoMerge?: boolean; /** New code chats and To-do runs start in their own worktree, even in an idle project; off only when false. */ codeWorktrees?: boolean }
 export type SwitchboardKey = keyof SwitchboardControls
 /** rulesNote: what the last rules and roles sync did, one line. */
 export type Controls = { claude: ClaudeControls; switchboard: SwitchboardControls; statusLineReady: boolean; rulesNote?: string }
@@ -407,7 +426,7 @@ export type StageRun = { run: string; sessionId?: string; at: number; stages: St
 /** A role smart model switch moved to another model, from model-learn.json. resolvedBy: who settled it. */
 export type Escalation = { project: string; role: string; files: string[]; from: string; to: string; reason: string; at: number; resolvedBy?: string }
 /** One running chat, and why it may be missing from the Claude app. fill: a Codex chat's context, 0..1. chain: the handoff chain it is in. takes: the message box reaches it. */
-export type ChatRow = { pid: number; sessionId: string; name?: string; cwd: string; status?: string; /** When Claude Code last changed status (busy, waiting, idle, shell), and what a waiting one waits for. */ statusAt?: number; waitingFor?: string; version?: string; kind?: string; updatedAt?: number; /** When this Codex chat's terminal opened: it counts as idle from then at the earliest. */ openedAt?: number; bridgeId?: string; link: string; live: boolean; why: string[]; ai?: AiId; /** A Codex CLI chat on a Nemotron model: its nemotron.ts ref. */ nemotron?: string; fill?: number; chain?: string; takes?: boolean; /** The repo's name (projectName), so a chat in switchboard/extension reads switchboard. */ project?: string; /** Chats started from one split message share it. */ group?: string; /** Goal budget card: ms since the chat started, its cost so far (usage feed) and its Run indefinitely limits. */ elapsedMs?: number; costUsd?: number; budget?: IndefiniteBudget; checkBack?: CheckBack; /** Runs in a dev container: pid 0 (its own pid means nothing on the Mac), live from Docker, and no mods in there, so messages are typed into its terminal. */ container?: true }
+export type ChatRow = { pid: number; sessionId: string; name?: string; cwd: string; status?: string; /** When Claude Code last changed status (busy, waiting, idle, shell), and what a waiting one waits for. */ statusAt?: number; waitingFor?: string; version?: string; kind?: string; updatedAt?: number; /** When this chat's program (Claude) or terminal (Codex) started: it counts as idle from then at the earliest. */ openedAt?: number; bridgeId?: string; link: string; live: boolean; why: string[]; ai?: AiId; /** A Codex CLI chat on a Nemotron model: its nemotron.ts ref. */ nemotron?: string; fill?: number; chain?: string; takes?: boolean; /** The repo's name (projectName), so a chat in switchboard/extension reads switchboard. */ project?: string; /** Chats started from one split message share it. */ group?: string; /** Goal budget card: ms since the chat started, its cost so far (usage feed) and its Run indefinitely limits. */ elapsedMs?: number; costUsd?: number; budget?: IndefiniteBudget; checkBack?: CheckBack; /** Runs in a dev container: pid 0 (its own pid means nothing on the Mac), live from Docker, and no mods in there, so messages are typed into its terminal. */ container?: true }
 
 /** A terminal in this window: who opened it, the chat in it and how that chat is doing. id: per window, until reload. */
 export type TerminalRow = { id: number; owner: 'switchboard' | 'user'; name: string; state: 'running' | 'ended' | 'exited'; sessionId?: string; chat?: string }
@@ -450,28 +469,42 @@ export type UploadRow = { name: string; at: number; size: string; chat: string }
 /** last: the newest few, newest first. */
 export type Uploads = Record<string, { count: number; last: UploadRow[] }>
 /** A test command's outcome. failed, total, first: parsed from its output when it says; tail: its last 8 lines. */
-export type TestRun = { command: string; ok: boolean; at: number; failed?: number; total?: number; first?: string; tail?: string[] }
+export type TestRun = { command: string; /** What Live calls the run, read from the whole command. */ name?: string; where?: string; ok: boolean; at: number; failed?: number; total?: number; first?: string; tail?: string[] }
 /** A standup's Done and Left items, cut short. */
 export type Report = { done: string[]; left: string[]; /** For you: steps only the user can do by hand; absent when none. */ you?: string[] }
-/** One change of a loop: kept, or taken back; check: what proved it, or why it went. */
-export type LoopItem = { text: string; kept: boolean; check?: string }
+/** One change of a loop: kept, or taken back; check: what proved it, or why it went; see: the page, file or command that shows it; review: Kenneth's answer after the run. */
+export type LoopItem = { text: string; kept: boolean; check?: string; see?: string; review?: 'good' | 'change' }
+/** An Autopilot run that still goes. now: the item it is on. */
+export type LoopNow = { now?: string; rounds?: number; items: LoopItem[]; checks?: string; you: string[] }
 /** What a Goal or Autopilot loop left behind. usage: "used $4.10 over 3h"; reason: why it ended, none for a goal that said it is done. */
-export type LoopEnd = { id: string; sessionId: string; name: string; cwd: string; kind: 'goal' | 'autopilot'; startedAt: number; endedAt: number; usage?: string; /** % of a 5 hour limit the run took, estimated; over 100 when it crossed windows. */ limitPct?: number; reason?: string; rounds?: number; items: LoopItem[]; checks?: string; you: string[] }
+export type LoopEnd = { id: string; sessionId: string; name: string; cwd: string; kind: 'goal' | 'autopilot'; startedAt: number; endedAt: number; usage?: string; /** % of a 5 hour limit the run took, estimated; over 100 when it crossed windows. */ limitPct?: number; reason?: string; rounds?: number; items: LoopItem[]; checks?: string; you: string[]; /** Got it was pressed. */ seen?: true }
 /** A chat Jarvis would start once Kenneth taps Confirm. */
 export type JarvisStart = { folder: string; project: string; goal: string }
 export type JarvisReply = { q: string; at: number; busy?: true; answer?: string; start?: JarvisStart }
 /** Future work. chat: in progress there; from: the chat that left or added it; before: the id of the item it must precede. */
 /** Why a chat left something: blocked, needs Kenneth (you), out of scope, later, or a request Jev found not covered (missed). */
 export type TodoWhy = 'blocked' | 'you' | 'scope' | 'later' | 'missed'
+/** parked: on the list, not in the queue until notBefore, or for good without one. after: the open item it follows, in a chat of its own. */
+export type TodoWhen = { parked?: true; after?: string }
+/** What the page sends: when, with the start time (ms). With parked it is the time it joins the queue. */
+export type TodoStart = TodoWhen & { notBefore?: number }
+/** What New chat's form would send with the message, kept on the item for Start and auto-run. */
+export type TodoOpts = { ai?: AiId; model?: string; effort?: 'low' | 'medium' | 'high' | 'xhigh' | 'max'; ultracode?: boolean; advisor?: string; /** false: model and effort stay as set here. */ auto?: boolean; worktree?: boolean; container?: boolean; research?: boolean; loop?: LoopPick; /** What must be shown before a chat may close it, one per line, at most 5; not the goal loop's. */ doneWhen?: string }
+/** What a chat showed for one doneWhen line (check). how: the evidence, one line of at most 300 characters. */
+export type TodoProof = { check: string; state: 'met' | 'unmet' | 'unknown'; how: string }
 /** from: the chat that added it; name: that chat's name when it was added; why: set on what a finished chat left. */
-export type TodoItem = { id: string; text: string; at: number; chat?: string; /** The machine that started chat. */ host?: string; from?: string; before?: string; name?: string; why?: TodoWhy; /** To-do N: the run that started it. */ run?: number; /** Started by the autopilot, not Start. */ auto?: true; /** Its chat died before finishing (clearGone); auto-start skips it until Start again. */ stopped?: true; /** Put back after a shipped auto-tick; never auto-ticked again. */ kept?: true; /** Needs Kenneth's OK: auto-start skips it, Start runs it. false once he gave it (unset means an older device dropped the field). */ needsOk?: boolean; /** Not before this time (ms); auto-start skips it until then. 0 once cleared. */ notBefore?: number; /** A title of at most 60 characters, made when the item came in; none on older items. */ short?: string }
+export type TodoItem = { id: string; text: string; at: number; chat?: string; /** The machine that started chat. */ host?: string; from?: string; before?: string; name?: string; why?: TodoWhy; /** To-do N: the run that started it. */ run?: number; /** Started by the autopilot, not Start. */ auto?: true; /** Its chat died before finishing (clearGone); auto-start skips it until Start again. */ stopped?: true; /** Put back after a shipped auto-tick; never auto-ticked again. */ kept?: true; /** Needs Kenneth's OK: auto-start skips it, Start runs it. false once he gave it (unset means an older device dropped the field). */ needsOk?: boolean; /** Not before this time (ms); auto-start skips it until then. 0 once cleared. */ notBefore?: number; /** A title of at most 60 characters, made when the item came in; none on older items. */ short?: string; /** The message as typed, when text (one line, 2000 characters) had to drop line breaks or its end; only while text still comes from it. */ body?: string; /** How its chat starts; none: the defaults. */ opts?: TodoOpts; /** When opts were last set by hand; a start moves at, never this. */ optsAt?: number; /** How auto-run treats it, set by hand; Start by hand clears it. */ when?: TodoWhen; /** When `when` and notBefore were last set by hand, one stamp for both. */ whenAt?: number; /** From the last todo_done, one per doneWhen line; a new start clears it. */ proof?: TodoProof[] }
+/** A synced computer. day: YYYY-MM-DD it last synced; os: node's platform name. */
+export type SyncDevice = { id: string; name: string; os: string; day: string; version: string; me?: true }
+/** What other computers (from) have and this one lacks (devices.ts). repo: owner/repo; marketplaces: where the plugins come from. */
+export type Missing = { from: string[]; repos: { folder: string; repo: string }[]; plugins: string[]; marketplaces: Record<string, string>; mcps: { name: string; url: string }[] }
 /** How a project's lists sync: synced (private repo or opted in), local only (why), or failing (the last error). canSync: a git repo with an origin. remote: the unreadable remote list's commit, which Replace leases on. */
 export type TodoSync = { state: 'synced' | 'local' | 'failing'; why?: string; canSync?: boolean; optIn?: boolean; remote?: string }
 /** A finished item (by: the chat that finished it, none when the user did), kept so the user can put it back. */
-export type TickedItem = Pick<TodoItem, 'id' | 'text' | 'at' | 'from' | 'before' | 'name' | 'why' | 'run' | 'auto' | 'short'> & { by?: string; /** Ticked because this commit (sha) or CHANGELOG line (sha CHANGELOG) already says it; Put back undoes it. */ shipped?: { sha: string; subject: string } }
-export type TodoList = { todo: TodoItem[]; sync?: TodoSync; /** Newest first, at most 10. */ ticked?: TickedItem[]; /** Left by finished chats, waiting for Accept or Dismiss; an older extension sends none. */ suggested?: TodoItem[]; /** How many the last prune cleared (repeats, stale suggestions); their text is gone. */ cleared?: number; pilot?: TodoPilot; /** The last run number. */ seq?: number; /** The first run number of the current chain; none once the queue went empty. */ streak?: number; /** What auto-start runs next (todo.ts upcoming); an older extension sends none. */ plan?: { runs: Array<{ n: number; ids: string[] }>; held: Array<{ id: string; why: 'blocked' | 'you' | 'stopped' | 'ok' | 'date' }>; /** Why auto-start holds the next item (todo.ts holdReason); absent when it does not. */ hold?: { kind: 'waiting' | 'running' | 'limit' | 'sync' | 'paused' | 'memory'; text: string } } }
+export type TickedItem = Pick<TodoItem, 'id' | 'text' | 'at' | 'from' | 'before' | 'name' | 'why' | 'run' | 'auto' | 'short' | 'body' | 'opts' | 'proof'> & { by?: string; /** Ticked because this commit (sha) or CHANGELOG line (sha CHANGELOG) already says it; Put back undoes it. */ shipped?: { sha: string; subject: string } }
+export type TodoList = { todo: TodoItem[]; sync?: TodoSync; /** Newest first, at most 10. */ ticked?: TickedItem[]; /** Left by finished chats, waiting for Accept or Dismiss; an older extension sends none. */ suggested?: TodoItem[]; /** How many the last prune cleared (repeats, stale suggestions); their text is gone. */ cleared?: number; pilot?: TodoPilot; /** The last run number. */ seq?: number; /** The first run number of the current chain; none once the queue went empty. */ streak?: number; /** The last smart sort, kept on this computer only. at is 0 and from empty when none went through yet. */ sort?: { at: number; /** By item id, at most 80 characters. */ why: Record<string, string>; /** The whole order before it: hub-todo-move with these ids undoes it. */ from: string[]; busy?: true; /** Why the last try left the order alone. */ note?: string }; /** What auto-start runs next (todo.ts upcoming); an older extension sends none. */ plan?: { runs: Array<{ n: number; ids: string[] }>; held: Array<{ id: string; why: 'blocked' | 'you' | 'stopped' | 'ok' | 'date' | 'after' | 'parked' }>; /** Why auto-start holds the next item (todo.ts holdReason); absent when it does not. */ hold?: { kind: 'waiting' | 'running' | 'limit' | 'sync' | 'paused' | 'memory'; text: string } } }
 /** The project's autopilot: on unset follows the global Auto-start; paused holds new starts, running chats go on. The newest at wins a merge. */
-export type TodoPilot = { on?: boolean; paused?: boolean; at: number }
+export type TodoPilot = { on?: boolean; paused?: boolean; /** How many of its items run at once, 1 to 4; unset is 1. */ max?: number; /** When max was last set; a pause moves at, never this. */ maxAt?: number; /** The queue puts itself in order (todo.ts sortTick). */ smart?: true; /** When smart was last set, on or off. */ smartAt?: number; at: number }
 /** todo.json on refs/switchboard/todo; removed: tombstones by id (`<id>.back` for a ticked item put back), kept so a merge never brings one back. */
 export type TodoDoc = TodoList & { version: 1; removed: Record<string, number>; /** The last drag in the panel; the newer one wins a merge. */ order?: { ids: string[]; at: number } }
 /** One AskUserQuestion question; options in the terminal's order. */
@@ -493,6 +526,7 @@ export type SmartState = { picks: SmartPickRow[]; rates: Array<{ kind: string; t
 /** A `claude remote-control` server for a folder, so the Claude app can start chats there. */
 export type RcServer = { folder: string; name: string; on: boolean }
 
+export type DroppedPrompt = { sessionId: string; text: string; why: string; at: number; /** The same words went in later. */ sent?: true }
 export type InboxDraft = { kind: 'prompt'; text: string } | { kind: 'rc' } | { kind: 'compact' } | { kind: 'close' } | { kind: 'handoff' }
 export type InboxItem = InboxDraft & { id: string }
 

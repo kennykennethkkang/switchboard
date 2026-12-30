@@ -5,6 +5,7 @@ import type { HubCommand } from '@/lib/vscode-bridge'
 import { useHubShared } from '@/hooks/use-hub'
 import { ago } from '@/lib/look'
 import { useDismiss } from './use-popover'
+import { SyncShort } from './sync-devices'
 import './account.css'
 
 export type Update = NonNullable<HubState['update']>
@@ -73,6 +74,7 @@ export function Account({ where, onHelp, simple, onCoder }: { where: 'rail' | 't
           {s?.on
             ? <div className="acct-row"><button type="button" className="hub-btn sm" disabled={s.busy} onClick={() => send({ type: 'hub-sync-now' })}>{s.busy ? 'Syncing' : 'Sync now'}</button><button type="button" className="hub-btn sm" title="Stops syncing. Your files stay as they are." onClick={() => send({ type: 'hub-sync-off' })}>Turn off sync</button></div>
             : <button type="button" className="hub-btn primary acct-wide" onClick={() => send({ type: 'hub-sync-sign-in' })}>Sign in with GitHub</button>}
+          <SyncShort sync={s} send={send} />
         </section>
         <section className="acct-sec">
           <div className="acct-head"><span><b>{versionLabel(hub)}</b><span role="status">{line.text}</span></span></div>

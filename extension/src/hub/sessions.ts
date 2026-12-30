@@ -36,7 +36,7 @@ export function chatRows(files: Record<string, unknown>[], alive: (pid: number, 
     const updatedAt = typeof f.updatedAt === 'number' ? f.updatedAt : undefined, box = f.container === true, live = alive(pid, f)
     // A stopped container never deletes its session file, so a dead container row would stay forever.
     if (box && !live) return []
-    return [{ pid: box ? 0 : pid, ...(box ? { container: true as const } : {}), sessionId, name: str(f.name), cwd: str(f.cwd) ?? '', status: str(f.status), statusAt: typeof f.statusUpdatedAt === 'number' ? f.statusUpdatedAt : undefined, waitingFor: str(f.waitingFor), version: str(f.version), kind: str(f.kind), updatedAt, bridgeId: str(f.bridgeSessionId), live }]
+    return [{ pid: box ? 0 : pid, ...(box ? { container: true as const } : {}), sessionId, name: str(f.name), cwd: str(f.cwd) ?? '', status: str(f.status), statusAt: typeof f.statusUpdatedAt === 'number' ? f.statusUpdatedAt : undefined, waitingFor: str(f.waitingFor), version: str(f.version), kind: str(f.kind), updatedAt, openedAt: typeof f.startedAt === 'number' ? f.startedAt : undefined, bridgeId: str(f.bridgeSessionId), live }]
   })
   // A killed chat that was resumed leaves its old file: dead rows drop when the session runs elsewhere, else the newest stays.
   // Several live rows are real (the Claude panel and a terminal), so they all stay.
@@ -60,7 +60,8 @@ export function chatRows(files: Record<string, unknown>[], alive: (pid: number, 
 export const rcTargets = (rows: ChatRow[]) => rows.filter(r => r.live && !r.bridgeId).map(r => r.sessionId)
 
 /** The machine's one Remote Control server, started in ~/Documents/GitHub by the kit's LaunchAgent or the gear switch. */
-export const RC_NAME = 'Mac'
+export const rcName = (platform: NodeJS.Platform = process.platform) => (platform === 'win32' ? 'Windows' : 'Mac')
+export const RC_NAME = rcName()
 
 /** same-dir: phone chats start in the GitHub folder and can work in any repo under it. */
 export const rcServerCommand = () => `claude remote-control --name '${RC_NAME}' --spawn same-dir --permission-mode ${ask.claude ? 'default' : ask.auto ? 'auto' : 'bypassPermissions'}`
@@ -72,6 +73,9 @@ export const rcPattern = (name: string) => `remote-control --name ${name.replace
 const PS_LIST = 'Get-CimInstance Win32_Process | ForEach-Object { "$($_.ProcessId) $($_.CommandLine)" }'
 /** Whether a PS_LIST listing holds the server; cmd.exe and claude both carry its command line. */
 export const rcInList = (ps: string, name = RC_NAME) => new RegExp(rcPattern(name), 'm').test(ps.replace(/\r/g, ''))
+
+// A server started by a kit from before 0.21.317 is named Mac on Windows too.
+const rcListed = (ps: string) => rcInList(ps) || rcInList(ps, 'Mac')
 
 const psList = () => new Promise<string>((resolve, reject) =>
   execFile('powershell', ['-NoProfile', '-NonInteractive', '-Command', PS_LIST], { windowsHide: true, timeout: 15_000, maxBuffer: 8 << 20 }, (err, out) => (err ? reject(err) : resolve(String(out)))))
@@ -91,7 +95,7 @@ export function rcRunning(platform: NodeJS.Platform = process.platform): boolean
   // Answers the last listing, since powershell takes a second and this runs on every refresh; rcRunningNow waits.
   if (!listing) {
     listing = true
-    const now = platform === 'win32' ? psList().then(out => rcInList(out)) : pgrep()
+    const now = platform === 'win32' ? psList().then(rcListed) : pgrep()
     now.then(on => { rcSeen = on }, () => {}).finally(() => { listing = false })
   }
   return rcSeen
@@ -99,7 +103,7 @@ export function rcRunning(platform: NodeJS.Platform = process.platform): boolean
 
 /** rcRunning from a fresh listing, for the on/off switch. */
 export async function rcRunningNow(platform: NodeJS.Platform = process.platform, list = psList): Promise<boolean> {
-  try { rcSeen = platform === 'win32' ? rcInList(await list()) : await pgrep(true) } catch { /* keep the last answer */ }
+  try { rcSeen = platform === 'win32' ? rcListed(await list()) : await pgrep(true) } catch { /* keep the last answer */ }
   return rcSeen
 }
 

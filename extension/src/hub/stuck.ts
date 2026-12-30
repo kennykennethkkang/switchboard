@@ -2,7 +2,7 @@
  * What looks stuck in a chat: a quiet subagent, a background job with no output or end, a process in the chat's
  * tree eating CPU or memory. Pure, so the tests drive it with fake clocks and fake ps output; hub-panel.ts samples.
  */
-import type { BgJob, ChatProgress, ChatRow, StuckItem } from './types'
+import type { BgJob, ChatProgress, ChatRow, HubState, MacLoad, StuckItem } from './types'
 
 // When something counts as stuck. Tune here.
 export const STUCK = {
@@ -20,7 +20,7 @@ export const STUCK = {
 }
 
 // Dev servers and watchers print nothing while idle, so quiet is not stuck; CPU and memory still catch them.
-const SERVER = /\b(next|vite|nuxt|astro|remix|webpack(-dev-server)?|nodemon|uvicorn|gunicorn|flask)((?<=node_modules\S+)\.m?js)? (dev|run|serve|start|--|-p|--port|app|\S+:\S+)|\b(npm|pnpm|yarn|bun)( run)? (dev|start|serve|backend|frontend|watch)\b|\bhttp\.server\b|\b(dev|preview) server\b/i
+export const SERVER = /\b(next|vite|nuxt|astro|remix|webpack(-dev-server)?|nodemon|uvicorn|gunicorn|flask)((?<=node_modules\S+)\.m?js)? (dev|run|serve|start|--|-p|--port|app|\S+:\S+)|\b(npm|pnpm|yarn|bun)( run)? (dev|start|serve|backend|frontend|watch)\b|\bhttp\.server\b|\b(dev|preview) server\b|\bphp -S \S+:\d|\b(node|tsx|deno|bun|python3?|ruby)\b(?![^|;&\n]*(\btest|pytest|playwright|e2e|smoke))[^|;&\n]*\s(-p|--port)[ =]\d{4,5}\b/i
 const isServer = (j: BgJob) => SERVER.test(`${j.command ?? ''} ${j.label ?? ''}`)
 
 /** One ps row. rss in bytes, start in ms since the epoch. */
@@ -69,6 +69,20 @@ export function canStop(procs: Proc[], target: { pid: number; start: number }, r
   return under(procs, p.pid).some(x => guard.has(x.pid)) ? 'a protected process runs under it' : undefined
 }
 
+/** The process to stop for an id the page sent: a stuck item, or a run Live lists for that chat. */
+export function stopTarget(s: Pick<HubState, 'stuck' | 'macLoad'>, sessionId: string, id: string): { pid: number; start: number } | undefined {
+  const item = s.stuck?.find(i => i.id === id && i.sessionId === sessionId)
+  if (item?.pid && item.started !== undefined) return { pid: item.pid, start: item.started }
+  const run = s.macLoad?.jobs.find(j => j.id === id && j.sessionId === sessionId)
+  return run && { pid: run.pid, start: run.startedAt }
+}
+
+/** The load without a stopped run, so Live need not wait for the next look; undefined when nothing ended. */
+export function withoutRun(l: MacLoad | undefined, id: string, alive: (pid: number) => boolean): MacLoad | undefined {
+  const run = l?.jobs.find(j => j.id === id)
+  return l && run && !alive(run.pid) ? { ...l, jobs: l.jobs.filter(j => j !== run) } : undefined
+}
+
 type StopDeps = { list: () => Promise<Proc[]>; kill: (pid: number, sig: 'SIGTERM' | 'SIGKILL') => void; wait: (ms: number) => Promise<void> }
 
 /** SIGTERM to target and everything under it (deepest first), then SIGKILL to what is left after 5 s, checked again.
@@ -86,9 +100,9 @@ export async function stopTree(target: { pid: number; start: number }, root: num
   const send = (pids: number[], sig: 'SIGTERM' | 'SIGKILL') => { for (const pid of pids) { try { d.kill(pid, sig) } catch { /* gone */ } } }
   send(first.pids, 'SIGTERM')
   const done = d.wait(STUCK.stopWaitMs).then(d.list).then(ps => {
-    // Only the ones still there, still the same process and still under the chat.
+    // Only the ones still there and still the same process. Not by their parent: once its shell ends, a child belongs to launchd.
     const starts = new Map(first.ps.map(p => [p.pid, p.start]))
-    send(first.pids.filter(pid => { const p = ps.find(x => x.pid === pid); return p && Math.abs(p.start - starts.get(pid)!) <= STUCK.startSlackMs && chain(byPid(ps), pid).includes(root) }), 'SIGKILL')
+    send(first.pids.filter(pid => { const p = ps.find(x => x.pid === pid); return p && Math.abs(p.start - starts.get(pid)!) <= STUCK.startSlackMs }), 'SIGKILL')
   })
   return { done }
 }

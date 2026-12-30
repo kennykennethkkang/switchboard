@@ -23,14 +23,21 @@ export const hideSecrets = (s: string) => s
   .replace(/(:\/\/[^\s:/@]+):[^\s@/]+@/g, '$1:[removed]@')
   .replace(/((?:pass(?:word|wd)?|secret|token|api[_-]?key|access[_-]?key)["']?\s*(?:=|:|\s)\s*["']?)(?!\[removed)[^\s"']{4,}/gi, '$1[removed]')
 
-const MORE_KEYS = /\bAIza[\w-]{30,}|\b[sr]k_(?:live|test)_\w{10,}|\b(?:npm|hf)_\w{20,}|\bglpat-[\w-]{16,}|hooks\.slack\.com\/services\/\w/
+const MORE_KEYS = /\bAIza[\w-]{30,}|\bsk-(?:[a-z\d]+-)*\w{20,}|\b[sr]k_(?:live|test)_\w{10,}|\b(?:npm|hf)_\w{20,}|\bglpat-[\w-]{16,}|hooks\.slack\.com\/services\/\w/
 const NAMED = /(?:pass(?:word|wd|phrase)|secret|token|api[_-]?key)["']?\s*[=:]\s*["']?[^\s"']{4,}|:\/\/[^\s:/@]+:[^\s@/]+@|\bbearer\s+[\w.~+/=-]{16,}/i
+/** A key by its shape; the word "token" beside a value, as in a how-to, is not one. */
+export const keyShape = (text: string) => { const t = text.replace(/\b[0-9a-f]{32,}\b/gi, ''); return redact(t) !== t || MORE_KEYS.test(text) }
 /** A key or password in any text of what sync is about to send; a bare hash or page id is neither. */
 export function hasKey(v: unknown): boolean {
   if (typeof v !== 'string') return !!v && typeof v === 'object' && Object.entries(v).some(([k, x]) => hasKey(x) || (typeof x === 'string' && NAMED.test(`${k}: ${x}`)))
-  const t = v.replace(/\b[0-9a-f]{32,}\b/gi, '')
-  return redact(t) !== t || MORE_KEYS.test(t) || NAMED.test(v)
+  return keyShape(v) || NAMED.test(v)
 }
+
+// Written out, as against read from somewhere: api_key = os.environ["X"] holds none.
+const LITERAL = /(?:pass(?:word|wd|phrase)|secret|token|api[_-]?key)\w*["']?\s*[=:]\s*(["'])[^"'\s${}<>]{8,}\1|^\s*(?:export\s+|\$env:)?\w*(?:password|secret|token|api_?key)\w*=[^\s"'${}<>()]{8,}\s*$|:\/\/[^\s:/@${}]+:[^\s@/${}]+@|\bbearer\s+[\w.~+/=-]{16,}/im
+/** A key in a file of a skill. Notes only speak of tokens, code names them, and any other file may set one. */
+export const skillKey = (text: string, file: string) =>
+  keyShape(text) || (!/\.mdx?$/i.test(file) && (/\.(?:py|[cm]?[jt]sx?|sh|bash|zsh|ps1|rb|go|html|css)$/i.test(file) ? LITERAL : NAMED).test(text))
 
 const SHARED = ['id', 'title', 'why', 'area', 'target', 'device', 'status', 'at', 'doneAt', 'undoneAt', 'report', 'action'] as const
 /** A change record as other computers see it: no commands or output, which can hold a password. Undefined when its own words seem to. */

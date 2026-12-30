@@ -132,7 +132,7 @@
 }
 /* Phone: Codex meters only show when close to the limit, so the Claude ones clear the chips. */
 @media (max-width: 480px) { .sb .hub-limit[data-codex]:not([data-level='high'], [data-level='out']) { display: none; } }
-@media (pointer: coarse) { .sb-btn { height: auto; min-height: 44px; } .sb { height: calc(48px + env(safe-area-inset-bottom)); } .sb .hub-ship-chip { line-height: 42px; } }
+@media (pointer: coarse) { .sb-slot:has(> .hub-ship-chip) { min-width: 80px; } .sb-btn { height: auto; min-height: 44px; } .sb { height: calc(48px + env(safe-area-inset-bottom)); } .sb .hub-ship-chip { line-height: 42px; } }
 /* Bottom tab bar under 760: the bar sits on top of it, so the nav takes the safe area. */
 @media (max-width: 760px) {
   /* the tab bar is 51px tall against --nav-h 52, so the strip tucks 2px under it (z-index 5 vs 6) instead of leaving a gap */
@@ -146,7 +146,10 @@
 .hub-stuck-diff > summary:hover { color: var(--hub-ink); }
 .hub-stuck-diff > summary:focus-visible { outline: 2px solid var(--hub-blue); outline-offset: 2px; }
 @media (pointer: coarse), (max-width: 760px) { .hub-stuck-diff > summary { display: flex; align-items: center; min-height: 44px; } .hub-todo-sync .hub-check { min-height: 44px; } }
-@media (pointer: coarse) { .nc-own { min-height: 44px; } }
+.nc-branch { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; font-size: 13px; line-height: 1.45; color: var(--hub-mute); }
+.nc-branch > .hub-switch { flex: none; color: var(--hub-ink); }
+.nc-branch > span { flex: 1 1 220px; min-width: 0; }
+@media (pointer: coarse) { .nc-own, .nc-branch > .hub-switch { min-height: 44px; } }
 .hub-stuck-diff[open] > summary { margin-bottom: 8px; }
 .hub-inert-note { position: fixed; left: 50%; bottom: calc(48px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 30; padding: 8px 12px; border-radius: 8px; background: var(--hub-elev); box-shadow: var(--hub-shadow-pop), inset 0 0 0 1px var(--hub-hair); color: var(--hub-yellow); font-size: 13px; white-space: nowrap; }
 @media (max-width: 760px) { .hub-inert-note { bottom: calc(var(--nav-h, 52px) + 48px + env(safe-area-inset-bottom)); } }
@@ -167,5 +170,7 @@
   .sb .sb-toggle { border-color: transparent; background: none; padding-inline: 8px; }
   .hub-inert-note { bottom: calc(var(--nav-h, 52px) + 8px + env(safe-area-inset-bottom)); }
 }
+/* On its side too: fixed, it took a seventh of the screen and page text showed through. */
+@media (max-height: 520px) and (pointer: coarse) { .sb { position: static; } }
 /* 200% zoom on a phone: the strip wraps instead of pushing the page sideways */
 @media (max-width: 299px) { .sb { flex-wrap: wrap; height: auto; padding-block: 4px; } .sb-end { flex-wrap: wrap; } .now-row > strong { white-space: normal; overflow-wrap: anywhere; } }

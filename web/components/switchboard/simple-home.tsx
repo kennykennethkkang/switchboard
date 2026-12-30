@@ -1,22 +1,14 @@
 'use client'
-// Simple view's Home: the first-run checklist as one line on top until it is done or hidden, then the ask box; three plain lanes under both.
-// On phones, Needs you leads with 3 cards and expands in place.
-import { useMemo, useRef, useState, type ReactNode } from 'react'
-import type { ArchivedChat, HubState } from '@/lib/hub-types'
+// Home's ask box and first-run card, and the view choice banner.
+import { useMemo, useRef, useState } from 'react'
+import type { HubState } from '@/lib/hub-types'
 import type { HubCommand } from '@/lib/vscode-bridge'
-import { laneRow } from '@/lib/now'
-import { ago } from '@/lib/look'
-import { guidedHome, needsToggleLabel, readyChat } from '@/lib/simple-home'
 import { Pick } from './gear'
-import { loopRunning } from '@/lib/indefinite'
-import { LoopRow, type Card } from './chat-cards'
-import { DidList } from './now-page'
 import { showGuide } from './guide'
 import { LOOP_WAIT_MS, useTidy, type Tidy } from './tidy-button'
 import { autoLoop, loopText, mayLoop, pickOf, scheduleText, statsOf, taskLabel } from '@/lib/loop'
 import { MODES } from './chat-loop'
 import { AI_NAME, loopOn, nemotronNote, nemotronPick, onThisMac, startAi } from '@/lib/main-ai'
-import './layout.css'
 import './simple-home.css'
 
 type FirstRun = NonNullable<HubState['firstRun']>
@@ -92,7 +84,7 @@ export function FirstRunCard({ run, onStep, onHide, compact, ready }: { run: Fir
 }
 
 /** Starts a chat in the picked project; with no project yet it sends you to pick one. */
-function AskBox({ hub, send, onProject, tidy }: { hub: HubState; send: (c: HubCommand) => void; onProject: () => void; tidy?: Tidy }) {
+export function AskBox({ hub, send, onProject, tidy }: { hub: HubState; send: (c: HubCommand) => void; onProject: () => void; tidy?: Tidy }) {
   const here = hub.thisWindow ?? hub.lastWindow
   const [path, setPath] = useState('')
   const [text, setText] = useState('')
@@ -130,57 +122,5 @@ function AskBox({ hub, send, onProject, tidy }: { hub: HubState; send: (c: HubCo
         <button type="submit" className="hub-btn primary" disabled={!text.trim() || !at || td.busy}>{td.busy ? 'Tidying…' : 'Start chat'}</button>
       </div>
     </form>
-  )
-}
-
-/** hint: one line under the head saying what lands in the lane. */
-function Lane({ id, tone, title, hint, count, empty, children }: { id: string; tone: 'red' | 'blue' | 'green'; title: string; hint: string; count: number; empty: string; children?: ReactNode }) {
-  return (
-    <section className="now-lane" aria-labelledby={id} aria-describedby={`${id}-hint`}>
-      <h2 id={id} className="now-lane-head"><span className="now-badge" data-tone={tone}><i aria-hidden />{title}</span><span className="now-count">{count}</span></h2>
-      <p id={`${id}-hint`} className="sh-hint">{hint}</p>
-      {count ? children : <p className="now-empty">{empty}</p>}
-    </section>
-  )
-}
-
-/** needs: the shell's Needs you strip as-is. tint: a folder's project color. asking: New chat is open above, so the ask box steps aside. */
-export function SimpleHome({ hub, send, tidy, run, onStep, onHide, onProject, asking, loopEnds, fresh = [], needs, needsCount, working, done, onOpen, onDone, tint, now = Date.now() }: {
-  hub: HubState; send: (c: HubCommand) => void; tidy?: Tidy; run?: FirstRun; onStep: (s: Step) => void; onHide: () => void; onProject: () => void; asking?: boolean
-  /** The cards of loops that ended. */ loopEnds?: ReactNode; /** Chats just started, marked in Working. */ fresh?: string[]; needs: ReactNode; needsCount: number; working: Card[]; done: ArchivedChat[]; onOpen: (id: string) => void; onDone: (a: ArchivedChat) => void; tint: (cwd: string) => string | undefined; now?: number
-}) {
-  const [expandedNeeds, setExpandedNeeds] = useState(false)
-  const guided = guidedHome(run)
-  const ready = readyChat(hub)
-  const needsLabel = needsToggleLabel(needsCount, expandedNeeds)
-  const card = run && !run.dismissed && <FirstRunCard run={run} onStep={onStep} onHide={onHide} compact ready={ready && { name: ready.name, open: () => onOpen(ready.id) }} />
-  return (
-    <div className="sh-home">
-      {guided && card}
-      {!asking && <AskBox hub={hub} send={send} onProject={onProject} tidy={tidy} />}
-      {!guided && card}
-      {loopEnds}
-      <div className="now-lanes">
-        <Lane id="sh-needs" tone="red" title="Needs you" hint="A question to answer, or finished work to check." count={needsCount} empty="Nothing needs you. Questions and finished work show up here.">
-          <div className="sh-needs-list" data-expanded={expandedNeeds || undefined}>{needs}</div>
-          {needsLabel && <button type="button" className="hub-btn sm sh-needs-toggle" aria-expanded={expandedNeeds} onClick={() => setExpandedNeeds(value => !value)}>{needsLabel}</button>}
-        </Lane>
-        <Lane id="sh-working" tone="blue" title="Working" hint="Busy on their own. Nothing to do yet." count={working.length} empty="No chat is working. Describe a task above to start one.">
-          <ul className="now-rows">{working.map(c => { const r = laneRow(c); return (
-            <li key={r.id}><button type="button" className="now-row" data-fresh={fresh.includes(r.id) || undefined} onClick={() => onOpen(r.id)} title={`Open ${r.name}`}>
-              <strong>{r.name}</strong>
-              <span className="now-meta"><i aria-hidden style={{ background: tint(c.chat.cwd) ?? 'var(--hub-mute)' }} />{r.total ? `${r.done} of ${r.total} steps` : r.project}
-                {r.total > 0 && <span className="now-bar" aria-hidden><b style={{ transform: `scaleX(${r.done / r.total})` }} /></span>}</span>
-            </button><LoopRow run={loopRunning(c.chat, hub.tools?.chats?.[r.id], now)} chat={r.name} onOff={() => send({ type: 'hub-loop', sessionId: r.id, loop: { mode: 'turn' } })} /></li>) })}</ul>
-        </Lane>
-        <Lane id="sh-done" tone="green" title="Done today" hint="Approved today." count={done.length} empty="Nothing approved yet today.">
-          <ul className="now-rows">{done.map(a => { const when = ago(a.approvedAt!, now); return (
-            <li key={a.sessionId}><button type="button" className="now-row" onClick={() => onDone(a)} title={`Show ${a.name} in Chats`}>
-              <strong>{a.name}</strong>
-              <span className="now-meta"><i aria-hidden style={{ background: tint(a.cwd) ?? 'var(--hub-mute)' }} />{when === 'now' ? 'approved just now' : `approved ${when} ago`}</span>
-            </button><DidList a={a} /></li>) })}</ul>
-        </Lane>
-      </div>
-    </div>
   )
 }

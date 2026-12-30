@@ -80,7 +80,10 @@ test('discovery shares in-flight requests, respects key changes and caches each 
   const detect = detectNemotron(async () => cli, () => saved, async (url, init) => {
     calls.push(String(url))
     assert.ok(init?.signal)
-    if (String(url) === NVIDIA_URL + '/models') return Response.json({ data: [{ id: 'nvidia/nemotron-test' }] })
+    if (String(url) === NVIDIA_URL + '/models') {
+      await new Promise(r => setImmediate(r))
+      return Response.json({ data: [{ id: 'nvidia/nemotron-test' }] })
+    }
     return Response.json({ models: [{ name: local.slice(6) }, { name: copy + ':latest' }] })
   })
   assert.equal((await detect()).installed, false)
@@ -89,6 +92,7 @@ test('discovery shares in-flight requests, respects key changes and caches each 
   assert.deepEqual(calls, [OLLAMA_URL + '/api/tags'])
   saved = true
   assert.deepEqual((await detect()).models, [...HOSTED, local])
+  for (let i = 0; i < 500 && (await detect()).models?.[0] === HOSTED[0]; i++) await new Promise(r => setImmediate(r))
   const both = await Promise.all([detect(), detect()])
   assert.deepEqual(both[0].models, ['nvidia:nemotron-test', local])
   assert.equal(both[0].installed, true)

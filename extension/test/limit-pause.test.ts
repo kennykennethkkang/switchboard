@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { CLAUDE_AFTER_MS, codexWait, endedOnLimit, fiveHourAt, limitReset, pauseDue, printRun, resumeOrder } from '../src/hub/limit-pause'
+import { CLAUDE_AFTER_MS, codexWait, endedOnLimit, limitReset, pauseDue, printRun, resumeOrder } from '../src/hub/limit-pause'
+import { pausePct } from '../src/hub/pause-at'
 
 const resetMs = (v = '') => Date.parse(v)
 
@@ -64,47 +65,39 @@ describe('limitReset', () => {
   })
 })
 
-describe('pauseDue', () => {
-  const now = Date.UTC(2026, 10, 7, 12)
-  const iso = (h: number) => new Date(now + h * 3_600_000).toISOString()
-  it('fires at or past the threshold, with the latest reset', () => {
-    assert.equal(pauseDue([{ kind: 'five_hour', percentUsed: 98.9, resetsAt: iso(2) }], 99, resetMs, now), undefined)
-    assert.deepEqual(pauseDue([{ kind: 'five_hour', percentUsed: 99, resetsAt: iso(2) }, { kind: 'seven_day', percentUsed: 100, resetsAt: iso(30) }], 99, resetMs, now),
-      { kind: 'seven_day', percent: 100, resetsAt: now + 30 * 3_600_000 })
+describe('pausePct', () => {
+  it('95 for a 5-hour window and 99 for the rest, each its own once set', () => {
+    for (const [kind, at] of [['five_hour', 95], ['codex_five_hour', 95], ['seven_day', 99], ['seven_day_opus', 99], ['codex_seven_day', 99], [undefined, 99]] as const) assert.equal(pausePct(kind, {}), at, kind)
+    assert.equal(pausePct('five_hour', { pauseAt: 80, pauseAtFiveHour: 97 }), 97)
+    assert.equal(pausePct('seven_day', { pauseAt: 80, pauseAtFiveHour: 97 }), 80)
   })
-  it('off, or a window already reset, never fires', () => {
-    assert.equal(pauseDue([{ kind: 'five_hour', percentUsed: 100, resetsAt: iso(2) }], null, resetMs, now), undefined)
-    assert.equal(pauseDue([{ kind: 'five_hour', percentUsed: 100, resetsAt: iso(-1) }], 99, resetMs, now), undefined)
+  it('one % saved for both before the split: the default 99 gives 95, a lower one still holds both', () => {
+    assert.equal(pausePct('five_hour', { pauseAt: 99 }), 95)
+    assert.equal(pausePct('five_hour', { pauseAt: 80 }), 80)
+  })
+  it('pauseAt null is off for both', () => {
+    for (const kind of ['five_hour', 'seven_day']) assert.equal(pausePct(kind, { pauseAt: null, pauseAtFiveHour: 95 }), null)
   })
 })
 
-describe('fiveHourAt', () => {
-  const many = (n: number, model?: string) => Array<string | undefined>(n).fill(model)
-  it('drops with the number of agents, and faster for a dearer model', () => {
-    const at = (n: number, model: string) => fiveHourAt(99, many(n, model), 2)
-    assert.deepEqual([1, 5, 10, 20].map(n => at(n, 'claude-opus-5-6')), [99, 99, 98, 96])
-    assert.deepEqual([1, 5, 10, 20].map(n => at(n, 'claude-fable-5-2')), [99, 98, 97, 94])
-    assert.deepEqual([1, 5, 10, 20].map(n => at(n, 'claude-sonnet-5-6')), [99, 99, 99, 98])
-    assert.deepEqual([1, 5, 10, 20].map(n => at(n, 'claude-haiku-5-5')), [99, 99, 99, 99])
+describe('pauseDue', () => {
+  const now = Date.UTC(2026, 10, 7, 12)
+  const iso = (h: number) => new Date(now + h * 3_600_000).toISOString()
+  const due = (five: number, week: number, limits = {}) => pauseDue([{ kind: 'five_hour', percentUsed: five, resetsAt: iso(2) }, { kind: 'seven_day', percentUsed: week, resetsAt: iso(30) }], limits, resetMs, now)
+  it('fires at each window\'s own %, not just under it', () => {
+    assert.equal(due(94.9, 98.9), undefined)
+    assert.deepEqual(due(95, 98.9), { kind: 'five_hour', percent: 95, resetsAt: now + 2 * 3_600_000 })
+    assert.deepEqual(due(94.9, 99), { kind: 'seven_day', percent: 99, resetsAt: now + 30 * 3_600_000 })
+    assert.equal(due(89, 69, { pauseAt: 70, pauseAtFiveHour: 90 }), undefined)
+    assert.equal(due(90, 69, { pauseAt: 70, pauseAtFiveHour: 90 })?.kind, 'five_hour')
+    assert.equal(due(89, 70, { pauseAt: 70, pauseAtFiveHour: 90 })?.kind, 'seven_day')
   })
-  // What each pause or limit hit since Nov 24 went on to spend, from the transcripts: [Opus threads, Sonnet threads, dollars a percent, % spent after].
-  it('would have left room for the spend after every real pause', () => {
-    for (const [opus, sonnet, usd, spent] of [[1, 1, 1.14, 0.56], [6, 0, 1.15, 1.41], [32, 0, 1.14, 3.66], [5, 8, 1.15, 2.39], [4, 1, 1.17, 1.68], [4, 0, 1.17, 0.41], [3, 0, 2.19, 0.55]] as const) {
-      const at = fiveHourAt(99, [...many(opus, 'claude-opus-5-5'), ...many(sonnet, 'claude-sonnet-5-5')], usd)!
-      assert.ok(at + spent <= 100, `${opus} Opus, ${sonnet} Sonnet: paused at ${at}, spent ${spent} more`)
-    }
+  it('both full: the latest reset, which frees everything', () => {
+    assert.equal(due(99, 100)?.kind, 'seven_day')
   })
-  it('never over the set %, never under 90, off stays off', () => {
-    assert.equal(fiveHourAt(95, [], 2), 95)
-    assert.equal(fiveHourAt(99, many(200, 'claude-fable-5-2'), 1), 90)
-    assert.equal(fiveHourAt(80, many(200, 'claude-fable-5-2'), 1), 80)
-    assert.equal(fiveHourAt(null, many(5, 'claude-opus-5-6'), 2), null)
-  })
-  it('one chat still pauses at the set % when most of the spend came from elsewhere', () => {
-    assert.equal(fiveHourAt(99, ['claude-opus-5-6'], 0.04), 99)
-  })
-  it('counts an unknown model as Opus and an unknown rate as a dollar a percent', () => {
-    assert.equal(fiveHourAt(99, many(8), undefined), fiveHourAt(99, many(8, 'opus'), 1))
+  it('off, or a window already reset, never fires', () => {
+    assert.equal(due(100, 100, { pauseAt: null, pauseAtFiveHour: 95 }), undefined)
+    assert.equal(pauseDue([{ kind: 'five_hour', percentUsed: 100, resetsAt: iso(-1) }], {}, resetMs, now), undefined)
   })
 })
 

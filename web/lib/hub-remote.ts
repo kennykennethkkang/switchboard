@@ -3,15 +3,18 @@
  * (app/src/hub-proxy.ts), which adds the window's token. Used by use-hub.ts.
  */
 import type { HubState } from './hub-types'
-import { applyDelta } from './hub-share'
+import { applyDelta, type Delta } from './hub-share'
 import type { HubCommand } from './vscode-bridge'
 
+// Past the proxy's own 15 s. A phone waking up can hold a dead request that never ends.
+const GIVE_UP_MS = 20_000
 const HEADERS = { 'X-Switchboard': '1', 'Content-Type': 'application/json' }
 
 /** What the page says while it cannot reach the hub; status undefined: no answer at all. */
 export const downReason = (status: number | undefined) =>
   status === 401 || status === 403 ? 'This device is signed out. Scan the QR code or type the code from the Switchboard panel again.'
   : status === undefined ? 'Cannot reach the Mac. Check Wi-Fi or Tailscale.'
+  : status === 504 ? 'The Mac is slow to answer.'
   : 'No editor window with Switchboard is open on the Mac.'
 
 // The proxy answers 304 when the state has not changed since this ETag; no-store keeps the browser cache out of it.
@@ -23,14 +26,14 @@ export async function fetchHubWhy(f: typeof fetch = fetch): Promise<{ hub: HubSt
   try {
     // The base this request names; a poll and a post-command fetch can overlap and answer out of order.
     const base = last
-    const r = await f('/hub/state', { headers: { ...HEADERS, ...(base ? { 'If-None-Match': base.etag, 'X-Base': base.etag } : {}) }, cache: 'no-store' })
+    const r = await f('/hub/state', { headers: { ...HEADERS, ...(base ? { 'If-None-Match': base.etag, 'X-Base': base.etag, 'X-Patch': '1' } : {}) }, cache: 'no-store', signal: AbortSignal.timeout(GIVE_UP_MS) })
     if (r.status === 304 && base) return { hub: base.hub }
     if (!r.ok) return { hub: null, why: downReason(r.status), ...(r.status === 404 ? { noHub: true as const } : {}) }
     const body = (await r.json()) as unknown
     // X-Delta: only the fields that changed since the state this page named; the rest keep their objects.
     // A delta only fits its own base: if another reply moved `last` meanwhile, drop it and ask for the whole state.
     if (r.headers.get('X-Delta') && (!base || last !== base)) { last = undefined; return fetchHubWhy(f) }
-    const hub = r.headers.get('X-Delta') && base ? applyDelta(base.hub, body as { set: Record<string, unknown>; del: string[] }) : (body as HubState)
+    const hub = r.headers.get('X-Delta') && base ? applyDelta(base.hub, body as Delta) : (body as HubState)
     const etag = r.headers.get('ETag')
     last = etag ? { etag, hub } : undefined
     return { hub }
@@ -55,12 +58,14 @@ export const fetchHub = async (f: typeof fetch = fetch) => (await fetchHubWhy(f)
 
 /** Undefined when the command ran; otherwise why not, from the hub's own reply where it gave one. */
 export async function postCommand(c: HubCommand, f: typeof fetch = fetch): Promise<string | undefined> {
+  const at = Date.now()
   try {
     const r = await f('/hub/command', { method: 'POST', headers: HEADERS, body: JSON.stringify(c) })
     if (r.ok) return undefined
     return (await r.text().catch(() => '')).trim().slice(0, 200) || `the hub answered ${r.status}`
   } catch {
-    return 'could not reach the hub'
+    // A phone that sleeps loses the answer, and the chat starts all the same.
+    return c.type === 'hub-new-chat' && Date.now() - at > 1000 ? 'the answer was lost, so look in Chats before you start it again' : 'could not reach the hub'
   }
 }
 

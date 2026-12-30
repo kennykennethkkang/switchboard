@@ -3,6 +3,7 @@ import * as os from 'os'
 import * as path from 'path'
 import { git } from './git'
 import { runMissing } from './test-run'
+import { replaceFile } from '../fs-utils'
 import type { Project, TestLab, TestLabRun, TestPlan, TestProfile, TestTool } from './types'
 import { agreement, clampProfile, isObj, isTestProfile, KINDS, lessons, plan, preset, TOOLS } from './test-plan'
 export { agreement, clampProfile, isTestProfile, lessons, plan, preset } from './test-plan'
@@ -26,7 +27,7 @@ const writeAtomic = (file: string, value: unknown) => {
   fs.mkdirSync(path.dirname(file), { recursive: true })
   const tmp = `${file}.${process.pid}.tmp`
   fs.writeFileSync(tmp, `${JSON.stringify(value, null, 2)}\n`)
-  fs.renameSync(tmp, file)
+  replaceFile(tmp, file)
 }
 const storedOf = (dir: string): Stored => {
   try {

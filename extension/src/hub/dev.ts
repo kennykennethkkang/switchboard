@@ -167,12 +167,16 @@ export async function readScreenElsewhere(session: string, wins: Win[], ms = 200
   return all.find(s => typeof s?.text === 'string')
 }
 
-/** Runs a hub-* command in another window, as its panel would; false when it did not take it.
- * A refusal with a reason was shown there, and a slow answer is still running there: both count as taken, or it would run twice. */
-export async function postCommand(w: Win, command: { type: string }, ms = 2000, panel = () => keptSecret(PANEL_SECRET)): Promise<boolean> {
+/** How long a new chat may take to answer: under the page's 90 s start note (started-note.tsx) and the app's COMMAND_MS (hub-proxy.ts).
+ * A refusal after that shows on the Mac only. */
+export const NEW_CHAT_MS = 85_000
+
+/** Runs a hub-* command in another window, as its panel would. False: it did not take it. A string: it took it and refused, and why.
+ * A slow answer is still running there and counts as taken, or it would run twice. A new chat answers once it is made, so it gets longer. */
+export async function postCommand(w: Win, command: { type: string }, ms = command.type === 'hub-new-chat' ? NEW_CHAT_MS : 2000, panel = () => keptSecret(PANEL_SECRET)): Promise<boolean | string> {
   try {
     const r = await postLocal(w.port, '/hub/command', command, ms, { 'x-switchboard-token': panel() })
-    return r.ok || (r.status === 400 && !!r.text)
+    return r.ok || (r.status === 400 && r.text) || false
   } catch (err) { return (err as Error).name === 'TimeoutError' }
 }
 
@@ -202,15 +206,16 @@ function reloading(dir: string): string[] {
 }
 
 /** Runs the command in the window that holds the folder (devHome), waiting up to 20s for one that is mid-reload.
- * False when this window holds it, none does, or it never took it. */
-export async function sendHome(folder: string, command: { type: string }, self = process.pid, dir = DIR, every = 500, waitMs = 0): Promise<boolean> {
+ * False when this window holds it, none does, or it never took it; a string when that window refused it. */
+export async function sendHome(folder: string, command: { type: string }, self = process.pid, dir = DIR, every = 500, waitMs = 0): Promise<boolean | string> {
   // waitMs: a window just asked to open the folder; wait that long for it to list itself.
   // A window on a parent folder (all of ~/Documents/GitHub) would take it first, so only the folder's own window counts then.
   const until = Date.now() + waitMs
   for (;;) {
     const wins = readWindows(dir).filter(w => !waitMs || samePath(w.workspace, folder))
     const home = devHome(wins, folder, self)
-    if (home && await postCommand(home, command)) return true
+    const sent = home && await postCommand(home, command)
+    if (sent) return sent
     if (!home && wins.some(w => inside(w.workspace, folder))) return false
     if (!reloading(dir).some(ws => inside(ws, folder)) && Date.now() >= until) return false
     await new Promise(r => setTimeout(r, every))

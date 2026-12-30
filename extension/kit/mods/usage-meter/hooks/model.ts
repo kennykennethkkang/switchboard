@@ -236,6 +236,7 @@ export function spawnModel(base: string | undefined, role: string, brief: string
 // Claude Code's own layout: the project root with every non-alphanumeric as '-'.
 export const projectDir = (home: string, root: string) => `${home}/.claude/projects/${root.replace(/[^a-zA-Z0-9]/g, '-')}`
 export const memoryDir = (home: string, root: string) => `${projectDir(home, root)}/memory`
+const repoOf = (root: string) => root.replace(/\/\.claude\/worktrees\/[^/]+(?:\/.*)?$/, '')
 export const dayOf = (ms: number) => new Date(ms).toISOString().slice(0, 10)
 export const escalationNote = (learned: Learned[]) => [
   '---', 'name: Model escalations', 'description: Roles the smart switch raised a model step after three redesign rounds, and which model fixed them', 'metadata:', '  type: project', '---', '',
@@ -269,8 +270,10 @@ export async function endRun($: EngineInterface, agentId: string, answer: string
   // Smart select: the escalation is the final for this spawn's model pick.
   const raised = out.learned.find(l => l.project === project && l.role === r.role && l.at === now && !l.resolvedBy)
   if (raised && a.smartKey) await appendRows($, [finalRow({ at: now, session: await $.session.id(), kind: 'model', key: a.smartKey, final: raised.to })]).catch(() => undefined)
-  const dir = memoryDir(await homeDir($), await rootOf($).catch(() => project))
-  await $.fs.write(`${dir}/model-escalations.md`, escalationNote(out.learned.filter(l => l.project === project)))
+  const root = repoOf(await rootOf($).catch(() => project))
+  const dir = memoryDir(await homeDir($), root)
+  const rows = out.learned.filter(l => l.project === project || repoOf(l.project) === root)
+  await $.fs.write(`${dir}/model-escalations.md`, escalationNote(rows))
   const index = String(await $.fs.read(`${dir}/MEMORY.md`).catch(() => ''))
   if (!index.includes('(model-escalations.md)')) await $.fs.write(`${dir}/MEMORY.md`, `${index}${index && !index.endsWith('\n') ? '\n' : ''}${MEMORY_LINE}\n`)
 }

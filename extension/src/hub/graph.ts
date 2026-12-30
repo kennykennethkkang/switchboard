@@ -216,12 +216,13 @@ export function buildGraph(state: HubState, memories: MemoryFile[], rules: RuleF
     else for (const n of [...nodes.values()]) if (n.kind === 'project') edges.push({ source: id, target: n.id, kind: 'in' })
   }
   const live = parsed.filter(p => !p.f.archived)
+  const generated = new Set(live.filter(p => p.f.file === 'model-escalations.md').map(p => p.id))
   const invalid = live.filter(({ m }) => !m.description || !m.typed).map(p => p.id)
   const age = ({ f, m }: typeof live[number]) => now - (m.modified ? Date.parse(m.modified) : f.mtime ?? NaN)
   const stale = live.filter(p => p.m.type === 'project' && age(p) > STALE_MS).map(p => p.id)
   const unproven = live.filter(p => p.m.unproven && age(p) > UNPROVEN_MS).map(p => p.id)
   const once = [...new Map(edges.map(e => [`${e.source}\n${e.kind}\n${e.target}`, e])).values()]
-  return { nodes: [...nodes.values()], edges: once, health: { ...lint(nodes, once, claims, archived), invalid, stale, unproven } }
+  return { nodes: [...nodes.values()], edges: once, health: { ...lint(nodes, once, claims, archived, generated), invalid, stale, unproven } }
 }
 
 /** Groups of notes that supersede each other in a circle, ids sorted, groups by first id. */
@@ -235,7 +236,7 @@ function loops(edges: GraphEdge[], archived: Set<string>): string[][] {
   return out.sort((a, b) => a[0].localeCompare(b[0]))
 }
 
-function lint(nodes: Map<string, GraphNode>, edges: GraphEdge[], claims: Map<string, Set<string>>, archived: Set<string>): Omit<GraphHealth, 'invalid' | 'stale' | 'unproven'> {
+function lint(nodes: Map<string, GraphNode>, edges: GraphEdge[], claims: Map<string, Set<string>>, archived: Set<string>, generated: Set<string>): Omit<GraphHealth, 'invalid' | 'stale' | 'unproven'> {
   const linked = new Set(edges.filter(e => KNOWS.has(e.kind)).flatMap(e => [e.source, e.target]))
   // A pair once, whichever side says it.
   const pairs = new Map<string, [string, string]>()
@@ -244,7 +245,7 @@ function lint(nodes: Map<string, GraphNode>, edges: GraphEdge[], claims: Map<str
   const ns = [...nodes.values()].filter(n => !archived.has(n.id))
   return {
     dangling: ns.filter(n => n.missing).map(n => n.id),
-    orphans: ns.filter(n => (n.kind === 'memory' || n.kind === 'wiki') && !linked.has(n.id)).map(n => n.id),
+    orphans: ns.filter(n => (n.kind === 'memory' || n.kind === 'wiki') && !generated.has(n.id) && !linked.has(n.id)).map(n => n.id),
     duplicates: [...claims].filter(([, ids]) => ids.size > 1).map(([k]) => redact(k.slice(k.indexOf('\n') + 1))),
     contradictions: [...pairs.values()],
     superseded: ns.filter(n => n.superseded).map(n => n.id),

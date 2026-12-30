@@ -17,6 +17,7 @@ const QUIET_MS = 30 * 60_000
 const CLOSE_MS = 5000
 // Hook copies reach every window within milliseconds; a resume comes after the job ended.
 const CLAIM_MS = 10_000
+const HOLDER_MS = 2000
 const CLAIMS = path.join(os.homedir(), '.claude', 'switchboard', 'codex-job-claims.json')
 const roles = new Set(['engineer-codex', 'qa-codex'])
 const jobs = new Map<string, Job>()
@@ -105,11 +106,6 @@ export function jobLines(rawLine: string, cwd?: string): string[] {
   return []
 }
 
-/** The window that holds the lead chat opens the tab; with no row anywhere, the window the hook reached first. */
-export function shouldOpenCodexJob(found: boolean, takes: boolean, mirror: boolean): boolean {
-  return found ? takes : !mirror
-}
-
 /** One message to codex-screen.py: a type byte, the body length, the body. */
 function screenFrame(kind: 'i' | 'r', body: Buffer): Buffer {
   const head = Buffer.alloc(5)
@@ -125,7 +121,7 @@ const sizeFrame = (d: { columns: number; rows: number }) => {
   return screenFrame('r', body)
 }
 
-/** Two windows on one folder can both take the lead chat: the first to claim the run opens its tab. */
+/** Every window hears of a run: the first to claim it opens its tab. */
 export function claimCodexJob(file: string, run: string, now = Date.now()): boolean {
   return withLock(`${file}.lock`, () => {
     const held = Object.entries(record(readJsonOr(file, {}))).filter(([, at]) => now - Number(at) < CLAIM_MS)
@@ -133,6 +129,12 @@ export function claimCodexJob(file: string, run: string, now = Date.now()): bool
     try { writeJsonAtomic(file, Object.fromEntries([...held, [run, now]])) } catch { /* open it anyway */ }
     return true
   })
+}
+
+/** The window with the lead chat's terminal claims first and the others wait; with no terminal anywhere, one of them opens the tab. */
+export async function winCodexJob(holds: Promise<boolean>, claim: () => boolean, waitMs = HOLDER_MS): Promise<boolean> {
+  if (!await holds.catch(() => false)) await new Promise(done => setTimeout(done, waitMs))
+  return claim()
 }
 
 function closeJob(job: Job): void {
@@ -191,20 +193,20 @@ function read(job: Job, cwd?: string): void {
   }
 }
 
-function start(payload: Record<string, unknown>, mirror: boolean): void {
+async function start(payload: Record<string, unknown>): Promise<void> {
   const run = String(payload.codex_run ?? ''), chatId = String(payload.session_id ?? '')
   const role = String(payload.role_run ?? ''), file = String(payload.transcript_path ?? '')
   const screen = typeof payload.role_screen === 'string' && path.isAbsolute(payload.role_screen) ? payload.role_screen : undefined
   if (!run || !chatId || !file || !roles.has(role)) return
   // codex exec resume: the same rollout keeps its tab, even one about to close; a new screen gets a new tab.
   const old = jobs.get(run)
-  if (old?.file === file && !screen && !old.screen) { clearTimeout(old.close); old.close = undefined; touch(old); return }
+  if (old?.file === file && !screen && !old.screen) { claimCodexJob(CLAIMS, run); clearTimeout(old.close); old.close = undefined; touch(old); return }
   if (old) closeJob(old)
 
   const vscode = require('vscode') as typeof import('vscode')
-  const hub = require('./hub-service').hub as { get(): { chats: Array<{ sessionId: string; name?: string; takes?: boolean }> } }
+  const hub = require('./hub-service').hub as { get(): { chats: Array<{ sessionId: string; name?: string }> }; holds?: (sessionId: string) => Promise<boolean> }
   const chat = hub.get().chats.find(row => row.sessionId === chatId)
-  if (!shouldOpenCodexJob(!!chat, !!chat?.takes, mirror) || !claimCodexJob(CLAIMS, run)) return
+  if (!await winCodexJob(hub.holds?.(chatId) ?? Promise.resolve(false), () => claimCodexJob(CLAIMS, run))) return
   const output = new vscode.EventEmitter<string>()
   // Not "Codex: ": that prefix marks a chat terminal (terminal-tags CHAT_PREFIX).
   const title = `Codex ${role.replace(/-codex$/, '')} · ${(chat?.name ?? chatId).slice(0, 30)}`
@@ -240,10 +242,10 @@ function start(payload: Record<string, unknown>, mirror: boolean): void {
 }
 
 /** Open and update one terminal for each Codex role run. */
-export function codexJobHook(payload: Record<string, unknown>, mirror: boolean): void {
+export async function codexJobHook(payload: Record<string, unknown>): Promise<void> {
   const event = String(payload.hook_event_name ?? '')
   const run = String(payload.codex_run ?? '')
-  if (event === 'SessionStart') return start(payload, mirror)
+  if (event === 'SessionStart') return start(payload)
   const job = jobs.get(run)
   if (!job) return
   touch(job)

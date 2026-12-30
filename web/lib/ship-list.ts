@@ -31,6 +31,14 @@ export function shipPick(ship: ShipRepo[], rows: { ready: ShipRepo[]; clean: Shi
   return shown(shipOf(ship, picked)) ?? (own && hasWork(own.repo) ? { repo: own.repo } : first && { repo: first })
 }
 
+/** What Autopilot's Own branch switch means for this repo; main: its row on Ship, none before Ship has read it. */
+export function ownBranchText(on: boolean, main?: Pick<ShipRepo, 'branch' | 'auto' | 'files'>): string {
+  const branch = main?.branch ?? 'your branch'
+  if (!on) return `Works right on ${branch}, beside your other chats.`
+  const lands = main?.auto === false ? `Nothing reaches ${branch} until you press Merge.` : `It merges into ${branch} by itself once the chat ends and the checks pass.`
+  return main?.files ? `${lands} It starts from the last commit, without the ${plural(main.files, 'changed file')} in the project.` : lands
+}
+
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`
 /** "3 files · 2 to push" */
 export const repoLine = (r: ShipRepo) => [r.files ? plural(r.files, 'file') : '', r.ahead ? `${r.ahead} to push` : ''].filter(Boolean).join(' · ') || (r.trees.length ? `No changes on main, ${plural(r.trees.length, 'worktree')}` : 'Nothing to ship')

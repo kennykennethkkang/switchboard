@@ -1,0 +1,21 @@
+/* A Plan item's form (plf-), shared by the add box, Edit and Start. */
+.plf-text { display: block; box-sizing: border-box; min-height: 32px; max-height: min(40vh, 320px); padding: 6px 10px; line-height: 1.45; resize: none; overflow-y: auto; overflow-wrap: anywhere; }
+.plf-note { margin: 0; font: 400 12px/1.4 var(--hub-sans); color: var(--hub-mute); }
+.plf-note[data-bad] { color: var(--hub-red); }
+.plf-opts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; font: 400 13px/1.45 var(--hub-sans); }
+.plf-opts .cv-seg, .plx-pop .cv-seg { flex-wrap: wrap; }
+.plf-checks { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; min-width: 0; }
+.plf-checks > label { color: var(--hub-mute); }
+.plf-row { display: grid; gap: 8px; justify-items: start; min-width: 0; }
+.tdx-pop.plf-pop { width: min(380px, calc(100vw - 32px)); outline: none; }
+/* The buttons wrap to the row's left here, so the popover opens from that side. */
+@media (min-width: 721px) and (min-height: 521px) { @container (max-width: 640px) { .tdx-row .tdx-pop.plf-pop { left: 0; right: auto; } } }
+/* The bars under the page cover its last 60px. */
+.plf-pop, .plx-pop, .pwn-pop { scroll-margin-block: 12px 60px; }
+.tdx-pop[data-up] { top: auto; bottom: calc(100% + 6px); }
+/* A sheet on a phone, upright or on its side, never taller than the screen. */
+@media (max-width: 720px), (max-height: 520px) { .tdx-pop.plf-pop, .tdx-pop.plx-pop, .tdx-pop.pwn-pop { position: fixed; inset: auto calc(12px + env(safe-area-inset-right)) calc(84px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left)); width: auto; margin: 0; max-height: calc(100dvh - 120px); overflow-y: auto; } }
+/* Labels share one column with the model selects. */
+.plf-opts .aip-select > label { width: 52px; }
+.plf-opts [role='group'][aria-label='Model and effort'] { width: 100%; }
+@media (pointer: coarse) { .plf-text { min-height: 44px; font-size: 16px; padding-block: 10px; } }

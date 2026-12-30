@@ -89,7 +89,7 @@ function bundleMods() {
   }
   fs.rmSync(MODS_OUT, { recursive: true, force: true })
   for (const dir of ['.claude-plugin', ...MODS]) {
-    fs.cpSync(path.join(root, dir), path.join(MODS_OUT, dir), { recursive: true, filter: src => !/[\\/](tests|node_modules)$|\.DS_Store$/.test(src) })
+    fs.cpSync(path.join(root, dir), path.join(MODS_OUT, dir), { recursive: true, filter: src => !/[\\/](tests|node_modules|\.claude-plugin[\\/]types)$|\.DS_Store$/.test(src) })
   }
   for (const f of fs.readdirSync(MODS_OUT, { recursive: true })) {
     const p = path.join(MODS_OUT, f)

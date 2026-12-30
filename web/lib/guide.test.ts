@@ -26,6 +26,6 @@ test('every target class and aria-label is still in web/components', () => {
   for (const s of GUIDE) {
     const sels = s.open ? `${s.target}, ${s.open[0]}` : s.target
     for (const [, c] of sels.matchAll(/\.([a-z][\w-]*)/gi)) assert.match(src, new RegExp(`(?<![\\w-])${c}(?![\\w-])`), `${s.id}: class ${c} is gone`)
-    for (const [, l] of sels.matchAll(/aria-label="([^"]+)"/g)) assert.ok(src.includes(`aria-label="${l}"`), `${s.id}: aria-label "${l}" is gone`)
+    for (const [, l] of sels.matchAll(/aria-label="([^"]+)"/g)) assert.match(src, new RegExp(`(aria-|<(Pick|Switch) )label="${l}"`), `${s.id}: aria-label "${l}" is gone`)
   }
 })

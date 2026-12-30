@@ -117,7 +117,7 @@ describe('todo merge', () => {
 
   it('edits, removes with a tombstone and starts', () => {
     let d = addTodo(emptyDoc(), '  Ship the\nthing  ', 10, 'aa')
-    assert.deepEqual(d.todo, [{ id: 'aa', text: 'Ship the thing', at: 10 }])
+    assert.deepEqual(d.todo, [{ id: 'aa', text: 'Ship the thing', body: 'Ship the\nthing', at: 10 }])
     d = startTodo(editTodo(d, 'aa', 'Ship it', 11), 'aa', 'sess', 12)
     assert.deepEqual(d.todo, [{ id: 'aa', text: 'Ship it', at: 12, chat: 'sess', host: hostId() }])
     d = removeItem(d, 'aa', 13)
@@ -551,10 +551,11 @@ describe('todo end', () => {
       try {
         execFileSync('git', ['init', '-q', repo])
         const q = { ...p, sessionId: 'held1', cwd: repo }, folder = projectOf(repo)
-        // A local model's chat asks no other AI.
-        const row = (live: boolean) => [{ sessionId: 'held1', ai: 'codex', nemotron: 'local:nemotron-3.5-bolt:e2b', cwd: repo, live }] as never
+        // A local model's chat asks no other AI. Listed in /p: the hub drops chats in a temp folder, and this one would then ask the real Claude.
+        const row = (live: boolean) => [{ sessionId: 'held1', ai: 'codex', nemotron: 'local:nemotron-3.5-bolt:e2b', cwd: '/p', live }] as never
         const tray = () => hub.get().todos?.[folder]?.suggested?.map(l => l.text)
         hub.set({ chats: row(false) })
+        assert.equal(await askFor('held1')('Goal', 1), '')
         hub.retryIds = () => ['held1']
         const store = await storeFor(repo)
         await updateDoc(store, d => startTodo(addTodo(d, 'Goal', 1, 'g1'), 'g1', 'held1', 2))

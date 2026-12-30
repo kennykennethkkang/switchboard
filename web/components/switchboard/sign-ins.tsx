@@ -9,6 +9,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode 
 import type { ApiKey, AwsProfile, ChatRow, ChromeProfile, ContainerLogin, HubState, WebApp, WebLogin } from '@/lib/hub-types'
 import { KEY_STEP, aiChoices } from '@/lib/main-ai'
 import { editorName } from '@/lib/editor'
+import { onMac } from '@/lib/mac-only'
 import { vscodeBridge, type HubCommand } from '@/lib/vscode-bridge'
 import { projectName } from '@/lib/archive'
 import { focusBack } from '@/lib/focus-back'
@@ -781,8 +782,13 @@ export const showNvidiaKey = (hub: HubState) => {
 /** Accounts, inside Settings. problem: the standalone app's last refused command. simple: the AI sign-ins and Nemotron's key only. */
 export function SignIns({ hub, send, problem = null, simple }: { hub: HubState; send: Send; problem?: Problem; simple?: boolean }) {
   const nvidia = hub.signIns?.keys?.find(k => k.name === 'NVIDIA_API_KEY')
+  // Read after mount, so the server's markup matches.
+  const [away, setAway] = useState(false)
+  useEffect(() => setAway(!vscodeBridge?.isVSCode && !onMac()), [])
+  const note = away && <p className="si-help">You can look from here. Keys and sign-ins change only at the Mac.</p>
   if (simple) return (
     <div className="si">
+      {note}
       <NeedsSignIn hub={hub} send={send} />
       <Ais hub={hub} send={send} />
       {nvidia && <ul role="list" className="si-list"><KeyRow k={nvidia} send={send} /></ul>}
@@ -791,6 +797,7 @@ export function SignIns({ hub, send, problem = null, simple }: { hub: HubState; 
   )
   return (
     <div className="si">
+      {note}
       <NeedsSignIn hub={hub} send={send} />
       <ThisProject hub={hub} send={send} />
       <Ais hub={hub} send={send} />

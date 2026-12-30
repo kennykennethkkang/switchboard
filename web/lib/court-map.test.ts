@@ -545,6 +545,9 @@ test('council summary counts only AIs that have chats, pluralized', () => {
   assert.equal(courtSummary(buildCourt(h)), '1 AI · 1 chat · 1 agent')
   const two = hub({ chats: [chat('a'), { ...chat('b'), ai: 'codex' }], progress: [prog({ sessionId: 'a', roles: [] }), prog({ sessionId: 'b', roles: [] })] })
   assert.match(courtSummary(buildCourt(two)), /^2 AI · 2 chats/)
+  const macLoad = (busy: number): HubState['macLoad'] => ({ at: NOW, cores: 8, ram: 1, busy, load: 9, by: {}, chats: {}, names: {}, jobs: [], past: [], hour: [] })
+  assert.equal(courtSummary(buildCourt({ ...h, macLoad: macLoad(7.8) })), '1 AI · 1 chat · 1 agent · flat out')
+  assert.equal(courtSummary(buildCourt({ ...h, macLoad: macLoad(2) })), '1 AI · 1 chat · 1 agent')
 })
 
 test('Advanced mode: the yard and lead show the stage line, a raised role desk its model', () => {

@@ -1,12 +1,12 @@
 /** Approve: the done-check read, the chat's own Approve answer, temp folders and which terminals close. */
 import './temp-home'
-import { describe, it } from 'node:test'
+import { after, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
-import { approvalBlock, APPROVE_OPTIONS, APPROVE_QUESTION, closingPick, approvedFields, closeApproved, closeApprovedRetry, idleResearch, RESEARCH_IDLE_MS, staysOpenOnApprove, LIVE_SUB_MS, ourTerminal, readDoneCheck, stampedChats } from '../src/hub/approve'
+import { approvalBlock, APPROVE_OPTIONS, APPROVE_QUESTION, closingPick, approvedFields, closeApproved, closeApprovedRetry, idleApproved, idleResearch, RESEARCH_IDLE_MS, staysOpenOnApprove, LIVE_SUB_MS, ourTerminal, readDoneCheck, stampedChats, typedSince } from '../src/hub/approve'
 import { RESEARCH_ROOT } from '../src/hub/research'
 import { isTempDir } from '../src/hub/temp'
 import { HubService } from '../src/hub/hub-service'
@@ -406,6 +406,76 @@ describe('strings the hub parses are in the kit rules', () => {
   it('names the standup sections and the commit message headings', () => {
     for (const s of ['For you', 'Commit message:', 'Commit message (<folder name exactly as on disk>):']) assert.ok(rules.includes(s), s)
     assert.match(rules, /standup: done, for you, left, risks/i)
+  })
+})
+
+describe('idleApproved', () => {
+  const at = 10_000_000, now = at + RESEARCH_IDLE_MS
+  const row = (id: string, o: Record<string, unknown> = {}) => ({ pid: 1, sessionId: id, cwd: '/repo', status: 'idle', updatedAt: at, link: '', live: true, why: [], ...o })
+  const p = (id: string, o: Record<string, unknown> = {}) => ({ sessionId: id, cwd: '/repo', state: 'done', roles: [], tasks: [], startedAt: 0, at, ...o }) as unknown as ChatProgress
+  const list = (chats: ReturnType<typeof row>[], progress: ChatProgress[] = [], approvedAt = at, ours = true, typed = false) =>
+    idleApproved(chats, progress, chats.map(c => ({ sessionId: c.sessionId, approvedAt })), { ours: () => ours, typed: () => typed }, now)
+  it('closes an approved chat left idle past the wait, counted from the later of approval and last turn', () => {
+    assert.deepEqual(list([row('done'), row('lost')], [p('done')]), ['done', 'lost'])
+    assert.deepEqual(list([row('fresh', { updatedAt: at + 1 })]), [])
+    assert.deepEqual(list([row('justApproved', { updatedAt: 0 })], [], at + 1), [])
+  })
+  it('leaves chats that are not approved, not live, not idle, Codex, or in a terminal that is not ours', () => {
+    assert.deepEqual(idleApproved([row('open')], [], [], { ours: () => true, typed: () => false }, now), [])
+    assert.deepEqual(idleApproved([row('ended')], [], [{ sessionId: 'ended' }], { ours: () => true, typed: () => false }, now), [])
+    assert.deepEqual(list([row('gone', { live: false }), row('busy', { status: 'busy' }), row('shell', { status: 'shell' }), row('codex', { ai: 'codex' })]), [])
+    assert.deepEqual(list([row('user')], [], at, false), [])
+  })
+  it('leaves one with a job, a subagent job, an open question or work going on', () => {
+    const held = [p('job', { jobs: [{ id: 'b1' }] }), p('subJob', { subJobs: [{ id: 'b1' }] }), p('ask', { state: 'needs-you', ask: { kind: 'question' } }), p('text', { state: 'needs-you', question: 'Fix it?' }), p('work', { state: 'working' })]
+    assert.deepEqual(list(held.map(x => row(x.sessionId)), held), [])
+  })
+  it('leaves one opened again after approving', () => {
+    assert.deepEqual(list([row('reading', { openedAt: at - 5 }), row('left', { openedAt: at - 20 })], [], at - 10), ['left'])
+  })
+  it('leaves one Kenneth typed in after approving', () => {
+    assert.deepEqual(list([row('typed')], [p('typed')], at, true, true), [])
+  })
+})
+
+describe('typedSince', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'typed-since-')), file = path.join(dir, 't.jsonl')
+  const line = (type: string, s: number, content: string, kind?: string) => JSON.stringify({ type, uuid: String(s), timestamp: new Date(s * 1000).toISOString(), message: { content }, ...(kind ? { origin: { kind } } : {}) })
+  const wrote = (...lines: string[]) => fs.writeFileSync(file, [line('user', 1, 'Fix the header', 'human'), line('assistant', 2, 'Done.'), ...lines].join('\n') + '\n')
+  after(() => fs.rmSync(dir, { recursive: true, force: true }))
+  it('sees a prompt Kenneth typed after that time, not an older one', () => {
+    wrote(line('user', 3, 'Now the footer', 'human'))
+    assert.equal(typedSince(file, 2_500), true)
+    assert.equal(typedSince(file, 3_500), false)
+  })
+  it('sees one sent from the message box or while the chat worked', () => {
+    const at = new Date(3_000).toISOString(), asUser = { kind: 'plugin', name: 'usage-meter', asUser: true }
+    wrote(JSON.stringify({ type: 'user', uuid: 'b', timestamp: at, origin: asUser, message: { content: 'One more thing' } }))
+    assert.equal(typedSince(file, 2_500), true)
+    wrote(JSON.stringify({ type: 'attachment', uuid: 'q', timestamp: at, attachment: { type: 'queued_command', origin: asUser, prompt: 'One more thing' } }))
+    assert.equal(typedSince(file, 2_500), true)
+    wrote(JSON.stringify({ type: 'user', uuid: 'b', timestamp: at, origin: asUser, message: { content: 'Switchboard: usage limit reset. Carry on.' } }))
+    assert.equal(typedSince(file, 2_500), false)
+  })
+  it('counts a to-do item sent here and a typed command as new work', () => {
+    wrote(line('user', 3, 'Switchboard to-do, in this order:\n1. Fix the footer', 'human'))
+    assert.equal(typedSince(file, 2_500), true)
+    wrote(line('user', 3, '<command-name>/review</command-name>\n<command-args></command-args>'))
+    assert.equal(typedSince(file, 2_500), true)
+    wrote(line('user', 3, '<command-message>aar</command-message>\n<command-name>aar</command-name>'), line('user', 4, '<command-name>/exit</command-name>', 'plugin'))
+    assert.equal(typedSince(file, 2_500), false)
+  })
+  it('counts more work than the tail holds as typed, when all of it came after', () => {
+    wrote(line('user', 3, 'Now the footer', 'human'), ...Array.from({ length: 5 }, (_, i) => line('assistant', 4 + i, 'x'.repeat(1 << 20))))
+    assert.equal(typedSince(file, 2_500), true)
+    assert.equal(typedSince(file, 6_500), false)
+  })
+  it('ignores messages from other chats and from Switchboard itself', () => {
+    wrote(line('user', 3, 'Another Claude session sent a message: hi', 'peer'), line('user', 4, 'Switchboard: the server you waited on is up.', 'human'))
+    assert.equal(typedSince(file, 2_500), false)
+  })
+  it('counts a transcript it cannot find as typed, so the chat stays', () => {
+    assert.equal(typedSince(path.join(dir, 'none.jsonl'), 0), true)
   })
 })
 

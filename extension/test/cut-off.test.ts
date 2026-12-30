@@ -1,9 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import * as fs from 'node:fs'
+import fs from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
-import { cutOff, readOpen, waitingFolders } from '../src/hub/cut-off'
+import { tryLock } from '../src/fs-utils'
+import { claimReopen, cutOff, readOpen, waitingFolders } from '../src/hub/cut-off'
 import { HubService } from '../src/hub/hub-service'
 
 const MIN = 60_000, DAY = 24 * 60 * MIN
@@ -96,6 +97,40 @@ test('a chat found running, then closed, does not come back from a second window
   assert.equal(two.retrying(), false)
 }))
 
+test('a mark stands when the Mac stalls between two looks at the clock', t => boxed(dir => {
+  const real = Date.now, at = real() - 100
+  assert.equal(claimReopen(dir, 'a', at), true)
+  let looks = 0
+  t.mock.method(Date, 'now', () => real() + 1000 * looks++)
+  assert.equal(claimReopen(dir, 'a', at), false)
+})())
+
+test('an old mark that cannot be replaced is no other window\'s claim', { skip: process.platform === 'win32' || process.getuid?.() === 0 }, boxed(dir => {
+  const at = Date.now(), marks = path.join(dir, 'reopened'), mark = path.join(marks, 'a')
+  fs.mkdirSync(marks); fs.writeFileSync(mark, 'x'); fs.utimesSync(mark, 1, 1); fs.chmodSync(marks, 0o555)
+  try { assert.equal(claimReopen(dir, 'a', at), undefined) } finally { fs.chmodSync(marks, 0o755) }
+  assert.equal(claimReopen(dir, 'a', at), true)
+  assert.equal(claimReopen(dir, 'a', at), false)
+}))
+
+test('a taker that stalls leaves the lock with the one that came meanwhile', t => boxed(dir => {
+  const lock = path.join(dir, 'l'), move = fs.renameSync
+  fs.writeFileSync(lock, 'dead'); fs.utimesSync(lock, 1, 1)
+  let first = true
+  t.mock.method(fs, 'renameSync', (a: string, b: string) => { if (first) { first = false; fs.rmSync(lock); fs.writeFileSync(lock, 'other') } move(a, b) })
+  assert.equal(tryLock(lock, 60_000), undefined)
+  assert.equal(first, false)
+  assert.equal(fs.readFileSync(lock, 'utf8'), 'other')
+})())
+
+test('a disk that fills halfway leaves no mark', t => boxed(dir => {
+  const write = fs.writeFileSync
+  const m = t.mock.method(fs, 'writeFileSync', (f: string) => { write(f, ''); throw Object.assign(new Error('full'), { code: 'ENOSPC' }) })
+  assert.equal(claimReopen(dir, 'a', Date.now() - 1000), undefined)
+  m.mock.restore()
+  assert.equal(claimReopen(dir, 'a', Date.now() - 1000), true)
+})())
+
 test('a chat waits when its mark cannot be written', boxed(dir => {
   opened(dir).noteOpen([chats[0]])
   const h = opened(dir), later = Date.now() + 2 * MIN
@@ -131,6 +166,18 @@ test('the second try works on the real clock, however slow the mark was to write
     assert.equal(h.goneDue(() => false, row.due).length, 1)
   }
 }))
+
+test('a clock coarser than the file times, as on Windows, still gives the second try', t => boxed(dir => {
+  const real = Date.now
+  t.mock.method(Date, 'now', () => Math.floor(real() / 16) * 16)
+  for (let i = 0; i < 10; i++) {
+    const id = `c${i}`, file = path.join(dir, 'retries-w1.json')
+    fs.writeFileSync(file, JSON.stringify({ [id]: { due: 1, at: Date.now() - DAY, cwd: '/r/a', restarted: 'busy' } }))
+    const h = opened(dir)
+    assert.equal(h.goneDue(() => false).length, 1)
+    assert.equal(h.goneDue(() => false, JSON.parse(fs.readFileSync(file, 'utf8'))[id].due).length, 1)
+  }
+})())
 
 test('a chat resumed by hand and closed does not come back from a second window', boxed(dir => {
   const win = (n: string) => { const h = new HubService(); h.keepRetries(path.join(dir, `retries-${n}.json`)); return h }

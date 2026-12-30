@@ -1,6 +1,7 @@
 /**
  * The memory graph: frontmatter, [[links]] (dangling ones kept off the edges), redaction, and what links to what.
  */
+import './temp-home'
 import { describe, it } from 'node:test'
 import * as fs from 'fs'
 import * as os from 'os'
@@ -404,6 +405,13 @@ describe('the knowledge graph', () => {
     // "core" is graph-core's alias and switchboard's too; the name wins over neither, the first claim does.
     const b = buildGraph(state(), [note('a', '', 'see [[Core]] and [[SB]]'), ...mems.slice(2, 4)], [])
     assert.deepEqual(b.edges.filter(e => e.kind === 'link').map(e => e.target).sort(), [`memory:${dir}/graph-core`, `memory:${dir}/switchboard`])
+  })
+
+  it('keeps the generated model escalations note in the graph but out of orphans', () => {
+    const generated = { ...note('Model escalations'), file: 'model-escalations.md' }
+    const b = buildGraph(state(), [generated, note('lonely')], [])
+    assert.ok(b.nodes.some(n => n.label === 'Model escalations'))
+    assert.deepEqual(b.health.orphans, [`memory:${dir}/lonely`])
   })
 
   it('fills the node fields and the health report', () => {

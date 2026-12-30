@@ -23,7 +23,6 @@
 .tdx-row + .tdx-row { border-top: 1px solid var(--hub-hair); }
 .tdx-row[data-status='inbox'] { background: color-mix(in srgb, var(--hub-blue) 4%, transparent); }
 .tdx-row[data-wait='ok'] { background: var(--hub-yellow-soft); }
-.tdx-row[data-next] { background: var(--hub-elev); }
 .tdx-row[data-next] .tdx-title { font-weight: 600; }
 .tdx-row[data-decide]:focus-visible { outline: 2px solid var(--hub-blue); outline-offset: -2px; border-radius: 6px; }
 .tdx-row[aria-busy] { opacity: 0.6; }
@@ -36,38 +35,43 @@
 .tdx-title[aria-expanded='true'] .tdx-chev { transform: rotate(180deg); }
 @media (hover: hover) and (pointer: fine) { .tdx-title:hover .tdx-chev { opacity: 0.9; } }
 .tdx-meta { font: 400 12px/1.4 var(--hub-sans); color: var(--hub-ash); overflow-wrap: anywhere; }
+.tdx-why { font: 400 12px/1.4 var(--hub-sans); color: var(--hub-mute); overflow-wrap: anywhere; }
+.tdx-how { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; min-width: 0; font: 400 12px/1.4 var(--hub-sans); color: var(--hub-mute); }
 .tdx-proj { font: 500 11px/1.2 var(--hub-sans); color: var(--hub-mute); padding: 2px 7px; border-radius: 99px; box-shadow: inset 0 0 0 1px var(--hub-hair-strong); white-space: nowrap; }
 .tdx-tag { flex: none; padding: 3px 7px; border-radius: 4px; font: 500 11px/1.2 var(--hub-mono); letter-spacing: 0.4px; text-transform: uppercase; white-space: nowrap; color: var(--hub-mute); box-shadow: inset 0 0 0 1px var(--hub-hair-strong); }
-.tdx-tag[data-k='next'] { color: var(--hub-ink); box-shadow: inset 0 0 0 1.5px var(--hub-ink); }
-.tdx-tag[data-k='running'] { color: var(--hub-blue); background: var(--hub-blue-soft); box-shadow: none; }
 .tdx-tag[data-k='ok'], .tdx-tag[data-k='you'], .tdx-tag[data-k='paused'] { color: var(--hub-yellow); background: var(--hub-yellow-soft); box-shadow: none; }
-.tdx-tag[data-k='stopped'], .tdx-tag[data-k='blocked'] { color: var(--hub-red); background: var(--hub-red-soft); box-shadow: none; }
+.tdx-tag[data-k='blocked'] { color: var(--hub-red); background: var(--hub-red-soft); box-shadow: none; }
 .tdx-more { display: grid; gap: 6px; padding-top: 2px; }
 .tdx-full { margin: 0; font: 400 13px/1.5 var(--hub-sans); color: var(--hub-body); white-space: pre-wrap; overflow-wrap: anywhere; }
 .tdx-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; }
 .tdx-send { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 12px; font: 400 12px/1.4 var(--hub-sans); color: var(--hub-mute); }
 .tdx-snooze { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding-top: 4px; }
+.tdx-checks { display: grid; gap: 4px; margin: 4px 0 0; padding: 0; list-style: none; font: 400 13px/1.45 var(--hub-sans); color: var(--hub-body); overflow-wrap: anywhere; }
+.tdx-checks > li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; }
+.tdx-mark { display: grid; place-items: center; width: 16px; height: 19px; font: 600 12px/1 var(--hub-sans); color: var(--hub-yellow); }
+[data-state='met'] > .tdx-mark { color: var(--hub-green); }
+[data-state='unmet'] > .tdx-mark { color: var(--hub-red); }
+.tdx-checks > li:not([data-state]) > .tdx-mark::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--hub-ash); }
+.tdx-proofhow { display: block; font-size: 12px; color: var(--hub-mute); }
+.tdx-proof > summary { width: fit-content; cursor: pointer; padding: 2px 0; font: 400 12px/1.4 var(--hub-sans); color: var(--hub-green); }
+.tdx-proof > summary:focus-visible { outline: 2px solid var(--hub-blue); outline-offset: 2px; border-radius: 3px; }
+@media (pointer: coarse) { .tdx-proof > summary { min-height: 44px; box-sizing: border-box; padding: 13px 0; } }
 .tdx-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; margin-left: auto; }
-.tdx-acts .hub-btn { display: inline-flex; align-items: center; gap: 6px; }
+.tdx-acts .hub-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .tdx-acts kbd { font: 500 11px/1 var(--hub-mono); padding: 2px 5px; border-radius: 4px; background: var(--hub-elev); color: var(--hub-mute); box-shadow: inset 0 0 0 1px var(--hub-hair-strong); }
-@media (pointer: coarse) { .tdx-acts kbd { display: none; } .tdx-title { padding: 10px 0; min-height: 44px; box-sizing: border-box; } }
+@media (pointer: coarse) { .tdx-acts kbd { display: none; } }
+@media (pointer: coarse), (max-width: 760px) { .tdx-title { padding: 12px 0; min-height: 44px; box-sizing: border-box; } }
 .tdx-grip { flex: none; display: grid; place-items: center; width: 20px; height: 28px; margin: 0 -6px 0 -4px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--hub-stone, var(--hub-ash)); cursor: grab; touch-action: none; }
 .tdx-grip:hover { color: var(--hub-mute); }
 .tdx-grip:focus-visible { outline: 2px solid var(--hub-blue); outline-offset: 0; color: var(--hub-ink); }
 /* A mouse drags the grip; touch moves with Move up and Move down. */
 .tdx-moves { display: inline-flex; gap: 4px; }
 @media (pointer: fine) { .tdx-moves { display: none; } }
-@media not (pointer: fine) { .tdx-grip, .tdx-dragnote { display: none; } }
-.tdx-row[data-drag] { opacity: 0.5; }
-.tdx-row[data-drag] .tdx-grip { cursor: grabbing; }
-.tdx-row[data-over] { box-shadow: inset 0 2px 0 var(--hub-blue); }
+@media not (pointer: fine) { .tdx-grip { display: none; } }
 
-/* Edit: Save and Cancel are buttons, the keys are said out loud. */
+/* Edit: the add box inside the row, the keys said out loud. */
 .tdx-edit { flex: 1 1 220px; min-width: 0; display: grid; gap: 6px; }
-.tdx-edit > textarea { width: 100%; box-sizing: border-box; resize: vertical; line-height: 1.45; overflow-wrap: anywhere; }
 .tdx-hint { font: 400 12px/1.4 var(--hub-sans); color: var(--hub-ash); }
-.tdx-edit-acts { display: flex; gap: 8px; }
-@media (pointer: coarse) { .tdx-edit > textarea { font-size: 16px; } }
 
 /* Start: the press starts, the arrow picks the model. */
 .tdx-start { position: relative; display: inline-flex; }
@@ -78,18 +82,15 @@
 .tdx-pop { position: absolute; z-index: 30; right: 0; top: calc(100% + 6px); display: grid; gap: 12px; width: min(300px, calc(100vw - 32px)); box-sizing: border-box; padding: 12px; border-radius: 10px; border: 1px solid var(--hub-hair-strong); background: var(--hub-elev); box-shadow: var(--hub-shadow-pop); text-align: left; }
 .tdx-pop-acts { display: flex; gap: 8px; justify-content: flex-end; }
 @media (max-width: 720px) { .tdx-pop { position: fixed; left: 12px; right: 12px; top: auto; bottom: calc(84px + env(safe-area-inset-bottom)); width: auto; } }
-/* Phone: a linked cue reads as a link, not a tall empty box; the dot column gives its width back. */
-@media (max-width: 760px) and (pointer: coarse) {
-  .tdx-cue:has(> .tdx-cue-go) { padding-inline: 0; box-shadow: none; }
-  .tdx-dot { margin-inline: 2px 0; }
-}
+/* Touch: a linked cue reads as a link, not a tall empty box. Phone: the dot column gives its width back. */
+@media (pointer: coarse) { .tdx-cue:has(> .tdx-cue-go) { padding-inline: 0; box-shadow: none; } }
+@media (max-width: 760px) and (pointer: coarse) { .tdx-dot { margin-inline: 2px 0; } }
 @media (prefers-reduced-motion: no-preference) { .tdx-pop { animation: tdx-pop 140ms var(--hub-ease-out); } @keyframes tdx-pop { from { opacity: 0; transform: translateY(-4px); } } }
 
 /* Row cues: inline chips. */
 .tdx-cues { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; }
 .tdx-cue { display: inline-flex; align-items: center; max-width: 100%; padding: 2px 7px; border-radius: 4px; font: 500 11px/1.3 var(--hub-sans); color: var(--hub-mute); box-shadow: inset 0 0 0 1px var(--hub-hair-strong); overflow-wrap: anywhere; }
 .tdx-cue[data-k='waits'] { color: var(--hub-yellow); background: var(--hub-yellow-soft); box-shadow: none; }
-.tdx-cue[data-k='running'] { color: var(--hub-blue); background: var(--hub-blue-soft); box-shadow: none; }
 .tdx-cue-go { min-width: 0; max-width: 100%; overflow-wrap: anywhere; padding: 4px 0; min-height: 24px; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .tdx-cue-go:focus-visible { outline: 2px solid var(--hub-blue); outline-offset: 2px; border-radius: 3px; }
 

@@ -5,13 +5,13 @@
  * stops after the last newline, so the next read picks up the whole line.
  */
 
-import { describe, it, before, after } from 'node:test'
+import { describe, it, before, after, beforeEach, afterEach, type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
 import * as fs from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
-import { readNewFileLines, readFileBytes, readJsonOr, saveMerged, tryLock, upperDrive, withLock } from '../src/fs-utils'
+import { readNewFileLines, readFileBytes, readJsonOr, replaceFile, saveMerged, tryLock, upperDrive, withLock } from '../src/fs-utils'
 
 describe('upperDrive', () => {
   it('gives one spelling to c:\\ and C:\\, leaving other paths alone', () => {
@@ -122,15 +122,21 @@ describe('file locks across windows', () => {
   it('a stale lock goes to one of two contenders, and release leaves a lock that is not ours', async () => {
     const d = dir(), lock = path.join(d, 'x.lock'), src = path.resolve(__dirname, '../src/fs-utils.ts')
     const child = path.join(d, 'c.ts')
-    fs.writeFileSync(child, `import { tryLock } from ${JSON.stringify(src)}\nconst at = Number(process.argv[2]); while (Date.now() < at) {}\nprocess.stdout.write(tryLock(${JSON.stringify(lock)}) ? 'won' : 'lost')\n`)
+    fs.writeFileSync(child, `import * as fs from 'fs'\nimport { tryLock } from ${JSON.stringify(src)}\nconst here = process.argv.slice(2)\nfs.writeFileSync(here[0], ''); while (!here.every(f => fs.existsSync(f))) {}\nprocess.stdout.write(tryLock(${JSON.stringify(lock)}) ? 'won' : 'lost')\n`)
+    // They try at the same moment: when the last of them is up.
+    const race = async () => {
+      const here = [0, 1, 2].map(n => path.join(d, `here${n}`))
+      const outs = await Promise.all(here.map((_, n) => new Promise<string>(ok => {
+        execFile(process.execPath, [...process.execArgv, child, ...here.slice(n), ...here.slice(0, n)], { timeout: 60_000 }, (_e, out) => ok(String(out)))
+      })))
+      for (const f of here) fs.rmSync(f, { force: true })
+      return outs
+    }
     for (let round = 0; round < 3; round++) {
       fs.writeFileSync(lock, '1')
       const old = new Date(Date.now() - 120_000)
       fs.utimesSync(lock, old, old)
-      const at = String(Date.now() + 1500)
-      const outs = await Promise.all([0, 1, 2].map(() => new Promise<string>(ok => {
-        execFile(process.execPath, [...process.execArgv, child, at], (_e, out) => ok(String(out)))
-      })))
+      const outs = await race()
       assert.equal(outs.filter(o => o === 'won').length, 1, outs.join(' '))
       fs.rmSync(lock, { force: true })
     }
@@ -139,10 +145,7 @@ describe('file locks across windows', () => {
       fs.writeFileSync(lock, '1'); fs.writeFileSync(`${lock}.takeover`, '1')
       const old = new Date(Date.now() - 120_000)
       fs.utimesSync(lock, old, old); fs.utimesSync(`${lock}.takeover`, old, old)
-      const at = String(Date.now() + 1500)
-      const outs = await Promise.all([0, 1, 2].map(() => new Promise<string>(ok => {
-        execFile(process.execPath, [...process.execArgv, child, at], (_e, out) => ok(String(out)))
-      })))
+      const outs = await race()
       assert.equal(outs.filter(o => o === 'won').length, 1, outs.join(' '))
       fs.rmSync(lock, { force: true })
     }
@@ -162,6 +165,63 @@ describe('file locks across windows', () => {
     assert.ok(Date.now() - t >= 45)
     assert.ok(fs.existsSync(lock), 'the other holder keeps its lock')
     held()
+  })
+})
+
+describe('replaceFile on Windows', () => {
+  const nodeFs = require('node:fs') as typeof fs
+  let dir = '', file = '', tmp = ''
+  const platform = process.platform
+  const eperm = () => Object.assign(new Error('EPERM: operation not permitted, rename'), { code: 'EPERM' })
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-replace-'))
+    file = path.join(dir, 'a.json'); tmp = file + '.tmp'
+    fs.writeFileSync(file, 'old'); fs.writeFileSync(tmp, 'new')
+    Object.defineProperty(process, 'platform', { value: 'win32' })
+  })
+  afterEach(() => { Object.defineProperty(process, 'platform', { value: platform }); fs.rmSync(dir, { recursive: true, force: true }) })
+  /** Windows: no rename onto a file that is open; the open file itself can still be moved. */
+  const held = (t: TestContext, tries: number) => {
+    const real = nodeFs.renameSync
+    let left = tries
+    return t.mock.method(nodeFs, 'renameSync', (from: string, to: string) => { if (fs.existsSync(to) && left-- > 0) throw eperm(); real(from, to) })
+  }
+
+  it('waits out a short reader', t => {
+    const rename = held(t, 2)
+    replaceFile(tmp, file)
+    assert.equal(rename.mock.callCount(), 3)
+    assert.equal(fs.readFileSync(file, 'utf8'), 'new')
+    assert.deepEqual(fs.readdirSync(dir), ['a.json'])
+  })
+
+  it('saves past a reader that stays, which keeps the old text', t => {
+    held(t, Infinity)
+    const fd = fs.openSync(file, 'r')
+    replaceFile(tmp, file)
+    assert.equal(fs.readFileSync(file, 'utf8'), 'new')
+    assert.equal(fs.readFileSync(fd, 'utf8'), 'old')
+    // Windows may list a deleted file until its last reader closes it.
+    fs.closeSync(fd)
+    assert.deepEqual(fs.readdirSync(dir), ['a.json'])
+  })
+
+  it('puts the old file back when the new one cannot be moved in', t => {
+    const real = nodeFs.renameSync
+    t.mock.method(nodeFs, 'renameSync', (from: string, to: string) => { if (from === tmp) throw eperm(); real(from, to) })
+    assert.throws(() => replaceFile(tmp, file), /EPERM/)
+    assert.equal(fs.readFileSync(file, 'utf8'), 'old')
+  })
+
+  it('leaves a folder in the way alone and fails at once on any other error', t => {
+    const rename = held(t, Infinity)
+    fs.rmSync(file); fs.mkdirSync(file)
+    assert.throws(() => replaceFile(tmp, file), /EPERM/)
+    assert.ok(fs.statSync(file).isDirectory())
+    rename.mock.restore()
+    const gone = t.mock.method(nodeFs, 'renameSync', () => { throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' }) })
+    assert.throws(() => replaceFile(tmp, file), /ENOENT/)
+    assert.equal(gone.mock.callCount(), 1)
   })
 })
 

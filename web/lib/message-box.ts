@@ -1,4 +1,5 @@
-import type { ChatRow } from './hub-types'
+import { MAX_MESSAGE } from './attach'
+import type { ChatRow, DroppedPrompt } from './hub-types'
 import type { HubCommand } from './vscode-bridge'
 import { chatAi } from './main-ai'
 
@@ -20,6 +21,15 @@ export function replyBox(chats: ChatRow[], sessionId: string | undefined): { ses
 /** The failure text for this send only: a late failure of an earlier send is not this one's. */
 export function sendFailure(sent: HubCommand | undefined, problem: { text: string; at: number; for?: HubCommand } | null): string | undefined {
   return sent && problem?.for === sent ? problem.text : undefined
+}
+
+/** The newest turned down message, noted when a new one is sent. */
+export const newestDrop = (rows: DroppedPrompt[] | undefined) => rows?.at(-1)?.at ?? 0
+/** Why the chat turned this send down. since: the newest row when it was sent, so an earlier send of the same words does not count. */
+export function dropOf(rows: DroppedPrompt[] | undefined, sent: HubCommand | undefined, since = 0): string | undefined {
+  if (sent?.type !== 'hub-send') return undefined
+  const text = sent.text.trim().slice(0, MAX_MESSAGE)
+  return rows?.findLast(d => d.at > since && !d.sent && d.sessionId === sent.sessionId && d.text === text)?.why
 }
 
 export type Keywords = { ultrathink: boolean; ultracode: boolean }

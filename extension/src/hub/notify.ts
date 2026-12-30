@@ -65,7 +65,7 @@ export function notify(change: { from?: ChatState; to: ChatProgress }): void {
   const title = titleOf(p)
   if (hub.get().controls.switchboard.phone && !(p.limited && hub.get().pause)) phoneChange(p, title)
   const push = pushText(p, hub.get().archive.find(a => a.sessionId === p.sessionId)?.approvedAt)
-  if (push) void sendPush(title, push)
+  if (push) void sendPush(title, push, { chat: p.sessionId })
   if (p.state === 'done') {
     fillBoxes(p)
     const what = doneText(p)
@@ -97,8 +97,12 @@ export function notifyPaused(sessionId: string, why: string): void {
 /** Run indefinitely ended; the mod's usage and reason ride along. */
 export function notifyIndefiniteDone(sessionId: string, usage?: string, reason?: string): void {
   const title = hub.get().chats.find(c => c.sessionId === sessionId)?.name ?? 'A chat'
-  mac(title, indefiniteText(title, usage, reason))
-  toast(false, indefiniteText(title, usage, reason), 'Show', () => focusChat(sessionId))
+  // Kept a moment before, by noteLoopEnd.
+  const end = hub.get().loopEnds?.find(e => e.sessionId === sessionId && Date.now() - e.endedAt < 60_000)
+  const text = indefiniteText(title, usage, reason, end)
+  mac(title, text)
+  void sendPush(title, text.replace(`Switchboard: ${title}: `, ''), { chat: sessionId })
+  toast(false, text, 'Show', () => focusChat(sessionId))
 }
 
 /** Automatic merge-all finished: what went into main and what stayed. */

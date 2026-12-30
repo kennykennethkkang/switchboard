@@ -19,6 +19,8 @@ Drop --markdown for JSON. Run it from inside the repo. In a worktree chat use --
 
 In a worktree that also holds main's uncommitted files, run it in a clean clone: `git clone -q <main> /tmp/<name>`, copy only your changed files over it, run the script there with `< /dev/null`. No commit is needed. In the worktree it scores every copied file too, so the result is main's as much as yours.
 
+In a repo with no commits the script exits 2 with `Invalid base ref: HEAD`. When `git log -1` fails, save a base before the first edit: `GIT_INDEX_FILE=/tmp/<name>-index git add -A`, then `GIT_INDEX_FILE=/tmp/<name>-index git write-tree` prints a tree id. After the edits run the same `git add -A` again, then the script with the same `GIT_INDEX_FILE` and `--base <tree id>`. No commit is needed.
+
 | Score | Level | Gate | Exit |
 |-------|-------|------|------|
 | 0-29 | Low | PASS | 0 |

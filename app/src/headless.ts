@@ -7,6 +7,7 @@ import * as os from 'os'
 import * as path from 'path'
 import { execFile } from 'child_process'
 import { hub } from '../../extension/src/hub/hub-service'
+import { chatProject, claimTree } from '../../extension/src/hub/git'
 import { isNemotron } from '../../extension/src/hub/nemotron'
 import { AIS, readAis } from '../../extension/src/hub/ais'
 import { projectFolders } from '../../extension/src/hub/local'
@@ -35,13 +36,14 @@ const runDetached: Run = (cmd, args) => { execFile(cmd, args, err => { if (err) 
 
 /** hub-new-chat with no editor: true when started, else why not. */
 export function newChatHeadless(m: { path: string; text?: string; ai?: string; model?: string }, run: Run = runDetached, tmux = tmuxBin()): true | string {
-  if (!hub.get().projects.some(p => p.path === m.path)) return `${m.path} is not in the project list`
+  const folder = chatProject(m.path, hub.get().projects)
+  if (!hub.get().projects.some(p => p.path === folder)) return `${folder} is not in the project list`
   const ai = m.ai ?? 'claude'
   if (ai === 'nemotron' || (ai === 'codex' && isNemotron(m.model))) return 'Open an editor window to start a Nemotron chat.'
   if (ai !== 'claude' && ai !== 'codex') return `Open an editor window to start a ${ai} chat.`
-  const name = projectName(m.path)
+  const name = projectName(folder)
   const command = AIS[ai].startCommand({ text: m.text, name }, process.platform === 'win32' ? 'powershell' : 'posix')
-  const s = chatSpawn(m.path, command, tmux, `sb-${name.replace(/[^\w-]/g, '-')}-${Date.now().toString(36)}`)
+  const s = chatSpawn((folder === m.path ? undefined : claimTree(m.path)) ?? folder, command, tmux, `sb-${name.replace(/[^\w-]/g, '-')}-${Date.now().toString(36)}`)
   run(s.cmd, s.args)
   return true
 }
@@ -60,7 +62,8 @@ export function startHeadless(workspace: string, editorLive: () => Promise<boole
     if (c.type !== 'hub-new-chat') return 'Open an editor window with Switchboard for that.'
     const m = c as unknown as { path: string; text?: string; ai?: string; model?: string }
     // Before the first scan lands, or a repo made since.
-    if (!hub.get().projects.some(p => p.path === m.path)) await refreshProjects()
+    const { projects } = hub.get()
+    if (!projects.some(p => p.path === chatProject(m.path, projects))) await refreshProjects()
     return newChatHeadless(m)
   }
   let busy = false

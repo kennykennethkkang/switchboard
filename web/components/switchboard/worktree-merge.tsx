@@ -26,7 +26,7 @@ export function WorktreeMark({ cwd }: { cwd: string }) {
  * The band in the open chat: merge the worktree into the main checkout, with a confirm step.
  * Held while the chat still runs. base: the branch the main checkout is on; auto: it merges on its own (Ship's switch); files: changed files, when known; result: the Git op's answer for this chat.
  */
-export function WorktreeMerge({ chat, progress, send, base = 'your branch', auto = true, files, result }: { chat: ChatRow; progress?: ChatProgress; send: (c: HubCommand) => void; base?: string; auto?: boolean; files?: number; result?: string }) {
+export function WorktreeMerge({ chat, progress, send, base = 'your branch', auto = true, files, result, onChanges, open }: { chat: ChatRow; progress?: ChatProgress; send: (c: HubCommand) => void; base?: string; auto?: boolean; files?: number; result?: string; /** Opens its changes, on Ship or below. */ onChanges?: () => void; /** They are open below; unset when they open on Ship. */ open?: boolean }) {
   const [ask, setAsk] = useState(false)
   const [sent, setSent] = useState(false)
   const before = useRef<string | undefined>(undefined)
@@ -36,6 +36,7 @@ export function WorktreeMerge({ chat, progress, send, base = 'your branch', auto
   const btn = useRef<HTMLButtonElement>(null)
   const slug = worktreeOf(chat.cwd)
   if (!slug) return null
+  const changes = onChanges && <button type="button" className="hub-btn sm" aria-expanded={open} onClick={onChanges}>{open ? 'Hide changes' : 'See changes'}</button>
   const count = files ? ` ${files} changed ${files === 1 ? 'file' : 'files'}.` : ''
   const shown = chatShown(progress)
   // Waiting on Kenneth (the Approve question) is not running: the merge queues and runs once the chat ends.
@@ -47,6 +48,7 @@ export function WorktreeMerge({ chat, progress, send, base = 'your branch', auto
       <div className="wt" role="group" aria-label={`Worktree ${slug}`}>
         <span className="wt-name"><Branch />Worktree <code>{slug}</code></span>
         <span className="wt-note" role="status">{auto ? `Approve merges it into ${base} as uncommitted changes, after the repo checks pass.` : 'Auto merge is off for this repo, so Approve leaves it here. Merge it on Ship.'}{count}</span>
+        {changes}
       </div>
     )
   }
@@ -55,11 +57,12 @@ export function WorktreeMerge({ chat, progress, send, base = 'your branch', auto
   const held = running || (sent && !answered && !late)
   const id = `wt-${chat.sessionId}`
   const close = () => { setAsk(false); requestAnimationFrame(() => btn.current?.focus()) }
-  const note = running ? auto ? `Merges into ${base} by itself about 2 minutes after the chat ends.` : 'Merge back once the chat ends.' : answered ? result : late ? 'No answer yet; the Git card on Ship shows the result.' : sent ? 'Merging. The repo checks run first, this can take a minute.' : `Its changes are not in ${base} yet.${count}`
+  const note = running ? auto ? `Merges into ${base} by itself about 2 minutes after the chat ends.${count}` : `Merge back once the chat ends.${count}` : answered ? result : late ? 'No answer yet; the Git card on Ship shows the result.' : sent ? 'Merging. The repo checks run first, this can take a minute.' : `Its changes are not in ${base} yet.${count}`
   return (
     <div className="wt" role="group" aria-label={`Worktree ${slug}`}>
       <span className="wt-name"><Branch />Worktree <code>{slug}</code></span>
       <span id={`${id}-note`} className={`wt-note${running || sent ? '' : ' plain'}`} role="status">{note}</span>
+      {changes}
       {/* aria-disabled keeps it focusable, so the reason is read with it. */}
       <button ref={btn} type="button" className={`hub-btn sm${held ? '' : ' primary'}`} aria-disabled={held || undefined}
         aria-describedby={`${id}-note`} aria-expanded={ask} title={running ? note : `Merge into ${base}, then remove the worktree`}

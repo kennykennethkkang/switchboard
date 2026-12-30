@@ -10,7 +10,7 @@ import * as https from 'https'
 import * as net from 'net'
 import * as os from 'os'
 import * as path from 'path'
-import { withLock } from '../fs-utils'
+import { replaceFile, withLock } from '../fs-utils'
 import { createLogger } from '../logger'
 import type { HubState } from './types'
 import { RESEARCH_ROOT } from './research'
@@ -35,7 +35,7 @@ const atomic = (file: string, text: string) => {
   const tmp = `${file}.${crypto.randomUUID()}.tmp`
   try {
     fs.writeFileSync(tmp, text)
-    fs.renameSync(tmp, file)
+    replaceFile(tmp, file)
   } catch (e) {
     fs.rmSync(tmp, { force: true })
     throw e

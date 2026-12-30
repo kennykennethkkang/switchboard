@@ -3,11 +3,12 @@
  * The sample mirrors a real week on Kenneth's Mac so the demo reads true.
  */
 import type { HubCommand } from './vscode-bridge'
-import { holdOf, runIds, type Held } from './todo'
+import { holdOf, runIds, waitsFor, type Held } from './todo'
+import { clock } from './plan-when'
 import { projectName, splitVersion } from './archive'
 import { capHours, type LoopPick } from './loop'
 import { looksMulti } from './split-plan'
-import type { AiStatus, Ask, ChangedFile, ChatLink, ChatProfile, ChatProgress, HubState, RepoView, TodoItem, TodoList, ToolCall, ShipRepo, ShipTree, TestAgreement, TestApp, TestLab, TestPlan, TestProfile, Deploy } from './hub-types'
+import type { AiStatus, Ask, ChangedFile, ChatLink, ChatProfile, ChatProgress, HubState, RepoView, TodoItem, TodoList, TodoStart, ToolCall, ShipRepo, ShipTree, TestAgreement, TestApp, TestLab, TestPlan, TestProfile, Deploy } from './hub-types'
 import { applySmartSet } from '../../extension/src/hub/smart-tune'
 import { applyIdea } from '../../extension/src/hub/ideas'
 import { KINDS as LAB_KINDS, lessons as labLessons, plan as labPlan, preset as labPreset } from '../../extension/src/hub/test-plan'
@@ -16,9 +17,12 @@ import { nemotronPick } from './main-ai'
 import { fitLocal, HOSTED, nemotronSetup } from './nemotron'
 import type { RunCall, RunDetail } from './runs'
 import type { ChatAnswer, ChatAsk, ChatMessage, ChatOutputs } from './chat-view'
+import type { CodeAnswer, CodeAsk, CodeHit } from './code-view'
+import { codeRoots } from './files-page'
 import { demoSourceChecks } from './source-check-demo'
 import { demoStations } from './stations-demo'
 import type { SmartPickRow, SmartState, SmartVerdict } from './smart'
+import { demoMacLoad } from './mac-load-demo'
 // Test Lab demo: three saved styles, plans from the real rules, and a few past runs with Kenneth's picks.
 const LAB_AGREE: TestAgreement[] = [
   { tool: 'jev', kind: 'layout', agreed: 4, total: 5 }, { tool: 'panel', kind: 'layout', agreed: 5, total: 5 },
@@ -111,20 +115,39 @@ const demoView = (search: string) => { const v = new URLSearchParams(search).get
 
 // The demo's stand-in for the extension's plan (todo.ts upcoming), which the web cannot import.
 // The extension's hold order: a chain says the first of these any of its items has.
-const HOLDS: Held[] = ['blocked', 'you', 'ok', 'date', 'stopped']
+const HOLDS: Held[] = ['blocked', 'you', 'ok', 'parked', 'stopped', 'date', 'after']
 // ctx: the window's autopilot switch, its wait links, how a chat is named, and which wait targets are still open.
 function demoPlan(l: TodoList, live: Set<string>, ctx: { autoStart: boolean; links: ChatLink[]; name: (id: string) => string; open: (id: string) => string | undefined; now: number }): NonNullable<TodoList['plan']> {
   const todo = l.todo.filter(t => !(t.chat && live.has(t.chat))), taken = new Set<string>(), runs: Array<{ n: number; ids: string[] }> = []
-  const ok = (t: TodoItem) => !holdOf(t, ctx.now) && !taken.has(t.id)
+  const ok = (t: TodoItem) => !holdOf(t, ctx.now, l.todo) && !taken.has(t.id)
   const chain = (t: TodoItem) => { const s = runIds(todo, [t.id]); return todo.filter(x => s.has(x.id) && x !== t).concat(t) }
-  for (let t; (t = todo.find(x => ok(x) && chain(x).every(ok)));) { const ids = chain(t).map(x => x.id); ids.forEach(id => taken.add(id)); runs.push({ n: (l.seq ?? 0) + runs.length + 1, ids }) }
-  const why = (t: TodoItem) => { const h = chain(t).map(x => holdOf(x, ctx.now)); return HOLDS.find(k => h.includes(k)) ?? 'stopped' }
-  // The hold only where the extension holds (todo.ts holdReason): autopilot on, something queued. A live to-do chat holds the start.
-  const holder = l.todo.find(t => t.chat && live.has(t.chat)), out = holder ? (ctx.links.find(x => x.from === holder.chat)?.to ?? []) : []
+  // A start time that came goes first, the earliest before the rest.
+  const due = (t: TodoItem) => (t.notBefore && !t.when?.parked && t.notBefore <= ctx.now ? t.notBefore : Number.MAX_SAFE_INTEGER), line = [...todo].sort((a, b) => due(a) - due(b))
+  for (let t; (t = line.find(x => ok(x) && chain(x).every(ok)));) { const ids = chain(t).map(x => x.id); ids.forEach(id => taken.add(id)); runs.push({ n: (l.seq ?? 0) + runs.length + 1, ids }) }
+  const why = (t: TodoItem) => { const h = chain(t).map(x => holdOf(x, ctx.now, l.todo)); return HOLDS.find(k => h.includes(k)) ?? 'stopped' }
+  // With nothing ready: the first start time, else the item one runs after.
+  const whens = todo.filter(t => why(t) === 'date').map(t => t.notBefore ?? 0).filter(Boolean), on = todo.filter(t => why(t) === 'after').map(t => waitsFor(t, l.todo)).find(Boolean)
+  const later = runs.length ? undefined : whens.length ? `Next to-do starts ${clock(Math.min(...whens), ctx.now)}` : on && `Next to-do starts when ${on.short ?? on.text} is done`
+  // The hold only where the extension holds (todo.ts holdReason): autopilot on, something queued or due later. Live to-do chats hold the start once as many run as may.
+  const busy = l.todo.filter(t => t.chat && live.has(t.chat)), holder = new Set(busy.map(t => t.chat)).size >= (l.pilot?.max ?? 1) ? busy[0] : undefined, out = holder ? (ctx.links.find(x => x.from === holder.chat)?.to ?? []) : []
   const open = out.flatMap(id => { const t = ctx.open(id); return t ? [ctx.name(t)] : [] })
-  const hold = !(l.pilot?.on ?? ctx.autoStart) || !runs.length ? undefined : l.pilot?.paused ? { kind: 'paused' as const, text: 'Next to-do waits: autopilot is paused' } : holder && (open.length ? { kind: 'waiting' as const, text: `Next to-do waits: ${holder.text} is waiting on ${open.join(', ')} to finish` } : { kind: 'running' as const, text: `Next to-do starts when ${holder.text} finishes` })
+  const hold = !(l.pilot?.on ?? ctx.autoStart) || (!runs.length && !later) ? undefined : l.pilot?.paused ? { kind: 'paused' as const, text: 'Next to-do waits: autopilot is paused' } : later ? { kind: 'waiting' as const, text: later } : holder && (open.length ? { kind: 'waiting' as const, text: `Next to-do waits: ${holder.text} is waiting on ${open.join(', ')} to finish` } : { kind: 'running' as const, text: `Next to-do starts when ${holder.text} finishes` })
   return { runs, held: todo.filter(t => !taken.has(t.id)).map(t => ({ id: t.id, why: why(t) })), ...(hold ? { hold } : {}) }
 }
+// The demo's smart order: what a word in the text says about it, and why it sits there.
+const RANK: Array<[RegExp, string]> = [[/\b(fix|bugs?|broken|crash|security)\b/i, 'Broken for users now'], [/\b(add|make|build)\b/i, 'Other work builds on it'], [/\b(check|review|test)\b/i, 'Quick, and it finds what is broken'], [/\b(release|publish|notes?)\b/i, 'Ships what is done before it']]
+const rankOf = (t: TodoItem) => { const i = RANK.findIndex(([re]) => re.test(t.short ?? t.text)); return i < 0 ? RANK.length : i }
+let sortAt = 0
+/** Only what can start moves, in the places it holds now; a prerequisite goes with its item. */
+function demoSort(l: TodoList, now: number): TodoList {
+  const { busy: _b, note: _n, ...was } = l.sort ?? { at: 0, why: {}, from: [] }, byId = new Map(l.todo.map(t => [t.id, t]))
+  const runs = (l.plan?.runs ?? []).map(r => ({ ids: r.ids, rank: rankOf(byId.get(r.ids.at(-1)!)!) })), queued = new Set(runs.flatMap(r => r.ids))
+  if (queued.size < 2) return { ...l, sort: { ...was, note: 'Fewer than two items can start, so there is nothing to sort' } }
+  const order = runs.sort((a, b) => a.rank - b.rank).flatMap(r => r.ids), why = Object.fromEntries(runs.flatMap(r => r.ids.map(id => [id, RANK[r.rank]?.[1] ?? 'Can wait for the rest'])))
+  return { ...l, todo: l.todo.map(t => (queued.has(t.id) ? byId.get(order.shift()!)! : t)), sort: { at: now, why, from: l.todo.map(t => t.id) } }
+}
+/** A message as an item keeps it: one line, and the whole text when that lost something. */
+const said = (msg: string): Pick<TodoItem, 'text' | 'body'> => { const body = msg.trim().slice(0, 4000), text = body.replace(/\s+/g, ' ').slice(0, 2000); return { text, ...(text !== body ? { body } : {}) } }
 const withPlans = (h: HubState, now: number): HubState => {
   const live = new Set(h.chats.filter(c => c.live).map(c => c.sessionId))
   const name = (id: string) => h.chats.find(c => c.sessionId === id)?.name ?? id
@@ -373,6 +396,30 @@ export const demoHub = (now = Date.now()): HubState => {
   if (typeof location === 'undefined' || !new URLSearchParams(location.search).get('demo')?.split(',').includes('stalled')) return h
   return { ...h, mirofish: h.mirofish && { ...h.mirofish, stalled: true }, crowdAb: h.crowdAb && { ...h.crowdAb, lastAt: now - 8 * 60e3, stopped: true } }
 }
+// When Bring over was pressed; 0 keeps ?demo=sync-bringing where it is.
+let bringAt = 0
+/** Sync with a second computer; ?demo=sync-none, sync-bringing, sync-failed, sync-skipped, sync-alone or sync-out. */
+function demoSync(search: string, now: number): HubState['sync'] {
+  const on = new Set((new URLSearchParams(search).get('demo') ?? '').split(','))
+  if (on.has('sync-out')) return { on: false, busy: false }
+  const day = new Date(now), today = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`
+  const me = { id: 'pc', name: 'DESKTOP-7Q2', os: 'win32', day: today, version: '0.21.316', me: true as const }
+  const mac = { id: 'mac', name: "Kenneth's MacBook", os: 'darwin', day: today, version: '0.21.316' }
+  const repos = ['agent-flow', 'Armasu', 'armasu-api', 'claude-mods', 'MiroFish', 'bench-kit', 'court-map', 'phone-app', 'vault-tools', 'site', 'outfit-picker', 'jev', 'sweep', 'dotfiles']
+  const missing = {
+    from: [mac.name], repos: repos.map(folder => ({ folder, repo: `k/${folder}` })),
+    plugins: ['superpowers', 'codex', 'ponytail', 'impeccable', 'pixelfx', 'context7', 'code-review'].map(p => `${p}@market`),
+    marketplaces: {}, mcps: [{ name: 'composio', url: 'https://example.com/a' }, { name: 'cloudflare', url: 'https://example.com/b' }],
+  }
+  const alone = on.has('sync-alone')
+  return {
+    on: true, login: 'kenneth', last: now - 4 * 60e3, busy: false, devices: alone ? [me] : [me, mac],
+    missing: alone || on.has('sync-none') || on.has('sync-skipped') ? undefined : missing,
+    ...(on.has('sync-skipped') ? { skipped: 3 } : {}),
+    ...(on.has('sync-bringing') ? { bringing: 'Cloning agent-flow, 3 of 14' } : {}),
+    ...(on.has('sync-failed') ? { note: 'Could not clone MiroFish (no access to this repository)' } : {}),
+  }
+}
 function baseHub(now: number): HubState {
   const fx = demoFx(typeof location === 'undefined' ? '' : location.search, now)
   unlinkAt = fx.unlinkAt
@@ -383,6 +430,8 @@ function baseHub(now: number): HubState {
   return {
     ...emptyHub(),
     update: { current: '0.21.190', state: 'idle' },
+    oldVersions: { count: 143, bytes: 2.8e9 },
+    sync: demoSync(typeof location === 'undefined' ? '' : location.search, now),
     controls: {
       claude: { model: 'opus', tui: 'fullscreen', statusLine: false, push: true, needInput: true },
       switchboard: { hooks: true, statusBar: true, idleMinutes: 15, brief: true, askBrain: true, syncRules: true, accessNote: true, autoStart: true, autoFix: true, name: '', advancedMode: { '/Users/k/Documents/GitHub/Armasu': true }, ...demoView(typeof location === 'undefined' ? '' : location.search) },
@@ -453,12 +502,12 @@ function baseHub(now: number): HubState {
       ...(noNemotron() ? [] : [{ pid: 13, sessionId: 'd-nemotron', ai: 'codex' as const, nemotron: HOSTED[0], takes: true, name: 'Draft the release notes', cwd: '/Users/k/GitHub/switchboard', link: '', live: true, why: [] }]),
       { pid: 11, sessionId: 'd-select', ai: 'claude', takes: true, name: 'Plan approval', cwd: '/Users/k/GitHub/switchboard', link: '', live: true, why: [] },
       { pid: 9, sessionId: 'd-tree2', takes: true, name: 'Cookie banner (worktree)', cwd: '/Users/k/GitHub/Armasu/.claude/worktrees/cookie-banner', link: '', live: true, why: [] },
-      { pid: 8, sessionId: 'd-tree', takes: true, name: 'Fix login (worktree)', cwd: '/Users/k/GitHub/Armasu/.claude/worktrees/fix-login', link: '', live: true, why: [] },
+      { pid: 8, sessionId: 'd-tree', takes: true, name: 'Fix login (worktree)', cwd: '/Users/k/GitHub/Armasu/.claude/worktrees/fix-login', link: '', live: true, why: [], budget: { autopilot: true, maxHours: 3 } },
       { pid: 7, sessionId: 'd-close', takes: true, name: 'Search filters', cwd: '/Users/k/GitHub/Armasu', link: '', live: true, why: [] },
       // Started from one split message; d-wrap also waits on d-almost (links).
       { pid: 6, sessionId: 'd-almost', takes: true, name: 'Finished receipt', cwd: '/Users/k/GitHub/switchboard', link: '', live: true, why: [], group: 'g-demo' },
       { pid: 5, sessionId: 'd-wrap', takes: true, name: 'Accurate Done state', cwd: '/Users/k/GitHub/switchboard', link: '', live: true, why: [], group: 'g-demo' },
-      { pid: 4, sessionId: 'd-idle', name: 'Kit cleanup', cwd: '/Users/k/GitHub/claude-mods', link: '', live: true, why: [], elapsedMs: 30 * 60e3, costUsd: 1.8, budget: { autopilot: true, maxHours: 3 } },
+      { pid: 4, sessionId: 'd-idle', name: 'Kit cleanup', cwd: '/Users/k/GitHub/claude-mods', link: '', live: true, why: [], elapsedMs: 30 * 60e3, costUsd: 1.8 },
       { pid: 10, sessionId: 'd-research', takes: true, name: 'Sync to-do across Macs', cwd: '/Users/k/Documents/Research', link: '', live: true, why: [] },
     ],
     // Armasu has Jev set up with the AI-tell check off; switchboard has none, so its card offers Set up Jev.
@@ -475,6 +524,7 @@ function baseHub(now: number): HubState {
       { at: new Date(now - 45e3).toISOString(), who: 'Marcus Lee', platform: 'twitter', action: 'liked', text: 'Switchboard finally shows which chat needs me without me hunting through tabs.' },
       { at: new Date(now - 70e3).toISOString(), who: 'Dana Ortiz', platform: 'twitter', action: 'posted', text: 'Tried the phone mode today. It called me for a design pick while I was out. Weird but useful.' },
     ] },
+    macLoad: demoMacLoad(now),
     localModels: [{ name: 'qwen3-8b-mirofish', bytes: 6_300_000_000, until: new Date(now + 2 * 60e3).toISOString() }],
     mirofishReports: [
       { simId: 'sim-demo-6', reportId: 'report-demo-6', title: 'Status first, map second', at: new Date(now - 2 * 3600e3).toISOString(), requirement: 'Which view do people open first to see which chats need them?', file: '/Users/k/.claude/switchboard/mirofish/sim-demo-6.md',
@@ -494,25 +544,31 @@ function baseHub(now: number): HubState {
     // Several items, one prerequisite, one in progress, one from a finished chat, one whose chat ended; switchboard's show as "in other projects".
     todos: {
       '/Users/k/GitHub/Armasu': { sync: { state: 'synced', canSync: true }, todo: [
-        { id: 'dt1', text: 'Add CSV export to the receipts page', at: now - 3 * DAY },
+        { id: 'dt1', ...said('Add CSV export to the receipts page\n\n- one row per line item\n- the tax in its own column\n- refunds as negative rows\n\nAttached files:\n- ~/.claude/switchboard/uploads/Armasu/2026-12-28/receipts-sample.csv'), short: 'Add CSV export to the receipts page', opts: { loop: { mode: 'goal', doneWhen: 'the sample file imports into Xero' } }, at: now - 3 * DAY },
         { id: 'dt2', text: 'Put a Stripe test key in .env.local', at: now - 2 * DAY, before: 'dt1', from: 'd-work', chat: 'd-work', run: 2, auto: true },
-        { id: 'dt4', text: 'Check the outfit picker on a real phone', at: now - 5 * 60e3, from: 'd-gone' },
-        { id: 'dt5', text: 'Move the route release preset to the shared kit', at: now - 60 * 60e3, chat: 'd-gone' },
+        { id: 'dt4', text: 'Check the outfit picker on a real phone', at: now - 5 * 60e3, from: 'd-gone', opts: { ai: 'codex', effort: 'high', auto: false, doneWhen: 'It opens at 390 px with no sideways scroll\nA pick is still there after a reload' } },
+        { id: 'dt5', text: 'Move the route release preset to the shared kit', at: now - 60 * 60e3, chat: 'd-gone', opts: { doneWhen: 'The preset loads in the kit\nAll 12 tests pass\nNo old name is left in the docs' }, proof: [{ check: 'The preset loads in the kit', state: 'met', how: 'setup-run lists it' }, { check: 'All 12 tests pass', state: 'unmet', how: '11 pass, 1 fails in route.test.ts' }] },
         // Long on purpose: the panel must show it whole, not cut at a fixed length.
-        { id: 'dt7', text: 'Make the receipts export match what accounting asked for: one row per line item, the tax split into its own column, refunds as negative rows on the day they happened, and the file named by month so it sorts in Finder. Keep the old CSV format behind a toggle until they confirm the new one imports cleanly into Xero.', at: now - 26 * 60 * 60e3, from: 'd-done', name: 'Receipts export' },
+        { id: 'dt7', text: 'Make the receipts export match what accounting asked for: one row per line item, the tax split into its own column, refunds as negative rows on the day they happened, and the file named by month so it sorts in Finder. Keep the old CSV format behind a toggle until they confirm the new one imports cleanly into Xero.', at: now - 26 * 60 * 60e3, from: 'd-done', name: 'Receipts export', opts: { worktree: true, loop: { mode: 'autopilot', hours: 3 } } },
         // One of each wait: an approval gating the next item, a dated one, a stopped one, a blocked one.
         { id: 'dt11', text: 'Proposed kit edit (AAR v3): batch agent-browser steps into one call in the aar skill. Needs Kenneth OK before it runs.', short: 'Approve kit rule: batch browser steps', needsOk: true, before: 'dt12', at: now - 16 * 36e5, from: 'd-done' },
         { id: 'dt12', text: 'Batch the browser steps in the aar skill', short: 'Batch browser steps in aar', at: now - 16 * 36e5 },
         { id: 'dt13', text: 'Check the push alerts after two weeks live and tell me if they ring too often', short: 'Check push alerts, 2 weeks live', notBefore: now + 10 * DAY, at: now - 2 * DAY },
         { id: 'dt14', text: 'Review memory consolidation (5 merges) before they land in the vault', short: 'Review memory consolidation', stopped: true, at: now - 16 * 36e5 },
         { id: 'dt15', text: 'Channel3 purchase matching, waiting on their API key', short: 'Channel3 purchase matching', why: 'blocked', at: now - 3 * DAY },
-      ], ticked: [{ id: 'dt6', text: 'Fix the login redirect on Safari', at: now - 20 * 60e3, by: 'd-done', from: 'd-work', run: 1, auto: true },
+        // The waits set by hand: after another item, not queued, and one that joins the queue later.
+        { id: 'dt16', text: 'Write the release note for the receipts export', when: { after: 'dt7' }, at: now - 50 * 60e3 },
+        { id: 'dt17', text: 'Try a darker theme for the outfit cards', when: { parked: true }, at: now - 4 * DAY },
+        { id: 'dt18', text: 'Compare this month\'s Stripe fees with last month', when: { parked: true }, notBefore: new Date(now + 3 * DAY).setHours(9, 0, 0, 0), at: now - DAY },
+      ], ticked: [{ id: 'dt6', text: 'Fix the login redirect on Safari', at: now - 20 * 60e3, by: 'd-done', from: 'd-work', run: 1, auto: true, opts: { doneWhen: 'Login ends on the home page in Safari' }, proof: [{ check: 'Login ends on the home page in Safari', state: 'met', how: 'webkit test: 4 pass' }] },
         // Auto-ticked: a commit already said it.
         { id: 'dt8', text: 'Show a spinner while the outfit picker loads', at: now - 3 * 60 * 60e3, from: 'd-old', shipped: { sha: '9f3c2a17be04d1', subject: 'Outfit picker: loading spinner and empty state' } },
         { id: 'dt9', text: 'Bump the Stripe SDK to v15', at: now - 2 * DAY, shipped: { sha: 'CHANGELOG', subject: '0.9.2: Stripe SDK 15' } },
         { id: 'dt10', text: 'Old finished work nobody needs to see', at: now - 20 * DAY, by: 'd-done' }],
       // An auto chain: To-do 1 done, 2 running in d-work, the rest queued.
-      seq: 2, streak: 1, pilot: { on: true, at: now - 60 * 60e3 },
+      seq: 2, streak: 1, pilot: { on: true, smart: true, at: now - 60 * 60e3 },
+      // Smart order put the CSV export over the other two.
+      sort: { at: now - 12 * 60e3, why: { dt1: 'Accounting waits for it', dt4: 'Quick, and it finds what is broken', dt7: 'Builds on the CSV export' }, from: ['dt4', 'dt2', 'dt7', 'dt5', 'dt1', 'dt11', 'dt12', 'dt13', 'dt14', 'dt15', 'dt16', 'dt17', 'dt18'] },
       // What finished chats left, waiting for Accept or Dismiss; d-old is gone from the chat list, so it reads by project and date.
       suggested: [
         { id: 'ds1', text: 'Add the Stripe webhook secret to the Vercel env', at: now - 40 * 60e3, from: 'd-done', name: 'Hub AIs and Starred', why: 'you' },
@@ -540,11 +596,15 @@ function baseHub(now: number): HubState {
     firstRun: { github: true, claude: true, project: true, chat: false, approved: false },
     loopEnds: [{ id: 'd-work-1', sessionId: 'd-work', name: 'Shop checkout polish', cwd: '/Users/k/GitHub/switchboard', kind: 'autopilot', startedAt: now - 3.2 * 3600e3, endedAt: now - 12 * 60e3, usage: 'used $4.10 over 3h', limitPct: 34, reason: 'time is up', rounds: 4,
       items: [
-        { text: 'The checkout button no longer jumps when a coupon is added', kept: true, check: 'All 212 tests pass; seen at phone and desktop width' },
+        { text: 'The checkout button no longer jumps when a coupon is added', kept: true, check: 'All 212 tests pass; seen at phone and desktop width', see: 'http://localhost:3000/checkout' },
         { text: 'Address errors say which field is wrong', kept: true, check: '6 new tests, a second agent reviewed it' },
         { text: 'The cart loads twice as fast', kept: true, check: 'Measured 3 times: 1.9 s before, 0.9 s now' },
         { text: 'Guest checkout in one step', kept: false, check: 'Two payment tests failed, so the old version is back' },
       ], checks: 'Type check clean, 218 tests pass, 0 fail', you: ['Sign in to the payment provider to test a real card', 'Pick the new receipt email text'] }],
+    runs: { 'd-tree': { now: 'After login you land on the page you came from', rounds: 2, items: [
+      { text: 'A wrong password says so beside the field', kept: true, check: '14 new tests pass; a second agent reviewed it', see: '/login' },
+      { text: 'Stay signed in for 90 days', kept: false, check: 'Two session tests failed, so the old version is back' },
+    ], you: ['Test the login on your phone'] } },
     researchOffers: [{ sessionId: 'd-ask', score: 0.82, reason: 'Picker copy leans on claims about what shoppers prefer; a research run can check them', at: now - 3 * 60e3 }],
     research: demoResearch(now),
     researchDrafts: [{ sessionId: 'd-research', text: demoDraft(now, now).text, at: now }],
@@ -693,7 +753,7 @@ function baseHub(now: number): HubState {
     ],
     tailscale: true,
     awake: false,
-    tools: { flagged: DEMO_FLAGGED, pick: null, precedence: { 'claude-x-jev': 'always', 'aws-core@claude-plugins-official': 'never' }, smart: { 'd-tree': { why: { 'claude-x-jev': 'Jev: needed (0.91)', phone: 'Jev: not needed (0.08)', 'aws-core@claude-plugins-official': 'Jev: not needed (0.12)', 'stitch-design@google-labs-code-stitch-skills': 'design words in the prompt' }, on: {}, refused: [], library: [], pending: false, at: now - 15 * 60e3 } }, chats: { 'd-tree': { plugins: {}, skills: {}, indefinite: now - 20 * 60e3 }, 'd-idle': { plugins: {}, skills: {}, indefinite: now - 30 * 60e3, budget: { autopilot: true, maxHours: 3 } }, 'd-work': { budget: { maxHours: 4, maxCostUsd: 5, gate: 'pnpm test' }, checkBack: { everyMin: 30, count: 3 }, plugins: { 'superpowers@superpowers-dev': true, 'aws-core@claude-plugins-official': false, 'stitch-design@google-labs-code-stitch-skills': false }, skills: { 'claude-x-jev': false, phone: false }, assets: { 'docs/design/raycast-DESIGN.md': true, ...Object.fromEntries(['airbnb', 'apple', 'linear', 'notion', 'raycast', 'stripe', 'vercel'].map(b => [`/Users/demo/.claude/switchboard/design-md/${b}/DESIGN.md`, false])) } } } },
+    tools: { flagged: DEMO_FLAGGED, pick: null, precedence: { 'claude-x-jev': 'always', 'aws-core@claude-plugins-official': 'never' }, smart: { 'd-tree': { why: { 'claude-x-jev': 'Jev: needed (0.91)', phone: 'Jev: not needed (0.08)', 'aws-core@claude-plugins-official': 'Jev: not needed (0.12)', 'stitch-design@google-labs-code-stitch-skills': 'design words in the prompt' }, on: {}, refused: [], library: [], pending: false, at: now - 15 * 60e3 } }, chats: { 'd-close': { plugins: {}, skills: {}, indefinite: now - 20 * 60e3 }, 'd-tree': { plugins: {}, skills: {}, indefinite: now - 30 * 60e3, budget: { autopilot: true, maxHours: 3 } }, 'd-work': { budget: { maxHours: 4, maxCostUsd: 5, gate: 'pnpm test' }, checkBack: { everyMin: 30, count: 3 }, plugins: { 'superpowers@superpowers-dev': true, 'aws-core@claude-plugins-official': false, 'stitch-design@google-labs-code-stitch-skills': false }, skills: { 'claude-x-jev': false, phone: false }, assets: { 'docs/design/raycast-DESIGN.md': true, ...Object.fromEntries(['airbnb', 'apple', 'linear', 'notion', 'raycast', 'stripe', 'vercel'].map(b => [`/Users/demo/.claude/switchboard/design-md/${b}/DESIGN.md`, false])) } } } },
     installed: [
       { kind: 'mod', name: 'usage-meter@kenneth-mods', enabled: true }, { kind: 'mod', name: 'repo-rules@kenneth-mods', enabled: true }, { kind: 'mod', name: 'paid-guard@kenneth-mods', enabled: true },
       { kind: 'plugin', name: 'superpowers@superpowers-dev', enabled: true, skills: ['brainstorming', 'test-driven-development', 'writing-plans'], description: 'Planning, test-first coding and review habits for every chat.' }, { kind: 'plugin', name: 'aws-core@claude-plugins-official', enabled: true, description: 'AWS docs, CLI help and account checks.' }, { kind: 'plugin', name: 'stitch-design@google-labs-code-stitch-skills', enabled: false },
@@ -849,6 +909,11 @@ export function demoTick(h: HubState, now: number): HubState {
   if (h.deploys?.some(d => deployEnds(d, now))) h = { ...h, deploys: h.deploys.map(d => deployEnds(d, now) && d.last ? { ...d, last: { ...d.last, state: 'done', code: 0, tail: [...d.last.tail, ...DEPLOY_DONE] } } : d) }
   if (shipMerge) h = demoMergeStep(h, now)
   if (h.pause?.resumeAt && now >= h.pause.resumeAt) h = { ...h, pause: undefined }
+  if (now - sortAt >= 1000 && Object.values(h.todos ?? {}).some(l => l.sort?.busy)) h = withPlans({ ...h, todos: Object.fromEntries(Object.entries(h.todos!).map(([f, l]) => [f, l.sort?.busy ? demoSort(l, now) : l])) }, now)
+  if (bringAt && h.sync?.bringing && h.sync.missing) {
+    const { repos } = h.sync.missing, n = Math.floor((now - bringAt) / 700)
+    h = { ...h, sync: { ...h.sync, ...(n < repos.length ? { bringing: `Cloning ${repos[n].folder}, ${n + 1} of ${repos.length}` } : { bringing: undefined, missing: undefined }) } }
+  }
   // Pure, since strict mode runs state updaters twice.
   if (unlinkAt && now >= unlinkAt && h.links?.some(l => l.auto)) h = { ...h, links: h.links.filter(l => !l.auto) }
   if (h.researchFolders?.busy && now - organizeAt >= 1500 && organizeOp === 'run' && !h.research?.some(r => !r.folder)) {
@@ -950,7 +1015,7 @@ const demoRepo = (h: HubState, sessionId: string): RepoView => {
 /** A repo or worktree picked on Ship, as many files as its row says. */
 const demoShipRepo = ({ repo, tree }: { repo: ShipRepo; tree?: ShipTree }, sessionId: string): RepoView => {
   const branch = (tree ?? repo).branch ?? 'main', ahead = tree ? 0 : repo.ahead
-  const files = demoShipFiles((tree ?? repo).files).map(f => ({ path: f.path, status: f.status }))
+  const files = demoRepoFiles({ repo, tree }).map(f => ({ path: f.path, status: f.status }))
   return {
     sessionId, name: (tree ?? repo).name, branch, ...(tree ? { worktree: true, into: repo.branch, auto: repo.auto } : { upstream: `origin/${branch}` }), ahead, behind: 0, files, ship: { files: files.map(f => f.path), kept: [] },
     branches: [...new Set([branch, 'main'])], sync: tree ? { kind: 'publish', label: 'Publish branch' } : ahead ? { kind: 'push', label: `Push ${ahead}` } : { kind: 'fetch', label: 'Fetch' },
@@ -960,6 +1025,15 @@ const demoShipRepo = ({ repo, tree }: { repo: ShipRepo; tree?: ShipTree }, sessi
   }
 }
 const demoShipFiles = (n: number): ChangedFile[] => Array.from({ length: n }, (_, i) => ({ path: `src/part-${i + 1}.ts`, added: 12 + i, removed: i % 5, status: i % 4 ? 'modified' : 'added', diff: diffOf(['@@ -1,2 +1,2 @@', "-const unit = 'cm'", "+const unit = saved.unit ?? 'cm'"]) }))
+/** The switchboard repo holds the Files page's sample project, so its changes are real lines of it. */
+const demoRepoFiles = ({ repo, tree }: { repo: ShipRepo; tree?: ShipTree }): ChangedFile[] => {
+  if (tree || repo.id !== DEMO_CODE_ROOT) return demoShipFiles((tree ?? repo).files)
+  const added = DEMO_TEXT['docs/export-format.md'].replace(/\n$/, '').split('\n')
+  return [
+    { path: 'lib/receipts.ts', added: 2, removed: 2, status: 'modified', diff: diffOf(["@@ -20,5 +20,5 @@", " export const lineTax = (line: Line) => cents(lineTotal(line) * line.taxRate)", " ", " export function receiptTotal(receipt: Receipt): number {", "-  const sum = receipt.lines.reduce((n, l) => n + lineTotal(l), 0)", "-  return sum", "+  const sum = receipt.lines.reduce((n, l) => n + lineTotal(l) + lineTax(l), 0)", "+  return receipt.refunded ? -sum : sum"]) },
+    { path: 'docs/export-format.md', added: added.length, removed: 0, status: 'untracked', diff: diffOf(added.map(l => `+${l}`)) },
+  ]
+}
 
 /** The ship card's lanes: two local commits on main, one from Sam already on origin. */
 const demoLanes = (now: number): Pick<RepoView, 'lanes' | 'outgoing'> => {
@@ -1086,9 +1160,9 @@ export function demoApply(h: HubState, c: HubCommand): HubState {
     }
     case 'hub-changes': {
       const own = shipOf(h.ship ?? [], isShipId(c.sessionId) ? c.sessionId : undefined)
-      if (own) return { ...h, changes: { sessionId: c.sessionId, cwd: c.sessionId, files: demoShipFiles((own.tree ?? own.repo).files), at: Date.now() }, repo: demoRepo(h, c.sessionId) }
+      if (own) return { ...h, changes: { sessionId: c.sessionId, cwd: c.sessionId, files: demoRepoFiles(own), at: Date.now() }, repo: demoRepo(h, c.sessionId) }
       const cwd = h.chats.find(x => x.sessionId === c.sessionId)?.cwd ?? ''
-      return { ...h, changes: { sessionId: c.sessionId, cwd, files: CHANGES[c.sessionId] ?? [], at: Date.now() }, repo: demoRepo(h, c.sessionId) }
+      return { ...h, changes: { sessionId: c.sessionId, cwd, files: CHANGES[c.sessionId] ?? demoShipFiles(shipOf(h.ship ?? [], cwd)?.tree?.files ?? 0), at: Date.now() }, repo: demoRepo(h, c.sessionId) }
     }
     case 'hub-auto-merge': return { ...h, ship: h.ship?.map(r => (r.id === c.repo ? { ...r, auto: c.on } : r)) }
     case 'hub-git': {
@@ -1112,6 +1186,14 @@ export function demoApply(h: HubState, c: HubCommand): HubState {
       return done(`git ${c.op} would run here`)
     }
     // Busy now; demoTick fills it in about 1.5 s, like the Haiku call.
+    case 'hub-sync-bring': bringAt = Date.now(); return h.sync?.missing ? { ...h, sync: { ...h.sync, note: undefined, bringing: 'Starting' } } : h
+    case 'hub-sync-skip': {
+      const m = h.sync?.missing
+      if (c.undo) return { ...h, sync: demoSync('', Date.now()) }
+      return h.sync && m ? { ...h, sync: { ...h.sync, missing: undefined, skipped: m.repos.length + m.plugins.length + m.mcps.length } } : h
+    }
+    case 'hub-sync-off': return { ...h, sync: { on: false, busy: false } }
+    case 'hub-sync-sign-in': return { ...h, sync: demoSync('', Date.now()) }
     case 'hub-draft-commit': {
       const r = h.repo?.sessionId === c.sessionId ? h.repo : demoRepo(h, c.sessionId)
       return r.draft?.busy ? h : { ...h, repo: { ...r, draft: { busy: true, at: Date.now() } } }
@@ -1191,7 +1273,9 @@ export function demoApply(h: HubState, c: HubCommand): HubState {
       organizeAt = Date.now(); organizeOp = c.op
       return { ...h, researchFolders: { ...f, busy: true, undo: undefined, problem: undefined } }
     }
-    case 'hub-loop-seen': return { ...h, loopEnds: h.loopEnds?.filter(e => e.id !== c.id) }
+    case 'hub-old-versions': return { ...h, oldVersions: { count: 0, bytes: 0, note: `Removed ${h.oldVersions?.count ?? 0} old versions.` } }
+    case 'hub-loop-seen': return { ...h, loopEnds: h.loopEnds?.map(e => (e.id === c.id ? { ...e, seen: true } : e)) }
+    case 'hub-loop-review': return { ...h, loopEnds: h.loopEnds?.map(e => (e.id === c.id ? { ...e, items: e.items.map((i, n) => (n === c.n ? { ...i, review: c.review } : i)) } : e)) }
     case 'hub-first-run': return h.firstRun ? { ...h, firstRun: { ...h.firstRun, dismissed: c.dismissed || undefined } } : h
     case 'hub-advanced': return { ...h, controls: { ...h.controls, switchboard: { ...h.controls.switchboard, advancedMode: { ...h.controls.switchboard.advancedMode, [c.path]: c.on } } } }
     case 'hub-stage': return { ...h, stages: { ...h.stages, [c.path]: (h.stages?.[c.path] ?? []).map(r => r.run !== c.run ? r : { ...r, stages: r.stages.map(st => {
@@ -1286,16 +1370,39 @@ export function demoApply(h: HubState, c: HubCommand): HubState {
     case 'hub-todo-dismiss':
     case 'hub-todo-move':
     case 'hub-todo-pilot':
+    case 'hub-todo-when':
+    case 'hub-todo-sort':
     case 'hub-todo-run': {
       // Like the extension, the first item for a project with no list starts one.
       const list = h.todos?.[c.path] ?? (c.type === 'hub-todo-add' ? { todo: [] } : undefined)
       if (!list) return h
       const set = (l: typeof list) => withPlans({ ...h, todos: { ...h.todos, [c.path]: l } }, now)
       const now = Date.now(), id = `dt-${now.toString(36)}-${++demoSeq}`
-      if (c.type === 'hub-todo-pilot') return set({ ...list, pilot: { ...list.pilot, ...(c.on !== undefined ? { on: c.on } : {}), ...(c.paused !== undefined ? { paused: c.paused } : {}), at: now } })
-      if (c.type === 'hub-todo-add') return c.text.trim() ? set({ ...list, todo: [...list.todo, { id, text: c.text.trim(), at: now }] }) : h
-      if (c.type === 'hub-todo-move') { const at = new Map(c.ids.map((id, i) => [id, i])); return set({ ...list, todo: list.todo.map((t, i) => ({ t, k: at.get(t.id) ?? c.ids.length + i })).sort((x, y) => x.k - y.k).map(x => x.t) }) }
-      if (c.type === 'hub-todo-edit') return set({ ...list, todo: list.todo.map(t => (t.id === c.id ? { ...t, text: c.text.trim() || t.text, at: now } : t)) })
+      if (c.type === 'hub-todo-pilot') return set({ ...list, pilot: { ...list.pilot, ...(c.on !== undefined ? { on: c.on } : {}), ...(c.paused !== undefined ? { paused: c.paused } : {}), ...(c.max !== undefined ? { max: c.max } : {}), ...(c.smart !== undefined ? { smart: c.smart || undefined } : {}), at: now } })
+      // Busy now; demoTick finishes it after a second, like the model call.
+      if (c.type === 'hub-todo-sort') { sortAt = now; return set({ ...list, sort: { at: 0, why: {}, from: [], ...list.sort, busy: true } }) }
+      const starts = ({ notBefore = 0, ...when }: TodoStart) => ({ notBefore, ...(when.parked || when.after ? { when } : {}) })
+      if (c.type === 'hub-todo-add') {
+        if (!c.text.trim()) return h
+        const t = { id, ...said(c.text), ...(c.opts ? { opts: c.opts } : {}), ...(c.when ? starts(c.when) : {}), at: now }
+        return set({ ...list, todo: c.next ? [t, ...list.todo] : [...list.todo, t] })
+      }
+      if (c.type === 'hub-todo-when') return set({ ...list, todo: list.todo.map(({ when, ...t }) => (c.ids.includes(t.id) ? { ...t, ...starts(c.when ?? {}), at: now } : { ...t, ...(when ? { when } : {}) })) })
+      if (c.type === 'hub-todo-move') {
+        const at = new Map(c.ids.map((id, i) => [id, i])), todo = list.todo.map((t, i) => ({ t, k: at.get(t.id) ?? c.ids.length + i })).sort((x, y) => x.k - y.k).map(x => x.t)
+        // Back to the order before a sort undoes it; any other move ends its Undo, like the extension.
+        const was = list.todo.map(t => t.id), ids = todo.map(t => t.id), i = ids.findIndex((id, k) => id !== was[k])
+        if (!list.sort || i < 0) return set({ ...list, todo })
+        if (ids.join() === list.sort.from.join()) return set({ ...list, todo, sort: undefined })
+        const rest = (xs: string[], id: string) => xs.filter(x => x !== id).join(), moved = [ids[i], was[i]].find(id => rest(ids, id) === rest(was, id)) ?? '', to = ids.indexOf(moved)
+        const { [moved]: _m, [ids[to + (to < was.indexOf(moved) ? 1 : -1)]]: _n, ...why } = list.sort.why
+        return set({ ...list, todo, sort: { ...list.sort, why, from: [] } })
+      }
+      if (c.type === 'hub-todo-edit') return set({ ...list, todo: list.todo.map(t => {
+        if (t.id !== c.id) return t
+        const { body: _b, short, opts, ...rest } = t, now1 = said(c.text.trim() || (t.body ?? t.text)), keep = c.opts === undefined ? opts : c.opts
+        return { ...rest, ...now1, ...(short && now1.text === t.text ? { short } : {}), ...(keep ? { opts: keep } : {}), at: now }
+      }) })
       if (c.type === 'hub-todo-remove') {
         const t = list.todo.find(x => x.id === c.id) ?? list.suggested?.find(x => x.id === c.id)
         if (!t) return h
@@ -1317,7 +1424,9 @@ export function demoApply(h: HubState, c: HubCommand): HubState {
       }
       // Run: a new demo chat (or the one named) takes the items and their open prerequisites.
       const run = runIds(list.todo, c.ids), items = list.todo.filter(t => run.has(t.id))
-      const started = c.to ? h : demoApply(h, { type: 'hub-new-chat', path: c.path, text: items.map(t => t.text).join('; '), remote: false, ...(c.ai ? { ai: c.ai } : {}) })
+      // The picked item's own options, under what Start set.
+      const { type: _t, path: _p, ids: _ids, to: _to, ...set1 } = c
+      const started = c.to ? h : demoApply(h, { type: 'hub-new-chat', path: c.path, text: items.map(t => t.text).join('; '), remote: false, ...list.todo.find(t => t.id === c.ids.at(-1))?.opts, ...set1 })
       const chat = c.to ?? started.chats[0].sessionId
       const n = (list.seq ?? 0) + 1
       return withPlans({ ...started, todos: { ...h.todos, [c.path]: { ...list, seq: n, streak: list.streak ?? n, todo: list.todo.map(t => (run.has(t.id) ? { ...t, chat, at: now, run: n } : t)) } } }, now)
@@ -1339,7 +1448,7 @@ export function demoApply(h: HubState, c: HubCommand): HubState {
     case 'hub-deploy-auto': return { ...h, deploys: h.deploys?.map(d => d.path === c.path ? { ...d, auto: c.on } : d) }
     case 'hub-awake': return { ...h, awake: c.on }
     // The demo has no processes: Stop and Dismiss both take the item off.
-    case 'hub-stuck-stop':
+    case 'hub-stuck-stop': return { ...h, stuck: h.stuck?.filter(i => i.id !== c.id), ...(h.macLoad ? { macLoad: { ...h.macLoad, jobs: h.macLoad.jobs.filter(j => j.id !== c.id) } } : {}) }
     case 'hub-stuck-dismiss':
     case 'hub-stuck-fix': return { ...h, stuck: h.stuck?.filter(i => i.id !== c.id) }
     case 'hub-wait-for': return { ...h, links: [...(h.links ?? []).filter(l => l.from !== c.from || l.to.join() !== c.to), { from: c.from, to: [c.to], reason: 'Kenneth linked these in Switchboard', auto: false, since: Date.now() }] }
@@ -1483,4 +1592,245 @@ export function demoChat(h: HubState, session: string, what: 'outputs' | 'transc
     shots: [DEMO_SHOT, DEMO_SHOT2],
   }
   return { outputs }
+}
+
+export const DEMO_CODE_ROOT = '/Users/k/GitHub/switchboard'
+
+const DEMO_PATHS = [
+  '.env', '.gitignore', 'README.md', 'package.json', 'tsconfig.json', 'next.config.ts', 'public/icon.svg',
+  'app/layout.tsx', 'app/page.tsx', 'app/globals.css', 'app/receipts/page.tsx', 'app/api/receipts/route.ts',
+  'components/receipt-list.tsx', 'components/receipt-row.tsx', 'components/receipts.css', 'components/export-button.tsx', 'components/empty-state.tsx',
+  'lib/money.ts', 'lib/receipts.ts', 'lib/export-csv.ts', 'lib/dates.ts',
+  'test/money.test.ts', 'test/export-csv.test.ts', 'docs/export-format.md', 'docs/setup.md',
+]
+
+const DEMO_TEXT: Record<string, string> = {
+  'lib/receipts.ts': `import { cents, formatMoney } from './money'
+
+export type Line = {
+  name: string
+  price: number
+  qty: number
+  taxRate: number
+}
+
+export type Receipt = {
+  id: string
+  customer: string
+  paidAt: string
+  lines: Line[]
+  refunded?: boolean
+}
+
+export const lineTotal = (line: Line) => cents(line.price * line.qty)
+
+export const lineTax = (line: Line) => cents(lineTotal(line) * line.taxRate)
+
+export function receiptTotal(receipt: Receipt): number {
+  const sum = receipt.lines.reduce((n, l) => n + lineTotal(l) + lineTax(l), 0)
+  return receipt.refunded ? -sum : sum
+}
+
+export function byMonth(receipts: Receipt[]): Map<string, Receipt[]> {
+  const months = new Map<string, Receipt[]>()
+  for (const receipt of receipts) {
+    const month = receipt.paidAt.slice(0, 7)
+    months.set(month, [...(months.get(month) ?? []), receipt])
+  }
+  return months
+}
+
+export function summary(receipts: Receipt[]): string {
+  const total = receipts.reduce((n, r) => n + receiptTotal(r), 0)
+  return \`\${receipts.length} receipts, \${formatMoney(total)}\`
+}
+`,
+  'components/receipt-list.tsx': `'use client'
+
+import { useState } from 'react'
+import { byMonth, summary, type Receipt } from '../lib/receipts'
+import { monthName } from '../lib/dates'
+import { ReceiptRow } from './receipt-row'
+import { ExportButton } from './export-button'
+import { EmptyState } from './empty-state'
+import './receipts.css'
+
+export function ReceiptList({ receipts }: { receipts: Receipt[] }) {
+  const [query, setQuery] = useState('')
+  const shown = receipts.filter(r => r.customer.toLowerCase().includes(query.toLowerCase()))
+
+  if (!receipts.length) return <EmptyState />
+
+  return (
+    <section className="receipts">
+      <header className="receipts-head">
+        <input
+          value={query}
+          onChange={e => setQuery(e.target.value)}
+          placeholder="Search customers"
+          aria-label="Search customers"
+        />
+        <ExportButton receipts={shown} />
+      </header>
+      {[...byMonth(shown)].map(([month, list]) => (
+        <div key={month} className="receipts-month">
+          <h2>{monthName(month)}</h2>
+          <p>{summary(list)}</p>
+          <ul>
+            {list.map(receipt => (
+              <ReceiptRow key={receipt.id} receipt={receipt} />
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
+  )
+}
+`,
+  'components/receipts.css': `.receipts {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+
+.receipts-head {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.receipts-head input {
+  flex: 1;
+  padding: 8px 12px;
+  border: 1px solid #d6d3cc;
+  border-radius: 8px;
+}
+
+/* One block per month */
+.receipts-month h2 {
+  font-size: 15px;
+  margin: 24px 0 2px;
+}
+
+.receipts-month p {
+  color: #6b675f;
+  font-size: 13px;
+}
+
+.receipt-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid #eceae4;
+}
+
+.receipt-row[data-refunded='true'] {
+  color: #a3341f;
+}
+
+@media (max-width: 480px) {
+  .receipts-head {
+    flex-direction: column;
+  }
+}
+`,
+  'docs/export-format.md': `# Export format
+
+The receipts export is one CSV file per month, named so it sorts in Finder:
+
+\`receipts-2026-11.csv\`
+
+## Columns
+
+| Column | Meaning |
+|--------|---------|
+| date | The day the money moved |
+| receipt | Receipt id |
+| customer | Name on the receipt |
+| item | One row per line item |
+| qty | Count |
+| net | Price times count, before tax |
+| tax | Tax for the line, on its own |
+| total | net plus tax |
+
+## Refunds
+
+A refund is written as negative rows on the day it happened.
+The original rows stay as they were.
+
+## The old format
+
+The old one-row-per-receipt file is still there behind a toggle.
+Keep it until accounting confirms the new one imports cleanly.
+
+## Checking a file
+
+1. Open it in a spreadsheet.
+2. Sum the total column.
+3. Compare with the month's figure on the Receipts page.
+
+If they differ by a cent, look for a line rounded twice.
+`,
+  'package.json': `{
+  "name": "receipts",
+  "version": "1.4.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "next": "^16.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.0"
+  },
+  "browserslist": [
+    "defaults"
+  ],
+  "engines": {
+    "node": ">=22"
+  }
+}
+`,
+}
+
+/** The demo's Code page: one small receipts project. */
+export function demoCode(h: HubState, root: string, what: 'files' | 'file' | 'search', ask: CodeAsk = {}): CodeAnswer {
+  if (root !== DEMO_CODE_ROOT && !codeRoots(h.projects, h.ship).some(r => r.path === root)) return { problem: 'Switchboard does not know this folder' }
+  if (what === 'files') return { files: {
+    files: [...DEMO_PATHS].sort().map(path => path === '.env' ? { path, secret: true } : { path }),
+    changes: root !== DEMO_CODE_ROOT ? [] : demoRepoFiles({ repo: { id: DEMO_CODE_ROOT } as ShipRepo }).map(({ path, status }) => ({ path, status })),
+    branch: 'main', cut: false,
+  } }
+  if (what === 'file') {
+    const path = ask.path ?? '', text = DEMO_TEXT[path]
+    const diff = root === DEMO_CODE_ROOT && demoRepoFiles({ repo: { id: root } as ShipRepo }).find(f => f.path === path && f.status !== 'untracked')?.diff
+    if (text !== undefined) return { file: { text, size: text.length, mtime: Date.now() - 20 * 60e3, lines: text.split('\n').length - 1, ...(diff ? { diff } : {}) } }
+    return { file: { note: path === '.env' ? 'This looks like a secret file, so it is not shown here. Open it in the editor.' : 'The demo has no text for this file' } }
+  }
+  const q = ask.q ?? '', hits: CodeHit[] = []
+  if (!q) return { search: { hits, cut: false } }
+  let re: RegExp
+  try {
+    const src = ask.regex ? q : q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    re = new RegExp(ask.word ? `\\b(?:${src})\\b` : src, ask.caseSensitive ? '' : 'i')
+  } catch (err) {
+    return { search: { hits, cut: false, problem: (err as Error).message } }
+  }
+  for (const [path, text] of Object.entries(DEMO_TEXT)) text.split('\n').forEach((line, i) => {
+    const m = re.exec(line)
+    if (m) hits.push({ path, line: i + 1, col: m.index + 1, from: 0, text: line })
+  })
+  return { search: { hits, cut: false } }
 }

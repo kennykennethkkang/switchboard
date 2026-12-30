@@ -22,10 +22,25 @@ const START = new RegExp([
   String.raw`ollama\s+(?:run|serve)\b`,
   String.raw`agent-browser${FLAGS}\s+open(?![\w-])`,
 ].map(s => `^${s}`).join('|'))
+const FULL = new RegExp([
+  String.raw`(?:pnpm|npm|yarn|bun)${FLAGS}\s+(?:run\s+)?(?:test|t|build)(?![\w-])`,
+  String.raw`(?:tsx|node)\s(?:.*\s)?--test\b`,
+  String.raw`(?:\S*node_modules/\.bin/)?(?:vitest|jest|pytest|playwright\s+test)(?![\w.-])`,
+  String.raw`(?:next|vite)\s+build\b`,
+  String.raw`python3?\s+-m\s+pytest\b`,
+  String.raw`claude\s+plugin\s+test\b`,
+].map(s => `^${s}`).join('|'))
+const TEST_FILE = /[\w)\]-]\.(?:test|spec)\.\w+|\btest_\w+\.py\b/g
+const plain = (command: string) => command.slice(0, 20_000).replace(/'([^']*)'|"([^"]*)"/g, (_, a, b) => (/^[\w./:@=-]*$/.test(a ?? b) ? a ?? b : 'text'))
+const starts = (part: string, what: RegExp) => what.test(part.trim().replace(WRAP, ''))
+/** Starts a whole test suite or a build. Up to three named test files stay free, so a test-first loop keeps its pace. */
+export const fullRun = (command: string) => plain(command).split(/[;&|\n()]+|\b(?:then|do)\s/).some(part => {
+  const named = part.match(TEST_FILE)?.length ?? 0
+  return !(named > 0 && named <= 3) && part.split(/\s--\s/).some(p => starts(p, FULL))
+})
 /** Starts a test run, build, dev server, browser or local model: what took the Mac's memory down on 2026-12-24. */
-export const heavy = (command: string) => command.slice(0, 20_000)
-  .replace(/'([^']*)'|"([^"]*)"/g, (_, a, b) => (/^[\w./:@=-]*$/.test(a ?? b) ? a ?? b : 'text'))
-  .split(/[;&|\n()]+|\s--\s|\b(?:then|do)\s/).some(part => START.test(part.trim().replace(WRAP, '')))
+export const heavy = (command: string) => plain(command)
+  .split(/[;&|\n()]+|\s--\s|\b(?:then|do)\s/).some(part => starts(part, START))
 /** Switchboard's memory.json says the computer is nearly out of memory; it is rewritten every half minute while that lasts. */
 export const memoryDenial = (f: { low?: unknown; at?: unknown } | undefined, now: number, what = 'subagent') => (f?.low === true && typeof f.at === 'number' && now - f.at < MEMORY_MS
   ? `Switchboard: this computer is nearly out of memory, so no new ${what} starts now. Stop browsers, dev servers and jobs you no longer need, ${what === 'subagent' ? 'do this step yourself, ' : ''}or wait (perl -e 'sleep 300') and try again.` : undefined)
@@ -49,8 +64,8 @@ export async function readCompany($: EngineInterface) {
     company.limit = l.paused === true && l.pause && typeof l.pause === 'object' ? l.pause : undefined
     company.windows = Array.isArray(l.windows) ? l.windows : []
     company.pauseAt = l.pauseAt === null ? null : typeof l.pauseAt === 'number' ? l.pauseAt : undefined
-    // A window on an older Switchboard writes neither: the 5-hour window then holds at pauseAt, and pauseOff is for the limit that resets then.
-    company.pauseAtFiveHour = typeof l.pauseAtFiveHour === 'number' ? l.pauseAtFiveHour : company.pauseAt
+    company.pauseAtFiveHour = typeof l.pauseAtFiveHour === 'number' ? l.pauseAtFiveHour : undefined
+    // A window on an older Switchboard writes only pauseOff, for the limit that resets then.
     company.resumed = l.resumed && typeof l.resumed === 'object' ? l.resumed : Object.fromEntries(company.windows.filter(w => Math.abs(msOf(w.resetsAt) + 60_000 - l.pauseOff) < 5 * 60_000).map(w => [w.kind, l.pauseOff]))
   } catch { company.limit = undefined; company.windows = []; company.pauseAt = company.pauseAtFiveHour = undefined; company.resumed = {} }
   try {
@@ -62,6 +77,37 @@ export async function readCompany($: EngineInterface) {
 export async function memoryHold($: EngineInterface, what?: string) {
   const f = await $.fs.read(`${await homeDir($)}/.claude/switchboard/memory.json`).then(t => JSON.parse(String(t)), () => undefined).catch(() => undefined)
   return memoryDenial(f, await $.clock.now(), what)
+}
+/** The load in words when it is over twice the cores, the line Switchboard's own load guard uses. Reads `uptime` and the core count. */
+export const flatOut = (out: string) => {
+  const m = /load averages?: ([\d.]+)[^\n]*\n(\d+)\s*$/.exec(out)
+  return m && Number(m[1]) > Number(m[2]) * 2 ? `load ${Math.round(Number(m[1]))} on ${m[2]} cores` : undefined
+}
+async function readLoad($: EngineInterface) {
+  return flatOut((await $.process.run(['sh', '-c', 'LC_ALL=C uptime; getconf _NPROCESSORS_ONLN'], { timeoutMs: 5_000 })).stdout)
+}
+const LOAD_WAIT_MS = 5 * 60_000
+const TURN_MS = 60_000
+/** At most one waiting run starts per minute across all chats, so the load of the first shows before the next: mkdir works for one of them only. */
+async function takeTurn($: EngineInterface, now: number) {
+  const script = 'mkdir -p "$1" || exit 0; [ -d "$1/$3" ] && exit 1; mkdir "$1/$2" 2>/dev/null || exit 1; find "$1" -mindepth 1 -maxdepth 1 ! -name "$2" -exec rmdir {} + 2>/dev/null; exit 0'
+  const slot = Math.floor(now / TURN_MS)
+  return (await $.process.run(['sh', '-c', script, 'sh', `${await homeDir($)}/.claude/switchboard/run-turns`, String(slot), String(slot - 1)], { timeoutMs: 5_000 })).exitCode === 0
+}
+/** Waits while the computer is flat out, five minutes at most, and says how long it was. */
+export async function loadHold($: EngineInterface): Promise<string | undefined> {
+  if ((await $.env.get('OS')) === 'Windows_NT') return undefined
+  const load = await readLoad($)
+  if (!load) return undefined
+  const from = await $.clock.now()
+  let now = from
+  while (now - from < LOAD_WAIT_MS) {
+    // A sleep process: clock.sleep would spend the handler's 10 s.
+    await $.process.run(['sleep', String(Math.min(10 + Math.floor(Math.random() * 10), Math.ceil((LOAD_WAIT_MS - now + from) / 1000)))], { timeoutMs: 30_000 })
+    now = await $.clock.now()
+    if (!(await readLoad($)) && await takeTurn($, now)) break
+  }
+  return `Switchboard held this run for ${Math.round((now - from) / 1000)} s before it started, because the computer was flat out (${load}). The wait is not part of the run's own time.`
 }
 export async function startsToday($: EngineInterface) {
   const day = new Date(await $.clock.now()).toISOString().slice(0, 10)

@@ -2,7 +2,7 @@
 // Board: the Celestial Court. Council in the middle, a pavilion per AI, a courtyard per chat, a desk per role.
 // Sprites and islands are drawn in code. Animated agents: idea from Pixel Agents (pablodelucca/pixel-agents, MIT), no code taken.
 import { pickHit } from '../../lib/board-hit'
-import { useDialog } from '@/hooks/use-dialog'
+import { useDialog, useDialogEscape } from '@/hooks/use-dialog'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { readStore, writeStore } from '@/lib/store'
 import { flushSync } from 'react-dom'
@@ -1551,18 +1551,15 @@ export function BoardView({ hub, isDemo, send: sendHub, onClose, onNew, onTodo, 
   // A realm desk reads as its chat, then the realm: "Outfit picker copy, Codex realm".
   const deskWhere = (d: CourtNode) => { const up = court.nodes.find(y => y.id === d.parent); return up?.kind === 'realm' ? `${court.nodes.find(y => y.id === up.parent)?.label ?? ''}, ${aiName(up.ai)} realm` : up?.label ?? '' }
   const c = skin.court.colors
+  useDialogEscape(() => {
+    // Cast list first, then the card, then the board.
+    const cast = dlg.current?.querySelector<HTMLDetailsElement>('.board-cast details[open]')
+    if (cast) { cast.open = false; cast.querySelector('summary')?.focus() } else if (picked) unpick(); else onClose()
+  })
   return (
     <dialog ref={dlg} className="hub hub-dark board" aria-label="Agents" style={{ '--b-bg': skin.court.bands[0], '--b-ink': skin.palette.ink, '--b-font': skin.font, '--b-hot': c.red_lt, '--b-gold': c.gold, ...(skin.chrome && chromeVars(skin.chrome)) } as React.CSSProperties}
-      // Esc is handled on keydown: Chrome only lets a dialog cancel be stopped once per user activation.
       onCancel={e => { e.preventDefault(); if (picked) unpick(); else onClose() }}
       onKeyDown={e => {
-        if (e.key === 'Escape') {
-          e.preventDefault()
-          // Cast list first, then the card, then the board.
-          const cast = (e.currentTarget as HTMLElement).querySelector<HTMLDetailsElement>('.board-cast details[open]')
-          if (cast) { cast.open = false; cast.querySelector('summary')?.focus() } else if (picked) unpick(); else onClose()
-          return
-        }
         if ((e.target as HTMLElement).closest?.('input, select')) return; if (e.key === '+' || e.key === '=') st.current.zoom(1); else if (e.key === '-') st.current.zoom(-1); else if (e.key === '0') st.current.refit() }}>
       <header className="board-head">
         <h2>Agents</h2>

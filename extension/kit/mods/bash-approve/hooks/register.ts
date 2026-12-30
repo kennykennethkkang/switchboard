@@ -140,8 +140,18 @@ const loopbackOnly = (c: string) => [...c.matchAll(/\b(curl|wget)\b([^;&|\n]*)/g
   const rest = a.replace(LOOPBACK_URL, ' ')
   return rest !== a && !HOSTISH.test(rest)
 })
-const pipedDownload = (c: string) => /\b(ba|z)?sh\b[^;&\n]*(\$\(|<\()\s*(curl|wget)\b/.test(c)
+const feedsShell = (c: string) => /\b(ba|z)?sh\b[^;&\n]*(\$\(|<\()\s*(curl|wget)\b/.test(c)
   || (/\b(curl|wget)\b[^;&\n]*\|\s*(sudo\s+)?((\S*\/)?env\s+)?(\S*\/)?((ba|z|da|k|fi)?sh|python[\d.]*|node|perl|ruby)\b/.test(c) && !loopbackOnly(c))
+// A quoted or escaped & or ; is part of the URL, and 2>&1 or |& still feeds the pipe.
+const flatUrl = (c: string) => c.replace(/"(?:\\.|[^"\\\n])*"|'[^'\n]*'|\\[;&]/g, q => q.replace(/[;&]/g, '')).replace(/\d*>&[\d-]|(?<=\|)&/g, ' ')
+const pipedDownload = (c: string) => feedsShell(c) || feedsShell(flatUrl(c))
+
+// .env or .env.local after a READ word in the same command. The first READ word is enough, so a long line stays quick.
+const ENV_FILE = /[\s/'"=]\.env(?!\.(example|sample|template)\b)(\.[\w.-]+)?(?=[\s'"`()<>]|$)/
+const readsEnv = (c: string) => c.split(/[;&|]|\n(?!\.env)/).some(s => {
+  const read = s.includes('.env') ? s.match(READ) : null
+  return !!read && ENV_FILE.test(s.slice(read.index! + read[0].length))
+})
 
 export const HARD: { test: (c: string, w: Where) => boolean; why: string }[] = [
   { test: wideDelete, why: 'rm -r or find -delete of /, the home folder, ~/Documents or ~/Documents/GitHub' },
@@ -151,16 +161,17 @@ export const HARD: { test: (c: string, w: Where) => boolean; why: string }[] = [
   { test: pipedDownload, why: 'a download piped into a shell' },
   { test: forceMain, why: 'a force push to main or master' },
   { test: gitDiscard, why: 'git reset --hard, checkout or restore of ., or clean -f in a main checkout' },
-  { test: c => new RegExp(`${READ}[^;&|\\n]*(^|[\\s/'"=])\\.env(?!\\.(example|sample|template)\\b)(\\.[\\w.-]+)?(?=[\\s'"]|$)`).test(c) || /<\s*\S*\.env\b(?!\.(example|sample|template))/.test(c), why: 'reading a .env file' },
+  { test: c => readsEnv(c) || /<\s*\S*\.env\b(?!\.(example|sample|template))/.test(c), why: 'reading a .env file' },
   { test: c => segments(c).some(s => /^(printenv|env)$/.test(s.trim())), why: 'printing every environment variable' },
   { test: c => /\bsecurity\s+(find-(generic|internet)-password\b[^;&|\n]*\s-[a-zA-Z]*[wg][a-zA-Z]*\b|dump-keychain\b|export\b)/.test(c), why: 'printing a keychain secret' },
   { test: c => (/\.ssh\/(id_[\w-]+|[\w.-]+\.pem|[\w.-]*_key)(?![\w.-]*\.pub)\b/.test(c) && new RegExp(READ).test(c)) || sshSecret(c), why: 'reading an ~/.ssh key' },
   { test: c => /\bdiskutil\s+(erase\w*|zeroDisk|randomDisk|secureErase|partitionDisk|reformat)\b/i.test(c) || /\bdd\b[^;&|\n]*\bof=\/dev\//.test(c) || /\bmkfs(\.\w+)?\b/.test(c), why: 'a disk erase or raw disk write' },
 ]
 
-// Also judged with quotes and backslashes dropped, as the shell does: "pr"intenv runs printenv.
-const bare = (c: string) => c.replace(/["'\\]/g, '')
-export const hardDeny = (command: string, w: Where = {}) => HARD.find(h => h.test(command, w) || h.test(bare(command), w))?.why
+// Also judged with quotes and backslashes dropped, as the shell does ("pr"intenv runs printenv), and with continued lines joined.
+const forms = (c: string) => [...new Set([c, c.replace(/["'\\]/g, ''), c.replace(/\\\n/g, '')])]
+const firstHit = (all: string[], w: Where) => HARD.find(h => all.some(c => h.test(c, w)))
+export const hardDeny = (command: string, w: Where = {}) => firstHit(forms(command), w)?.why
 
 // Switchboard's Ask before actions toggle, mirrored to ~/.claude/switchboard/ask-mode.json as { claude: true }.
 const READ_MS = 5_000

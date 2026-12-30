@@ -58,6 +58,16 @@ export function fetchWithin($: EngineInterface, seconds: number, url: string, in
 }
 // The window token goes in a header, out of the URL.
 export const withToken = (t: Target) => ({ headers: { 'X-Switchboard-Token': t.token } })
+// Claude Code turns a prompt down with an answer, not an error; after Esc it takes none from a mod until someone types.
+const TYPE_FIRST = 'Type anything in its terminal first, then send it again'
+const dropWhy = (why: string) => /session was stopped/.test(why) ? `the chat was stopped with Esc. ${TYPE_FIRST}`
+  : /removed from the queue/.test(why) ? `Esc took it off the chat's queue. ${TYPE_FIRST}` : why.slice(0, 300) || 'Claude Code gave no reason'
+/** Tells Switchboard that a prompt never went in; returns why, in plain words. */
+export async function tellDropped($: EngineInterface, text: string, drop: string) {
+  const why = dropWhy(drop)
+  await post($, { kind: 'prompt-dropped', sessionId: await $.session.id(), text, why, at: await $.clock.now() }).catch(() => undefined)
+  return why
+}
 export async function post($: EngineInterface, body: Record<string, unknown>) {
   await Promise.all((await discover($)).map(async t => {
     const sent = await fetchSoon($, `http://127.0.0.1:${t.port}/hub`, {

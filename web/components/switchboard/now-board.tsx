@@ -21,13 +21,13 @@ import './now-board.css'
 
 type PageProps = ComponentProps<typeof NowPage>
 /** projects: the picked project filter, so Done's stopped chats follow it like the rest. */
-type Extra = { hub: HubState; send: (c: HubCommand) => void; todo?: { folder: string; list?: TodoList }; onPlan: () => void; projects?: string[]; /** Chats just started, marked in Working. */ fresh?: string[] }
+type Extra = { hub: HubState; send: (c: HubCommand) => void; todo?: { folder: string; list?: TodoList }; onPlan: () => void; projects?: string[]; /** Chats just started, marked in Working. */ fresh?: string[]; /** Loops that ended (in Done today, after the lanes on a phone), and the first run steps. */ ended?: ReactNode; setup?: ReactNode }
 
 /** page: the NowPage element the shell already builds; the line board reads its props. */
 export function NowLayouts({ page, ...extra }: Extra & { page: ReactElement<PageProps> }) {
   const [layout, setLayout] = useState<NowLayout>('line')
   useEffect(() => { setLayout(layoutOf(location.search)) }, [])
-  return layout === 'classic' ? page : <NowLine {...page.props} {...extra} />
+  return layout === 'classic' ? <>{extra.setup}{extra.ended}{page}</> : <NowLine {...page.props} {...extra} />
 }
 
 type Props = PageProps & Extra
@@ -219,6 +219,7 @@ export function NowLine(p: Props) {
   const now = p.now ?? Date.now()
   return (
     <div className="now nb">
+      {p.setup}
       {p.jarvis}
       {p.filter}
       <div className="nb-line">
@@ -228,10 +229,12 @@ export function NowLine(p: Props) {
           {p.working.length > 0 && <ul className="nb-list">{p.working.map(c => <CookTicket key={c.chat.sessionId} fresh={p.fresh?.includes(c.chat.sessionId)} card={c} hub={p.hub} send={p.send} tint={p.tint?.(c.chat.cwd)} list={p.todo?.list} onOpen={p.onOpen} now={now} />)}</ul>}
         </Lane>
         <Lane id="next" title="Up next" tone="mute" count={next.rows.length} fold={narrow} renderWhenEmpty={next.stopped.length > 0} empty="Nothing queued. Add a to-do on Plan.">{next.list}</Lane>
-        <Lane id="done" title="Done today" tone="green" count={done.count} fold={narrow} empty="Nothing finished yet today.">
-          {done.count > 0 && <DoneList p={p} groups={done.groups} />}
+        <Lane id="done" title="Done today" tone="green" count={done.count} fold={narrow} renderWhenEmpty={!narrow} empty="Nothing finished yet today.">
+          {!narrow && p.ended}
+          {done.count > 0 ? <DoneList p={p} groups={done.groups} /> : !narrow && <p className="now-empty">Nothing finished yet today.</p>}
         </Lane>
       </div>
+      {narrow && p.ended}
     </div>
   )
 }

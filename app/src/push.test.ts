@@ -5,6 +5,7 @@ import * as http from 'http'
 import type { AddressInfo } from 'net'
 import * as os from 'os'
 import * as path from 'path'
+import * as vm from 'vm'
 import { pushRoute } from './push'
 
 async function serve(dir: string) {
@@ -31,6 +32,25 @@ describe('pushRoute', () => {
       assert.equal(Buffer.from(k.key, 'base64url').length, 65)
       assert.equal((await fetch(`${s.base}/other`)).status, 404)
     } finally { s.close() }
+  })
+  it('a tap on an alert opens its chat, in the open page or a new one', async () => {
+    const s = await serve(fs.mkdtempSync(path.join(os.tmpdir(), 'push-')))
+    const on: Record<string, (e: object) => void> = {}, did: unknown[] = []
+    let open: object[] = []
+    try {
+      vm.runInNewContext(await (await fetch(`${s.base}/sw.js`)).text(), {
+        self: { addEventListener: (k: string, f: (e: object) => void) => { on[k] = f }, registration: { showNotification: (_: string, o: { data: { chat?: string } }) => did.push(o.data.chat) } },
+        clients: { matchAll: async () => open, openWindow: (u: string) => did.push(u) },
+      })
+    } finally { s.close() }
+    const fire = async (k: string, e: object) => { let p; on[k]({ ...e, waitUntil: (x: unknown) => { p = x } }); await p }
+    const tap = (chat?: string) => fire('notificationclick', { notification: { close() {}, data: chat ? { chat } : null } })
+    await fire('push', { data: { json: () => ({ title: 'T', chat: 'a' }) } })
+    await tap('a&b')
+    await tap()
+    open = [{ postMessage: (m: { chat: string }) => did.push(`post ${m.chat}`), focus: () => did.push('focus') }]
+    await tap('a')
+    assert.deepEqual(did, ['a', '/?chat=a%26b', '/', 'post a', 'focus'])
   })
   it('stores a subscription once per endpoint and caps the body', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'push-'))

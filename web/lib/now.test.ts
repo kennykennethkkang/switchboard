@@ -50,3 +50,19 @@ test('hubCounts: one rule for needs you, working and done today', () => {
   assert.deepEqual(hubCounts(hub, [], now), { needs: 6, working: 1, done: 1 })
   assert.deepEqual(hubCounts(hub, ['other'], now), { needs: 4, working: 0, done: 0 })
 })
+
+test('hubCounts: an ended loop counts while it left steps for you', () => {
+  const end = (id: string, you: string[], cwd = '/x/switchboard') => ({ id, sessionId: id, cwd, you, items: [] })
+  const hub = { chats: [], progress: [], loopEnds: [end('a', ['Sign in']), end('b', []), end('c', ['Tap it'], '/x/other')] } as unknown as HubState
+  assert.equal(hubCounts(hub, [], now).needs, 2)
+  assert.equal(hubCounts(hub, ['switchboard'], now).needs, 1)
+  // Got it takes the card off Home and keeps the run under Past runs.
+  const seen = { ...hub, loopEnds: hub.loopEnds!.map(e => ({ ...e, seen: true as const })) }
+  assert.equal(hubCounts(seen, [], now).needs, 0)
+})
+
+test('hubCounts: a stuck item of a chat in another project is not counted', () => {
+  const other = { ...chat('o'), cwd: '/x/other' }
+  const hub = { chats: [chat('s'), other], progress: [], stuck: [{ sessionId: 's' }, { sessionId: 'o' }, { sessionId: 'gone' }] } as unknown as HubState
+  assert.equal(hubCounts(hub, ['switchboard'], now).needs, 2)
+})

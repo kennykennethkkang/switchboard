@@ -97,10 +97,12 @@
   .hub-shell[data-page='research'] .hub-col { height: 100dvh; }
   .hub-shell[data-page='research'] .hub-page { display: flex; flex-direction: column; min-height: 0; }
 }
+/* a phone on its side scrolls the page, so the strip below stays under the list */
+@media (min-width: 761px) and (max-height: 520px) and (pointer: coarse) { .hub-shell[data-page='research'] .hub-col { height: auto; } }
 .rl-page { flex: 1 1 0; height: auto; min-height: 480px; border-top: 1px solid var(--hub-hair); }
 
 /* Shared signal: the toast. */
-.rl-toast-host { position: fixed; right: 20px; bottom: 52px; z-index: 60; width: min(400px, calc(100vw - 32px)); pointer-events: none; }
+.rl-toast-host { position: fixed; right: max(20px, env(safe-area-inset-right)); bottom: 52px; z-index: 60; width: min(400px, calc(100vw - 32px)); pointer-events: none; }
 .rl-toast {
   pointer-events: auto; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 14px;
   border-radius: 12px; border: 1px solid var(--hub-hair-strong); background: var(--hub-card); box-shadow: var(--hub-shadow-pop, 0 16px 48px rgb(0 0 0 / 0.45));
@@ -132,6 +134,11 @@
   .rl-toast-acts .rl-btn { min-height: 44px; }
   .rl-body { font-size: 16px; max-width: none; }
 }
+/* a phone on its side: a lower notice, without the question, leaves the page in view */
+@media (min-width: 641px) and (max-height: 520px) and (pointer: coarse) { .rl-toast-text > span { display: none; } }
+@media (min-width: 761px) and (max-height: 520px) and (pointer: coarse) { .rl-toast-host { bottom: max(12px, env(safe-area-inset-bottom)); } }
+/* tab bar on screen: sit above it, home bar included */
+@media (min-width: 641px) and (max-width: 760px) { .rl-toast-host { bottom: calc(var(--nav-h, 52px) + 8px + env(safe-area-inset-bottom)); } }
 /* 200% zoom on a phone: the title wraps and the buttons drop under it */
 @media (max-width: 299px) {
   .rl-toast { grid-template-columns: 20px minmax(0, 1fr); }

@@ -1,11 +1,9 @@
-/** Simple view's Home: guided (checklist on top) until every first-run step is done or the list is hidden, then the ask box leads. */
+/** Home is guided (checklist on top) until every first-run step is done or the list is hidden. */
 import type { HubState } from './hub-types'
 import { laneRow } from './now'
 
 type FirstRun = NonNullable<HubState['firstRun']>
 export const guidedHome = (run?: FirstRun) => !!run && !run.dismissed && !(run.github && run.claude && run.project && run.chat && run.approved)
-
-export const needsToggleLabel = (count: number, expanded: boolean) => count <= 3 ? undefined : expanded ? 'Show fewer' : `Show all ${count}`
 
 /** The first open chat waiting for an OK, for the checklist's approve step. */
 export function readyChat(hub: Pick<HubState, 'chats' | 'progress'>): { id: string; name: string } | undefined {

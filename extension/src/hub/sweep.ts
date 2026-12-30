@@ -50,12 +50,14 @@ export const approveQuestion = (name: string, r: SweepRecord | undefined) =>
 
 /** hub-toggle turning on a plugin or skill that needs approval for its current files goes through Approve instead. */
 export function needsApprove(kind: string, name: string, enabled: boolean, tools: Record<string, SweepRecord> = {}, inv: Installed[] = [], home = os.homedir()): boolean {
-  if (!enabled || (kind !== 'plugin' && kind !== 'skill')) return false
+  if (!enabled || !['plugin', 'mod', 'skill'].includes(kind)) return false
+  // A mod is a plugin to the CLI, so asking for a held plugin as a mod changes nothing.
+  const plugin = kind !== 'skill'
   // The CLI takes a plugin's short name too, so "foo" must match a held "foo@market".
-  const ids = Object.keys(tools).filter(k => k === name || (kind === 'plugin' && k.split('@')[0] === name))
+  const ids = Object.keys(tools).filter(k => k === name || (plugin && k.split('@')[0] === name))
   return ids.some(id => {
-    if (!tools[id].hold) return false
-    const i = inv.find(x => x.name === id && x.kind === kind), dir = i && toolDir(i, home)
+    if (!tools[id].hold || (tools[id].kind === 'plugin') !== plugin) return false
+    const i = inv.find(x => x.name === id && x.kind === tools[id].kind), dir = i && toolDir(i, home)
     return needsApproval(tools[id], dir && fs.existsSync(dir) ? digest(dir) : undefined)
   })
 }

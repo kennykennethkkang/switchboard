@@ -128,12 +128,10 @@ async function pollOnce($: EngineInterface, force: boolean) {
     if (ENDED.has(a.status)) done[a.type] = (done[a.type] ?? 0) + 1
     else agents.push({ id: a.id, type: a.type, status: a.status, model: a.model, effort: a.effort === undefined ? undefined : String(a.effort), startTime: a.startTime, label: a.label })
   }
-  // smart-select now writes one file per session and mod beside the shared ledger.
+  // smart-select and usage-meter write one file per session each, beside the shared ledger. Opened by name: the folder keeps every chat's.
   let own = ''
   const id = session.replace(/[^\w.-]/g, '_')
-  for (const f of await $.fs.list(`${sw}/smart-picks.d`).catch(() => [])) {
-    if (id && f.kind === 'file' && f.name.startsWith(`${id}-`) && f.name.endsWith('.jsonl')) own += '\n' + (await tail($, `${sw}/smart-picks.d/${f.name}`))
-  }
+  if (id) for (const mod of ['meter', 'select']) own += '\n' + (await tail($, `${sw}/smart-picks.d/${id}-${mod}.jsonl`))
   const smart = smartOf(picks + own, session)
   smart.ponytail ??= flag.trim() || undefined
   const mods = Object.entries(settings?.enabledPlugins ?? {})

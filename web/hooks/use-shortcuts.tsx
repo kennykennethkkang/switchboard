@@ -17,7 +17,7 @@ function ShortcutHelp({ close }: { close: () => void }) {
     <dl style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '8px 16px', margin: '18px 0 0', alignItems: 'center' }}>
       {[
         ['?', 'Show this sheet'], ['n', 'New chat'], ['g then n', 'Now'], ['g then c', 'Chats'], ['g then r', 'Research'],
-        ['g then w', 'Workbench'], ['g then p', 'Plan'], ['g then l', 'Live'], ['g then s', 'Ship'], ['g then m', 'Map'], ['g then u', 'Usage'],
+        ['g then w', 'Workbench'], ['g then p', 'Plan'], ['g then l', 'Live'], ['g then f', 'Files'], ['g then s', 'Ship'], ['g then m', 'Map'], ['g then u', 'Usage'],
       ].map(([key, label]) => <div key={key} style={{ display: 'contents' }}>
         <dt><kbd style={{ padding: '2px 6px', border: '1px solid var(--hub-hair)', borderRadius: 5, font: '12px var(--hub-mono)', color: 'var(--hub-ink)' }}>{key}</kbd></dt>
         <dd style={{ margin: 0 }}>{label}</dd>

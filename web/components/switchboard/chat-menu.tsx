@@ -91,15 +91,19 @@ export function ChatMenu({ chat, starred, send, onMac, inPicture, onRead, target
   )
 }
 
-/** Keeps an open .hub-menu on screen: inside a 16px side gutter, and flipped up (or capped) when it would run under the bottom bars.
+/** Keeps an open .hub-menu on screen: inside a 16px side gutter, flipped up when it would run under the bottom bars, and over its button when neither side has room.
  * Measured unscaled, as the menu opens with a scale. */
 export function fitMenu(wrap: HTMLElement | null) {
   const m = wrap?.querySelector<HTMLElement>('.hub-menu')
   if (!m || !wrap) return
+  Object.assign(m.style, { top: '', bottom: '', transformOrigin: '', maxHeight: '', overflowY: '' })
   const r = wrap.getBoundingClientRect(), dx = Math.max(16 - (r.right - m.offsetWidth), Math.min(0, innerWidth - 16 - r.right))
   m.style.translate = dx ? `${dx}px 0` : ''
   const floor = Math.min(innerHeight, ...[...document.querySelectorAll('.nav, .sb')].map(e => e.getBoundingClientRect().top).filter(t => t > innerHeight / 2)) - 8
   if (r.bottom + 4 + m.offsetHeight <= floor) return
-  if (r.top - 4 - m.offsetHeight >= 8) Object.assign(m.style, { top: 'auto', bottom: 'calc(100% + 4px)', transformOrigin: 'bottom right' })
-  else Object.assign(m.style, { maxHeight: `${Math.max(88, floor - r.bottom - 4)}px`, overflowY: 'auto' })
+  // the chat list scrolls on its own and clips what goes above it
+  const ceil = Math.max(0, wrap.closest('.hub-rail')?.getBoundingClientRect().top ?? 0) + 8
+  if (r.top - 4 - m.offsetHeight >= ceil) return void Object.assign(m.style, { top: 'auto', bottom: 'calc(100% + 4px)', transformOrigin: 'bottom right' })
+  const h = Math.min(m.offsetHeight, floor - ceil)
+  Object.assign(m.style, { top: `${floor - h - r.top}px`, maxHeight: `${h}px`, overflowY: 'auto' })
 }

@@ -1,0 +1,33 @@
+/* The Plan box (plx-): the text, then one sentence that is also the controls. */
+.plx { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; flex: 1 1 100%; min-width: 0; box-sizing: border-box; border: 1px solid var(--hub-field, var(--hub-hair-strong)); border-radius: 10px; background: var(--hub-canvas); transition: border-color 160ms ease; }
+.plx:has(> .plf-text:focus-visible) { outline: 2px solid var(--hub-blue); outline-offset: 2px; }
+.plx[data-over] { border-color: var(--hub-blue); border-style: dashed; }
+.hub .plx > .plf-text { width: 100%; padding: 12px 14px 4px; border: 0; background: none; outline: none; font-size: 15px; }
+.plx > ul { padding-inline: 12px !important; }
+.plx-foot { display: flex; align-items: flex-end; gap: 4px 12px; padding: 0 8px 8px 14px; }
+.plx-line { flex: 1 1 auto; min-width: 0; padding-bottom: 1px; font: 400 13px/2 var(--hub-sans); color: var(--hub-ash); text-wrap: pretty; }
+/* A part left alone stays quiet; one that was picked, or that Auto read from the text, comes forward. */
+.plx-bit { white-space: nowrap; }
+.plx-part, .plx-pop { white-space: normal; }
+.plx-part { display: inline-block; max-width: 100%; padding: 0; border: 0; background: none; font: inherit; color: var(--hub-body); text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--hub-mute); text-decoration-thickness: 1px; text-underline-offset: 4px; transition: color 200ms ease, text-decoration-color 200ms ease; }
+.plx-part[data-set] { color: var(--hub-ink); text-decoration-color: currentColor; }
+.plx-still { font-weight: 400; color: var(--hub-mute); }
+.plx-part[aria-expanded='true'] { color: var(--hub-ink); text-decoration-color: currentColor; }
+/* What the typed words could do: a button, so it does not read as a part of the sentence. */
+.plx-offer { display: inline-block; box-sizing: border-box; padding: 0 8px; border: 1px solid var(--hub-field, var(--hub-hair-strong)); border-radius: 6px; background: none; font: 500 12px/22px var(--hub-sans); color: var(--hub-ink); white-space: nowrap; cursor: pointer; }
+.plx-offer:focus-visible { outline: 2px solid var(--hub-blue); outline-offset: 1px; }
+@media (hover: hover) and (pointer: fine) { .plx-offer:hover { border-color: var(--hub-ink); } }
+@media (pointer: coarse) { .plx-offer { font-size: 13px; line-height: 42px; padding-inline: 12px; } }
+@media (hover: hover) and (pointer: fine) { .plx-part:hover { color: var(--hub-ink); text-decoration-color: currentColor; } }
+.plx-part:focus-visible, .plx-word:has(> select:focus-visible) { outline: 2px solid var(--hub-blue); outline-offset: 1px; border-radius: 3px; }
+.plx-word { position: relative; }
+.hub .plx-word > select { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; font-size: 16px; }
+.plx-acts { flex: none; display: flex; align-items: center; gap: 6px; }
+.plx-acts > .hub-btn { min-height: 32px; }
+.plx-acts > .hub-btn:not(.primary):not([type='submit']) { border-color: transparent; background: none; box-shadow: none; color: var(--hub-mute); }
+.tdx-pop.plx-pop { outline: none; font: 400 13px/1.45 var(--hub-sans); color: var(--hub-body); }
+.plx-pop .nc-branch > span { flex-basis: 100%; }
+@media (min-width: 721px) and (min-height: 521px) { .tdx-pop.plx-pop { width: 380px; left: var(--plx-x, 0); right: auto; top: var(--plx-y, 100%); } }
+/* Phone: the sentence gets the full width and each part a 44px line. */
+@media (pointer: coarse) { .plx-line { font-size: 14px; line-height: 44px; } .plx-part { min-width: 44px; } .plx-acts > .hub-btn { min-height: 44px; } }
+@media (max-width: 760px) { .plx-foot { flex-wrap: wrap; justify-content: flex-end; } .plx-line { flex-basis: 100%; } }

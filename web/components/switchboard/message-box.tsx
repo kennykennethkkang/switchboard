@@ -1,8 +1,8 @@
 'use client'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import type { ChatRow } from '@/lib/hub-types'
+import type { ChatRow, DroppedPrompt } from '@/lib/hub-types'
 import type { HubCommand } from '@/lib/vscode-bridge'
-import { boxNote, effortCommand, EFFORTS, OPTS_KEY, readOpts, sendFailure, sendKeywords, withKeywords, writeOpts, type ChatOpts, type Effort, type Keywords } from '@/lib/message-box'
+import { boxNote, dropOf, newestDrop, effortCommand, EFFORTS, OPTS_KEY, readOpts, sendFailure, sendKeywords, withKeywords, writeOpts, type ChatOpts, type Effort, type Keywords } from '@/lib/message-box'
 import { MAX_MESSAGE as MAX, withAttached, type Upload } from '@/lib/attach'
 import { readStore, writeStore } from '@/lib/store'
 import { AttachButton, AttachChips, dropStyle, useAttach, type Attached } from './attach'
@@ -72,7 +72,7 @@ function ToolsPop({ kw, setKw, codex, children }: { kw: Keywords; setKw: (k: Key
 
 /** Types a message into the shown chat as if typed there. Keyed by chat, so each chat keeps its own unsent text. */
 /** tools: the chat's Tools popover body, from ChatPicture. */
-export function MessageBox({ chat, send, upload, problem, tools, tidy }: { chat: ChatRow; send: (c: HubCommand) => void; upload: Upload; problem: { text: string; at: number; for?: HubCommand } | null; tools?: ReactNode; tidy?: Tidy }) {
+export function MessageBox({ chat, dropped, send, upload, problem, tools, tidy }: { chat: ChatRow; dropped?: DroppedPrompt[]; send: (c: HubCommand) => void; upload: Upload; problem: { text: string; at: number; for?: HubCommand } | null; tools?: ReactNode; tidy?: Tidy }) {
   // Saved as typed, so a refresh, switch or reload keeps it; dropped on send, put back from memory if it fails.
   const [text, setText, clearText, restoredDraft] = useDraft(`msg:${chat.sessionId}`)
   const [kept, setKept] = useState(false)
@@ -80,7 +80,7 @@ export function MessageBox({ chat, send, upload, problem, tools, tidy }: { chat:
   // Claude's prompt keywords, for the next send only.
   const [kw, setKw] = useState(OFF)
   // raw and items: what was in the box, put back if the send fails.
-  const [sent, setSent] = useState<{ text: string; at: number; raw: string; items: Attached[]; kw: typeof OFF; cmd: HubCommand }>()
+  const [sent, setSent] = useState<{ text: string; at: number; raw: string; items: Attached[]; kw: typeof OFF; cmd: HubCommand; since: number }>()
   const files = useAttach(upload, chat.cwd, chat.sessionId)
   const note = boxNote(chat)
   const failed = sendFailure(sent?.cmd, problem)
@@ -103,16 +103,18 @@ export function MessageBox({ chat, send, upload, problem, tools, tidy }: { chat:
     setOpts(readOpts(raw, chat.sessionId))
   }
   // was: the pick before, put back if the /effort send fails.
-  const [effortSent, setEffortSent] = useState<{ cmd: Extract<HubCommand, { type: 'hub-send' }>; at: number; was: Effort }>()
-  const effortFailed = sendFailure(effortSent?.cmd, problem)
+  const [effortSent, setEffortSent] = useState<{ cmd: Extract<HubCommand, { type: 'hub-send' }>; at: number; was: Effort; since: number }>()
+  const effortFailed = sendFailure(effortSent?.cmd, problem) ?? dropOf(dropped, effortSent?.cmd, effortSent?.since)
   useEffect(() => { if (effortFailed && effortSent) keep({ effort: effortSent.was, ultracode: opts.ultracode }) }, [effortFailed])
   // Shown only while the /effort send is the newest, so a later good send clears it.
   const effortNewest = !!effortSent && (!sent || effortSent.at > sent.at)
   const effortErr = effortNewest ? effortFailed : undefined
+  // Its text is in the page's Not sent note, with Send again.
+  const turnedDown = effortNewest ? undefined : dropOf(dropped, sent?.cmd, sent?.since)
   const pickEffort = (e: Effort) => {
     const cmd = { type: 'hub-send', sessionId: chat.sessionId, text: effortCommand(e) } as const
     send(cmd)
-    setEffortSent({ cmd, at: Date.now(), was: opts.effort ?? 'default' })
+    setEffortSent({ cmd, at: Date.now(), was: opts.effort ?? 'default', since: newestDrop(dropped) })
     keep({ effort: e, ultracode: opts.ultracode })
   }
   const codex = chat.ai === 'codex'
@@ -132,7 +134,7 @@ export function MessageBox({ chat, send, upload, problem, tools, tidy }: { chat:
     if (named) send({ type: 'hub-loop', sessionId: chat.sessionId, loop: named })
     send(cmd)
     const n = files.paths.length
-    setSent({ text: tidied.trim() || `${n} file${n === 1 ? '' : 's'}`, at: Date.now(), raw: text, items: files.items, kw, cmd })
+    setSent({ text: tidied.trim() || `${n} file${n === 1 ? '' : 's'}`, at: Date.now(), raw: text, items: files.items, kw, cmd, since: newestDrop(dropped) })
     clearText()
     setKept(false)
     setKw(OFF)
@@ -153,8 +155,8 @@ export function MessageBox({ chat, send, upload, problem, tools, tidy }: { chat:
               className="cp-say" />
             <AttachChips items={files.items} onRemove={files.remove} />
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 10px', alignItems: 'center' }}>
-              <span role="status" className="hub-say-hint" title={td.say} style={{ minWidth: 0, flex: td.act ? '0 1 auto' : '1 1 150px', fontSize: 13, color: failed || effortErr || over > 0 ? 'var(--hub-red)' : 'var(--hub-ash)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: loopNote ? 'normal' : 'nowrap' }}>
-                {(failed ? (kept ? `Not sent, your text is kept: ${failed}` : failed) : undefined) ?? (effortErr ? `Effort not changed: ${effortErr}` : undefined) ?? hint ?? loopNote ?? td.say
+              <span role="status" className="hub-say-hint" title={td.say} style={{ minWidth: 0, flex: td.act ? '0 1 auto' : '1 1 150px', fontSize: 13, color: failed || turnedDown || effortErr || over > 0 ? 'var(--hub-red)' : 'var(--hub-ash)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: loopNote || turnedDown ? 'normal' : 'nowrap' }}>
+                {(failed ? (kept ? `Not sent, your text is kept: ${failed}` : failed) : undefined) ?? (turnedDown ? `Not sent: ${turnedDown}` : undefined) ?? (effortErr ? `Effort not changed: ${effortErr}` : undefined) ?? hint ?? loopNote ?? td.say
                   ?? (effortNewest ? `Queued ${effortSent.cmd.text}, also the default for new chats` : undefined)
                   ?? (restoredDraft ? 'Draft restored' : undefined) ?? (sent ? `${codex ? 'Typed into its terminal' : 'Queued, picked up within seconds'}: ${sent.text}` : touch ? '' : 'Shift+Enter for a new line')}
               </span>

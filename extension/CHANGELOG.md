@@ -1,5 +1,169 @@
 # Changelog
 
+## 0.21.332
+
+- A message a Claude chat turns down is no longer lost. After Esc in its terminal, Claude Code takes nothing from Switchboard until someone types there, and the message box said the message was sent. Now the box says it did not go in and why, and a note on every page keeps the text, with Send again. A phone that slept still hears of it, up to 2 hours later
+- The same note shows for check-backs, resume notes after a usage limit and loop retries. A check-back that did not go in no longer counts as one of its 12
+- Kit: usage-meter 0.6.42
+
+## 0.21.331
+
+- A Claude chat keeps collecting while one message from Switchboard waits for its turn to end. It stopped after 10 seconds, and then the message box refused every new message, and stop notices, check-backs and handoffs came late
+- Messages sent while a chat works go in together, in order, when its turn ends. They took a turn each
+- Remote Control clicked while a chat works no longer cuts it off from the message box until the turn ends
+- Kit: usage-meter 0.6.41
+
+## 0.21.330
+
+- Codex: a job tab opens also while the lead chat has a message waiting for its turn to end. No window opened one then
+- A Codex job without its own screen keeps its one tab when it resumes. A second tab could open in another window
+
+## 0.21.329
+
+- Plan items have New chat's options: AI, model, effort, loop, own branch, container, research, files and line breaks. They stay with the item, and Start and Auto-run use them
+- The queue is one line per project. Set each item to start next, at a time, after another item, or not yet, and run up to four at once
+- Smart order: Claude puts the queue in order, says why, and learns from the moves you make
+- Give an item checks, and a chat closes it only with proof for each one
+- A Codex item waits for Codex's limit, no longer for Claude's
+- Set up adds NOCA's own skill where NVIDIA NOCA is installed
+- Codex: a job tab opens in the window that holds the lead chat's terminal. It could open in another project's window
+- A new chat that is refused says why on the phone and in VS Code. The phone showed "Starting your chat", and then the note went away
+- A setting changed in one window reaches the other open windows within 15 seconds. Before, they kept the old value until a reload, and the next switch you pressed there put it back
+- A Codex chat paused at its usage limit carries on after the reset and keeps its to-do item. It lost both at its next step
+- An approved chat that stays open after its last turn closes after 10 quiet minutes, so Ship can merge its worktree. One you open again, write in or send a to-do item to stays. An approved Codex chat no longer comes back at the usage reset
+- Ship keeps every byte of a text file that is not UTF-8. It broke letters such as é in new Latin-1 files
+- Ship: when a worktree takes out lines that main had added, a chat can confirm that it was on purpose, and the merge goes through. An edit made later on either side cancels it
+- Ship keeps the Mac awake while it runs a repo's checks, and a check that runs too long is stopped with everything it started. When the checks cannot start, the merged work comes out of main again
+- A message to a chat that waits on another chat arrives in seconds. It could sit there until the wait ended
+- "Improve the app for 3 hours. Then stop autopilot." runs for 3 hours. It stopped after the first turn
+- Perplexity and Firecrawl start from your home folder on macOS and Linux too, so a cloned repo cannot plant a program that reads their key. Run Set up once to replace the old entries. It names an entry you changed by hand, which it leaves alone, and sees a Codex server written on one line
+- Windows no longer stand still for up to a second every 5 minutes while smart select reads its records
+- A settings sync with nothing new starts 12 git programs instead of 24
+- Settings search in the Simple view says how many more hits the Coder view has, and finds loops and Autopilot. The guide has steps for Codex and Learn
+- What a role learned in a worktree chat goes to the project's memory, so it is still there when the worktree is gone
+- Guards: a window that hangs no longer holds a tool call for 30 to 60 seconds. Env file reads, piped downloads, commits and AWS changes written in less common ways are caught too
+- The status line names the branch in subfolders and worktrees
+- Kit: usage-meter 0.6.40, chat-wait 0.2.9, bash-approve 0.1.9, repo-rules 0.2.15, paid-guard 0.2.5, cache-keeper 0.1.4, side-pane 0.1.6, smart-select 0.1.7. Set up installs the newer rules
+- The test suites run in a third of the time, in a temp folder of their own that goes when they end
+
+## 0.21.328
+
+- Buttons, menus and fields are 44 px high on every touch screen. On a phone held on its side and on a tablet most were 33 px
+- A phone on its side shows more of each page: a one-row header, low counts, project chips in one row, and Ship in one column. The status strip scrolls with the page
+- Nothing sits under the notch: the side list, maps, chat view, account menu, Guide and notices keep clear of it
+- The chat menu uses the full height of a short screen. It showed two of its eight items
+- The Code map keeps its names on narrow screens and when a part is open. The column had shrunk to nothing
+
+## 0.21.327
+
+- Pause near the limit has two numbers in Settings: chats pause at 95% of the 5-hour limit and at 99% of the weekly one, for Claude and for Codex. If you had set one lower number, it holds for both until you change them
+- The 5-hour pause no longer comes earlier when many agents run
+- Kit: usage-meter 0.6.39 reads both numbers
+- Each project's change notes and design rounds sync to your other computers, matched by git remote. When both computers added a design round, both stay whole
+- A change note with a key in it stays on its computer, and the Sync row names it
+
+## 0.21.326
+
+- Live lists the runs of a Codex chat under that chat, with their Stop button. They sat under No chat. A Codex you start by hand in a terminal still counts as No chat
+- Stop never ends the server that all Codex chats started by hand share
+
+## 0.21.325
+
+- Set up adds Perplexity and Firecrawl on Windows once their keys are saved, for Claude and for Codex. It skipped them there
+
+## 0.21.324
+
+- A chat cut off by a crash that was open in two windows comes back once, also when the Mac stalls at that moment. It could open in both
+- A cut-off chat waits when the disk is full, and comes back when there is room. Its window took the old mark for another window's and gave the chat up
+
+## 0.21.323
+
+- Looking at a repository runs none of the programs its own git config names: file watchers, hooks, filters, text converters and merge drivers. The Git buttons still run its hooks and filters
+- In a repository with its own filter, such as git-crypt, Changes says that some listed files may not have changed, and Commit leaves those out
+- A message, a change or a file that Switchboard refused says why in VS Code windows too, and the send button stays in reach under the note
+- Home in Simple view has a line when the computer is flat out or hot, with a button to what runs
+- Live says when the VS Code window behind it is too old to send numbers. It promised them in half a minute, and they never came
+- A test result on Live keeps the name and folder of its run
+- Files opens the tabs you had when you come back to the page
+- Chats fits a phone held sideways. It scrolled to the side
+- A split card started on Autopilot starts each part on Autopilot, and Past runs no longer lists the run already shown on the chat's page
+- A full test suite or a build that a chat starts while the computer is flat out waits for its turn, five minutes at most, and one starts per minute as the load drops. Up to three named test files, type checks and dev servers do not wait
+- Settings profiles are saved in one step, so a chat that starts during a save never reads half a file
+- Two windows can no longer both take over the same abandoned lock
+
+## 0.21.322
+
+- Live has a Stop button on each run of a chat. It asks once more, then ends that command and everything it started; the chat keeps going. A stopped run leaves the list after a few seconds
+- Stop process and Stop also end a child that ignores the first signal after its shell is gone. It used to keep running, off the list
+
+## 0.21.321
+
+- Ask for a change on a closed run opens the new chat in the run's own worktree while it exists. It opened in the main checkout, which lacks the work until the merge
+- The same goes for the other buttons that start a chat from a worktree chat's page, such as the conflict help in the Git panel: they were refused as an unknown project
+
+## 0.21.320
+
+- An Autopilot run on its own branch starts with the project's backlog, round log and steps for you. It started from nothing, so it could take up work an earlier run had finished
+- What such a run writes there, and its own run file, goes back to the project when its worktree is removed. If the project's copy changed in the meantime, the lines of both stay
+
+## 0.21.319
+
+- Live shows what the Mac works on: every test, build, browser, emulator and server a chat runs, with its share of the work, how long it takes and how it ended. A strip shows the last hour and says how warm the Mac is. Run names hold programs and script files only, never flags, links or prompt text
+- Files, a new page in Coder view: the project's folders, a fast search in names and text, the problems the editor knows, and each file with its changes marked. Files that hold secrets show by name only
+- Home and Now start with one card, the next thing that waits for you, with its buttons on it. The rest is a short list behind it. An ended loop with steps for you joins that queue
+- An answer that was refused or came too late says so, and Show takes you to it
+- Escape in a dialog closes that dialog only, not the page behind it
+- Touch screens: small buttons on Home, Files and Live are 44 px high
+- Windows: a save no longer fails when another window has the file open
+- Windows: a chat cut off by a crash gets both of its restart tries
+- CI: four tests that failed on Windows or on a slow machine wait for the answer, not for a fixed time
+
+## 0.21.318
+
+- Autopilot runs on its own branch by default, from New chat, the Home box or a phone. New chat has an Own branch switch that says where the work lands and what it starts without
+- An Autopilot chat shows its run on top: what it does now, what it kept or took back and what proved it, and what waits for you
+- After a run, each kept change has Looks good and Ask for a change. Past runs, under the chat list, keeps the last 20 for 30 days. Got it on Home used to delete the only record
+- A chat in its own worktree shows how many files it changed while it runs, with See changes. In Simple view they open right there
+- The Agents picture no longer takes the page down in a very small window
+- "I want to run Autopilot for 8 hr on the app" starts Autopilot. Tidy could read it as a single answer
+- Each run writes its own file, so what an earlier run did no longer shows as this one's. Two runs in one project keep apart
+- Your phone gets an alert when an Autopilot run or a goal loop ends, with what was kept, taken back and left for you. A tap on a chat's alert opens that chat, not Home
+- A signed-in phone or laptop can change settings, start dev servers, run Set up, switch auto merge and merge. Keys, sign-ins, AWS, the mic, pull requests and discarding work stay at the Mac
+- A button that may not work from there says why. It used to do nothing
+- Phone popup: Sign out all devices, for a lost phone. The link and the code change, alerts stop, and every device signs in again
+- AI, container and GitHub sign-ins, and writing keys into an env file, no longer work from a phone. They did, although the page said they stay at the Mac
+- A tool the safety scan holds can no longer be turned on by asking for it as a mod
+- Set up pressed on a phone installs right away. It waited for a key typed at the Mac
+- A slow Mac reads as slow, not as "No editor window with Switchboard is open", and the page says from when its data is
+- The sign-in on a phone or laptop renews each time you open the page. It used to end after 30 days, whatever you did
+- Several open pages no longer make each other load the whole state again
+- Away from the Mac, an open page takes about 6 to 10 KB a minute while several chats work, and more while the files it shows change (54 KB in the busiest minute measured). It was 600 to 720 KB, since one tool call sent every chat's list again
+- A quiet server started with node, Python or PHP and a port no longer shows its chat as Stuck
+- Settings, Coder view: Old Switchboard versions shows what they take on disk, with one button to remove them. Versions an open window still runs stay
+- Starting or changing a loop no longer reads every saved chat setting. It froze the window for up to a second with 3,500 chats
+- The help card on a loop button closes when you pick the loop. It lay over Start autopilot, so a click there did nothing
+- Autopilot switched off by mistake: Keep going takes the stop back and keeps the time limit
+- The chat page says which branch Autopilot will work on before you start it
+- Find in Simple view no longer lists Git commands that lead nowhere
+- In a narrow window the Waiting on chip no longer covers the text above it
+- Kit: while the Mac is low on memory, Jev's local model leaves memory after 20 seconds, not 5 minutes
+- An idle chat with its loop on says it is between rounds, or that nothing has happened for a while
+
+## 0.21.317
+
+- Sync: Bring over. Settings, Sync and the account menu list the repos, plugins and MCP servers your other computers have and this one lacks. One button clones the repos and runs Set up for the rest, Leave these off keeps this computer without them
+- Sync: skills you wrote yourself and a short list of Claude Code settings (model, theme, notifications) now reach your other computers
+- Sync: a notes folder that goes missing, or a file Windows has locked, no longer deletes those notes on every computer
+- Sync: Windows line endings no longer bring deleted lines back into a note
+- Sync: a file name Windows cannot hold is left out instead of stopping every sync, and one file that fails no longer stops the rest
+- Sync: a switch changed on each computer keeps both changes
+- Sync: a run cut off by a restart no longer stops every later one, and a line added to a note while it syncs stays in it
+- Sync: an OpenRouter key in an idea or a word is held back like any other key
+- Sync: a second backup on the same day no longer replaces the first
+- Windows: no console window flashes up when Switchboard runs git, npm or Python, and Python is found as python there
+- Windows: Remote Control is named Windows, not Mac
+- Updates: rules and role files are reinstalled after claude-mods updates itself. The step failed without a word before
+
 ## 0.21.316
 
 - Memory notebook: Escape clears the search first, wherever the focus is. It used to close the whole view

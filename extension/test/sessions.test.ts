@@ -8,7 +8,7 @@ import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import { ask, askMode } from '../src/hub/projects'
-import { chatRows, newer, RC_NAME, rcInList, rcPattern, rcRunning, rcRunningNow, rcServerCommand, rcTargets } from '../src/hub/sessions'
+import { chatRows, newer, RC_NAME, rcInList, rcName, rcPattern, rcRunning, rcRunningNow, rcServerCommand, rcTargets } from '../src/hub/sessions'
 
 askMode.file = path.join(os.tmpdir(), `ask-mode-${process.pid}.json`)
 const NOW = 1_800_000_000_000
@@ -83,10 +83,11 @@ describe('rcTargets', () => {
 
 describe('rcServerCommand', () => {
   it('starts the one machine-wide server, sharing its folder, that never prompts', () => {
-    assert.equal(RC_NAME, 'Mac')
-    assert.equal(rcServerCommand(), "claude remote-control --name 'Mac' --spawn same-dir --permission-mode bypassPermissions")
+    // Each computer shows on the phone under its own name; the kit's rcName says the same.
+    assert.deepEqual([rcName('darwin'), rcName('win32')], ['Mac', 'Windows'])
+    assert.equal(rcServerCommand(), `claude remote-control --name '${RC_NAME}' --spawn same-dir --permission-mode bypassPermissions`)
     ask.claude = true
-    try { assert.equal(rcServerCommand(), "claude remote-control --name 'Mac' --spawn same-dir --permission-mode default") } finally { ask.claude = false }
+    try { assert.equal(rcServerCommand(), `claude remote-control --name '${RC_NAME}' --spawn same-dir --permission-mode default`) } finally { ask.claude = false }
     ask.auto = true
     try { assert.ok(rcServerCommand().endsWith('--permission-mode auto')) } finally { ask.auto = false }
     assert.ok(new RegExp(rcPattern(RC_NAME)).test(rcServerCommand().replace(/'/g, '')))
@@ -106,18 +107,21 @@ describe('rcPattern', () => {
 
 describe('rcRunning on Windows', () => {
   it('matches the server by command line, so a reused pid never counts', () => {
-    const cmd = '12 C:\\Windows\\system32\\cmd.exe /d /s /c "claude remote-control --name Mac --spawn same-dir"\r\n'
+    const cmd = '12 C:\\Windows\\system32\\cmd.exe /d /s /c "claude remote-control --name ' + RC_NAME + ' --spawn same-dir"\r\n'
     assert.equal(rcInList(`4 \r\n${cmd}`), true)
-    assert.equal(rcInList('13 "node.exe" "cli.js" remote-control --name Mac\r\n'), true)
-    assert.equal(rcInList('4 \r\n14 claude remote-control --name MacBook\r\n99 node.exe\r\n'), false)
+    assert.equal(rcInList(`13 "node.exe" "cli.js" remote-control --name ${RC_NAME}\r\n`), true)
+    assert.equal(rcInList(`4 \r\n14 claude remote-control --name ${RC_NAME}Book\r\n99 node.exe\r\n`), false)
     assert.equal(rcInList(''), false)
   })
   it('answers the last listing without blocking or throwing when powershell is missing', () => {
     assert.equal(rcRunning('win32'), false)
   })
   it('waits for a fresh listing when asked now, and the cached answer follows it', async () => {
-    assert.equal(await rcRunningNow('win32', async () => '7 claude remote-control --name Mac\r\n'), true)
+    assert.equal(await rcRunningNow('win32', async () => `7 claude remote-control --name ${RC_NAME}\r\n`), true)
     assert.equal(rcRunning('win32'), true)
+    assert.equal(await rcRunningNow('win32', async () => '8 node.exe\r\n'), false)
+    // Started before an update gave Windows its own name.
+    assert.equal(await rcRunningNow('win32', async () => '9 claude remote-control --name Mac --spawn same-dir\r\n'), true)
     assert.equal(await rcRunningNow('win32', async () => '8 node.exe\r\n'), false)
     assert.equal(await rcRunningNow('win32', async () => { throw new Error('no powershell') }), false)
   })

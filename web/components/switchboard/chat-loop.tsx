@@ -7,10 +7,12 @@ import { projectName, splitVersion } from '@/lib/archive'
 import { vscodeBridge, type HubCommand } from '@/lib/vscode-bridge'
 import { budgetFill, budgetForm, budgetLine, budgetMsg, checkBackCount } from '@/lib/budget-ui'
 import { indefiniteHint, loopRunning } from '@/lib/indefinite'
-import { AUTOPILOT_DEFAULT, AUTOPILOT_HOURS, EVERY, ROUTINES_URL, everyText, hoursText, loopOf, runTime, scheduleText, wanted, type Every, type LoopChoice, type LoopMode } from '@/lib/loop'
+import { AUTOPILOT_DEFAULT, AUTOPILOT_HOURS, EVERY, ROUTINES_URL, everyText, hoursText, loopOf, loopText, pickOf, runTime, scheduleText, wanted, type AutoLoop, type Every, type LoopChoice, type LoopMode } from '@/lib/loop'
+import type { LoopForm } from '@/lib/plan-opts'
 import { Pick } from './gear'
 import { LoopSwitch, LoopWhat, loopOffText, TaskBar, useLoopOff } from './chat-cards'
 import { label } from './look'
+import { worktreeOf } from './worktree-merge'
 import { useEscape } from './use-popover'
 import './chat-view.css'
 
@@ -54,7 +56,7 @@ export function LoopSeg<M extends LoopChoice>({ value, onPick, label: name, only
     <span className="hub-tip-at" style={{ width: 'fit-content' }} onPointerLeave={mouse(undefined)}>
       <span style={{ ...label, display: 'block' }}>{name}</span>
       <div role="group" aria-label={name} className="cv-seg">
-        {list.map(([m, text]) => <button key={m} type="button" title={`${text}: ${LOOP_INFO[m].use}`} aria-pressed={value === m} aria-describedby={tip === m ? id : undefined} onClick={() => onPick(m as M)}
+        {list.map(([m, text]) => <button key={m} type="button" title={`${text}: ${LOOP_INFO[m].use}`} aria-pressed={value === m} aria-describedby={tip === m ? id : undefined} onClick={() => { setTip(undefined); onPick(m as M) }}
           onPointerEnter={mouse(m)} onFocus={e => { if (e.currentTarget.matches(':focus-visible')) setTip(m) }} onBlur={() => setTip(undefined)}>{text}</button>)}
       </div>
       {shown && <div id={id} role="tooltip" className="hub-tip" style={{ width: 'min(360px, calc(100vw - 32px))' }}>
@@ -71,14 +73,41 @@ export function LoopSeg<M extends LoopChoice>({ value, onPick, label: name, only
   )
 }
 
+const inset = { ...field, flex: '1 1 220px' } as const
+/** The loop buttons and what the picked loop asks for, in New chat and a Plan item. auto: what Auto reads from goal. */
+export function LoopFields({ value: v, set, auto, goal, only }: { value: LoopForm & { hours: string }; set: (p: Partial<LoopForm>) => void; auto: AutoLoop; goal: string; only?: LoopMode[] }) {
+  return (
+    <div style={{ display: 'grid', gap: 8 }}>
+      <LoopSeg only={only} value={v.loop} onPick={loop => set({ loop })} label="Loop" auto />
+      {v.loop === 'auto' && <p role="status" style={mute}>{goal
+        ? <>Auto: <b style={{ fontWeight: 500, color: 'var(--hub-ink)' }}>{MODES.find(([m]) => m === auto.mode)?.[1]}{loopText(pickOf(auto, goal))}</b>, {auto.why}.{auto.mode === 'proactive' ? ` ${PROACTIVE_NOTE}` : ''}</>
+        : 'Auto picks the loop from your message. Hover a mode to see what it does.'}</p>}
+      {v.loop === 'goal' && <input aria-label="Done when (optional)" value={v.doneWhen} maxLength={2000} placeholder="Done when (optional): all tests pass and Lighthouse scores 90 or more" onChange={e => set({ doneWhen: e.target.value })} style={field} />}
+      {v.loop === 'timer' && <span style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+        <Pick label="How often" options={EVERY_OPTIONS} value={v.every} onChange={every => set({ every })} />
+        <input aria-label="Prompt to repeat" value={v.repeat} maxLength={500} placeholder="Prompt to repeat (default: the message above)" onChange={e => set({ repeat: e.target.value })} style={inset} />
+      </span>}
+      {v.loop === 'autopilot' && <span style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+        <span style={mute}>Run for</span>
+        <Pick label="Run for" options={runFors(v.hours)} value={v.hours} onChange={hours => set({ hours })} />
+        <span style={{ ...mute, flex: '1 1 220px' }}>It never asks you anything. Stop it from the chat page.</span>
+      </span>}
+      {v.loop === 'proactive' && <p style={mute}>{PROACTIVE_NOTE} Say what it does and when above.</p>}
+    </div>
+  )
+}
+
 const openUrl = (url: string, send: (c: HubCommand) => void) => (vscodeBridge?.isVSCode ? send({ type: 'hub-open-url', url }) : window.open(url, '_blank', 'noopener'))
 
+const onBranch = (branch?: string) => `Works right on ${branch ?? 'the project\'s branch'}, not on its own branch.`
+
 /** Under the loop buttons while the chat runs on its own: what runs, how to turn it off, and what that does. */
-function LoopBar({ chat, profile, send }: { chat: ChatRow; profile?: ChatProfile; send: (c: HubCommand) => void }) {
+function LoopBar({ chat, profile, branch, send }: { chat: ChatRow; profile?: ChatProfile; branch?: string; send: (c: HubCommand) => void }) {
   const run = loopRunning(chat, profile, Date.now()), auto = run?.kind === 'autopilot'
   const loop = (l: Extract<HubCommand, { type: 'hub-loop' }>['loop']) => send({ type: 'hub-loop', sessionId: chat.sessionId, loop: l })
   const { box, pending, off, turnOff } = useLoopOff<HTMLDivElement>(run?.name, () => loop({ mode: 'turn' }), el => el.parentElement?.querySelector<HTMLElement>('.cv-seg button'))
   const id = useId(), name = splitVersion(chat.name).origin || projectName(chat)
+  const max = profile?.budget?.maxHours, left = max === undefined ? undefined : Math.round((max - (Date.now() - (profile?.indefinite ?? 0)) / 3_600_000) * 100) / 100
   if (!run && !off) return null
   return (
     <div ref={box} className="hub-loop-bar">
@@ -86,15 +115,16 @@ function LoopBar({ chat, profile, send }: { chat: ChatRow; profile?: ChatProfile
         {run && <LoopSwitch run={run} chat={name} pending={pending} turnOff={turnOff} describedBy={id} />}
         <LoopWhat id={id} run={run} off={off} />
         {run?.stopping && <span className="hub-loop-acts">
+          {(left === undefined || left >= 0.25) && <button type="button" className="hub-btn" aria-label={`Keep going: Autopilot in ${name}`} title="Takes the stop back and keeps the time limit. It still ends the wrap-up it was told to do" onClick={() => loop({ mode: 'autopilot', ...(left === undefined ? {} : { hours: left }) })}>Keep going</button>}
           <button type="button" className="hub-btn" aria-label={`End now: Autopilot in ${name}`} title="Stops at its current reply; its item may stay half done" onClick={() => loop({ mode: 'turn', now: true })}>End now</button>
         </span>}
       </div>
-      {run && <p style={mute}>{run.stopping ? 'It finishes the item it is on and what belongs to it, runs the checks, then stops. End now leaves the item as it is.' : loopOffText(run.kind)}</p>}
+      {run && <p style={mute}>{run.stopping ? 'It finishes the item it is on and what belongs to it, runs the checks, then stops. End now leaves the item as it is.' : loopOffText(run.kind)}{auto && !worktreeOf(chat.cwd) && ` ${onBranch(branch)}`}</p>}
     </div>
   )
 }
 
-export function ChatLoop({ chat, profile, send }: { chat: ChatRow; profile?: ChatProfile; send: (c: HubCommand) => void }) {
+export function ChatLoop({ chat, profile, branch, send }: { chat: ChatRow; profile?: ChatProfile; /** The branch its folder is on. */ branch?: string; send: (c: HubCommand) => void }) {
   const id = chat.sessionId, codex = chat.ai === 'codex'
   const { budget, checkBack: cb } = profile ?? chat
   const active = loopOf({ indefinite: profile?.indefinite, checkBack: cb, budget })
@@ -125,7 +155,7 @@ export function ChatLoop({ chat, profile, send }: { chat: ChatRow; profile?: Cha
         <LoopSeg value={view} onPick={pick} label="Loop" />
         <button type="button" className="hub-btn" onClick={() => send({ type: 'hub-refine', sessionId: id })} title="Runs the aar skill on this chat now, then it carries on">Refine now</button>
       </div>
-      <LoopBar chat={chat} profile={profile} send={send} />
+      <LoopBar chat={chat} profile={profile} branch={branch} send={send} />
       {view === 'turn' && <p style={mute}>{MODES[0][2]}.</p>}
       {view === 'goal' && <form onSubmit={e => { e.preventDefault(); goal() }} style={{ display: 'grid', gap: 8 }}>
         <p style={mute}>{active === 'goal' ? indefiniteHint(profile, Date.now(), budget) : 'Asks its questions once, then keeps going until the goal is met. The goal file\'s Check command or the gate decides.'}</p>
@@ -153,7 +183,7 @@ export function ChatLoop({ chat, profile, send }: { chat: ChatRow; profile?: Cha
       {view === 'autopilot' && <form onSubmit={e => { e.preventDefault(); autopilot() }} style={{ display: 'grid', gap: 8 }}>
         {active === 'autopilot'
           ? <p style={mute}>Progress goes to <code style={{ font: '400 12px/1.4 var(--hub-mono)', color: 'var(--hub-body)' }}>.switchboard/autopilot/log.md</code>.</p>
-          : <p style={mute}>Works in rounds and never asks you anything: picks the top fix or small feature, builds it, checks it and keeps it only if it passes. Big ideas go to the Ideas board.</p>}
+          : <p style={mute}>Works in rounds and never asks you anything: picks the top fix or small feature, builds it, checks it and keeps it only if it passes. Big ideas go to the Ideas board.{!worktreeOf(chat.cwd) && ` ${onBranch(branch)} New chat can start one that is.`}</p>}
         <span style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
           <span style={mute}>{active === 'autopilot' ? 'From now, run for' : 'Run for'}</span>
           <Pick label="Run for" options={runFors(hours)} value={hours} onChange={setHours} />

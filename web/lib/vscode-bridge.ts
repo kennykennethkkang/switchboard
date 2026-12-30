@@ -12,7 +12,7 @@ import type { AgentEvent, SessionInfo, ConnectionStatus } from './bridge-types'
 import { LOOP_MODES, type LoopPick, type SmartLoop } from './loop'
 import type { Tidied } from '../../extension/src/hub/tidy'
 import type { IdeaOp } from '../../extension/src/hub/ideas'
-import type { AiId, ApiKeyName, ChatProfile, Choice, GitOp, HubState, SettingKey, SmartMode, SmartTunedKind, SwitchboardKey, TestProfile } from './hub-types'
+import type { AiId, ApiKeyName, ChatProfile, Choice, GitOp, HubState, SettingKey, SmartMode, SmartTunedKind, SwitchboardKey, TestProfile, TodoOpts, TodoStart } from './hub-types'
 import { applyDelta } from './hub-share'
 import { sendSlices } from './attach'
 import type { MemoryGraph } from './memory-graph'
@@ -20,6 +20,7 @@ import type { RunDetail } from './runs'
 import type { UsageReport } from './usage'
 import type { FlowMap } from './flow-map'
 import type { ChatAnswer, ChatAsk } from './chat-view'
+import type { CodeAnswer, CodeAsk } from './code-view'
 
 type InitCallback = () => void
 type EventCallback = (event: AgentEvent) => void
@@ -80,6 +81,7 @@ export type HubCommand =
   | { type: 'hub-first-run'; dismissed: boolean }
   /** Takes an ended loop's card off Home. */
   | { type: 'hub-loop-seen'; id: string }
+  | { type: 'hub-loop-review'; id: string; /** The item's place in the end's items. */ n: number; review: 'good' | 'change' }
   | { type: 'hub-stage'; path: string; run: string; n: number; status: 'done' | 'redo' }
   | { type: 'hub-escalation-reset'; project: string; role: string; files: string[] }
   | { type: 'hub-compact'; sessionId: string }
@@ -140,9 +142,16 @@ export type HubCommand =
   | { type: 'hub-sync-sign-in' }
   | { type: 'hub-sync-now' }
   | { type: 'hub-sync-off' }
+  /** Installs and clones what the other synced computers have and this one lacks. */
+  | { type: 'hub-sync-bring' }
+  /** Leaves what is missing now off this computer, so it is not offered again; undo offers all of it again. */
+  | { type: 'hub-sync-skip'; undo?: boolean }
   | { type: 'hub-update-check' }
   | { type: 'hub-update-reload' }
-  | { type: 'hub-setup' }
+  /** Deletes the old Switchboard versions no open window runs. */
+  | { type: 'hub-old-versions' }
+  /** noKey: pressed on another device, so no key box opens at the Mac. */
+  | { type: 'hub-setup'; noKey?: boolean }
   | { type: 'hub-rules-sync' }
   | { type: 'hub-role-model'; role: string; model: 'inherit' | 'fable' | 'opus' | 'sonnet' | 'haiku' }
   /** A codex role's -m and reasoning effort flags; 'default' leaves a flag out. */
@@ -164,6 +173,8 @@ export type HubCommand =
   | { type: 'hub-window-tab'; op: 'merge' | 'split' | 'popout' | 'show'; workspace?: string }
   | { type: 'hub-awake'; on: boolean }
   | { type: 'hub-device'; id: string; allow: boolean }
+  /** Signs out every phone and laptop: the phone link and code change. */
+  | { type: 'hub-devices-out' }
   | { type: 'hub-stuck-stop'; sessionId: string; id: string }
   | { type: 'hub-stuck-dismiss'; sessionId: string; id: string }
   | { type: 'hub-stuck-fix'; sessionId: string; id: string }
@@ -171,6 +182,8 @@ export type HubCommand =
   | { type: 'hub-unlink'; from: string; to: string }
   | { type: 'hub-changes'; sessionId: string }
   | { type: 'hub-open-diff'; sessionId: string; file: string }
+  /** The Code page: open a known folder's file in the editor. */
+  | { type: 'hub-open-file'; root: string; file: string; line?: number }
   | { type: 'hub-search'; q: string }
   | { type: 'hub-jarvis'; q: string; voice?: boolean }
   | { type: 'hub-voice'; on: boolean }
@@ -178,8 +191,8 @@ export type HubCommand =
   | { type: 'hub-auto-merge'; repo: string; on: boolean }
   | { type: 'hub-harden'; sessionId: string }
   | { type: 'hub-draft-commit'; sessionId: string }
-  | { type: 'hub-todo-add'; path: string; text: string }
-  | { type: 'hub-todo-edit'; path: string; id: string; text: string }
+  | { type: 'hub-todo-add'; path: string; /** As typed, line breaks and all. */ text: string; opts?: TodoOpts; when?: TodoStart; /** Goes on top of the queue. */ next?: true }
+  | { type: 'hub-todo-edit'; path: string; id: string; text: string; /** null clears them; left out keeps them. */ opts?: TodoOpts | null }
   | { type: 'hub-todo-remove'; path: string; id: string }
   /** Puts back an item a chat ticked off. */
   | { type: 'hub-todo-restore'; path: string; id: string }
@@ -188,11 +201,15 @@ export type HubCommand =
   | { type: 'hub-todo-dismiss'; path: string; id: string }
   | { type: 'hub-todo-move'; path: string; ids: string[] }
   /** Items and their open prerequisites, in a new chat or sent to a running one (to). */
-  | { type: 'hub-todo-run'; path: string; ids: string[]; to?: string; /** Claude unless Start picked Codex. */ ai?: 'claude' | 'codex'; /** The run's own picks (picker.ts fills what is unset while auto is not false): Claude model alias, effort level, ultracode (at xhigh it is --effort ultracode), no auto pick, start in the research folder with the research note. */ model?: string; effort?: 'low' | 'medium' | 'high' | 'xhigh' | 'max'; ultracode?: boolean; /** Claude only: --advisor, a model Claude consults mid-task. */ advisor?: string; auto?: boolean; research?: boolean }
+  | { type: 'hub-todo-run'; path: string; ids: string[]; to?: string; /** Any pick here replaces the item's own opts whole; none: the item's own, else Claude. */ ai?: AiId; worktree?: boolean; container?: boolean; loop?: LoopPick; /** The run's own picks (picker.ts fills what is unset while auto is not false): Claude model alias, effort level, ultracode (at xhigh it is --effort ultracode), no auto pick, start in the research folder with the research note. */ model?: string; effort?: 'low' | 'medium' | 'high' | 'xhigh' | 'max'; ultracode?: boolean; /** Claude only: --advisor, a model Claude consults mid-task. */ advisor?: string; auto?: boolean; research?: boolean }
   | { type: 'hub-todo-sync'; path: string; on: boolean }
   | { type: 'hub-todo-replace'; path: string; remote: string }
   /** The project's autopilot: on runs the next item by itself, paused holds new starts. */
-  | { type: 'hub-todo-pilot'; path: string; on?: boolean; paused?: boolean }
+  | { type: 'hub-todo-pilot'; path: string; on?: boolean; paused?: boolean; max?: number; smart?: boolean }
+  /** Smart order: sorts the project's queue once, now. */
+  | { type: 'hub-todo-sort'; path: string }
+  /** Replaces when the items start, whole; null: plain items of the queue again. */
+  | { type: 'hub-todo-when'; path: string; ids: string[]; when: TodoStart | null }
   | { type: 'hub-budget'; sessionId: string; maxHours?: number | null; maxCostUsd?: number | null; gate?: string | null }
   | { type: 'hub-refine'; sessionId: string }
   | { type: 'hub-snapshots' }
@@ -208,7 +225,7 @@ export type HubCommand =
 const COMMAND_WAIT: Partial<Record<HubCommand['type'], number>> = {
   'hub-git': 8000, 'hub-sweep': 8000, 'hub-sweep-fix': 8000, 'hub-sweep-approve': 8000, 'hub-jarvis': 8000,
   'hub-voice': 8000, 'hub-harden': 8000, 'hub-key-test': 8000, 'hub-aws-check': 8000, 'hub-setup': 8000,
-  'hub-rules-sync': 8000, 'hub-todo-sync': 8000, 'hub-search': 8000, 'hub-changes': 8000, 'hub-kit-export': 8000, 'hub-sync-sign-in': 8000, 'hub-sync-now': 8000, 'hub-sync-off': 8000, 'hub-update-check': 8000,
+  'hub-rules-sync': 8000, 'hub-todo-sync': 8000, 'hub-search': 8000, 'hub-changes': 8000, 'hub-kit-export': 8000, 'hub-sync-sign-in': 8000, 'hub-sync-now': 8000, 'hub-sync-off': 8000, 'hub-sync-bring': 8000, 'hub-update-check': 8000,
 }
 export const commandWait = (command: HubCommand) => COMMAND_WAIT[command.type] ?? 1200
 
@@ -232,6 +249,9 @@ class VSCodeBridge {
   private configListeners: ConfigCallback[] = []
   private sessionListeners: SessionCallback[] = []
   private hubListeners: HubCallback[] = []
+  private refusedListeners: Array<(command: HubCommand, why: string) => void> = []
+  /** The last commands sent, to know a refused one again. */
+  private sent: HubCommand[] = []
   private lastHub: HubState | null = null
   private shownListeners: Array<() => void> = []
   private levelListeners: Array<(level: number) => void> = []
@@ -242,6 +262,7 @@ class VSCodeBridge {
   private usageReports = new Map<string, (m: { usage?: UsageReport; problem?: string }) => void>()
   private flowMaps = new Map<string, (m: { map?: FlowMap; problem?: string }) => void>()
   private chatReads = new Map<string, (m: ChatAnswer) => void>()
+  private codeReads = new Map<string, (m: CodeAnswer) => void>()
   private splits = new Map<string, (asks: string[]) => void>()
   private tidies = new Map<string, (r: Tidied) => void>()
   /** False while VS Code keeps this view alive but hidden (sidebar collapsed, tab in the background). */
@@ -328,6 +349,13 @@ class VSCodeBridge {
         this.lastHub = 'delta' in data ? applyDelta(this.lastHub as HubState, data.delta) : data.hub
         for (const cb of this.hubListeners) cb(this.lastHub as HubState)
         break
+      case 'hub-refused': {
+        // Callers know their command by identity, and only a copy comes back.
+        const same = JSON.stringify(data.command), of = this.sent.findLast(c => JSON.stringify(c) === same)
+        this.sent = this.sent.filter(c => c !== of)
+        for (const cb of this.refusedListeners) cb(of ?? data.command, data.why)
+        break
+      }
       case 'upload-progress':
       case 'upload-done':
         this.uploads.get(data.id)?.(data)
@@ -346,6 +374,9 @@ class VSCodeBridge {
         break
       case 'flowmap':
         this.flowMaps.get(data.id)?.(data)
+        break
+      case 'code':
+        this.codeReads.get(data.id)?.(data)
         break
       case 'chat':
         this.chatReads.get(data.id)?.(data)
@@ -429,7 +460,13 @@ class VSCodeBridge {
     this.postToExtension({ type: 'open-file', filePath, line })
   }
 
+  /** A command the extension refused, as it was sent here, and why. */
+  onRefused(callback: (command: HubCommand, why: string) => void): () => void {
+    return this.subscribe(this.refusedListeners, callback)
+  }
+
   sendHub(command: HubCommand): void {
+    this.sent = [...this.sent.slice(-49), command]
     this.postToExtension(command)
   }
 
@@ -524,6 +561,14 @@ class VSCodeBridge {
     const id = Math.random().toString(36).slice(2)
     const result = this.request<ChatAnswer, ChatAnswer>(this.chatReads, id, 30_000, () => ({ problem: 'The editor did not answer' }), m => m)
     this.postToExtension({ type: 'chat-get', id, sessionId, what, ...ask })
+    return result
+  }
+
+  /** The Code page's list, file or search of a known folder. */
+  code(root: string, what: 'files' | 'file' | 'search', ask: CodeAsk = {}): Promise<CodeAnswer> {
+    const id = Math.random().toString(36).slice(2)
+    const result = this.request<CodeAnswer, CodeAnswer>(this.codeReads, id, 30_000, () => ({ problem: 'The editor did not answer' }), m => m)
+    this.postToExtension({ type: 'code-get', id, root, what, ...ask })
     return result
   }
 

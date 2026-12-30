@@ -49,9 +49,9 @@ const REMOVED = 'The user removed this wait in Switchboard; continue on your own
 export const norm = (p: string) => p.replace(/\\/g, '/').replace(/\/+$/, '')
 const inside = (p: string, dir: string) => p === dir || p.startsWith(`${dir}/`)
 
-const cache = { targets: [] as Target[], foundAt: -Infinity, state: undefined as HubState | undefined, stateAt: -Infinity, tried: new Map<string, number>(), blocks: 0, mine: new Map<string, number>(), missing: new Map<string, { at: number; seen: number }>() }
+const cache = { targets: [] as Target[], foundAt: -Infinity, state: undefined as HubState | undefined, stateAt: -Infinity, tried: new Map<string, number>(), blocks: 0, mine: new Map<string, number>(), missing: new Map<string, { at: number; seen: number }>(), transcript: '', since: 0 }
 export function resetCache() {
-  Object.assign(cache, { targets: [], foundAt: -Infinity, state: undefined, stateAt: -Infinity, tried: new Map(), blocks: 0, mine: new Map(), missing: new Map() })
+  Object.assign(cache, { targets: [], foundAt: -Infinity, state: undefined, stateAt: -Infinity, tried: new Map(), blocks: 0, mine: new Map(), missing: new Map(), transcript: '', since: 0 })
 }
 
 /** This project's other live chats: same repo name when both rows have one, else one folder holds the other. */
@@ -202,6 +202,25 @@ async function post($: EngineInterface, body: Record<string, unknown>) {
   }))))
 }
 
+export function noteTranscript(path: unknown, since = cache.since) {
+  if (typeof path === 'string') cache.transcript = path
+  cache.since = since
+}
+
+/** A prompt queued in this chat. A mod's, as Switchboard's message box sends it, is handed over only when the turn ends, and only the transcript shows it. */
+export async function promptQueued($: EngineInterface) {
+  if (!cache.transcript) return false
+  const got = await $.process.run(['grep', '-F', '"type":"queue-operation"', cache.transcript], { timeoutMs: 3000 }).catch(() => undefined)
+  let waiting = 0
+  for (const line of (got?.stdout ?? '').split('\n')) {
+    let o: { type?: string; operation?: string; timestamp?: string }
+    try { o = JSON.parse(line) } catch { continue }
+    if (o.type !== 'queue-operation' || !(Date.parse(o.timestamp ?? '') >= cache.since)) continue
+    waiting = o.operation === 'enqueue' ? waiting + 1 : o.operation === 'popAll' ? 0 : Math.max(0, waiting - 1)
+  }
+  return waiting > 0
+}
+
 const NO_HUB = 'No Switchboard window holds this folder, so other chats cannot be seen.'
 
 export async function checkText($: EngineInterface) {
@@ -255,6 +274,7 @@ export async function waitStep($: EngineInterface, input: { chats?: unknown; rea
       forget(ids)
       return finishText(s, ids)
     }
+    if (await promptQueued($)) return 'A new message is queued and arrives only once this turn ends. End your turn now; the wait stays. Call chats_wait again with the same chats after answering it.'
     if (now - start >= STEP_MS) {
       const lines = s ? ids.flatMap(id => { const c = s!.chats.find(x => x.sessionId === id); return c ? [peerLine(s!, c)] : [] }).join('\n') : ''
       return `Still waiting${lines ? `:\n${lines}` : '.'}\nCall chats_wait again with the same chats to keep waiting.`
@@ -339,7 +359,14 @@ export const register: Register = on => {
     return below ? <Box flexDirection="column">{row}{below}</Box> : row
   })
 
+  on('classic.UserPromptSubmit', async ($, e, next) => {
+    noteTranscript(e.transcript_path)
+    return next(e)
+  })
+
   on('session.start', async ($, e, next) => {
+    // Older queue records are a killed process's, never taken.
+    noteTranscript(undefined, await $.clock.now())
     const started = await next(e)
     const raw = await $.env.get('SWITCHBOARD_TODO')
     fromTodo = !!raw
@@ -363,6 +390,7 @@ export const register: Register = on => {
 
   // turn.complete cannot block; classic.Stop can, as done-check does. The lead only: subagents stop through SubagentStop.
   on('classic.Stop', async ($, e, next) => {
+    noteTranscript(e.transcript_path)
     const why = await stopReason($, e.stop_hook_active).catch(() => undefined)
     return why ? { block: why } : next(e)
   }).catch(($, e, next) => next(e))
@@ -393,7 +421,7 @@ export async function stopReason($: EngineInterface, active: boolean) {
   const self = await $.session.id()
   if (s.pause?.chats?.some(c => c.sessionId === self) || s.progress.find(p => p.sessionId === self)?.limited) return undefined
   const links = (s.links ?? []).filter(l => l.from === self && !l.auto)
-  if (!links.length) return undefined
+  if (!links.length || await promptQueued($)) return undefined
   const now = await $.clock.now()
   const idsOf = (l: Link) => [...new Set(l.to.map(id => follow(s, id)))]
   const open = [...new Set(links.flatMap(idsOf).filter(id => !outcomeIn(s, id, now).finished))]

@@ -2,6 +2,7 @@ import { execFileSync, spawn } from 'child_process'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
+import { replaceFile } from '../fs-utils'
 import { cliCall } from './windows'
 import type { MirofishPost, MirofishReport, MirofishState } from './types'
 
@@ -74,7 +75,7 @@ export function saveReport(dir: string, simId: string, report: Record<string, un
     // Unique temp names: two windows saving the same report must not trip over one .tmp file.
     const tag = `${process.pid}.${Math.random().toString(36).slice(2, 8)}.tmp`
     for (const [file, text] of [[md, markdown], [meta, JSON.stringify(info, null, 1)]]) {
-      try { fs.writeFileSync(`${file}.${tag}`, text); fs.renameSync(`${file}.${tag}`, file) } catch (err) { fs.rmSync(`${file}.${tag}`, { force: true }); throw err }
+      try { fs.writeFileSync(`${file}.${tag}`, text); replaceFile(`${file}.${tag}`, file) } catch (err) { fs.rmSync(`${file}.${tag}`, { force: true }); throw err }
     }
     return true
   } catch { return false }
@@ -289,7 +290,7 @@ export class MirofishPoller {
       try { fs.closeSync(fs.openSync(pending, 'wx')) } catch { continue }
       this.translating = true
       // A failed try keeps the lock, so the next one waits for it to go stale instead of firing every poll.
-      void this.translate(text).then(out => { if (out.trim()) { fs.writeFileSync(`${en}.tmp`, out); fs.renameSync(`${en}.tmp`, en); fs.rmSync(pending, { force: true }) } })
+      void this.translate(text).then(out => { if (out.trim()) { fs.writeFileSync(`${en}.tmp`, out); replaceFile(`${en}.tmp`, en); fs.rmSync(pending, { force: true }) } })
         .catch(() => undefined).finally(() => { this.translating = false })
       return
     }
@@ -397,7 +398,7 @@ function startWeb(dir: string): string | undefined {
     fs.mkdirSync(logDir, { recursive: true })
     const log = fs.openSync(path.join(logDir, 'mirofish-web.log'), 'a')
     const call = cliCall(npm, ['run', 'dev'])
-    const child = spawn(call.cmd, call.args, { windowsVerbatimArguments: call.windowsVerbatimArguments, cwd: path.join(dir, 'frontend'), detached: true, stdio: ['ignore', log, log], env: { ...process.env, PATH: [path.dirname(npm), process.env.PATH ?? ''].join(path.delimiter) } })
+    const child = spawn(call.cmd, call.args, { windowsVerbatimArguments: call.windowsVerbatimArguments, windowsHide: true, cwd: path.join(dir, 'frontend'), detached: true, stdio: ['ignore', log, log], env: { ...process.env, PATH: [path.dirname(npm), process.env.PATH ?? ''].join(path.delimiter) } })
     child.on('error', () => { /* shows as the 30s wait problem */ })
     child.unref()
     fs.closeSync(log)

@@ -59,12 +59,18 @@ async function discover($: EngineInterface) {
   return (targets = found)
 }
 
+// $.http.fetch takes no timeout, and a frozen window would hold the turn or the exit for 30 s.
+const POST_MS = 2_000
+
 async function post($: EngineInterface, k: Keep, sessionId?: string) {
   const body = { kind: 'cache', sessionId: sessionId ?? await $.session.id(), cwd: await $.session.cwd(), state: k.state, warmUntil: k.warmUntil, tokens: k.tokens, pings: k.pings }
   await Promise.all((await discover($)).map(async t => {
-    const sent = await $.http.fetch(`http://127.0.0.1:${t.port}/hub`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: t.token, ...body }),
-    }).catch(() => undefined)
+    const sent = await Promise.race([
+      $.http.fetch(`http://127.0.0.1:${t.port}/hub`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: t.token, ...body }),
+      }),
+      $.clock.sleep(POST_MS).then(() => undefined),
+    ]).catch(() => undefined)
     if (!sent || sent.status === 403) foundAt = -Infinity
   }))
 }

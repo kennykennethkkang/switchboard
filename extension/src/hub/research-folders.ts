@@ -1,7 +1,7 @@
 import * as crypto from 'crypto'
 import * as fs from 'fs'
 import * as path from 'path'
-import { withLock } from '../fs-utils'
+import { replaceFile, withLock } from '../fs-utils'
 import { dirOf, locateResearch, listResearch, writeResearchIndexes } from './research-library'
 
 const FILE = '.folders.json'
@@ -31,7 +31,7 @@ const atomic = (root: string, data: State) => {
   fs.mkdirSync(root, { recursive: true })
   try {
     fs.writeFileSync(tmp, JSON.stringify(data))
-    fs.renameSync(tmp, file)
+    replaceFile(tmp, file)
   } catch (error) {
     fs.rmSync(tmp, { force: true })
     throw error

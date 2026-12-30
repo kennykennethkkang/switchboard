@@ -4,9 +4,10 @@ import type { DevProject } from '@/lib/hub-types'
 import type { HubCommand } from '@/lib/vscode-bridge'
 import { caps } from './look'
 import { PhoneQr } from './phone-qr'
+import { onMac } from '@/lib/mac-only'
 
 // This Mac opens localhost; a phone or another computer opens the tailnet link.
-export const onMac = () => typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)
+export { onMac }
 
 /** A row per project with a dev script: Dev starts it in the window holding the project; running, it shows its port and links. */
 export function DevRows({ dev, tailscale, isVSCode, send }: { dev: DevProject[]; tailscale?: boolean; isVSCode: boolean; send: (c: HubCommand) => void }) {

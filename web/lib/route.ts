@@ -1,9 +1,9 @@
 /** The shell's page lives in the URL hash; the old ?board link still opens the Board. */
-export const PAGES = ['now', 'chats', 'plan', 'live', 'ship', 'map-board', 'map-flow', 'map-memory', 'settings', 'research', 'workbench', 'usage', 'lab', 'ideas'] as const
+export const PAGES = ['now', 'chats', 'plan', 'live', 'ship', 'map-board', 'map-flow', 'map-memory', 'settings', 'research', 'workbench', 'usage', 'lab', 'ideas', 'files'] as const
 export type Page = typeof PAGES[number]
 
 /** Simple view leaves these out; a link to one shows Home instead. */
-export const CODER_PAGES: Page[] = ['live', 'ship', 'map-board', 'map-flow', 'map-memory', 'lab']
+export const CODER_PAGES: Page[] = ['live', 'ship', 'map-board', 'map-flow', 'map-memory', 'lab', 'files']
 
 export const isMap = (p: Page) => p.startsWith('map-')
 
@@ -22,8 +22,9 @@ export const pageBlurb = (p: Page) => isMap(p) ? 'How chats, code and memory con
   chats: 'Every chat across your projects, with its status and changes.',
   plan: 'The shared to-do: work saved for later chats.',
   ideas: 'Things to add to a project later, and ideas for new projects.',
-  live: 'Tests as they run, step by step, and their results; Smart select tuning and test setup.',
+  live: 'What this computer runs and for which chat, crowd tests and simulations with their results, and test setup.',
   ship: 'Pick a repo or worktree to commit, push or merge, chat or no chat.',
+  files: 'Read and search the code of any project, and send lines to a chat.',
   settings: 'Sign-ins, limits, updates and how Switchboard behaves.',
   research: 'Reports as they are written, and finished ones, newest first.',
   workbench: 'Research turned into changes on this Mac, with a log and Undo.',

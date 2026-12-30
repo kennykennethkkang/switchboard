@@ -33,7 +33,15 @@ export function cutOff(f: OpenFile | undefined, now = Date.now(), boot = now - o
 
 const claimFile = (dir: string, id: string) => path.join(dir, 'reopened', id.replace(/[^\w-]/g, '_'))
 /** One window resumes a chat that several had open: a mark stands unless it is from before at, when they last saved it. False when another's stands, undefined when none could be written. */
-export const claimReopen = (dir: string, id: string, at: number): boolean | undefined => (tryLock(claimFile(dir, id), Date.now() - at) ? true : fs.existsSync(claimFile(dir, id)) ? false : undefined)
+export const claimReopen = (dir: string, id: string, at: number): boolean | undefined => {
+  const file = claimFile(dir, id), now = Date.now()
+  if (tryLock(file, now - at, now)) return true
+  // A mark from before at is nobody's claim: this one could not be written.
+  try { return fs.statSync(file).mtimeMs > at ? false : undefined } catch { return undefined }
+}
+
+/** A time past the chat's mark. Windows stamps files with a finer clock than Date.now, which can read a little behind. */
+export const afterMark = (dir: string, id: string) => Math.max(Date.now(), fs.statSync(claimFile(dir, id), { throwIfNoEntry: false })?.mtimeMs ?? 0) + 1
 
 /** Folders of cut-off chats that are not back yet, from every window's files: their worktrees hold unfinished work. */
 export function waitingFolders(dir: string): string[] {

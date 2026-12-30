@@ -80,7 +80,7 @@ export function detectDeploy(dir: string): Target | undefined {
 type FirebaseStore = { user?: { email?: string }; additionalAccounts?: { user?: { email?: string } }[]; activeAccounts?: Record<string, string>; activeProjects?: Record<string, string> }
 const firebaseStore = () => path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'configstore', 'firebase-tools.json')
 const cliOut = (argv: string[], cwd: string) => new Promise<string>((resolve, reject) =>
-  execFile(argv[0], argv.slice(1), { cwd, env: runEnv(), timeout: 60_000 }, (err, out) => err ? reject(err) : resolve(out)))
+  execFile(argv[0], argv.slice(1), { cwd, env: runEnv(), timeout: 60_000, windowsHide: true }, (err, out) => err ? reject(err) : resolve(out)))
 
 /** Firebase signs in globally: with several accounts the default may not own this project, so pin the one that does to the folder. */
 export async function pinFirebaseAccount(dir: string, cli: string[], store = firebaseStore()): Promise<void> {
