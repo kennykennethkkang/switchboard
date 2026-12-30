@@ -54,13 +54,25 @@
    "id": "0bd1f253",
    "text": "Stop button for a running chat, on the chat and on its Plan row: end this reply, keep the chat reachable, and leave its item or put it back in the queue. Start only after Ship has merged the worktree switchboard-autopilot-system-optimizatio-8048 (0.21.335). Found so far: a stop by Esc leaves a Claude chat refusing every Switchboard message until someone types in its terminal (CHANGELOG 0.21.332), and typing from the phone is off unless a setting on the Mac allows it (typeKeys in extension/src/hub/screen.ts, 403). So it needs a soft stop in claude-mods/usage-meter, a command in protocol.ts and routes.ts, the same for Codex chats, and the two page views. Autopilot has End now already; Live stops single runs, not the chat. Ask Kenneth first, with live builds: where the button sits, and what happens to the item. Backlog row 186 in .switchboard/autopilot/backlog.md. From the chat \"Switchboard Autopilot System Optimization\".",
    "at": 1798656232132,
+   "chat": "1da341b9-71f8-4833-aa26-7dfb32ce95e2",
+   "host": "62903adf5e340f87",
    "from": "c995d569-f249-498d-8464-eb8c93a34f6b",
    "name": "Switchboard Autopilot System Optimization",
    "short": "Stop button for a running chat, on the chat and on its...",
-   "chat": "1da341b9-71f8-4833-aa26-7dfb32ce95e2",
-   "host": "62903adf5e340f87",
    "run": 471,
    "auto": true
+  },
+  {
+   "id": "22efde3f",
+   "at": 1798657759922,
+   "from": "organize",
+   "name": "Backlog row 20",
+   "text": "Changes on a separate copy shows only uncommitted files, so committed work reads \"0 files\" next to Approve. Compare with the commit it branched from",
+   "short": "Changes on a separate copy shows only uncommitted files,...",
+   "when": {
+    "parked": true
+   },
+   "notBefore": 0
   }
  ],
  "removed": {
