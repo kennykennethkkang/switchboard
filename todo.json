@@ -24,8 +24,12 @@
   {
    "id": "52921a66",
    "text": "Learn proposal for kit/rules.md, not applied (not better: 91% -> 88%). Diff: /Users/kennykennethkkang/.claude/self-improve/runs/2026-12-28T08-41-58-131Z/candidate.diff",
-   "at": 1798449423917,
-   "short": "Learn proposal for kit/rules.md, not applied (not better:"
+   "at": 1798604843808,
+   "short": "Learn proposal for kit/rules.md, not applied (not better:",
+   "chat": "2b7b7c39-d362-4ed3-8940-b6a9cd639e66",
+   "host": "62903adf5e340f87",
+   "run": 465,
+   "auto": true
   },
   {
    "id": "bba50a46",
@@ -1046,7 +1050,7 @@
   ],
   "at": 1795682858753
  },
- "seq": 464,
+ "seq": 465,
  "streak": 130,
  "ticked": [
   {
@@ -1156,6 +1160,5 @@
    "why": "later",
    "short": "Release 0.21.329 so a refused chat says why on the phone"
   }
- ],
- "cleared": 1
+ ]
 }
