@@ -31,14 +31,6 @@
    "short": "Perplexity and Firecrawl on macOS and Linux:"
   },
   {
-   "id": "733cb3ab",
-   "text": "A Switchboard setting changed in one window does not reach the other open windows until they reload, and a stale window can put the old value back. Read in the code on 2026-12-25 (To-do 456), not reproduced live: extension/src/hub/hub-panel.ts reads store.get(CONTROLS_KEY) into hub.controls only at activation (line 311), and setSwitchboard (about line 1087) saves its own in-memory copy of every switch, so a change to any other switch in window B writes back B's old copy. For Pause near the limit it also shows in ~/.claude/switchboard/limits.json: each window writes its own pauseAt and pauseAtFiveHour there, so the usage-meter mod sees the numbers flip between windows. syncedSwitches.read already reads the store fresh, so the store does follow other windows. Fix idea: have setSwitchboard start from the store, and have each window take changed switches from the store on its regular tick. Test with two HubService windows on one store.",
-   "at": 1798257388885,
-   "from": "7707251a-be63-457e-ad84-bced439bf166",
-   "name": "To-do 456: Auto pause starts too early.",
-   "short": "A Switchboard setting changed in one window does not..."
-  },
-  {
    "id": "f61c93d5",
    "text": "usage-meter writes model-escalations.md into a worktree's own memory folder, so the lesson is lost when the worktree goes and memory-health lists it as an orphan in every chat (29 exit 1 results in 19 chats, 2026-12-21 to 12-28; from the Learn run 37d1bb0b). Cause, read in the code, not reproduced: endRun in claude-mods/usage-meter/hooks/model.ts (about line 272) uses memoryDir(home, rootOf($)), and in a worktree chat rootOf is the worktree. The note also has no [[link]], and lint in extension/src/hub/graph.ts counts a note with no note link as an orphan. Fix: 1. for a root under <repo>/.claude/worktrees/<name>, write to the memory folder of <repo>, and list the learned rows of the repo and all its worktrees there. 2. add one [[link]] in escalationNote to a note that exists in that folder, or leave this machine-written note out of orphans in graph.ts. 3. tests for both in usage-meter/tests/usage-meter.test.ts. Two notes exist today, under the clearcard clear-card-ui-ux-overhaul-54ec and Zellizard zellizard-app-autopilot-revamp-db8f project folders: move their lines to the repo's folder, keep the old files in memory/archive.",
    "at": 1798447327963,
@@ -1051,7 +1043,8 @@
   "45ed91c1": 1798570447826,
   "41ea2736": 1798570454150,
   "b4a579cd": 1798589854475,
-  "12f832dd": 1798589854813
+  "12f832dd": 1798589854813,
+  "733cb3ab": 1798589855161
  },
  "order": {
   "ids": [
@@ -1081,13 +1074,22 @@
  ],
  "ticked": [
   {
+   "id": "733cb3ab",
+   "text": "A Switchboard setting changed in one window does not reach the other open windows until they reload, and a stale window can put the old value back. Read in the code on 2026-12-25 (To-do 456), not reproduced live: extension/src/hub/hub-panel.ts reads store.get(CONTROLS_KEY) into hub.controls only at activation (line 311), and setSwitchboard (about line 1087) saves its own in-memory copy of every switch, so a change to any other switch in window B writes back B's old copy. For Pause near the limit it also shows in ~/.claude/switchboard/limits.json: each window writes its own pauseAt and pauseAtFiveHour there, so the usage-meter mod sees the numbers flip between windows. syncedSwitches.read already reads the store fresh, so the store does follow other windows. Fix idea: have setSwitchboard start from the store, and have each window take changed switches from the store on its regular tick. Test with two HubService windows on one store.",
+   "from": "7707251a-be63-457e-ad84-bced439bf166",
+   "name": "To-do 456: Auto pause starts too early.",
+   "short": "A Switchboard setting changed in one window does not...",
+   "at": 1798589855161,
+   "by": "84b4ede6-f552-4c21-b87a-eb64367f98ad"
+  },
+  {
    "id": "12f832dd",
    "text": "Ship: keep the Mac awake while it runs a repo's checks. repoChecks in extension/src/hub/git.ts runs typecheck and test with a 10 minute limit (CHECK_MS) and nothing holds off sleep, so a merge at night fails with \"timed out after 10 min; it tries again when the Mac is less busy\". Seen 2026-12-26 at 23:09 with worktree to-do-457: pmset -g log shows sleep from 22:53:34 to 23:09:01, and the same tests take 209 s awake. Fix on macOS: run the check through caffeinate -i -s (dev.ts already uses caffeinate), with a test that Windows and Linux still run it plain. Also find why no second try came until 2026-12-29 (not traced). From To-do 457.",
+   "at": 1798589854813,
+   "by": "84b4ede6-f552-4c21-b87a-eb64367f98ad",
    "from": "4a1a42db-279a-434f-a854-9f74902cecfd",
    "name": "To-do 457: Phone on its side (over 760 px wide)",
-   "short": "Ship: keep the Mac awake while it runs a repo's checks....",
-   "at": 1798589854813,
-   "by": "84b4ede6-f552-4c21-b87a-eb64367f98ad"
+   "short": "Ship: keep the Mac awake while it runs a repo's checks...."
   },
   {
    "id": "b4a579cd",
@@ -1169,17 +1171,6 @@
    "name": "Switchboard could not merge this",
    "short": "Autopilot: a start prompt that names a later stop in its...",
    "run": 433,
-   "auto": true,
-   "stopped": true
-  },
-  {
-   "id": "68dcd1f9",
-   "text": "When a Codex chat next hits its usage limit (read ~/.claude/switchboard/codex-limits.json percentUsed first; under 90% means not yet, end without changes), check Switchboard 0.21.267 live: the Codex card shows the limit warning with the Codex reset, the chat gets its continue about a minute after the reset, the Codex pause banner shows at the pause threshold, and the guard in ~/.codex/switchboard-guard holds only the paused chats (codex-limits.json pause.chats). From chat 'To-do 331' (release 0.21.267); change note .switchboard/changes/2026-12-12-to-do-331-release-0-21-267.md.",
-   "at": 1798568117150,
-   "from": "5162ad02-5d6b-45fd-8da3-0bd561594011",
-   "name": "To-do 331: After the worktree codex-auto-pause-resume-parity-e73",
-   "short": "When a Codex chat next hits its usage limit (read...",
-   "run": 332,
    "auto": true,
    "stopped": true
   }
