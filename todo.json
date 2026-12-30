@@ -22,16 +22,6 @@
    "stopped": true
   },
   {
-   "id": "52921a66",
-   "text": "Learn proposal for kit/rules.md, not applied (not better: 91% -> 88%). Diff: /Users/kennykennethkkang/.claude/self-improve/runs/2026-12-28T08-41-58-131Z/candidate.diff",
-   "at": 1798604843808,
-   "chat": "2b7b7c39-d362-4ed3-8940-b6a9cd639e66",
-   "host": "62903adf5e340f87",
-   "short": "Learn proposal for kit/rules.md, not applied (not better:",
-   "run": 465,
-   "auto": true
-  },
-  {
    "id": "bba50a46",
    "text": "Memory consolidation: 8 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-28-addbac8b.md, 1 adding claims with no source (marked unproven). Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
    "at": 1798451926335,
@@ -1036,7 +1026,8 @@
   "0aefd270": 1798589855519,
   "f61c93d5": 1798589855827,
   "888111c3": 1798604833940,
-  "c5dc3353": 1798605079977
+  "c5dc3353": 1798605079977,
+  "52921a66": 1798605080219
  },
  "order": {
   "ids": [
@@ -1066,14 +1057,23 @@
  ],
  "ticked": [
   {
+   "id": "52921a66",
+   "text": "Learn proposal for kit/rules.md, not applied (not better: 91% -> 88%). Diff: /Users/kennykennethkkang/.claude/self-improve/runs/2026-12-28T08-41-58-131Z/candidate.diff",
+   "short": "Learn proposal for kit/rules.md, not applied (not better:",
+   "run": 465,
+   "auto": true,
+   "at": 1798605080219,
+   "by": "2b7b7c39-d362-4ed3-8940-b6a9cd639e66"
+  },
+  {
    "id": "c5dc3353",
    "text": "Release 0.21.329 after this merge. It makes To-do 458 live: a refused chat says why on the phone.",
+   "at": 1798605079977,
+   "by": "d5bc3895-32de-4fcf-be22-1278b30d8070",
    "from": "4a1a42db-279a-434f-a854-9f74902cecfd",
    "name": "To-do 457: Phone on its side (over 760 px wide)",
    "why": "later",
-   "short": "Release 0.21.329 so a refused chat says why on the phone",
-   "at": 1798605079977,
-   "by": "d5bc3895-32de-4fcf-be22-1278b30d8070"
+   "short": "Release 0.21.329 so a refused chat says why on the phone"
   },
   {
    "id": "f61c93d5",
@@ -1149,16 +1149,6 @@
    "short": "A paused Codex chat loses its resume after a usage pause.",
    "run": 425,
    "auto": true,
-   "stopped": true
-  },
-  {
-   "id": "77956e5e",
-   "text": "A message-box prompt to a Claude chat that waits on another chat may sit until the wait ends (from To-do 415; read in the code, not reproduced). chat-wait's classic.Stop handler (claude-mods/chat-wait/hooks/register.tsx, stopReason) blocks up to 45 stops while its link is open, about 3 h of chats_wait steps, and Claude Code hands a mod's $.prompt.submit over only when a turn ends. usage-meter had the same fault in Autopilot rounds and fixed it with a flag (st.boxed), but mods share no state, so chat-wait needs its own sign that a prompt waits (for example from the hub). Reproduce it first, starting from vault raw/hub-live-box-test, then fix it so the wait goes on after the prompt.",
-   "at": 1798570436327,
-   "from": "72341bcd-c1d2-4ec8-8611-8a9225ef4c05",
-   "name": "To-do 415: A message-box prompt to a Claude chat in Autopilot or",
-   "short": "A message-box prompt to a Claude chat that waits on...",
-   "run": 463,
    "stopped": true
   }
  ]
