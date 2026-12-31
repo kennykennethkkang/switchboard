@@ -1113,7 +1113,8 @@
   "35b10b3d": 1798654153140,
   "0bd1f253": 1798672019086,
   "594ad760-ok": 1798679265774,
-  "89ea7b25": 1798704357490
+  "89ea7b25": 1798704357490,
+  "11d6839f": 1798704420229
  },
  "order": {
   "ids": [
@@ -1135,36 +1136,16 @@
  },
  "seq": 472,
  "streak": 130,
- "suggested": [
-  {
-   "id": "11d6839f",
-   "text": "Ideas that a local-model chat saved before this version have no mark. Their text can go to Claude.",
-   "at": 1798703509349,
-   "from": "1da7e2c9-7632-4fe6-a5ef-44df55ee1d43",
-   "name": "Plan page and notification overhaul",
-   "why": "later",
-   "short": "Handle unmarked local-chat ideas that can reach Claude"
-  },
-  {
-   "id": "bb455bed",
-   "text": "Smaller points from the testers are in the backlog, rows 214 to 235.",
-   "at": 1798703509349,
-   "from": "1da7e2c9-7632-4fe6-a5ef-44df55ee1d43",
-   "name": "Plan page and notification overhaul",
-   "why": "later",
-   "short": "Address testers' smaller points, backlog rows 214–235"
-  }
- ],
  "ticked": [
   {
    "id": "89ea7b25",
    "text": "Make the release after the merge. The changelog lines are in the change note.",
+   "at": 1798704357490,
+   "by": "1da7e2c9-7632-4fe6-a5ef-44df55ee1d43",
    "from": "0902470b-e851-4bda-9917-a5273ff101d5",
    "name": "Plan Page Autopilot Overhaul",
    "why": "later",
-   "short": "Make the release after the merge",
-   "at": 1798704357490,
-   "by": "1da7e2c9-7632-4fe6-a5ef-44df55ee1d43"
+   "short": "Make the release after the merge"
   },
   {
    "id": "0bd1f253",
@@ -1260,6 +1241,26 @@
    "name": "To-do 457: Phone on its side (over 760 px wide)",
    "why": "later",
    "short": "Release 0.21.329 so a refused chat says why on the phone"
+  }
+ ],
+ "suggested": [
+  {
+   "id": "bb455bed",
+   "text": "Smaller points from the testers are in the backlog, rows 214 to 235.",
+   "at": 1798703509349,
+   "from": "1da7e2c9-7632-4fe6-a5ef-44df55ee1d43",
+   "name": "Plan page and notification overhaul",
+   "why": "later",
+   "short": "Address testers' smaller points, backlog rows 214–235"
+  },
+  {
+   "id": "48f6899b",
+   "text": "Ideas that a local-model chat saved before this version have no mark, so their text can go to Claude.",
+   "at": 1798704420229,
+   "from": "1da7e2c9-7632-4fe6-a5ef-44df55ee1d43",
+   "name": "Plan page and notification overhaul",
+   "why": "later",
+   "short": "Handle unmarked older local notes that can reach Claude"
   }
  ]
 }
