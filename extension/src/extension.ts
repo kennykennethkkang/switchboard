@@ -425,7 +425,10 @@ function wirePanel(panel: VisualizerPanel): void {
       }
 
       default: {
-        const tell = (r: boolean | string) => { if (typeof r === 'string') panel.postMessage({ type: 'hub-refused', command: message, why: r }) }
+        const tell = (r: boolean | string) => {
+          if (typeof r === 'string') panel.postMessage({ type: 'hub-refused', command: message, why: r })
+          else if (r) panel.postMessage({ type: 'hub-taken', command: message })
+        }
         const r = handleHubMessage(message)
         if (r instanceof Promise) r.then(tell, err => tell((err as Error).message))
         else tell(r)

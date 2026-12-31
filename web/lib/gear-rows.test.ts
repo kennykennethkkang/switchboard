@@ -136,6 +136,7 @@ test('settings blocks that are not rows are found by their words', () => {
   assert.ok(labels('sign in').includes('Accounts'))
   assert.ok(labels('api key').includes('API keys'))
   assert.ok(labels('credits').includes('About and credits'))
+  assert.deepEqual(blockHits('health').filter(b => !b.coder).map(b => [b.label, b.to]), [['Check health', 'Chats']])
   for (const q of ['loop', 'autopilot', 'goal', 'timer']) assert.deepEqual(labels(q), ['Loops and Autopilot'])
   assert.deepEqual(blockHits('zzz'), [])
   assert.deepEqual(blockHits(''), [])

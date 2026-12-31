@@ -1,5 +1,5 @@
 /** Approve: a done chat waits for Kenneth's OK before it closes and moves to History. */
-import type { ChatProgress, DoneCheck } from './hub-types'
+import type { AskQuestion, ChatProgress, DoneCheck } from './hub-types'
 
 /** The done-check verdict beside the button; undefined when the mod wrote none. */
 export const checkLine = (c?: DoneCheck) => !c ? undefined : c.verified ? 'Verified' : `Unverified${c.missing?.length ? `: ${c.missing.join(', ')}` : ''}`
@@ -31,11 +31,12 @@ export function approveBlock(chat: ChatProgress | undefined, now = Date.now()): 
   return open ? `${open} open task${open === 1 ? '' : 's'}` : undefined
 }
 
-const CLOSING = 'Approve this chat as finished'
+/** The kit's closing question; isClosing in extension/src/hub/approve.ts. */
+export const isClosing = (q: AskQuestion) => q.question.includes('Approve this chat as finished') && q.options.join('|') === 'Approve|Send back'
 /** Chats waiting on Kenneth's review, oldest wait first: done ones and ones asking the closing question (stampedChats in extension/src/hub/approve.ts). */
 export const reviewQueue = (progress: ChatProgress[]) => progress
   .filter(p => p.state === 'done' || (p.state === 'needs-you' && p.ask?.kind === 'question' && !p.ask.sub
-    && !!p.ask.questions?.some(q => q.question.includes(CLOSING) && q.options.join('|') === 'Approve|Send back')))
+    && !!p.ask.questions?.some(isClosing)))
   // shortcut: an ask has no start time, so a closing-question chat sorts by its last hook (at); add Ask.at if late hooks reorder it.
   .map(p => ({ id: p.sessionId, since: (p.state === 'done' && p.finishedAt) || p.at }))
   .sort((a, b) => a.since - b.since).map(r => r.id)

@@ -56,6 +56,13 @@ export async function fetchVoice(f: typeof fetch = fetch): Promise<VoicePoll | n
 
 export const fetchHub = async (f: typeof fetch = fetch) => (await fetchHubWhy(f)).hub
 
+// A field edit, keyboard submit or delayed send can miss the click's tick.
+const FORM = new Set(['hub-setting', 'hub-switchboard', 'hub-spend', 'hub-chat-tools', 'hub-loop', 'hub-budget', 'hub-tool-add', 'hub-research-ask'])
+export function flashRefusal(c: HubCommand, clicked: boolean): boolean {
+  if (c.type === 'hub-new-chat') return !!(c.research || c.workbench)
+  return FORM.has(c.type) || (clicked && c.type !== 'hub-send' && c.type !== 'hub-aws-delete')
+}
+
 /** Undefined when the command ran; otherwise why not, from the hub's own reply where it gave one. */
 export async function postCommand(c: HubCommand, f: typeof fetch = fetch): Promise<string | undefined> {
   const at = Date.now()
@@ -64,8 +71,9 @@ export async function postCommand(c: HubCommand, f: typeof fetch = fetch): Promi
     if (r.ok) return undefined
     return (await r.text().catch(() => '')).trim().slice(0, 200) || `the hub answered ${r.status}`
   } catch {
-    // A phone that sleeps loses the answer, and the chat starts all the same.
-    return c.type === 'hub-new-chat' && Date.now() - at > 1000 ? 'the answer was lost, so look in Chats before you start it again' : 'could not reach the hub'
+    // A phone that sleeps loses the answer, and the hub did it all the same.
+    if (Date.now() - at <= 1000) return 'could not reach the hub'
+    return c.type === 'hub-new-chat' ? 'the answer was lost, so look in Chats before you start it again' : 'the answer was lost, so it may have gone through'
   }
 }
 

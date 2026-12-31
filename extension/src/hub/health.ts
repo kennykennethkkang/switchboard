@@ -3,12 +3,14 @@ import * as net from 'net'
 import * as os from 'os'
 import * as path from 'path'
 import { execFile } from 'child_process'
+import { HOOK_EVENTS, missingHookEvents, readSettingsFile } from '../hook-entries'
 import { readWindows } from './dev'
+import { webUrl } from './local'
 import { rulesState, syncRules } from './rules'
 import { claudeBinary, codexMissing, setupState, writeCodexProfile } from './setup'
 import { compareVersions } from './updater-pure'
 import { cliCall } from './windows'
-import type { HealthResult } from './types'
+import type { HealthResult, HubState } from './types'
 
 export type HealthDeps = {
   home: string
@@ -17,6 +19,9 @@ export type HealthDeps = {
   mods: string[]
   ports: () => number[]
   reach: (port: number) => Promise<boolean>
+  webUrl: () => Promise<string | null>
+  statfs: (dir: string) => Pick<fs.StatsFs, 'bsize' | 'bavail'>
+  state?: Pick<HubState, 'sync' | 'ais' | 'testLab' | 'localSetup'>
   onPath: (cmd: string) => boolean
   codexVersions?: () => Promise<{ installed: string; newest: string } | undefined>
   /** The rules and agents sync; write false only reports what would change. */
@@ -30,7 +35,7 @@ function defaults(): HealthDeps {
   const home = os.homedir(), kit = rulesState.kit
   const find = (cmd: string) => (process.env.PATH ?? '').split(path.delimiter).flatMap(d => ['', '.exe', '.cmd'].map(x => path.join(d, cmd + x))).find(f => fs.existsSync(f))
   return {
-    home, kit,
+    home, kit, webUrl, statfs: fs.statfsSync,
     mods: (json(path.join(kit, 'setup.json')) as { mods?: string[] } | undefined)?.mods ?? [],
     ports: () => readWindows().map(w => w.port),
     reach: port => new Promise(res => {
@@ -51,8 +56,9 @@ function defaults(): HealthDeps {
   }
 }
 
-/** The Check health run: hook server, kit version, mods, claude and codex on PATH, hub port, MCP config. */
-export async function checkHealth(d: HealthDeps = defaults()): Promise<HealthResult[]> {
+export const healthDeps = (state: HealthDeps['state']): HealthDeps => ({ ...defaults(), state })
+
+async function installation(d: HealthDeps): Promise<HealthResult[]> {
   const out: HealthResult[] = []
   const add = (id: string, label: string, status: HealthResult['status'], detail?: string, fixable = false) => out.push({ id, label, status, ...(detail ? { detail } : {}), fixable })
   const up = (await Promise.all(d.ports().map(p => d.reach(p)))).some(Boolean)
@@ -68,7 +74,11 @@ export async function checkHealth(d: HealthDeps = defaults()): Promise<HealthRes
     const have = installed[`${m}@kenneth-mods`]?.[0]?.version
     if (!want) continue
     if (!have) add(`mod:${m}`, `Mod ${m}`, 'warn', `Not installed (kit has ${want})`, true)
-    else add(`mod:${m}`, `Mod ${m}`, have === want ? 'ok' : 'warn', have === want ? undefined : `Installed ${have}, kit has ${want}`, have !== want)
+    else {
+      let old = have !== want
+      try { old = compareVersions(want, have) > 0 } catch { /* not a plain x.y.z */ }
+      add(`mod:${m}`, `Mod ${m}`, old ? 'warn' : 'ok', old ? `Installed ${have}, kit has ${want}` : undefined, old)
+    }
   }
   add('claude', 'claude CLI on PATH', d.onPath('claude') ? 'ok' : 'fail', d.onPath('claude') ? undefined : 'Install Claude Code')
   const codex = d.onPath('codex')
@@ -90,9 +100,49 @@ export async function checkHealth(d: HealthDeps = defaults()): Promise<HealthRes
   return out
 }
 
+export async function checkHealth(d: HealthDeps = defaults()): Promise<HealthResult[]> {
+  const [out, app] = await Promise.all([installation(d), d.webUrl().catch(() => null)])
+  const add = (id: string, label: string, status: HealthResult['status'], detail?: string) =>
+    out.push({ id, label, status, ...(detail ? { detail } : {}), fixable: false })
+  const settings = readSettingsFile(path.join(d.home, '.claude', 'settings.json'))
+  const hooks = 'Switchboard hooks in Claude Code'
+  try {
+    if (!settings.ok) add('hooks', hooks, 'fail', 'Check ~/.claude/settings.json for errors')
+    else if (missingHookEvents(settings.settings, HOOK_EVENTS).length) add('hooks-missing', hooks, 'fail', 'Missing, so new Claude chats do not report here')
+    else add('hooks', hooks, 'ok')
+  } catch {
+    add('hooks', hooks, 'fail', 'Check the hooks in ~/.claude/settings.json')
+  }
+  add('app', 'Phone and browser app', app ? 'ok' : 'warn', app ? undefined : 'Not running. Reload the editor window to start it')
+  const { sync, ais, testLab, localSetup } = d.state ?? {}
+  if (sync?.on) {
+    const hours = (Date.now() - (sync.last ?? 0)) / 3600e3
+    const issue = sync.note || (sync.busy || hours <= 2 ? undefined : sync.last ? `Last synced ${Math.floor(hours)} h ago` : 'Not synced yet')
+    add('sync', 'Sync', issue ? 'warn' : 'ok', issue)
+  }
+  for (const ai of ais ?? []) {
+    if (ai.installed && ai.signedIn === false && ai.id !== 'nemotron') add(`signin:${ai.id}`, ai.name, 'warn', 'Signed out')
+  }
+  if (localSetup && testLab?.localOnly !== false) {
+    const { busy, ollama, missing } = localSetup
+    const count = missing.length
+    if (busy) add('models', 'Local models', 'ok', 'Downloading')
+    else if (!ollama) add('models', 'Local models', 'warn', 'Ollama is missing. Get it in Settings, Local models')
+    else if (count === 1) add('models', 'Local models', 'warn', '1 model missing. Get it in Settings, Local models')
+    else if (count) add('models', 'Local models', 'warn', `${count} models missing. Get them in Settings, Local models`)
+    else add('models', 'Local models', 'ok')
+  }
+  try {
+    const { bavail, bsize } = d.statfs(d.home)
+    const gb = bavail * bsize / 1e9
+    add('disk', 'Disk space', gb < 2 ? 'fail' : gb < 10 ? 'warn' : 'ok', `${Math.floor(gb * 10) / 10} GB free${gb < 10 ? '. Free up space on this computer' : ''}`)
+  } catch { /* no disk reading */ }
+  return out
+}
+
 /** Reruns the install path for the fixable results among ids (all fixable ones when empty); returns a fresh check. */
 export async function fixHealth(ids: string[], d: HealthDeps = defaults()): Promise<HealthResult[]> {
-  const todo = (await checkHealth({ ...d, codexVersions: undefined })).filter(r => r.fixable && (!ids.length || ids.includes(r.id)))
+  const todo = (await installation({ ...d, codexVersions: undefined })).filter(r => r.fixable && (!ids.length || ids.includes(r.id)))
   if (todo.some(r => r.id === 'kit')) d.sync(true)
   const mods = todo.filter(r => r.id.startsWith('mod:'))
   if (mods.length) {

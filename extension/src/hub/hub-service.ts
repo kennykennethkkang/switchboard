@@ -73,6 +73,8 @@ export function cwdFromTranscript(projects: string, sessionId: string): string |
 
 const PENDING_CLOSE_MS = 30 * 60_000
 const POLL_GONE_MS = 10_000
+// A quiet chat asks every 6 s, and its turn takes a moment to end.
+const STOP_WAIT_MS = 12_000
 // A stopped dev server stays a suggestion this long, or until it is back.
 const GONE_MS = 10 * 60 * 1000
 // A handoff or close waits on running subagents this long at most; a lost SubagentStop must not keep a full chat forever.
@@ -244,6 +246,10 @@ export class HubService {
   private mirofish?: MirofishPoller
   private localModels?: LocalModelsPoller
   private codexWaits: HandoffWait[] = []
+  /** Chats whose mod knows a stop: an older one takes it for a compaction. */
+  readonly stoppable = new Set<string>()
+  // Stops the chats' mods have not answered yet.
+  private readonly stops = new Map<string, { answer: Promise<boolean | undefined>; end: (ok?: boolean) => void }>()
   private readonly closeFailed = new TypedEventEmitter<string>()
   readonly onCloseFailed = this.closeFailed.event
   private readonly closingChat = new TypedEventEmitter<string>()
@@ -717,6 +723,8 @@ export class HubService {
     if (payload.hook_event_name === 'PreToolUse' && payload.tool_name === 'Bash' && String(input?.command ?? '').includes('jev.py')) this.jevAsked.set(id, now)
     // Codex's own guard refuses a held chat's tools until the reset, so its hooks before then are no resume.
     const cp = this.state.codexPause, held = !!cp?.chats.some(c => c.sessionId === id) && now < (cp.resumeAt ?? Infinity)
+    // A stopped chat gets no continue at the reset, so the pause must not refuse its tools either.
+    if (held && payload.hook_event_name === 'SwitchboardStopped') { this.state = { ...this.state, codexPause: { ...cp!, chats: cp!.chats.filter(c => c.sessionId !== id) } }; this.saveCodex(now) }
     const next = step(was, { ...this.withEnded(payload, was), paused: held || this.state.pause?.chats.some(c => c.sessionId === id) }, now)
     const rest = this.state.progress.filter(p => p.sessionId !== id)
     // A `claude -p` run (panel voters, benches) is no chat row: resuming it would leave an idle terminal. A phone chat is a row.
@@ -727,7 +735,7 @@ export class HubService {
     const said = `${str(payload.last_assistant_message) ?? ''} ${str(payload.error_details) ?? ''}`, codex = payload.ai === 'codex'
     if (payload.hook_event_name === 'StopFailure' && next?.limited && LIMITS.has(next.limited.error) && !codex) this.limitHit(said, now)
     if (payload.hook_event_name === 'StopFailure' && next?.limited && LIMITS.has(next.limited.error)) { if (!mirror && !printOnly() && (this.resumeOn() || (codex ? this.state.codexPause : this.state.pause))) { this.retries.set(id, { due: this.resetAt(now, codex ? said : undefined), cwd: payload.cwd, ...cutAgents(next), ...(codex ? { ai: 'codex' as const } : {}) }); this.saveRetries() } }
-    else if (!held && !next?.limited && (payload.hook_event_name !== 'SessionEnd' || payload.reason === 'clear' || payload.reason === 'logout') && this.retries.has(id)) {
+    else if ((payload.hook_event_name === 'SwitchboardStopped' || (!held && !next?.limited)) && (payload.hook_event_name !== 'SessionEnd' || payload.reason === 'clear' || payload.reason === 'logout') && this.retries.has(id)) {
       const r = this.retries.get(id)!
       if (r.restarted) this.isBack(id, r.at)
       this.retries.delete(id); this.saveRetries()
@@ -1026,6 +1034,16 @@ export class HubService {
         this.tabAsked.fire(b.command)
         return true
       }
+      case 'stopped':
+      case 'stop-failed': {
+        const sessionId = str(b.sessionId)
+        if (!sessionId) return false
+        const cwd = this.state.progress.find(p => p.sessionId === sessionId)?.cwd ?? this.state.chats.find(c => c.sessionId === sessionId)?.cwd
+        // The end of a cut turn sends no Stop hook.
+        if (b.kind === 'stopped' && b.next !== true && cwd) this.hook({ session_id: sessionId, cwd, hook_event_name: 'SwitchboardStopped' }, now, true)
+        this.stops.get(sessionId)?.end(b.kind === 'stopped')
+        return true
+      }
       case 'close-failed': {
         const sessionId = str(b.sessionId)
         if (!sessionId) return false
@@ -1223,6 +1241,27 @@ export class HubService {
     const list = this.inboxes.get(sessionId) ?? []
     this.inboxes.set(sessionId, [...list, full].slice(-MAX_INBOX))
     return full
+  }
+
+  /** Asks a Claude chat's mod to end its turn: false when it could not, undefined with no answer (an older mod). */
+  stopTurn(sessionId: string, waitMs = STOP_WAIT_MS): Promise<boolean | undefined> {
+    if (!this.stoppable.has(sessionId)) return Promise.resolve(undefined)
+    const running = this.stops.get(sessionId)
+    if (running) return running.answer
+    const { id } = this.queue(sessionId, { kind: 'stop' })
+    let end!: (ok?: boolean) => void
+    const answer = new Promise<boolean | undefined>(done => {
+      const timer = setTimeout(() => end(), waitMs)
+      end = ok => {
+        clearTimeout(timer)
+        this.stops.delete(sessionId)
+        // One never fetched must not end a later turn.
+        this.inboxes.set(sessionId, (this.inboxes.get(sessionId) ?? []).filter(i => i.id !== id))
+        done(ok)
+      }
+    })
+    this.stops.set(sessionId, { answer, end })
+    return answer
   }
 
   take(sessionId: string, now = Date.now()): InboxItem[] {

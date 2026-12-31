@@ -6,7 +6,9 @@ import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import { isDeepStrictEqual } from 'util'
-import type { ApiKey } from './types'
+import type { ApiKey, Missing } from './types'
+import { pullable } from './local-models'
+import { OLLAMA_URL } from './nemotron'
 import { readJsonOr } from '../fs-utils'
 import { cliCall } from './windows'
 import { CODEX_PROFILE, codexTables } from './projects'
@@ -14,7 +16,36 @@ import { GATED } from './tools'
 
 const CLAUDE_ONLY = 'openai-codex'
 
+export const APPS: Record<string, { bin: string; brew?: string; winget?: string; npm?: string }> = {
+  gh: { bin: 'gh', brew: 'gh', winget: 'GitHub.cli' },
+  ollama: { bin: 'ollama', brew: 'ollama', winget: 'Ollama.Ollama' },
+  codex: { bin: 'codex', npm: '@openai/codex' },
+  ffmpeg: { bin: 'ffmpeg', brew: 'ffmpeg', winget: 'Gyan.FFmpeg' },
+  whisper: { bin: 'whisper-cli', brew: 'whisper.cpp' },
+  uv: { bin: 'uv', brew: 'uv', winget: 'astral-sh.uv' },
+}
+
+export function appInstall(id: string, platform: NodeJS.Platform) {
+  if (!Object.hasOwn(APPS, id) || (platform !== 'darwin' && platform !== 'win32')) return
+  const app = APPS[id]
+  if (app.npm) return ['npm', 'install', '-g', app.npm]
+  if (platform === 'darwin' && app.brew) return ['brew', 'install', app.brew]
+  if (platform === 'win32' && app.winget) return ['winget', 'install', '--id', app.winget, '--exact', '--source', 'winget', '--no-upgrade']
+}
+
+/** Bring over's own plan, so a plain Set up run does not end it. */
+export const BRING_PLAN = path.join(os.tmpdir(), 'switchboard-bring.json')
+/** Whether the Bring over started at since is still at it: the runner leaves its pid beside the plan. The terminal gets a minute to start it. */
+export function setupRuns(since: number, plan = BRING_PLAN, now = Date.now()): boolean {
+  let pid: string | undefined
+  try { if (fs.statSync(plan + '.pid').mtimeMs >= since) pid = fs.readFileSync(plan + '.pid', 'utf8') } catch { /* not started */ }
+  if (!pid) return now - since < 60_000
+  try { return now - since < 12 * 3600_000 && process.kill(Number(pid), 0) } catch { return false }
+}
+
 export type SetupKit = {
+  apps?: string[]
+  models?: Missing['models']
   marketplaces: Record<string, string>
   plugins: string[]
   mods: string[]
@@ -69,18 +100,37 @@ const ASK = '~/.claude/switchboard/ask/ask-server.mjs'
  * own: copy those bundled skills from the folder, where missing or an older copy of ours. needs: skipped with a note when one of these commands is missing.
  * ifRuns: only when this command works, without a word otherwise. unless: skipped when this command answers --version. then: run after run succeeds.
  * wait: seconds after which a still running command counts as done. ~/ is the home folder. */
-export type SetupStep = { label?: string; say?: string; needs?: string[]; ifRuns?: string[]; unless?: string; then?: string[]; wait?: number; ifExists?: string; copy?: { from: string; to: string }; run?: string[]; quiet?: true; key?: { name: string; url: string; header: string }; skills?: SkillRepo; own?: { from: string; names: string[] } }
+export type SetupStep = { label?: string; say?: string; needs?: string[]; ifRuns?: string[]; unless?: string; then?: string[]; wait?: number; ifExists?: string; copy?: { from: string; to: string }; run?: string[]; quiet?: true; key?: { name: string; url: string; header: string }; skills?: SkillRepo; own?: { from: string; names: string[] }; program?: true; ollama?: string; bytes?: number }
 
 const KEY_LABEL: Record<ApiKey['name'], string> = { GEMINI_API_KEY: 'Gemini', OPENROUTER_API_KEY: 'OpenRouter (Jev, MiroFish)', PERPLEXITY_API_KEY: 'Perplexity', FIRECRAWL_API_KEY: 'Firecrawl', ZEP_API_KEY: 'Zep (MiroFish)', NVIDIA_API_KEY: 'NVIDIA' }
 const KEY_URL: Partial<Record<ApiKey['name'], string>> = { OPENROUTER_API_KEY: 'https://openrouter.ai/keys', FIRECRAWL_API_KEY: 'https://www.firecrawl.dev/app/api-keys', ZEP_API_KEY: 'https://app.getzep.com', NVIDIA_API_KEY: 'https://build.nvidia.com/settings/api-keys' }
 const paste = (n: ApiKey['name']) => `${KEY_URL[n] ? `Get one at ${KEY_URL[n]} and paste` : 'Paste'} it in Switchboard: Settings, Accounts, API keys.`
 const keyLine = (k: ApiKey) => `${KEY_LABEL[k.name]} key: ${!k.saved ? `missing. ${paste(k.name)}` : `saved (ends ${k.last4})${k.checked ? (k.checked.ok ? ', works' : `, failed its test (${k.checked.reason ?? 'no reason'})`) : ''}.`}`
 
+function appSteps(apps: string[], platform: NodeJS.Platform): SetupStep[] {
+  const out: SetupStep[] = []
+  for (const id of apps) {
+    const run = appInstall(id, platform)
+    if (run) out.push({ label: id, program: true, needs: [run[0]], unless: APPS[id].bin, run })
+  }
+  return out
+}
+
+export function modelSteps(ollama: boolean, missing: NonNullable<Missing['models']>, platform = process.platform): SetupStep[] {
+  const models = missing.filter(m => pullable(m.name, m.bytes))
+  if (!models.length) return []
+  const out = appSteps(ollama ? [] : ['ollama'], platform)
+  out.push({ label: 'Start Ollama', ollama: OLLAMA_URL, ...(platform === 'darwin' ? { run: ['brew', 'services', 'start', 'ollama'] } : {}) })
+  for (const { name, bytes } of models.sort((a, b) => a.bytes - b.bytes)) out.push({ label: name, bytes, run: ['ollama', 'pull', name] })
+  return out
+}
+
 /** key21st: whether the env holds the key. modsDir: the bundled marketplace, copied out since the extension folder moves on update. skillsDir: kit/skills.
  * keys: Sign-ins' API keys, one line each. */
 export function setupSteps(kit: SetupKit, o: SetupState & { key21st: boolean; modsDir: string; skillsDir: string; platform?: NodeJS.Platform; keys?: ApiKey[] }): SetupStep[] {
   const out: SetupStep[] = []
   const platform = o.platform ?? process.platform
+  out.push(...appSteps(kit.apps ?? [], platform))
   const helper = { from: path.join(path.dirname(o.skillsDir), 'setup-run.mjs'), to: HELPER }
   if (kit.mcps.some(m => m.keyEnv && (o.mcps.includes(m.name) || o.codex.mcps.includes(m.name)))) out.push({ label: 'Key helper', ifExists: HELPER, copy: helper })
   const keyed = (m: SetupKit['mcps'][number], client: 'claude' | 'codex') => {
@@ -154,6 +204,8 @@ export function setupSteps(kit: SetupKit, o: SetupState & { key21st: boolean; mo
   }
   // For Claude, Codex and ~/.agents at once. noca has no --version, and no Windows build.
   if (platform !== 'win32') out.push({ label: 'NOCA skill', ifRuns: ['noca', 'agent-skill', '--help'], run: ['noca', 'agent-skill', 'install'] })
+  // Last, since they are gigabytes.
+  out.push(...modelSteps(true, kit.models ?? [], platform))
   const oauth = kit.mcps.filter(m => m.url && !m.keyHeader).map(m => m.name)
   out.push({ say: '' }, ...(o.keys ?? []).map(k => ({ say: keyLine(k) })), { say: `Set up done. Sign in to ${oauth.join(', ')} with /mcp in a chat, then run /reload-plugins in chats that were already open.` },
     { say: `In Codex, sign in with ${oauth.map(n => `codex mcp login ${n}`).join(', ')}.` })

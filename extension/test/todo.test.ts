@@ -9,7 +9,7 @@ import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import { execFileSync } from 'child_process'
-import { addTodo, askFor, afterEnd, afterFinish, backInChat, laterOnly, parseKept, clearGone, editTodo, emptyDoc, finishPrompt, hostId, mergeDocs, moveChat, ownerRepo, parseDoneIds, readDoc, readOptIn, removeItem, setOptIn, startTodo, storeFor, syncDoc, syncMode, todoFinished, todoEnded, updateDoc, withLock, TODO_REF, remoteSeen, replaceRemote, runOrder, runMessage, toolStep, mentions, restoreTicked, projectOf, finishItem, parseDoc, whyLeft, acceptSuggestion, dismissSuggestion, addMissed, approvedMissed, chatApproved, chatEnded, chatFinished, chatMissed, chatResumed, clearGoneChats, dropped, autoStartPlan, claimItems, claimRemote, claimTodo, prune, junkPath, extraTodoFolders, loadLocalTodos, tickShipped, optInFile, moveTodo, setPilot, runLabel, heldLabel, todoEnv, upcoming, START_GRACE_MS, holdReason , TodoStore , shortOf } from '../src/hub/todo'
+import { addTodo, askFor, afterEnd, afterFinish, backInChat, laterOnly, parseKept, clearGone, editTodo, emptyDoc, finishPrompt, hostId, mergeDocs, moveChat, ownerRepo, putBack, parseDoneIds, readDoc, readOptIn, removeItem, setOptIn, startTodo, storeFor, syncDoc, syncMode, todoFinished, todoEnded, updateDoc, withLock, TODO_REF, remoteSeen, replaceRemote, runOrder, runMessage, toolStep, mentions, restoreTicked, projectOf, finishItem, parseDoc, whyLeft, acceptSuggestion, dismissSuggestion, addMissed, approvedMissed, chatApproved, chatEnded, chatFinished, chatMissed, chatResumed, clearGoneChats, dropped, autoStartPlan, claimItems, claimRemote, claimTodo, prune, junkPath, extraTodoFolders, loadLocalTodos, tickShipped, optInFile, moveTodo, setPilot, runLabel, heldLabel, todoEnv, upcoming, START_GRACE_MS, holdReason , TodoStore , shortOf } from '../src/hub/todo'
 import { commandProblem, handleHub } from '../src/hub/routes'
 import { git } from '../src/hub/git'
 import { approvedFields } from '../src/hub/approve'
@@ -107,6 +107,9 @@ describe('todo merge', () => {
     assert.deepEqual(mergeDocs(m, a, 10).ticked?.map(x => x.id), ['k3', 'k2'])
     const lots: TodoDoc = { version: 1, todo: [], removed: {}, ticked: Array.from({ length: 12 }, (_, i) => t(`z${i}`, i)) }
     assert.equal(mergeDocs(lots, emptyDoc(), 20).ticked?.length, 10)
+    // Auto organize keeps its own Undo, so what it took off makes room first.
+    const mixed: TodoDoc = { ...lots, ticked: [...lots.ticked!.slice(0, 8), ...Array.from({ length: 4 }, (_, i) => ({ ...t(`o${i}`, 20 + i), by: 'organize' }))] }
+    assert.deepEqual(mergeDocs(mixed, emptyDoc(), 30).ticked?.map(x => x.id), ['o3', 'o2', 'z7', 'z6', 'z5', 'z4', 'z3', 'z2', 'z1', 'z0'])
   })
 
   it('prunes tombstones older than 90 days', () => {
@@ -203,6 +206,12 @@ describe('todo finish', () => {
     const next = afterFinish(back, chat({ report: { done: ['tested'], left: ['Deploy'] } }), [back.todo.find(l => l.text === 'Run live test in two windows')!.id], 3)
     assert.deepEqual(next.todo.map(l => [l.text, l.chat]), [['Deploy', undefined], ['Kenneth item', undefined]])
     assert.equal(next.suggested, undefined)
+  })
+
+  it('puts the items of a stopped chat back, for Start again only', () => {
+    const d = ['k1', 'k2', 'k3'].reduce((o, id) => addTodo(o, `Item ${id}`, 1, id), emptyDoc())
+    const held = startTodo(startTodo(startTodo(d, 'k1', 's1', 2), 'k2', 's1', 2), 'k3', 's2', 2)
+    assert.deepEqual(putBack(held, 's1', 3).todo.map(t => [t.id, t.chat, t.stopped]), [['k1', undefined, true], ['k2', undefined, true], ['k3', 's2', undefined]])
   })
 
   it('keeps an item a chat added with todo_add when that chat finishes', () => {

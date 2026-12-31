@@ -177,6 +177,17 @@ describe('sorting a list', () => {
     assert.ok(stored.length && stored.every(s => !s.includes('why c')))
   })
 
+  it('changes nothing when Auto organize goes off while it asks', async () => {
+    const off = async (p: string) => { await changeTodo(folder, d => setPilot(d, { smart: false })); return says(['c', 'a', 'b'])(p) }
+    const now = Date.now()
+    await sortTick(folder, free, now, off)
+    await sortTick(folder, free, now + 21_000, off)
+    assert.equal(list().pilot?.smart, undefined)
+    assert.deepEqual(shown(), ['a', 'b', 'c'])
+    await sortTodo(folder, free, says(['c', 'a', 'b']))
+    assert.deepEqual(shown(), ['c', 'a', 'b'], 'by hand it still sorts')
+  })
+
   it('a hand move teaches the next sort, an undo does not', async () => {
     await sortTodo(folder, free, says(['c', 'a', 'b']))
     await handMove(folder, ['a', 'b', 'c'])
@@ -214,8 +225,10 @@ describe('sorting a list', () => {
     assert.deepEqual(list().todo.map(t => t.text), ['do top', 'do a', 'do b', 'do c', 'do x'])
     assert.deepEqual(readSorts()[folder].moves.map(m => [m.above.id, m.above.title, m.below.id]), [[shown()[0], 'do top', 'a']])
     await fill([])
-    await handAdd(folder, { text: 'do only', next: true })
+    assert.equal(await handAdd(folder, { text: 'do only', next: true }), true)
     assert.equal(readSorts()[folder].moves.length, 1)
+    // The caller says so, or the page would claim an add that never was.
+    assert.equal(await handAdd(folder, { text: 'Do  only' }), false)
   })
 
   it('an answer that comes after the list changed sorts what it knows', async () => {
@@ -249,6 +262,7 @@ describe('sorting a list', () => {
     let asked = 0
     const ask = async (p: string) => { asked++; return says(ids(list().todo).reverse())(p) }
     const t0 = Date.now(), tick = (s: number) => sortTick(folder, free, t0 + s * 1000, ask)
+    await changeTodo(folder, d => setPilot(d, { smart: false }))
     await tick(0); await tick(60)
     assert.equal(asked, 0)
     await changeTodo(folder, d => setPilot(d, { smart: true }))

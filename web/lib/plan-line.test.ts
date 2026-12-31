@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { TodoItem, TodoList } from './hub-types'
 import { rowsOf } from './todo-layout'
-import { asShown, dropAt, dropWords, lineOf, moveIds, sortLine, stepIds, together, type Line, type Spot, type Stop } from './plan-line'
+import { asShown, dropAt, dropWords, lineOf, moveIds, sortLine, keptLine, keptNote, canUndo, stepIds, together, type Line, type Spot, type Stop } from './plan-line'
 
 const NOW = new Date(2026, 11, 29, 15).getTime(), H = 3_600_000
 const it = (id: string, more: Partial<TodoItem> = {}): TodoItem => ({ id, text: `Item ${id}`, at: 1, ...more })
@@ -130,6 +130,32 @@ test('sortLine: what the smart sort did last, and the way back', () => {
   assert.deepEqual(say({ at: NOW - H, why: {}, from: ['a', 'b'], note: 'Claude did not answer' }), { text: 'Claude did not answer' })
   assert.deepEqual(say({ at: NOW - 3 * 60_000, why: {}, from: ['a', 'gone', 'b'] }), { text: 'Sorted 3 min ago', back: ['a', 'b', 'new'] })
   assert.deepEqual(say({ at: NOW - 1000, why: {}, from: ['b', 'a', 'new'] }), { text: 'Sorted just now' })
+})
+
+test('keptLine counts what Auto organize did', () => {
+  const e = (id: string, k: 'off' | 'aside' | 'add', at = NOW - 2 * H) => ({ id, k, title: id, why: 'w', at })
+  assert.equal(keptLine(undefined, NOW), undefined)
+  assert.equal(keptLine({ at: 0, entries: [] }, NOW), undefined)
+  assert.equal(keptLine({ at: 0, entries: [], busy: true }, NOW), 'Organizing the queue...')
+  assert.equal(keptLine({ at: NOW - H, entries: [], note: 'Claude did not answer' }, NOW), 'Claude did not answer')
+  assert.equal(keptLine({ at: NOW - 2 * H, entries: [e('a', 'off'), e('b', 'add'), e('c', 'off'), e('d', 'aside'), e('older', 'add', NOW - 9 * H)] }, NOW), 'Organized 2 h ago: 2 taken off, 1 set aside, 1 added')
+  assert.equal(keptLine({ at: NOW - 1000, entries: [] }, NOW), 'Organized just now: nothing to change')
+  // A run that found nothing does not wipe what the fold under it still lists.
+  assert.equal(keptLine({ at: NOW - 2 * H, entries: [e('a', 'off'), e('b', 'add'), e('older', 'add', NOW - 9 * H)], note: 'Nothing to change' }, NOW), 'Nothing to change. Organized 2 h ago: 1 taken off, 1 added')
+})
+
+test('canUndo only while the change still stands', () => {
+  const list: TodoList = { todo: [it('p', { when: { parked: true } }), it('q'), it('n'), it('c', { chat: 'live' })], ticked: [it('t')] }
+  const can = (k: 'off' | 'aside' | 'add', id: string) => canUndo({ id, k, title: id, why: 'w', at: 1 }, list)
+  assert.deepEqual([can('off', 't'), can('off', 'gone'), can('off', 'q')], [true, true, false])
+  assert.deepEqual([can('aside', 'p'), can('aside', 'q'), can('aside', 'gone')], [true, false, false])
+  assert.deepEqual([can('add', 'n'), can('add', 'c'), can('add', 'gone')], [true, false, false])
+})
+
+test('keptNote says why an added or set aside row is there, until it moves on', () => {
+  const e = (id: string) => ({ id, k: 'aside' as const, title: id, why: 'Needs a phone', at: 1 })
+  const list: TodoList = { todo: [it('p', { when: { parked: true } }), it('q')], keep: { at: 1, entries: [e('p'), e('q')] } }
+  assert.deepEqual([keptNote(list, 'p'), keptNote(list, 'q'), keptNote(list, 'gone')], ['Set aside: Needs a phone', undefined, undefined])
 })
 
 test('dropWords says what will happen', () => {

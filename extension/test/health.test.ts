@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { HOOK_EVENTS } from '../src/hook-entries'
 import { checkHealth, fixHealth, type HealthDeps } from '../src/hub/health'
 
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'health-'))
@@ -18,12 +19,105 @@ let synced = false
 const deps = (o: Partial<HealthDeps> = {}): HealthDeps => ({
   home, kit, mods: ['tab-close', 'chat-wait'],
   ports: () => [4000], reach: async p => p === 4000,
+  webUrl: async () => 'http://localhost:4000',
+  statfs: () => ({ bsize: 1000, bavail: 10e6 }),
   onPath: c => c === 'claude',
   sync: write => { if (write) synced = true; return synced ? [] : ['CLAUDE.md (older)'] },
   run: async (...a) => { ran.push(a); return true },
   ...o,
 })
 const by = (r: Awaited<ReturnType<typeof checkHealth>>) => Object.fromEntries(r.map(x => [x.id, x]))
+
+test('Claude Code needs every Switchboard hook and readable settings', async () => {
+  const file = path.join(home, '.claude', 'settings.json')
+  const check = async () => { const r = by(await checkHealth(deps())); return r.hooks ?? r['hooks-missing'] }
+  const hooks = (events: readonly string[]) => JSON.stringify({ hooks: Object.fromEntries(events.map(e => [e, [{ hooks: [{ command: 'node switchboard/hook.js' }] }]])) })
+  assert.equal((await check())?.status, 'fail')
+  put(file, hooks(HOOK_EVENTS.slice(1)))
+  const partial = await check()
+  assert.equal(partial.status, 'fail')
+  assert.equal(partial.id, 'hooks-missing')
+  put(file, '{bad')
+  const bad = await check()
+  assert.deepEqual([bad.id, bad.status], ['hooks', 'fail'])
+  assert.match(bad.detail!, /settings\.json/)
+  put(file, '{"hooks":{"SessionStart":[{"hooks":42}]}}')
+  assert.equal((await check()).status, 'fail')
+  put(file, hooks(HOOK_EVENTS))
+  assert.equal((await check()).status, 'ok')
+})
+
+test('the phone and browser app has its own live check', async () => {
+  assert.equal(by(await checkHealth(deps())).app?.status, 'ok')
+  const app = by(await checkHealth(deps({ webUrl: async () => null }))).app
+  assert.equal(app.status, 'warn')
+  assert.match(app.detail!, /Reload the editor window to start it/)
+  assert.equal(by(await checkHealth(deps({ webUrl: async () => { throw new Error('down') } }))).app.status, 'warn')
+})
+
+test('sync reports a note before age, and only when on', async () => {
+  const check = async (on: boolean, hours: number, note?: string) => by(await checkHealth(deps({
+    state: { ais: [], sync: { on, busy: false, last: Date.now() - hours * 3600e3, note } },
+  }))).sync
+  assert.equal(await check(false, 5, 'Offline'), undefined)
+  assert.equal((await check(true, 1))?.status, 'ok')
+  const late = await check(true, 5)
+  assert.equal(late.status, 'warn')
+  assert.equal(late.detail, 'Last synced 5 h ago')
+  const note = await check(true, 5, 'Offline')
+  assert.equal(note.status, 'warn')
+  assert.equal(note.detail, 'Offline')
+  const never = async (busy: boolean) => by(await checkHealth(deps({ state: { ais: [], sync: { on: true, busy } } }))).sync
+  assert.equal((await never(false)).detail, 'Not synced yet')
+  assert.equal((await never(true)).status, 'ok')
+  const running = by(await checkHealth(deps({ state: { ais: [], sync: { on: true, busy: true, last: Date.now() - 5 * 3600e3 } } }))).sync
+  assert.equal(running.status, 'ok')
+})
+
+test('only installed AIs known to be signed out need a sign-in', async () => {
+  const results = await checkHealth(deps({ state: { ais: [
+    { id: 'claude', name: 'Claude Code', installed: true, chats: 0 },
+    { id: 'codex', name: 'Codex', installed: true, signedIn: false, chats: 0 },
+    { id: 'hermes', name: 'Hermes', installed: false, signedIn: false, chats: 0 },
+    { id: 'nemotron', name: 'Nemotron', installed: true, signedIn: false, chats: 0 },
+  ] } }))
+  assert.deepEqual(results.filter(r => r.id.startsWith('signin:')).map(r => [r.id, r.label, r.status, r.detail]), [['signin:codex', 'Codex', 'warn', 'Signed out']])
+  const signedIn = by(await checkHealth(deps({ state: { ais: [{ id: 'codex', name: 'Codex', installed: true, signedIn: true, chats: 0 }] } })))
+  assert.equal(signedIn['signin:codex'], undefined)
+})
+
+test('local-only checks Ollama and models when setup is available, including during a download', async () => {
+  const missing = ['a', 'b'].map(name => ({ name, why: 'Drafts', bytes: 100 }))
+  const check = async (ollama: boolean, count: number, busy?: true, localOnly = true) => by(await checkHealth(deps({ state: {
+    ais: [], testLab: { localOnly, profiles: [], plans: [], agreement: [], lessons: [], runs: [] },
+    localSetup: { ollama, missing: missing.slice(0, count), here: [], folder: home, busy },
+  } }))).models
+  assert.equal(by(await checkHealth(deps({ state: { ais: [] } }))).models, undefined)
+  assert.equal(await check(false, 2, undefined, false), undefined)
+  assert.equal((await check(true, 0))?.status, 'ok')
+  const absent = await check(false, 0)
+  assert.equal(absent.status, 'warn')
+  assert.match(absent.detail!, /Ollama/)
+  assert.equal((await check(true, 1)).detail, '1 model missing. Get it in Settings, Local models')
+  const need = await check(true, 2)
+  assert.equal(need.status, 'warn')
+  assert.equal(need.detail, '2 models missing. Get them in Settings, Local models')
+  const active = await check(false, 2, true)
+  assert.equal(active.status, 'ok')
+  assert.equal(active.detail, 'Downloading')
+})
+
+test('home disk shows free space at both cutoffs and skips an unreadable disk', async () => {
+  for (const [gb, status] of [[1, 'fail'], [2, 'warn'], [9, 'warn'], [10, 'ok']] as const) {
+    const disk = by(await checkHealth(deps({ statfs: dir => {
+      assert.equal(dir, home)
+      return { bsize: 1000, bavail: gb * 1e6 }
+    } }))).disk
+    assert.equal(disk?.status, status)
+    assert.ok(disk.detail?.includes(`${gb} GB free`))
+  }
+  assert.equal(by(await checkHealth(deps({ statfs: () => { throw new Error('unavailable') } }))).disk, undefined)
+})
 
 test('each check reports its status and fixable flag', async () => {
   const r = by(await checkHealth(deps()))
@@ -42,6 +136,17 @@ test('each check reports its status and fixable flag', async () => {
   assert.equal(r.mcp.status, 'ok')
 })
 
+test('a mod newer than the kit is fine', async () => {
+  const file = path.join(home, '.claude', 'plugins', 'installed_plugins.json'), before = fs.readFileSync(file, 'utf8')
+  put(file, JSON.stringify({ plugins: { 'tab-close@kenneth-mods': [{ version: '0.1.10' }] } }))
+  const r = by(await checkHealth(deps()))
+  put(file, JSON.stringify({ plugins: { 'tab-close@kenneth-mods': [{ version: 'unknown' }] } }))
+  const odd = by(await checkHealth(deps()))
+  put(file, before)
+  assert.deepEqual([r['mod:tab-close'].status, r['mod:tab-close'].detail, r['mod:tab-close'].fixable], ['ok', undefined, false])
+  assert.equal(odd['mod:tab-close'].detail, 'Installed unknown, kit has 0.1.4')
+})
+
 test('unreachable port fails, broken mcp json fails, no claude fails', async () => {
   put(path.join(home, '.claude.json'), '{bad')
   const r = by(await checkHealth(deps({ reach: async () => false, onPath: () => false })))
@@ -54,12 +159,14 @@ test('unreachable port fails, broken mcp json fails, no claude fails', async () 
 })
 
 test('fix reruns only fixable ones and returns a fresh check', async () => {
-  const out = await fixHealth(['kit', 'mod:tab-close', 'codex', 'hook'], deps())
+  const out = await fixHealth(['kit', 'mod:tab-close', 'codex', 'hook'], deps({ state: { ais: [], sync: { on: true, busy: false, note: 'Offline' } } }))
   assert.equal(synced, true)
   const cmds = ran.map(a => a.join(' '))
   assert.ok(cmds.some(c => /plugin update tab-close@kenneth-mods/.test(c)))
   assert.ok(!cmds.some(c => /chat-wait/.test(c)))
   assert.equal(by(out).kit.status, 'ok')
+  assert.equal(by(out).sync?.detail, 'Offline')
+  assert.equal(by(out).app.status, 'ok')
 })
 
 test('empty ids fix every fixable result', async () => {

@@ -44,7 +44,7 @@ describe('newChatHeadless', () => {
     assert.match(String(newChatHeadless({ path: '/etc' }, run, undefined)), /not in the project list/)
     assert.equal(newChatHeadless({ path: '/u/p', text: 'fix it' }, run, '/t/tmux'), true)
     assert.equal(newChatHeadless({ path: '/u/p', ai: 'codex' }, run, '/t/tmux'), true)
-    assert.match(runs[0].args.at(-1)!, /(^|; )claude .*'fix it'$/)
+    assert.match(runs[0].args.at(-1)!, /(^CLAUDE_CODE_ENABLE_TODO_TOOLS=1 |; \$env:CLAUDE_CODE_ENABLE_TODO_TOOLS='1'; )claude .*'fix it'$/)
     assert.match(runs[1].args.at(-1)!, /(^|; )codex -c check_for_update_on_startup=false$/)
     for (const ai of ['nemotron', 'codex']) assert.match(String(newChatHeadless({ path: '/u/p', ai, model: 'local:nemotron-test' }, run, '/t/tmux')), /editor window.*Nemotron/)
     assert.equal(runs.length, 2)
@@ -59,4 +59,34 @@ describe('newChatHeadless', () => {
     } finally { fs.rmSync(top, { recursive: true, force: true }); hub.set({ projects: [{ path: '/u/p', name: 'p', kind: 'repo' }] as never }) }
     assert.match(String(newChatHeadless({ path: '/u/p', ai: 'hermes' }, run, '/t/tmux')), /editor/)
   })
+})
+
+it('keeps plain starts and their CLI picks without an editor', async () => {
+  hub.set({ projects: [{ path: '/u/p', name: 'p', kind: 'repo', isOpen: false }] })
+  let command = ''
+  const run = (_: string, args: string[]) => { command = args.at(-1)! }
+  const plain = { path: '/u/p', text: 'explain it', auto: true, remote: false, smartLoop: { task: 'read', pick: 'turn' as const, why: 'short' } }
+  assert.equal(await newChatHeadless(plain, run, '/t/tmux'), true)
+  assert.equal(await newChatHeadless({ ...plain, auto: false, model: 'sonnet', effort: 'high' }, run, '/t/tmux'), true)
+  assert.match(command, /--model 'sonnet'.*--effort 'high'/)
+  assert.equal(await newChatHeadless({ ...plain, ai: 'codex', model: 'gpt-6', effort: 'high' }, run, '/t/tmux'), true)
+  assert.match(command, /-m 'gpt-6'.*model_reasoning_effort=high/)
+  assert.match(String(await newChatHeadless(plain, async () => { throw Error('tmux failed') })), /tmux failed/)
+})
+
+it('refuses editor-only picks before starting anything', async () => {
+  hub.set({ projects: [{ path: '/u/p', name: 'p', kind: 'repo', isOpen: false }] })
+  const cases: [object, RegExp][] = [
+    [{ path: '' }, /repo/], [{ loop: { mode: 'autopilot', hours: 3 }, worktree: true }, /loop/i],
+    [{ smartLoop: { pick: 'goal' } }, /loop/i], [{ worktree: true }, /worktree/], [{ container: true }, /container/],
+    [{ waitOn: ['a'] }, /wait/], [{ group: 'abc' }, /group/], [{ research: true }, /research/i],
+    [{ workbench: true, research: true }, /workbench/i], [{ tools: {} }, /tools/],
+  ]
+  let starts = 0
+  for (const [pick, why] of cases) {
+    const result = String(await newChatHeadless({ path: '/u/p', ...pick }, () => { starts++ }))
+    assert.match(result, /editor window/)
+    assert.match(result, why)
+  }
+  assert.equal(starts, 0)
 })

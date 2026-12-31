@@ -99,6 +99,9 @@ describe('ais', () => {
   it('finds the last prompt', () => {
     const later = JSON.stringify({ type: 'event_msg', payload: { type: 'user_message', message: 'now the doors' } })
     assert.equal(lastCodexPrompt([meta, ask, later]), 'now the doors')
+    assert.equal(lastCodexPrompt([meta, ask, later], 1), undefined, 'no time to compare')
+    const item = JSON.stringify({ type: 'event_msg', payload: { type: 'item_completed', item: { type: 'UserMessage', content: [{ type: 'text', text: 'and the roof' }] } } })
+    assert.equal(lastCodexPrompt([meta, ask, later, item]), 'and the roof', 'the format since Codex 0.167')
   })
 
   it('skips a file without session_meta', () => {

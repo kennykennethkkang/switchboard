@@ -47,7 +47,7 @@ import { heldLabel, moveTodoChat, projectOf, todoEnv, type RunLabel } from './to
 import { codexTrust, trustFolder, trustedWindowRoots } from './trust'
 import { openChatTerminal, tags } from './terminals'
 import { launchFlags } from './terminal-tags'
-import { KEY_ENV, setupState, setupSteps, type SetupKit } from './setup'
+import { BRING_PLAN, KEY_ENV, setupState, setupSteps, type SetupStep, type SetupKit } from './setup'
 import { withMissing } from './devices'
 import { CHROME_NOTE, FLAGGED, chatSettings, cleanProfile, clearIndefinite, defaultProfile, handoffSettings, indefiniteOn, nameNote, saveProfile, savedProfile, startProfile, syncIndefinite, toolsNote, uiSdkNote } from './tools'
 import { jevStart, noCodeMode, readPrecedence, saveSmartStart, withGoal } from './smart-tools'
@@ -719,6 +719,14 @@ export function sendToContainer(chat: ChatRow, text: string): string | undefined
   return undefined
 }
 
+/** The terminal Esc stops this chat in: Codex and container chats have no mod to ask. */
+export const escTerm = (chat: ChatRow) => {
+  const t = chat.ai === 'codex' ? codexTerm(chat.sessionId) : tags.ourOf(chat.sessionId)
+  return t?.exitStatus === undefined ? t : undefined
+}
+/** Esc ends the turn there. An idle chat would take it as something else, so only for a working one. */
+export const escTurn = (t: vscode.Terminal) => inTurn(t, async () => { queued.delete(t); t.sendText('\x1b', false); await beat(1000) })
+
 /** Opens one of a chat's changed files against HEAD; only a file in its listed changes, inside its folder. */
 export async function openDiff(sessionId: string, file: string): Promise<string | undefined> {
   const c = hub.get().changes
@@ -752,11 +760,11 @@ export async function openFile(root: string, file: string, line?: number): Promi
 }
 
 /** Opens a closed chat's handoff note in the editor; only a note under ~/.claude/handoffs. */
-export function openNote(sessionId: string): string | undefined {
+export async function openNote(sessionId: string): Promise<string | undefined> {
   const note = hub.get().archive.find(a => a.sessionId === sessionId)?.note
   const full = note ? path.resolve(note) : ''
   if (!full.startsWith(HANDOFFS + path.sep) || !fs.existsSync(full)) return 'That chat\'s handoff note is gone'
-  void vscode.window.showTextDocument(vscode.Uri.file(full), { preview: true })
+  await vscode.window.showTextDocument(vscode.Uri.file(full), { preview: true })
   return undefined
 }
 
@@ -960,11 +968,15 @@ export async function runSetup(ext: string, noKey = false, extra?: Missing, skip
   const own = JSON.parse(fs.readFileSync(path.join(ext, 'kit', 'setup.json'), 'utf8')) as SetupKit
   const kit = extra ? withMissing(own, extra, skip) : own
   const steps = setupSteps(kit, { ...setupState(os.homedir()), key21st: !!key.trim(), modsDir: path.join(ext, 'kit', 'mods'), skillsDir: path.join(ext, 'kit', 'skills'), keys: hub.get().signIns.keys })
-  const plan = path.join(os.tmpdir(), 'switchboard-setup.json')
-  fs.writeFileSync(plan, JSON.stringify(steps))
+  const plan = extra ? BRING_PLAN : path.join(os.tmpdir(), 'switchboard-setup.json')
   shareKitWithHermes() // no-op without ~/.hermes
-  vscode.window.terminals.find(t => t.name === 'Switchboard setup')?.dispose()
-  const t = vscode.window.createTerminal({ name: 'Switchboard setup', cwd: os.homedir(), env: key.trim() ? { [KEY_ENV]: key.trim() } : undefined })
+  return startSetup(ext, plan, steps, 'Switchboard setup', key)
+}
+
+export function startSetup(ext: string, plan: string, steps: SetupStep[], name: string, key = '') {
+  fs.writeFileSync(plan, JSON.stringify(steps))
+  vscode.window.terminals.find(t => t.name === name)?.dispose()
+  const t = vscode.window.createTerminal({ name, cwd: os.homedir(), env: key.trim() ? { [KEY_ENV]: key.trim() } : undefined })
   tags.own(t)
   t.show(true)
   // Same line in sh, cmd and PowerShell.
@@ -1121,18 +1133,18 @@ export function cliLogin(app: string, own: string | undefined, project: string |
 }
 
 /** A saved web login's URL in Chrome, picked as awsLogin picks (own, project, last used). key: its row for notes and errors. */
-export function openLogin(url: string, own: string | undefined, project: string | undefined, key?: string): string | undefined {
+export async function openLogin(url: string, own: string | undefined, project: string | undefined, key?: string): Promise<string | undefined> {
   if (!/^https?:\/\//.test(url)) return 'Not a web address'
   const known = knownChrome()
   const { dir, gone } = chromeChoice(own, project, known)
   const c = known.length ? chromeCall(url, dir) : undefined
-  if (!c) { void vscode.env.openExternal(vscode.Uri.parse(url)); return undefined }
   if (key) { signInError(key); signInNote(key, goneNote(gone, dir)) }
-  execFile(c.cmd, c.args, { timeout: 10_000, windowsHide: true }, (err, _out, stderr) => {
-    if (!err) return
-    const why = `Could not open Chrome: ${loginError(String(stderr)) || err.message}`
-    if (key) signInError(key, why)
-    else void vscode.window.showWarningMessage(`${why}`)
+  let why: string | undefined
+  if (!c) why = await vscode.env.openExternal(vscode.Uri.parse(url)) ? undefined : 'Could not open the browser'
+  else why = await new Promise<string | undefined>(resolve => {
+    execFile(c.cmd, c.args, { timeout: 10_000, windowsHide: true }, (err, _out, stderr) =>
+      resolve(err ? `Could not open Chrome: ${loginError(String(stderr)) || err.message}` : undefined))
   })
-  return undefined
+  if (key && why) signInError(key, why)
+  return why
 }

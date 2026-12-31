@@ -13,7 +13,6 @@
 .tdo-tick { flex: none; display: grid; place-items: center; width: 18px; height: 18px; margin-top: 1px; border-radius: 50%; background: var(--hub-green-soft); color: var(--hub-green); }
 .tdo-row[data-k='done'] .tdo-text { color: var(--hub-body); }
 .tdo-act { display: inline-flex; align-items: center; gap: 6px; }
-.tdo-foot { margin: 0; font: 400 12px/1.4 var(--hub-sans); color: var(--hub-ash); }
 .tdo-fold > summary { cursor: pointer; padding: 6px 0; font: 400 12px/1.3 var(--hub-sans); color: var(--hub-mute); }
 .tdo-fold[open] > summary { margin-bottom: 6px; }
 

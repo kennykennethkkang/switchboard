@@ -106,7 +106,9 @@ export async function holdTick($: EngineInterface) {
     }
     if (!was) return
     await liftHold($, now)
-    if (!was.mid) {
+    await restoreFeed($).catch(() => undefined)
+    // A stopped chat waits for its next message, not for the reset.
+    if (!was.mid || feed.halted) {
       // Nothing sent, so Switchboard's own resume prompt is not a second one.
       held.resumedAt = undefined
       return void (await $.ui.toast('Usage limit reset: unpaused'))

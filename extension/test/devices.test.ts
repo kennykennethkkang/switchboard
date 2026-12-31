@@ -4,7 +4,7 @@ import { execFileSync } from 'child_process'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
-import { cloneRepos, cloneWhy, missingHere, missingKeys, parseDevice, readDevices, reposOn, thisDevice, withMissing, type Device } from '../src/hub/devices'
+import { appsOn, cloneRepos, cloneWhy, missingHere, missingKeys, parseDevice, readDevices, reposOn, thisDevice, withMissing, type Device } from '../src/hub/devices'
 import { setupState, setupSteps, type SetupKit } from '../src/hub/setup'
 import { buildMapping, runSync } from '../src/hub/sync-core'
 
@@ -57,6 +57,39 @@ test('parseDevice: nothing that is not a plain name, repo or https address comes
     plugins: ['a@b', 'a@b; rm x', '-x@y', 7], marketplaces: { b: 'o/r', c: '/tmp/x', d: '--x' }, mcps: { m: 'https://m.dev/mcp', n: 'file:///x', o: 'https://u:p@o.dev', q: 'https://a.dev/"&calc&"', v: 'https://a.dev/%USERNAME%', s: 'https://a.dev/$(calc)', t: 'https://a.dev/x y', b: 'https://a.dev/`calc`' } })!
   assert.deepEqual([d.name, d.repos, d.plugins, d.marketplaces, d.mcps], ['Mac', { ok: 'k/ok' }, ['a@b'], { b: 'o/r' }, { m: 'https://m.dev/mcp' }])
   for (const bad of [undefined, [], {}, { id: '../x', day: '2026-12-24' }, { id: 'a', day: 'today' }]) assert.equal(parseDevice(bad), undefined)
+})
+
+test('only known programs and safe local tags with positive sizes survive sync', () => {
+  const old = { id: 'mac', day: '2026-12-30' }
+  assert.ok(parseDevice(old))
+  const models = { 'owner/qwen3:4b-Q_K.M': 123, ['a'.repeat(100)]: 1 }
+  const d = parseDevice({ ...old, apps: ['gh', 'constructor', 'bad', 'gh', 1], models: {
+    ...models, 'a/b/c': 1, 'a:b:c': 1, '--help': 1, '../up': 1, 'a b': 1, 'a&b': 1, ['a'.repeat(101)]: 1,
+    'switchboard-test:latest': 1, 'q:cloud': 1, zero: 0, bad: '1', negative: -1, huge: Infinity,
+  } })!
+  assert.deepEqual(d.apps, ['gh'])
+  assert.deepEqual(d.models, models)
+})
+
+test('program detection uses the command names, including whisper-cli', () => {
+  const dir = box()
+  for (const bin of ['whisper-cli', 'gh', 'other']) fs.writeFileSync(path.join(dir, process.platform === 'win32' ? bin + '.exe' : bin), '', { mode: 0o755 })
+  assert.deepEqual(appsOn(dir), ['gh', 'whisper'])
+})
+
+test('missingHere filters by platform, memory, local inventory and skipped items', () => {
+  const root = box(), other = { ...pc(root, 'mac').me(), apps: ['gh', 'whisper', 'codex'], models: { 'qwen3:4b': 3e9, big: 3e9 + 1, have: 1 } }
+  const here = { ...pc(root, 'win').here(), platform: 'win32' as const, apps: ['codex', 'ollama'], models: ['have'], memory: 4e9 }
+  const m = missingHere([other, other], here)!
+  assert.deepEqual(missingKeys(m), ['app:gh', 'model:qwen3:4b'])
+  assert.deepEqual(m.from, ['The mac'])
+  assert.equal(missingHere([other], here, missingKeys(m)), undefined)
+  assert.equal(missingHere([other], { ...here, platform: 'linux', memory: 1e9 }), undefined)
+  assert.deepEqual(missingHere([other], { ...here, platform: 'darwin', memory: 1e9 })?.apps, ['gh', 'whisper'])
+  // no Ollama here and none on offer: its models are no use
+  assert.equal(missingHere([other], { ...here, apps: ['gh', 'codex'] }), undefined)
+  assert.deepEqual(missingHere([{ ...other, apps: ['ollama'] }], { ...here, apps: [] })?.models, [{ name: 'qwen3:4b', bytes: 3e9 }])
+  assert.equal(missingHere([other, { ...other, apps: ['ollama'], models: {} }], { ...here, apps: [] })?.models?.length, 1, 'Ollama comes from another computer')
 })
 
 test('missingHere: what the other computer has and this one lacks', () => {

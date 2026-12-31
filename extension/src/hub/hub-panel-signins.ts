@@ -8,7 +8,7 @@ import { LOGINS, applyLink, applyLogin, loginFor, pruneLinks, readLinks, readLog
 import { keyStatus, keyStore, keyTest, removeKey, saveKey, testKey } from './keys'
 import { envSetup, fillRecipes } from './env-setup'
 import { sendContainerCode, startContainerLogin } from './container-login'
-import { refuse, type HubReply } from './hub-panel-shared'
+import { failed, refuse, reply, type HubReply } from './hub-panel-shared'
 import { checkDue, afterCheck, dropProfile, openAgentWindow, probe, profileDir, windowOpen } from './agent-logins'
 import { notifyLoginExpired } from './notify'
 import { signInError } from './actions'
@@ -23,7 +23,6 @@ export function signInsPanel(d: { refreshAws: (force?: boolean) => Promise<void>
     const known = (p: string) => validProfileName(p) && parseAwsConfig(readAwsConfig()).some(s => s.name === p)
     const after = () => { void refreshAws(true) }
     switch (m.type) {
-      case 'hub-aws-check': after(); return undefined
       case 'hub-aws-login':
         if (!known(m.profile)) return `no AWS profile named ${m.profile}`
         return awsLogin(m.profile, m.chrome, after, projectBrowser())
@@ -129,7 +128,7 @@ export function signInsPanel(d: { refreshAws: (force?: boolean) => Promise<void>
   }
 
   /** Opens the login's sign-in window; closing it runs a check. */
-  async function agentSignIn(app: string, id: string): Promise<void> {
+  async function agentSignIn(app: string, id: string): Promise<string | undefined> {
     const l = readLogins().find(a => a.id === app)?.logins.find(x => x.id === id)
     if (!l?.agent) return
     const key = `${app}:${id}:window`, err = `login:${app}:${id}`
@@ -140,6 +139,7 @@ export function signInsPanel(d: { refreshAws: (force?: boolean) => Promise<void>
       .catch((err: Error) => `the sign-in window could not start: ${err.message}`)
     signInError(err, why)
     if (why) { agentBusy.delete(key); showBusy() }
+    return why
   }
 
   let tickAt = 0, ticking = false
@@ -153,7 +153,7 @@ export function signInsPanel(d: { refreshAws: (force?: boolean) => Promise<void>
   }
 
   /** Saved web logins: the change is written to logins.json; Sign in then opens the login in its Chrome profile. */
-  function loginCommand(m: LoginCommand | LinkCommand): string | undefined {
+  async function loginCommand(m: LoginCommand | LinkCommand): Promise<string | undefined> {
     const apps = readLogins(), links = readLinks(LOGINS, apps)
     if (m.type === 'hub-login-link') {
       const folders = [...hub.get().projects.map(p => p.path), ...(vscode.workspace.workspaceFolders ?? []).map(f => f.uri.fsPath)]
@@ -171,7 +171,7 @@ export function signInsPanel(d: { refreshAws: (force?: boolean) => Promise<void>
       if (typeof next === 'string') return next
       if (next !== apps) { writeLogins(next, LOGINS, links); hub.set({ signIns: { ...hub.get().signIns, apps: next, links: pruneLinks(links, next) } }) }
       if (m.do === 'off') { for (const id of gone) drop(id) }
-      else if (m.do === 'sign-in') void agentSignIn(m.app, m.id)
+      else if (m.do === 'sign-in') return agentSignIn(m.app, m.id)
       else void agentCheck(m.app, m.id, true)
       return undefined
     }
@@ -235,13 +235,13 @@ export function signInsPanel(d: { refreshAws: (force?: boolean) => Promise<void>
   /** Its share of the hub messages; undefined for any other type. */
   function handle(m: WebviewToExtensionMessage): HubReply | undefined {
     switch (m.type) {
+      case 'hub-aws-check': return refreshAws(true).then(() => true)
       case 'hub-aws-login':
       case 'hub-aws-add':
       case 'hub-aws-rename':
       case 'hub-aws-label':
       case 'hub-aws-window':
-      case 'hub-aws-delete':
-      case 'hub-aws-check': {
+      case 'hub-aws-delete': {
         let problem: string | undefined
         try { problem = awsCommand(m) } catch (err) { problem = `could not change the AWS config (${(err as Error).message})` }
         return problem ? refuse(problem) : true
@@ -254,11 +254,8 @@ export function signInsPanel(d: { refreshAws: (force?: boolean) => Promise<void>
       case 'hub-login-delete':
       case 'hub-login-app-delete':
       case 'hub-login-agent':
-      case 'hub-login-link': {
-        let problem: string | undefined
-        try { problem = loginCommand(m) } catch (err) { problem = `could not save the login (${(err as Error).message})` }
-        return problem ? refuse(problem) : true
-      }
+      case 'hub-login-link':
+        return loginCommand(m).then(reply, err => refuse(`could not save the login (${(err as Error).message})`))
       case 'hub-key-save':
       case 'hub-key-test':
       case 'hub-key-remove':
@@ -272,7 +269,7 @@ export function signInsPanel(d: { refreshAws: (force?: boolean) => Promise<void>
         return true
       }
       case 'hub-container-login':
-        startContainerLogin(s => hub.set({ signIns: { ...hub.get().signIns, container: s } }), url => openLogin(url, undefined, projectBrowser(), 'container'))
+        startContainerLogin(s => hub.set({ signIns: { ...hub.get().signIns, container: s } }), url => openLogin(url, undefined, projectBrowser(), 'container').catch(failed))
         return true
       case 'hub-container-code': {
         const problem = sendContainerCode(m.code.trim())

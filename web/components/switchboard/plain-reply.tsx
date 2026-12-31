@@ -12,8 +12,7 @@ export function PlainReply({ question, revision, onSend }: { question: string; r
     onSend(answer)
     setSent(true)
   }
-  if (!canReply(question)) return null
-  if (sent) return <span role="status" style={{ color: 'var(--hub-mute)', fontSize: 13 }}>Sent</span>
+  if (sent || !canReply(question)) return null
   return <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 8, width: '100%' }}>
     {isYesNo(question) && <div style={{ display: 'flex', gap: 8 }}>
       <button type="button" className="hub-btn sm" style={{ minWidth: 44, minHeight: 44 }} onClick={() => submit(replyFor('yes'))}>Yes</button>

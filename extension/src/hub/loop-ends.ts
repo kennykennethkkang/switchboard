@@ -43,6 +43,11 @@ export function readRun(cwd: string, since: number): LoopNow | undefined {
   }
 }
 
+const STILL_MS = 6 * 3_600_000
+/** Whether Autopilot or a goal is at work in a live chat. A usage pause ends within five hours, so one still for six is a loop left on. */
+export const runsAtWork = (chats: Pick<ChatRow, 'sessionId' | 'live' | 'status' | 'statusAt' | 'updatedAt'>[], profileOf: (id: string) => ChatProfile | undefined, now: number): boolean =>
+  chats.some(c => c.live && (c.status === 'busy' || now - (c.statusAt ?? c.updatedAt ?? now) < STILL_MS) && !!profileOf(c.sessionId)?.indefinite)
+
 /** Each live chat on Autopilot with a run file. */
 export function liveRuns(chats: Pick<ChatRow, 'sessionId' | 'cwd' | 'live'>[], profileOf: (id: string) => ChatProfile | undefined): Record<string, LoopNow> {
   return Object.fromEntries(chats.flatMap(c => {

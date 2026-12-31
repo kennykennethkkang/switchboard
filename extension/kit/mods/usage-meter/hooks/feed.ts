@@ -1,6 +1,7 @@
 import type { EngineInterface, SessionContextBreakdown, SessionUsage } from 'claude-code'
 import { OWN, awaitsApproval, branchOf, closedOut, handedOff, handoff, hardFull, keepGoing, liveAgents, maybeHandoff, nearFull, openWork, pausePrompt, restoreFeed, saveFeed, whatIsLive } from './handoff'
 import { ensureOpenTasks, handoffNote, openTasks, summaryOf } from './handoff-note'
+import { halt } from './halt'
 import { POST_EVERY_MS, discover, fetchSoon, fetchWithin, homeDir, homeOf, norm, post, rootOf, tellDropped, withToken } from './hub'
 import { holding, resumeDropped, takeResume } from './limits'
 import { projectDir } from './model'
@@ -10,7 +11,7 @@ import { feed, live, runs, st } from './state'
 // Switchboard's stop notice (stuck.ts fixBody, stopped). Its prompt waits for the turn end; the chat needs it now.
 export const STOP_NOTE = /^Switchboard stopped /
 export const midTurnNote = (text: string) => `${text} (Shown on this tool call so it is not missed mid-turn; when the same note also comes as a prompt, it needs no second action.)`
-export type InboxItem = { id: string; kind: 'prompt'; text: string } | { id: string; kind: 'rc' } | { id: string; kind: 'compact' } | { id: string; kind: 'close' } | { id: string; kind: 'handoff' }
+export type InboxItem = { id: string; kind: 'prompt'; text: string } | { id: string; kind: 'rc' } | { id: string; kind: 'compact' } | { id: string; kind: 'close' } | { id: string; kind: 'handoff' } | { id: string; kind: 'stop' }
 /** A Jev run from jev.py's one-line summary on stderr. */
 export function jevRun(command: string, output: string) {
   const m = /\[jev\] (\d+) items · ([\d.]+)s wall · .*? · \$([\d.]+) · (\d+) errors(?: · sure (\d+) \/ unsure (\d+))?/.exec(output)
@@ -65,7 +66,7 @@ async function sendBoxed($: EngineInterface, text: string) {
   // The window holding this chat's terminal brings it up.
   await post($, { kind: 'prompted', sessionId: await $.session.id(), text })
 }
-/** Hands the panel's queued items to this chat: a message as the user's own, Remote Control, close, a handoff, or a compaction. */
+/** Hands the panel's queued items to this chat: a message as the user's own, Remote Control, close, a handoff, a stop, or a compaction. */
 export async function deliver($: EngineInterface, items: InboxItem[]) {
   for (const item of items) {
     if (item.kind === 'prompt') {
@@ -76,6 +77,7 @@ export async function deliver($: EngineInterface, items: InboxItem[]) {
     else if (item.kind === 'rc') void $.command.run({ command: 'remote-control' }).catch(() => undefined)
     else if (item.kind === 'close') await $.command.run({ command: 'exit' }).catch(async () => post($, { kind: 'close-failed', sessionId: await $.session.id() }))
     else if (item.kind === 'handoff') await maybeHandoff($, true)
+    else if (item.kind === 'stop') await halt($)
     else {
       // A message ahead of it is about to start its turn.
       if (st.boxed) continue
@@ -108,7 +110,7 @@ export async function poll($: EngineInterface) {
   let delivered = false
   try {
     const id = await $.session.id()
-    const got = await Promise.all((await discover($)).map(t => fetchSoon($, `http://127.0.0.1:${t.port}/hub/inbox?session=${encodeURIComponent(id)}`, withToken(t))))
+    const got = await Promise.all((await discover($)).map(t => fetchSoon($, `http://127.0.0.1:${t.port}/hub/inbox?session=${encodeURIComponent(id)}&stop=1`, withToken(t))))
     for (const g of got) {
       if (!g?.ok) continue
       try {
@@ -202,7 +204,7 @@ export async function settle($: EngineInterface, answer: string) {
   await syncShells($, await transcriptOf($)).catch(() => undefined)
   if (!near && feed.pausing === undefined) await keepGoing($, answer)
   // Done and approved, or only waiting for that: a fresh chat would have nothing to do and would hold the worktree.
-  if (near && !openWork().length && (closedOut(answer) || (await awaitsApproval($)))) return
+  if (near && !openWork().length && (closedOut(answer) || feed.approved || (await awaitsApproval($)))) return
   // undefined: no window answered, which says nothing about the mode.
   const kept = near ? await keepOf($) : undefined
   if (feed.pausing === undefined) {

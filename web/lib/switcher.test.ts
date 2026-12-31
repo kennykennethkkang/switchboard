@@ -1,7 +1,7 @@
 /** The quick switcher: live chats and History versions, matched by substring first, then loosely. */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { defaultCommands, matchName, rankItems, switcherItems, type Command } from './switcher'
+import { defaultCommands, helpCommands, matchName, rankItems, switcherItems, type Command, type SwitchItem } from './switcher'
 import { demoHub } from './hub-demo'
 import { liveChats } from './archive'
 import type { ChatProgress, ChatState } from './hub-types'
@@ -64,8 +64,8 @@ test('defaultCommands: pages always, conditional Do commands only when they appl
   const h = demoHub(0)
   const cards = liveChats(h.chats, h.archive).map(chat => ({ chat, progress: h.progress.find(p => p.sessionId === chat.sessionId) }))
   const base = defaultCommands({ cards: [], repoChanges: false, vscode: false })
-  assert.deepEqual(base.map(c => c.id), ['go:now', 'go:chats', 'go:plan', 'go:live', 'go:files', 'go:ship', 'go:map-board', 'go:map-flow', 'go:map-memory', 'go:usage', 'go:settings', 'do:new', 'do:check-updates', 'do:sign-in', 'do:awake', 'do:calls'])
-  assert.deepEqual(base.filter(c => c.id.startsWith('go:')).map(c => c.label), ['Now', 'Chats', 'Plan', 'Live', 'Files', 'Ship', 'Map: Agents', 'Map: Code', 'Map: Memory', 'Usage', 'Settings'])
+  assert.deepEqual(base.map(c => c.id), ['go:now', 'go:chats', 'go:research', 'go:workbench', 'go:plan', 'go:ideas', 'go:live', 'go:files', 'go:ship', 'go:map-board', 'go:map-flow', 'go:map-memory', 'go:usage', 'go:settings', 'do:new', 'do:check-updates', 'do:sign-in', 'do:awake', 'do:calls'])
+  assert.deepEqual(base.filter(c => c.id.startsWith('go:')).map(c => c.label), ['Now', 'Chats', 'Research', 'Workbench', 'Plan', 'Ideas', 'Live', 'Files', 'Ship', 'Map: Agents', 'Map: Code', 'Map: Memory', 'Usage', 'Settings'])
   assert.ok(base.every(c => c.group === (c.id.startsWith('go:') ? 'Go to' : 'Do')))
 
   const all = defaultCommands({ cards, repoChanges: true, vscode: true, awake: true, calls: false })
@@ -97,5 +97,60 @@ test('history rows name their project and date', () => {
 test('defaultCommands: Simple view leaves out the pages it hides', () => {
   assert.ok(!defaultCommands({ cards: [], repoChanges: true, vscode: false, simple: true }).some(c => c.id === 'do:push'))
   const ids = defaultCommands({ cards: [], repoChanges: false, vscode: false, simple: true }).filter(c => c.group === 'Go to').map(c => c.id)
-  assert.deepEqual(ids, ['go:now', 'go:chats', 'go:plan', 'go:usage', 'go:settings'])
+  assert.deepEqual(ids, ['go:now', 'go:chats', 'go:research', 'go:workbench', 'go:plan', 'go:ideas', 'go:usage', 'go:settings'])
+})
+
+test('defaultCommands: the first page has the name its view shows', () => {
+  const name = (simple: boolean) => defaultCommands({ cards: [], repoChanges: false, vscode: false, simple })[0].label
+  assert.deepEqual([name(true), name(false)], ['Home', 'Now'])
+})
+
+const find = (q: string, simple = false) => rankItems(switcherItems([], [], [...defaultCommands({ cards: [], repoChanges: false, vscode: false, simple }), ...helpCommands(!simple)]), q).map(r => r.item.id)
+
+test('Find knows pages, settings and how-tos by the words people type', () => {
+  assert.equal(find('autopilot')[0], 'how:autopilot')
+  assert.ok(find('second computer').includes('how:second-computer'))
+  assert.equal(find('ideas')[0], 'go:ideas')
+  assert.ok(find('phone alerts').includes('set:Phone alerts'))
+  assert.ok(find('api key').includes('set:API keys'))
+  assert.ok(find('sync').includes('set:Sync'))
+  assert.equal(find('zzqx').length, 0)
+})
+
+test('Find keeps its first list short, and a common word does not fill it with how-tos', () => {
+  assert.ok(!find('').some(id => /^(how|set):/.test(id)))
+  assert.ok(find('chat').filter(id => id.startsWith('how:')).length <= 5)
+  // A word is met at its start: "art" is not in "start".
+  assert.ok(!find('ilot').includes('how:loops'))
+})
+
+test('settings and how-tos come as one block each, and one letter brings none', () => {
+  for (const q of ['autopilot', 'sync', 'chat', 'phone']) {
+    const groups = find(q).map(id => id.split(':')[0]).filter((g, i, all) => (g === 'how' || g === 'set') && all[i - 1] !== g)
+    assert.equal(groups.length, new Set(groups).size, q)
+  }
+  assert.ok(!find('c').some(id => /^(how|set):/.test(id)))
+})
+
+test('a chat whose name holds the word comes before settings and how-tos', () => {
+  const chat = (name: string) => ({ kind: 'live', id: name, name, version: 1, state: 'working' }) as SwitchItem
+  const ids = (q: string, name: string) => rankItems([chat(name), ...helpCommands(true).map(c => ({ kind: 'command' as const, ...c }))], q).map(r => r.item.id)
+  assert.equal(ids('done', 'Accurate Done state')[0], 'Accurate Done state')
+  assert.equal(ids('copy', 'Outfit picker copy')[0], 'Outfit picker copy')
+  // Loose letters are no such name.
+  assert.equal(ids('autopilot', 'A Uniform topic list of things')[0], 'how:autopilot')
+})
+
+test('Simple view says which settings and steps need the Coder view', () => {
+  assert.ok(!find('live', true).includes('how:live'))
+  assert.ok(find('what makes this computer busy', true).includes('how:coder-view:live'))
+  assert.ok(find('second computer', true).includes('how:second-computer'))
+  const hint = (label: string) => helpCommands(false).find(c => c.group === 'Settings' && c.label === label)?.hint
+  assert.equal(hint('API keys'), 'in Coder view')
+  assert.equal(hint('Main AI'), undefined)
+  assert.deepEqual(['Local models', 'Sync', 'Set up'].map(hint), [undefined, undefined, undefined])
+  for (const q of ['disk', 'storage']) assert.ok(find(q, true).includes('set:Check health'), q)
+  for (const q of ['night', 'overnight']) assert.ok(find(q, true).includes('do:awake'), q)
+  assert.equal(find('api key', true)[0], 'set:API keys')
+  assert.ok(find('main ai', true).includes('set:Main AI'))
 })

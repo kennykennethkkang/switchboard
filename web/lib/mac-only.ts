@@ -3,7 +3,7 @@ import { MAC_ONLY_GIT, type GitOp } from './hub-types'
 
 // Keys, app sign-ins and AWS go by prefix below. The rest sign in, write keys out, or act at the Mac: its mic, its screen, its browser, who else may come in.
 const MAC_ONLY = new Set(['hub-ai-login', 'hub-container-login', 'hub-container-code', 'hub-sync-sign-in', 'hub-env-setup', 'hub-devices-out', 'hub-open-diff', 'hub-open-note', 'hub-research-reveal', 'hub-research-pdf',
-  'hub-device', 'hub-window-tab', 'hub-voice', 'hub-open-url', 'hub-open-file', 'hub-mirofish-open', 'hub-mirofish-report', 'hub-kit-export', 'hub-browser', 'hub-harden', 'hub-sync-bring'])
+  'hub-device', 'hub-window-tab', 'hub-voice', 'hub-open-url', 'hub-open-file', 'hub-mirofish-open', 'hub-mirofish-report', 'hub-kit-export', 'hub-browser', 'hub-harden', 'hub-sync-bring', 'hub-models-get', 'hub-keys-send', 'hub-keys-take', 'hub-keys-cancel'])
 // Off here, the app a phone comes through is gone until someone is at the Mac.
 const MAC_ONLY_KEYS = new Set(['keepApp'])
 

@@ -33,6 +33,8 @@ type HubCallback = (hub: HubState) => void
 export type HubCommand =
   | { type: 'hub-send'; sessionId: string; text: string }
   | { type: 'hub-answer'; sessionId: string; askId: string; choice: Choice }
+  /** Ends the chat's reply and its loop; it stays open for the next message. back: its to-do items leave it, and only Start again runs them. */
+  | { type: 'hub-stop'; sessionId: string; back?: true }
   | { type: 'hub-rc'; on: boolean; sessionId?: string }
   | { type: 'hub-open-url'; url: string }
   | { type: 'hub-mirofish-open'; simId?: string }
@@ -144,8 +146,13 @@ export type HubCommand =
   | { type: 'hub-sync-off' }
   /** Installs and clones what the other synced computers have and this one lacks. */
   | { type: 'hub-sync-bring' }
+  | { type: 'hub-models-get' }
   /** Leaves what is missing now off this computer, so it is not offered again; undo offers all of it again. */
   | { type: 'hub-sync-skip'; undo?: boolean }
+  /** API keys to another computer, locked with a code shown once (key-move.ts): send, enter the code there, or take them back. */
+  | { type: 'hub-keys-send' }
+  | { type: 'hub-keys-take' }
+  | { type: 'hub-keys-cancel' }
   | { type: 'hub-update-check' }
   | { type: 'hub-update-reload' }
   /** Deletes the old Switchboard versions no open window runs. */
@@ -208,6 +215,10 @@ export type HubCommand =
   | { type: 'hub-todo-pilot'; path: string; on?: boolean; paused?: boolean; max?: number; smart?: boolean }
   /** Smart order: sorts the project's queue once, now. */
   | { type: 'hub-todo-sort'; path: string }
+  /** Auto organize, once and now. */
+  | { type: 'hub-todo-organize'; path: string }
+  /** Takes one of its changes back; id is the entry's. */
+  | { type: 'hub-todo-organize-undo'; path: string; id: string }
   /** Replaces when the items start, whole; null: plain items of the queue again. */
   | { type: 'hub-todo-when'; path: string; ids: string[]; when: TodoStart | null }
   | { type: 'hub-budget'; sessionId: string; maxHours?: number | null; maxCostUsd?: number | null; gate?: string | null }
@@ -225,7 +236,7 @@ export type HubCommand =
 const COMMAND_WAIT: Partial<Record<HubCommand['type'], number>> = {
   'hub-git': 8000, 'hub-sweep': 8000, 'hub-sweep-fix': 8000, 'hub-sweep-approve': 8000, 'hub-jarvis': 8000,
   'hub-voice': 8000, 'hub-harden': 8000, 'hub-key-test': 8000, 'hub-aws-check': 8000, 'hub-setup': 8000,
-  'hub-rules-sync': 8000, 'hub-todo-sync': 8000, 'hub-search': 8000, 'hub-changes': 8000, 'hub-kit-export': 8000, 'hub-sync-sign-in': 8000, 'hub-sync-now': 8000, 'hub-sync-off': 8000, 'hub-sync-bring': 8000, 'hub-update-check': 8000,
+  'hub-rules-sync': 8000, 'hub-todo-sync': 8000, 'hub-search': 8000, 'hub-changes': 8000, 'hub-kit-export': 8000, 'hub-sync-sign-in': 8000, 'hub-sync-now': 8000, 'hub-sync-off': 8000, 'hub-sync-bring': 8000, 'hub-models-get': 8000, 'hub-keys-send': 8000, 'hub-keys-take': 8000, 'hub-keys-cancel': 8000, 'hub-update-check': 8000,
 }
 export const commandWait = (command: HubCommand) => COMMAND_WAIT[command.type] ?? 1200
 
@@ -250,7 +261,8 @@ class VSCodeBridge {
   private sessionListeners: SessionCallback[] = []
   private hubListeners: HubCallback[] = []
   private refusedListeners: Array<(command: HubCommand, why: string) => void> = []
-  /** The last commands sent, to know a refused one again. */
+  private takenListeners: Array<(command: HubCommand) => void> = []
+  /** The last commands sent, to know an answered one again. */
   private sent: HubCommand[] = []
   private lastHub: HubState | null = null
   private shownListeners: Array<() => void> = []
@@ -349,11 +361,13 @@ class VSCodeBridge {
         this.lastHub = 'delta' in data ? applyDelta(this.lastHub as HubState, data.delta) : data.hub
         for (const cb of this.hubListeners) cb(this.lastHub as HubState)
         break
-      case 'hub-refused': {
+      case 'hub-refused':
+      case 'hub-taken': {
         // Callers know their command by identity, and only a copy comes back.
         const same = JSON.stringify(data.command), of = this.sent.findLast(c => JSON.stringify(c) === same)
         this.sent = this.sent.filter(c => c !== of)
-        for (const cb of this.refusedListeners) cb(of ?? data.command, data.why)
+        if (data.type === 'hub-taken') for (const cb of this.takenListeners) cb(of ?? data.command)
+        else for (const cb of this.refusedListeners) cb(of ?? data.command, data.why)
         break
       }
       case 'upload-progress':
@@ -463,6 +477,11 @@ class VSCodeBridge {
   /** A command the extension refused, as it was sent here, and why. */
   onRefused(callback: (command: HubCommand, why: string) => void): () => void {
     return this.subscribe(this.refusedListeners, callback)
+  }
+
+  /** A command the extension took, as it was sent here. */
+  onTaken(callback: (command: HubCommand) => void): () => void {
+    return this.subscribe(this.takenListeners, callback)
   }
 
   sendHub(command: HubCommand): void {

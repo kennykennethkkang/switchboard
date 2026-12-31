@@ -159,6 +159,8 @@ describe('autopilot', () => {
   it('the demo lists carry a plan', () => {
     const l = demoHub(1e12).todos!['/Users/k/GitHub/Armasu']
     assert.deepEqual(l.plan, { runs: [{ n: 3, ids: ['dt1'] }, { n: 4, ids: ['dt4'] }, { n: 5, ids: ['dt7'] }], held: [{ id: 'dt5', why: 'stopped' },
+      // Auto organize set one aside and added two, all not queued.
+      { id: 'dk3', why: 'parked' }, { id: 'dk4', why: 'parked' }, { id: 'dk5', why: 'parked' },
       // An approval holds the item after it too; a dated, a stopped and a blocked one each say why.
       { id: 'dt11', why: 'ok' }, { id: 'dt12', why: 'ok' }, { id: 'dt13', why: 'date' }, { id: 'dt14', why: 'stopped' }, { id: 'dt15', why: 'blocked' },
       // One that runs after another, one not queued, one that joins later.

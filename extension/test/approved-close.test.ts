@@ -57,7 +57,11 @@ function waiting(hub: HubService, now: number) {
 test('an approved Codex chat does not come back at the usage reset', () => {
   const { hub, panel } = open(), now = Date.now()
   waiting(hub, now)
-  panel.handleHubMessage({ type: 'hub-approve', sessionId: 'cx' })
+  assert.match(String(panel.handleHubMessage({ type: 'hub-approve', sessionId: 'cx' })), /working/)
+  assert.deepEqual(hub.retryIds(), ['cx'])
+  hub.hook({ session_id: 'cx', cwd, hook_event_name: 'Stop', last_assistant_message: 'done', ai: 'codex' }, now)
+  assert.deepEqual(hub.retryIds(), ['cx'])
+  assert.equal(panel.handleHubMessage({ type: 'hub-approve', sessionId: 'cx' }), true)
   assert.deepEqual(hub.retryIds(), [])
 })
 
@@ -72,4 +76,26 @@ test('approved in one window, its resume in another goes too', () => {
   hub.set({ chats: [chat('cx', { ai: 'codex', status: 'busy' })] as never })
   panel.handleHubMessage({ type: 'hub-approve', sessionId: 'cx' })
   assert.deepEqual(other.retryIds(), [])
+})
+
+test('a stale Approve leaves an active chat alone, except its own closing question', () => {
+  const { hub, panel, queued } = open()
+  const sessionId = 'resumed', at = Date.now()
+  const press = (patch: object) => {
+    hub.set({ progress: [{ sessionId, cwd, state: 'needs-you', tasks: [], roles: [], at, startedAt: at, ...patch }] as never })
+    return panel.handleHubMessage({ type: 'hub-approve', sessionId })
+  }
+  const ask = { kind: 'question', questions: [{ question: 'Approve this chat as finished?', options: ['Approve', 'Send back'] }] }
+  assert.match(String(press({ state: 'working' })), /still working/)
+  assert.match(String(press({ state: 'done', tasks: [{ status: 'pending' }] })), /open task/)
+  assert.match(String(press({ question: 'Where?' })), /answer|question/)
+  assert.match(String(press({ ask: { kind: 'permission' } })), /answer|prompt/)
+  assert.match(String(press({ ask: { ...ask, questions: [...ask.questions, { question: 'Where?', options: [] }] } })), /answer|prompt/)
+  assert.match(String(press({ ask, asks: [ask, { kind: 'permission' }] })), /answer|prompt/)
+  assert.equal(hub.get().archive.some(a => a.sessionId === sessionId), false)
+  assert.equal(press({ ask, asks: [ask, ask] }), true)
+  hub.set({ archive: [] })
+  assert.equal(press({ ask }), true)
+  assert.ok(hub.get().archive.some(a => a.sessionId === sessionId && a.approvedAt))
+  assert.deepEqual(queued, [])
 })

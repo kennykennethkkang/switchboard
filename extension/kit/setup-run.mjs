@@ -50,6 +50,7 @@ export function commandFor(cmd, args, platform = process.platform) {
 /** wait: seconds, after which a command still running is stopped and counts as done (codex mcp add waiting on a browser login). */
 function run(cmd, args, quiet, wait) {
   const c = commandFor(cmd, args)
+  if (quiet === 'probe') return spawnSync(c.cmd, c.args, { stdio: 'ignore', shell: c.shell, timeout: 15_000 }).status === 0
   const r = spawnSync(c.cmd, c.args, { stdio: [wait ? 'ignore' : 'inherit', quiet ? 'ignore' : 'inherit', 'inherit'], shell: c.shell, ...(wait ? { timeout: wait * 1000 } : {}) })
   return r.status === 0 || (!!wait && r.error?.code === 'ETIMEDOUT')
 }
@@ -377,21 +378,65 @@ export async function sweepPlugin(id, { intake } = {}) {
   return r
 }
 
+const installers = { brew: 'Homebrew from https://brew.sh', winget: 'App Installer from https://aka.ms/getwinget', npm: 'Node.js with npm from https://nodejs.org' }
+async function installedModels(url) {
+  try {
+    const r = await fetch(url + '/api/tags', { signal: AbortSignal.timeout(1000) })
+    if (r.ok) return new Set((await r.json()).models.map(m => m.name.replace(/:latest$/, '')))
+  } catch { /* Ollama may still be starting */ }
+}
+
 async function main(planFile, dry) {
   const steps = JSON.parse(readFileSync(planFile, 'utf8'))
-  if (!dry && !run('claude', ['--version'], true)) {
-    console.log('Install Claude Code first (https://claude.com/claude-code), then run Set up again.')
-    process.exit(1)
+  if (process.platform === 'win32' && process.env.LOCALAPPDATA && steps.some(s => s.ollama)) {
+    process.env.PATH += delimiter + join(process.env.LOCALAPPDATA, 'Programs', 'Ollama')
   }
-  const failed = []
+  // Switchboard reads it to know when this ends (setupRuns).
+  if (!dry) {
+    writeFileSync(planFile + '.pid', String(process.pid))
+    process.on('exit', () => writeFileSync(planFile + '.pid', 'done'))
+  }
+  const modelsOnly = steps.some(s => s.ollama) && steps.every(s => s.program || s.ollama || s.bytes)
+  const again = modelsOnly ? 'Download' : 'Bring over'
+  const claude = modelsOnly || dry || run('claude', ['--version'], true)
+  const failed = claude ? [] : ['Plugins and MCP servers: install Claude Code first (https://claude.com/claude-code)']
   const has = {}, said = new Set()
+  let installed
   for (const s of steps) {
+    const bring = s.program || s.ollama || s.bytes
+    if (!claude && !bring) continue
     if (s.say !== undefined) { console.log(s.say); continue }
     if (s.ifExists && !existsSync(expand(s.ifExists))) continue
     if (s.ifRuns && !run(s.ifRuns[0], s.ifRuns.slice(1), true)) continue
-    const gone = (s.needs ?? []).find(c => !dry && !(has[c] ??= run(c, ['--version'], true)))
-    if (gone) { if (!said.has(gone)) { said.add(gone); console.log(`${gone} is not installed, so its steps are skipped (${s.label} and on).`) } continue }
-    if (s.unless && !dry && run(s.unless, ['--version'], true)) { console.log(`${s.label}: already installed`); continue }
+    if (s.ollama && !dry) {
+      installed = await installedModels(s.ollama)
+      if (installed || !run('ollama', ['--version'], 'probe')) continue
+      if (s.run && run(s.run[0], ['--version'], 'probe')) {
+        console.log(`> ${s.run.join(' ')}`)
+        if (!run(s.run[0], s.run.slice(1))) failed.push(s.label)
+      }
+      for (let i = 0; i < 10 && !installed; i++) {
+        await new Promise(resolve => setTimeout(resolve, 1000))
+        installed = await installedModels(s.ollama)
+      }
+      if (!installed) console.log(`Ollama is not open, so no model was downloaded. Open it, then press ${again} again.`)
+      continue
+    }
+    const gone = (s.needs ?? []).find(c => !dry && !(has[c] ??= run(c, ['--version'], bring ? 'probe' : true)))
+    if (gone) {
+      if (!said.has(gone)) {
+        said.add(gone)
+        console.log(bring ? `Get ${installers[gone]}, then press ${again} again.` : `${gone} is not installed, so its steps are skipped (${s.label} and on).`)
+      }
+      continue
+    }
+    if (s.bytes && !dry) {
+      if (!installed || installed.has(s.label.replace(/:latest$/, ''))) continue
+      const problem = (await import('./model-room.mjs')).modelRoom(s.bytes)
+      if (problem) { console.log(`${s.label}: ${problem}, skipped.`); continue }
+    }
+    const version = s.unless === 'ffmpeg' ? '-version' : s.unless === 'whisper-cli' ? '--help' : '--version'
+    if (s.unless && !dry && run(s.unless, [version], bring ? 'probe' : true)) { console.log(`${s.label}: already installed`); continue }
     if (s.key) {
       const key = keyFor(s.key)
       if (!key) console.log(`${s.label}: no key in the env, skipped.`)
@@ -424,8 +469,9 @@ async function main(planFile, dry) {
       if (s.run[0] === 'claude' && s.run[1] === 'plugin' && s.run[2] === 'install') await sweepPlugin(s.run[3])
     } else failed.push(s.label)
   }
-  if (!dry) mirrorAllSkills(homedir(), console.log)
-  if (failed.length) console.log(`\nDid not finish, run Set up again or try by hand:\n  ${failed.join('\n  ')}`)
+  if (!dry && claude && !modelsOnly) mirrorAllSkills(homedir(), console.log)
+  if (!claude) process.exitCode = 1
+  if (failed.length) console.log(`\nDid not finish, ${modelsOnly ? 'press Download again' : 'run Set up again or try by hand'}:\n  ${failed.join('\n  ')}`)
 }
 
 function headers(name) {

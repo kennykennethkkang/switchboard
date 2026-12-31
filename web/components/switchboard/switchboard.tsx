@@ -2,12 +2,13 @@
 import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { readStore, writeStore } from '@/lib/store'
 import { nemotronLabel, type NemotronRef } from '@/lib/nemotron'
-import { useHub } from '@/hooks/use-hub'
+import { useHub, type Did } from '@/hooks/use-hub'
 import { chatProjects, hideDone, inProjects, liveChats, projectName } from '@/lib/archive'
 import { editorName } from '@/lib/editor'
 import { ApproveBar } from './approve'
 import { approveBlock, reviewQueue } from '@/lib/approve'
-import { defaultCommands, switcherItems, type SwitchItem } from '@/lib/switcher'
+import { saysItself } from '@/lib/said'
+import { defaultCommands, helpCommands, switcherItems, type SwitchItem } from '@/lib/switcher'
 import { chatShown, isBusy } from '@/lib/chat-state'
 import { CODER_PAGES, isMap, pageOf, pageTitle, pageBlurb, type Page } from '@/lib/route'
 import { dayNumbers, hubCounts, nowLanes, picked } from '@/lib/now'
@@ -20,6 +21,7 @@ import { boxNote } from '@/lib/message-box'
 import { tuckNext } from '@/lib/tuck'
 import { ChatCards, History, ProjectFilter, type Card } from './chat-cards'
 import { ChatPicture } from './chat-picture'
+import { StopChat } from './stop-chat'
 import { MessageBox } from './message-box'
 import { ChangesPanel } from './changes'
 import { GitPanel } from './git-panel'
@@ -46,6 +48,7 @@ import { UsagePage } from './usage-page'
 import { ShipPage } from './ship-page'
 import { FilesPage } from './files-page'
 import { isTold, RefusedNotes, tellRefusal } from './refused-note'
+import { SaidList, SaidNote } from './said-note'
 import { isShipId, shipCount, shipOf, shipPick, shipRows } from '@/lib/ship-list'
 import { StuckStrip } from './stuck-strip'
 import { Jarvis } from './jarvis'
@@ -67,7 +70,8 @@ import './look.css'
 import './ion.css'
 import { CardStages } from './stages'
 import { FirstRunCard, ViewChoice, type Step } from './simple-home'
-import { Guide } from './guide'
+import { Guide, showGuide } from './guide'
+import { phoneAlertsShown } from './phone-alerts'
 import { LoopEnds } from './loop-end'
 import { PastRuns, RunReport } from './run-report'
 import { reportOf } from '@/lib/run-report'
@@ -103,7 +107,7 @@ const FIND = 'M7 12.5a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11ZM11 11l3.5 3.5'
 const NO_ADJUST = { device: '', changes: [], suggestions: [] }
 
 export function Switchboard() {
-  const { hub, send: rawSend, upload, isDemo, isVSCode, isLive, problem, down, inert, refused } = useHub()
+  const { hub, send: rawSend, upload, isDemo, isVSCode, isLive, problem, did, down, inert, refused } = useHub()
   const started = useStarted(hub, rawSend), send = started.send
   const fresh = started.fresh.map(c => c.sessionId)
   const notStarted = problem?.for?.type === 'hub-new-chat' && started.start && problem.at >= started.start.at ? problem.text.replace(/^\S+ failed: /, '') : undefined
@@ -153,7 +157,7 @@ export function Switchboard() {
   const view: Page = !coder && CODER_PAGES.includes(page) && !(peek && page === 'live') ? 'now' : page
   const go = (p: Page) => { if (location.hash !== `#${p}`) location.hash = p; setPage(p); if (!isMap(p)) window.scrollTo({ top: 0 }) }
   const shortcuts = useShortcuts({ go, enabled: coder, onNew: () => { setPanel('new'); window.scrollTo({ top: 0 }) } })
-  const [gearAt, setGearAt] = useState<{ at: Section; n: number }>({ at: 'Chats', n: 0 })
+  const [gearAt, setGearAt] = useState<{ at: Section; find?: string; n: number }>({ at: 'Chats', n: 0 })
   const [finding, setFinding] = useState(false)
   const [phone, setPhone] = useState(false)
   const phoneWrap = useRef<HTMLSpanElement>(null)
@@ -217,7 +221,7 @@ export function Switchboard() {
   }, [])
   const ready = hub.repo && (hub.repo.files.length > 0 || hub.repo.ahead > 0) ? hub.repo : undefined
   const phoneOn = hub.controls.switchboard.phone === true
-  const items = useMemo(() => (finding ? switcherItems(cards, hub.archive ?? [], defaultCommands({ cards, repoChanges: !!ready, vscode: isVSCode, awake: hub.awake, calls: phoneOn, simple: !coder }), hub.stuck) : []),
+  const items = useMemo(() => (finding ? switcherItems(cards, hub.archive ?? [], [...defaultCommands({ cards, repoChanges: !!ready, vscode: isVSCode, awake: hub.awake, calls: phoneOn, simple: !coder }), ...helpCommands(!!coder).filter(c => c.id !== 'set:Phone alerts' || phoneAlertsShown())], hub.stuck) : []),
     [finding, cards, hub.archive, ready, isVSCode, hub.awake, phoneOn, coder])
   // On a phone the chat page sits below the whole rail, so a tap brings it up.
   const select = (id: string, key: boolean) => {
@@ -258,6 +262,8 @@ export function Switchboard() {
   }, [alerted, cards])
   const command = (id: string) => {
     if (id.startsWith('go:')) return go(pageOf(id.slice(3)))
+    if (id.startsWith('set:')) return openGear('Chats', id.slice(4))
+    if (id.startsWith('how:')) return showGuide(id.split(':')[1])
     if (id.startsWith('do:approve:')) return send({ type: 'hub-approve', sessionId: id.slice(11) })
     if (id === 'do:new') { setPanel('new'); window.scrollTo({ top: 0 }) }
     else if (id === 'do:check-updates') send({ type: 'hub-update-check' })
@@ -282,7 +288,7 @@ export function Switchboard() {
     if (item.kind === 'live') { select(item.id, true); if (!shown.some(c => c.chat.sessionId === item.id)) pickProjects([]) }
     else { setReveal({ chain: item.chain, at: Date.now() }); const cwd = item.chain.split('\n')[0]; if (!inProjects(hub.archive?.find(a => a.cwd === cwd) ?? { cwd }, projects)) pickProjects([]) }
   }
-  const openGear = (at: Section = 'Chats') => { setGearAt(g => ({ at, n: g.n + 1 })); go('settings') }
+  const openGear = (at: Section = 'Chats', find?: string) => { setGearAt(g => ({ at, find, n: g.n + 1 })); go('settings') }
   const toSignIns = () => { setPanel('none'); openGear('Accounts'); showNvidiaKey(hub) }
   // The To-do lists follow this window, or in the browser app the window used last, else the picked chat. Not the rail's top chat: that reorders as chats change state.
   // A project with none gets an empty one to add the first item to.
@@ -397,7 +403,7 @@ export function Switchboard() {
   const asking = shown.filter(c => c.progress?.state === 'needs-you').map(c => ({ sessionId: c.chat.sessionId, question: c.progress?.question, at: c.progress?.at, ask: c.chat.ai === 'codex' ? undefined : c.progress?.ask, check: hub.doneChecks?.[c.chat.sessionId], block: approveBlock(c.progress) }))
   const approvals = shown.filter(c => c.progress?.state === 'done').map(c => c.chat.sessionId)
   const approveBar = (id: string, small?: boolean, noLabel?: boolean) => <ApproveBar sessionId={id} check={hub.doneChecks?.[id]} block={approveBlock(hub.progress.find(p => p.sessionId === id))} send={send} small={small} noLabel={noLabel} simple={!coder} />
-  const chatDiff = (id: string) => { const c = cards.find(x => x.chat.sessionId === id); return c && <ChangesPanel key={id} editor={editorName(hub)} changes={hub.changes} sessionId={id} cwd={c.chat.cwd} commit={c.progress?.commit} onCopy={copyText} onOpen={file => send({ type: 'hub-open-diff', sessionId: id, file })} onNote={text => send({ type: 'hub-send', sessionId: id, text })} /> }
+  const chatDiff = (id: string) => { const c = cards.find(x => x.chat.sessionId === id); return c && <ChangesPanel key={id} editor={editorName(hub)} changes={hub.changes} sessionId={id} cwd={c.chat.cwd} commit={c.progress?.commit} onCopy={copyText} onOpen={file => send({ type: 'hub-open-diff', sessionId: id, file })} onNote={text => send(saysItself({ type: 'hub-send', sessionId: id, text }))} /> }
   const strip: ComponentProps<typeof StuckStrip> = {
     stuck: pickedStuck, learning: hub.learnReady, needs: asking, fails, links: hub.links, chats: hub.chats, approvals, review: reviewQueue(shown.flatMap(c => c.progress ? [c.progress] : [])), approve: id => approveBar(id, true, true), name: chatName, send, onCopy: copyText, onJump: jump, bare: true, simple: !coder,
     tint: id => placeOf(cards.find(c => c.chat.sessionId === id)?.chat.cwd, windows)?.color,
@@ -410,7 +416,7 @@ export function Switchboard() {
   const split = isDemo ? (_: string, t: string) => new Promise<string[]>(r => setTimeout(() => r(demoSplit(t)), 600)) : vscodeBridge ? vscodeBridge.split.bind(vscodeBridge) : undefined
   const tidy = isDemo ? (t: string) => new Promise<{ text: string; note?: string }>(r => setTimeout(() => r(demoTidy(t)), 700)) : vscodeBridge ? vscodeBridge.tidy.bind(vscodeBridge) : undefined
   const newChat = <NewChat key={panel} hub={hub} send={send} upload={upload} split={split} simple={!coder} researchFirst={startsAsResearch(view)} onDone={() => setPanel('none')} onSignIns={toSignIns} tidy={tidy} />
-  const gear = <Gear key={gearAt.n} hub={hub} send={send} start={gearAt.at} problem={problem} folder={todoAt} />
+  const gear = <Gear key={gearAt.n} hub={hub} send={send} start={gearAt.at} find={gearAt.find} problem={problem} folder={todoAt} />
   const filter = (projectChips.length > 1 || projects.length > 0) && <ProjectFilter projects={projectChips} picked={projects} tint={projectTint} busy={name => cards.filter(c => isBusy(chatShown(c.progress, hub.stuck, c.chat.sessionId)) && projectName(c.chat) === name).length} onChange={pickProjects} />
   useEffect(() => {
     const row = document.querySelector<HTMLElement>('.hub-page .hub-filter')
@@ -448,6 +454,7 @@ export function Switchboard() {
   // The project the to-do follows gets its Jev card too.
   const jev = todoAt && <JevCard key={`jev-${todoAt}`} folder={todoAt} jev={hub.jevProjects?.[todoAt]} send={send} />
   const place = placeOf(current?.chat.cwd, windows)
+  const stop = current && <StopChat key={current.chat.sessionId} sessionId={current.chat.sessionId} name={current.chat.name ?? projectName(current.chat)} state={current.progress?.state} held={Object.values(todos).some(l => l.todo.some(t => t.chat === current.chat.sessionId))} send={send} />
   const message = current && ((tools: ReactNode) => <MessageBox key={current.chat.sessionId} chat={current.chat} dropped={hub.dropped} send={send} upload={upload} problem={problem} tools={tools} tidy={tidy} />)
   const say = (chat: ChatRow, text: string, by = send) => by(boxNote(chat) ? { type: 'hub-new-chat', path: chat.cwd, text, remote: false } : { type: 'hub-send', sessionId: chat.sessionId, text })
   const tell = (c: HubCommand) => send(tellRefusal(c))
@@ -457,7 +464,7 @@ export function Switchboard() {
     ? <ChatPicture report={report && <RunReport key={`rr-${current.chat.sessionId}`} {...report} agents={busyLine(current.progress)} sendText={boxNote(current.chat) ? 'Send to a new chat' : undefined} onReview={(n, r) => report.end && review(report.end.id, n, r)} onSend={text => say(current.chat, text, tell)} />}
         changed={shipOf(hub.ship ?? [], current.chat.cwd)?.tree?.files} changes={!coder && diffAt === current.chat.sessionId && chatDiff(diffAt)} onChanges={() => { if (!coder) return setDiffAt(diffAt === current.chat.sessionId ? undefined : current.chat.sessionId); setShipAt(current.chat.cwd); go('ship'); scrollTo('hub-git') }} simple={!coder} chat={current.chat} progress={current.progress} stuckItems={hub.stuck} all={hub.progress} live={hub.live.find(l => l.sessionId === current.chat.sessionId)} instant={pick.key} models={models} demo={isDemo} repo={hub.repo} links={chipsOf(current.chat.sessionId)}
         profile={hub.tools?.chats[current.chat.sessionId]} flagged={hub.tools?.flagged} smart={hub.tools?.smart?.[current.chat.sessionId]} globalOff={hub.tools?.globalOff} onProfile={tools => send({ type: 'hub-chat-tools', sessionId: current.chat.sessionId, tools })} onCommand={send}
-        place={place} message={message} menu={<><button type="button" className="hub-btn" onClick={read(current.chat, 'outputs')} title="What this chat produced, and its transcript">Outputs</button><ChatMenu chat={current.chat} starred={starred.includes(current.chat.sessionId)} send={send} onMac={isVSCode} inPicture {...waitProps(current.chat)} /></>}
+        place={place} message={message} stop={stop} menu={<><button type="button" className="hub-btn" onClick={read(current.chat, 'outputs')} title="What this chat produced, and its transcript">Outputs</button><ChatMenu chat={current.chat} starred={starred.includes(current.chat.sessionId)} send={send} onMac={isVSCode} inPicture {...waitProps(current.chat)} /></>}
         installed={hub.installed} connections={hub.connections} onInstalled={() => openGear('Installed')}
         onFocus={() => send({ type: 'hub-focus-chat', sessionId: current.chat.sessionId })} onScreen={vscodeBridge?.isVSCode ? undefined : read(current.chat, 'screen')}
         onAnswer={(askId, choice) => send({ type: 'hub-answer', sessionId: current.chat.sessionId, askId, choice })} onCopy={copyText}
@@ -474,7 +481,7 @@ export function Switchboard() {
   // A worktree's work goes out through its repo, so no Commit and push card there.
   const ship = shipId && !shipping.tree && shipper?.progress && <ShipCard key={`ship-${shipId}`} repo={hub.repo} progress={shipper.progress} sessionId={shipId} send={send} onCopy={copyText} phone={onPhone} harden={!!hub.controls.switchboard.hardenBuild} />
   const git = shipId && <>{ship}<GitPanel key={`git-${shipId}`} repo={hub.repo} sessionId={shipId} cwd={shipId} chat={shipper?.chat} commit={shipper?.progress?.commit} isVSCode={isVSCode} send={send} shipping={!!ship} phone={onPhone} merging={shipping.repo.merging && !shipping.tree} /></>
-  const switcher = finding && <Switcher items={items} tint={itemTint} onPick={choose} onClose={() => setFinding(false)} />
+  const switcher = finding && <Switcher items={items} tint={itemTint} onPick={choose} onSettings={q => { setFinding(false); openGear('Chats', q) }} onClose={() => setFinding(false)} />
   const chatView = reading && <ChatView key={reading.id} nemotron={!!hub.chats.find(c => c.sessionId === reading.id)?.nemotron} sessionId={reading.id} name={reading.name} cwd={reading.cwd} model={reading.model} costUsd={reading.costUsd} state={reading.state} tab={reading.tab} demo={isDemo ? hub : undefined} onCopy={copyText} onClose={() => setReading(undefined)} />
   const mapLoading = <div className="map-loading" role="status"><i className="hub-spin" aria-hidden />Loading map</div>
   const mapView = !coder ? null : page === 'map-memory' ? <Suspense fallback={mapLoading}><MemoryView isDemo={isDemo} onClose={() => go(back.current)} /></Suspense>
@@ -489,6 +496,21 @@ export function Switchboard() {
   const openChat = (id: string) => { go('chats'); select(id, false) }
   const onDone = (a: { cwd: string; origin: string }) => { go('chats'); setReveal({ chain: `${a.cwd}\n${a.origin}`, at: Date.now() }) }
   const tintOf = (cwd: string) => placeOf(cwd, windows)?.color
+  const doneRow = (id?: string) => hub.archive?.find(a => a.sessionId === id)
+  const seeWord = (d: Did) => d.page ? (d.page === view ? undefined : `Open ${pageTitle(d.page)}`) : d.item ? view === 'plan' ? 'Show it' : 'Open Plan'
+    : !d.chat || view === 'chats' && currentId === d.chat || !cards.some(c => c.chat.sessionId === d.chat) && !doneRow(d.chat) ? undefined : 'Open chat'
+  const seeDid = (d: Did) => {
+    if (d.page || d.item && view !== 'plan') return go(d.page ?? 'plan')
+    if (d.item) {
+      const row = document.querySelector<HTMLElement>(`[data-item="${CSS.escape(d.item)}"]`)
+      for (let f = row?.closest('details'); f; f = f.parentElement?.closest('details')) f.open = true
+      row?.scrollIntoView({ block: 'center' })
+      return row?.querySelector<HTMLElement>('button, a, summary')?.focus({ preventScroll: true })
+    }
+    const gone = !cards.some(c => c.chat.sessionId === d.chat) && doneRow(d.chat)
+    if (gone) onDone(gone); else openChat(d.chat!)
+  }
+  const saidProps = { did, send, onSee: seeDid, seeWord }
   const run = ticked(hub.firstRun, hub)
   const step = (s: Step) => {
     if (s === 'claude') openGear('Accounts')
@@ -566,9 +588,10 @@ export function Switchboard() {
         <main className="hub-page" id="hub-main" tabIndex={-1} aria-label={view}>{isMap(view) ? null : pages[view as keyof typeof pages]}</main>
         <StatusBar simple={!coder} meters={meters} dev={coder ? (hub.dev ?? []).map(d => ({ running: d.port ? 1 : 0, label: `${d.repo} :${d.port}` })) : []} onDev={() => go('ship')}
           awake={hub.awake} onAwake={on => send({ type: 'hub-awake', on })} calls={phoneOn} onCalls={on => send({ type: 'hub-switchboard', key: 'phone', value: on })}
-          phone={phoneButton} ship={coder && shipChip} />
+          phone={phoneButton} ship={coder && shipChip} recent={<SaidList {...saidProps} canUndo={d => { const row = d.undo?.type === 'hub-unarchive' && doneRow(d.undo.sessionId); return !!row && !row.approvedAt && !row.ended }} />} />
       </div>
       {started.start && !told && <StartedNote key={started.start.at} start={started.start} fresh={started.fresh} problem={notStarted} onShow={showNew} onClose={started.clear} />}
+      <SaidNote {...saidProps} />
       {switcher}
       {usage && <UsageDialog meters={meters} pause={hub.pause} onClose={() => setUsage(false)} />}
       {mapView}

@@ -10,7 +10,7 @@ import { cliCall } from './windows'
 import { newChat } from './actions'
 import { addRepo, confirmApprove, fixBrief, held, line, needsApprove, readSweep, rescan, sweepAll } from './sweep'
 import type { WebviewToExtensionMessage } from '../protocol'
-import { refuse, type HubReply } from './hub-panel-shared'
+import { refuse, reply, started, type HubReply } from './hub-panel-shared'
 
 const log = createLogger('Hub')
 
@@ -67,17 +67,15 @@ export function sweepPanel(refresh: () => void, workspace: () => string | undefi
     if (kind === 'skill') {
       const claude = path.join(os.homedir(), '.claude')
       const [from, to] = enabled ? ['skills-archive', 'skills'] : ['skills', 'skills-archive']
-      if (!/^[\w.-]+$/.test(name) || /^\.+$/.test(name)) return
-      try {
-        await fs.promises.mkdir(path.join(claude, to), { recursive: true })
-        await fs.promises.rename(path.join(claude, from, name), path.join(claude, to, name))
-      } catch (err) { void vscode.window.showWarningMessage(`Could not move ${name} (${(err as Error).message}).`) }
+      if (!/^[\w.-]+$/.test(name) || /^\.+$/.test(name)) throw new Error('Invalid skill name')
+      await fs.promises.mkdir(path.join(claude, to), { recursive: true })
+      await fs.promises.rename(path.join(claude, from, name), path.join(claude, to, name))
     } else {
-      if (!/^[\w.@-]+$/.test(name)) return
+      if (!/^[\w.@-]+$/.test(name)) throw new Error('Invalid plugin name')
       const call = cliCall(claudeBinary(), ['plugin', enabled ? 'enable' : 'disable', name])
-      await new Promise<void>(resolve => execFile(call.cmd, call.args, { windowsVerbatimArguments: call.windowsVerbatimArguments, timeout: 30000, windowsHide: true }, err => {
-        if (err) void vscode.window.showWarningMessage(`claude plugin ${enabled ? 'enable' : 'disable'} ${name} failed.`)
-        resolve()
+      await new Promise<void>((resolve, reject) => execFile(call.cmd, call.args, { windowsVerbatimArguments: call.windowsVerbatimArguments, timeout: 30000, windowsHide: true }, err => {
+        if (err) reject(new Error(`claude plugin ${enabled ? 'enable' : 'disable'} ${name} failed`))
+        else resolve()
       }))
     }
     refresh()
@@ -87,23 +85,17 @@ export function sweepPanel(refresh: () => void, workspace: () => string | undefi
     switch (m.type) {
       case 'hub-toggle':
         // A held tool turns on only through Approve's modal.
-        if (needsApprove(m.kind, m.name, m.enabled, readSweep(), hub.get().installed)) void approveOne(m.name).catch(err => refuse((err as Error).message))
-        else void toggle(m.kind, m.name, m.enabled)
-        return true
+        if (needsApprove(m.kind, m.name, m.enabled, readSweep(), hub.get().installed)) return started(approveOne(m.name))
+        return toggle(m.kind, m.name, m.enabled).then(() => true)
       case 'hub-sweep':
-        void (m.name ? sweepOneTool(m.name) : sweepEverything()).catch(err => refuse((err as Error).message))
-        return true
+        return started(m.name ? sweepOneTool(m.name) : sweepEverything())
       case 'hub-sweep-approve':
-        // An unknown name is ignored: no modal for something not installed.
-        if (!hub.get().installed.some(i => i.name === m.name && (i.kind === 'plugin' || i.kind === 'skill'))) return true
-        void approveOne(m.name).catch(err => refuse((err as Error).message))
-        return true
+        if (!hub.get().installed.some(i => i.name === m.name && (i.kind === 'plugin' || i.kind === 'skill'))) return refuse(`nothing installed is named ${m.name}`)
+        return started(approveOne(m.name))
       case 'hub-sweep-fix':
-        void sweepFix(m.name).then(problem => { if (problem) refuse(problem) })
-        return true
+        return sweepFix(m.name).then(reply)
       case 'hub-tool-add':
-        void sweepJob(() => addRepo(m.repo, { claude: runClaude })).then(note => void vscode.window.showInformationMessage(`${note.replace(/\n/g, '; ')}`), err => refuse((err as Error).message))
-        return true
+        return started(sweepJob(() => addRepo(m.repo, { claude: runClaude })).then(note => { void vscode.window.showInformationMessage(note.replace(/\n/g, '; ')) }))
       default:
         return undefined
     }

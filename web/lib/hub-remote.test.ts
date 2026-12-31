@@ -1,7 +1,7 @@
 /** The standalone web app's calls to its own proxy. */
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { downReason, fetchHub, fetchHubWhy, fetchVoice, postCommand } from './hub-remote'
+import { downReason, fetchHub, fetchHubWhy, fetchVoice, flashRefusal, postCommand } from './hub-remote'
 import type { HubCommand } from './vscode-bridge'
 
 describe('hub-remote', () => {
@@ -47,6 +47,8 @@ describe('hub-remote', () => {
     const after = (ms: number) => (async () => { t.mock.timers.tick(ms); throw new Error('Load failed') }) as unknown as typeof fetch
     assert.match((await postCommand(chat, after(5000))) ?? '', /look in Chats/)
     assert.match((await postCommand(chat, after(10))) ?? '', /reach/)
+    // An Approve or an answer may have gone through too.
+    assert.match((await postCommand({ type: 'hub-aws-check' }, after(5000))) ?? '', /may have gone through/)
   })
 
   it('says why the hub is out of reach', async () => {
@@ -155,4 +157,14 @@ describe('hub-remote', () => {
       assert.deepEqual(JSON.parse(String(calls[0][1]?.body)), c)
     }
   })
+})
+
+it('shows refusals after a field edit or delayed send, without doubling a start note or flagging a background read', () => {
+  assert.ok(flashRefusal({ type: 'hub-spend', key: 'test', mode: 'cap' }, false))
+  assert.ok(flashRefusal({ type: 'hub-loop', sessionId: 'a', loop: { mode: 'turn' } }, false))
+  assert.ok(flashRefusal({ type: 'hub-research-ask', id: 'a', text: 'more' }, false))
+  const start = { type: 'hub-new-chat', path: '/p', remote: false } as const
+  assert.ok(flashRefusal({ ...start, research: true }, false))
+  assert.ok(!flashRefusal(start, true))
+  assert.ok(!flashRefusal({ type: 'hub-trend' }, false))
 })

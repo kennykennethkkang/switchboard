@@ -231,7 +231,7 @@ describe('Autopilot', () => {
   const stopping = (run: string, at: object, live: () => object[] = () => []) => {
     const said: string[] = [], onAt = now - 1000
     const e = { ...engine, session: { ...engine.session, id: async () => run }, agent: { list: async () => live() },
-      prompt: { submit: async ({ text }: { text: string }) => { said.push(text) } },
+      prompt: { submit: async ({ text }: { text: string }) => { said.push(text); return {} } },
       fs: { ...engine.fs, read: async (p: string) => p.endsWith('indefinite.json') ? JSON.stringify({ [run]: { onAt, autopilot: true, ...at } }) : '' } }
     return { e, said }
   }

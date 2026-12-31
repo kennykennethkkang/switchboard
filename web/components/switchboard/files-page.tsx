@@ -12,6 +12,7 @@ import { isTypingTarget } from '@/lib/shortcuts'
 import { changeMarks, changeStarts, chatsFor, codeRoots, diffRows, fileLines, foldersOf, groupHits, hitRange, inView, keptTabs, lineNow, parseFind, rowOffsets, sizeText, treeRows, type Row } from '@/lib/files-page'
 import { Seg } from './page-kit'
 import { tellRefusal } from './refused-note'
+import { saysItself } from '@/lib/said'
 import './files-page.css'
 
 /** demo: read the sample project through demoCode. onPhone: no editor to open files in. onChat: opens a chat. here: the project to start with. */
@@ -472,7 +473,7 @@ function Reader({ rootPath, rootKey, jump, secret, status, again, hub, send, dem
   const chat = chats.find(c => c.sessionId === to) ?? chats[0]
   const sendLines = () => {
     if (!chat || !sel) return
-    const cmd = tellRefusal({ type: 'hub-send', sessionId: chat.sessionId, text: noteForLines(path, sel.from, sel.to, picked, note) })
+    const cmd = saysItself(tellRefusal({ type: 'hub-send', sessionId: chat.sessionId, text: noteForLines(path, sel.from, sel.to, picked, note) }))
     send(cmd)
     setSaid({ text: `Sent to ${chat.name || 'the chat'}`, chat: chat.sessionId, cmd })
     setSel(undefined); setNote('')

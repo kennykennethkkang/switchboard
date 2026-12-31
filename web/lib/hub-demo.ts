@@ -3,6 +3,7 @@
  * The sample mirrors a real week on Kenneth's Mac so the demo reads true.
  */
 import type { HubCommand } from './vscode-bridge'
+import { missingParts } from './sync-devices'
 import { holdOf, runIds, waitsFor, type Held } from './todo'
 import { clock } from './plan-when'
 import { projectName, splitVersion } from './archive'
@@ -14,6 +15,7 @@ import { applyIdea } from '../../extension/src/hub/ideas'
 import { KINDS as LAB_KINDS, lessons as labLessons, plan as labPlan, preset as labPreset } from '../../extension/src/hub/test-plan'
 import { isShipId, shipOf } from './ship-list'
 import { nemotronPick } from './main-ai'
+import { wanted } from '../../extension/src/hub/local-models'
 import { fitLocal, HOSTED, nemotronSetup } from './nemotron'
 import type { RunCall, RunDetail } from './runs'
 import type { ChatAnswer, ChatAsk, ChatMessage, ChatOutputs } from './chat-view'
@@ -138,6 +140,18 @@ function demoPlan(l: TodoList, live: Set<string>, ctx: { autoStart: boolean; lin
 const RANK: Array<[RegExp, string]> = [[/\b(fix|bugs?|broken|crash|security)\b/i, 'Broken for users now'], [/\b(add|make|build)\b/i, 'Other work builds on it'], [/\b(check|review|test)\b/i, 'Quick, and it finds what is broken'], [/\b(release|publish|notes?)\b/i, 'Ships what is done before it']]
 const rankOf = (t: TodoItem) => { const i = RANK.findIndex(([re]) => re.test(t.short ?? t.text)); return i < 0 ? RANK.length : i }
 let sortAt = 0
+// Organize now finds the same changes again; only the stamp moves.
+let keepAt = 0
+function demoUnkeep(l: TodoList, id: string, now: number): TodoList {
+  const e = l.keep?.entries.find(x => x.id === id)
+  if (!l.keep || !e) return l
+  const keep = { ...l.keep, entries: l.keep.entries.filter(x => x !== e) }
+  if (e.k === 'add') return { ...l, keep, todo: l.todo.filter(t => t.id !== id) }
+  if (e.k === 'aside') return { ...l, keep, todo: l.todo.map(({ when, ...t }) => (t.id === id ? { ...t, at: now } : { ...t, ...(when ? { when } : {}) })) }
+  const back = l.ticked?.find(t => t.id === id)
+  return back ? { ...l, keep, ticked: l.ticked!.filter(t => t !== back), todo: [...l.todo, { id, text: back.text, at: now }] } : l
+}
+
 /** Only what can start moves, in the places it holds now; a prerequisite goes with its item. */
 function demoSort(l: TodoList, now: number): TodoList {
   const { busy: _b, note: _n, ...was } = l.sort ?? { at: 0, why: {}, from: [] }, byId = new Map(l.todo.map(t => [t.id, t]))
@@ -392,13 +406,15 @@ export const demoResearchBody = (id: string): string | undefined => {
 }
 
 export const demoHub = (now = Date.now()): HubState => {
-  const h = { ...demoStations(withPlans(baseHub(now), now), now), smart: demoSmart(now) } as HubState
-  if (typeof location === 'undefined' || !new URLSearchParams(location.search).get('demo')?.split(',').includes('stalled')) return h
+  let h = { ...demoStations(withPlans(baseHub(now), now), now), smart: demoSmart(now) } as HubState
+  const on = typeof location === 'undefined' ? [] : (new URLSearchParams(location.search).get('demo') ?? '').split(',')
+  if (on.includes('sync-left')) h = { ...h, ais: h.ais.map(a => a.id === 'codex' ? { ...a, signedIn: false } : a), signIns: { ...h.signIns, keys: h.signIns.keys?.map(k => ({ name: k.name, saved: false })) } }
+  if (!on.includes('stalled')) return h
   return { ...h, mirofish: h.mirofish && { ...h.mirofish, stalled: true }, crowdAb: h.crowdAb && { ...h.crowdAb, lastAt: now - 8 * 60e3, stopped: true } }
 }
 // When Bring over was pressed; 0 keeps ?demo=sync-bringing where it is.
-let bringAt = 0
-/** Sync with a second computer; ?demo=sync-none, sync-bringing, sync-failed, sync-skipped, sync-alone or sync-out. */
+let bringAt = 0, modelsAt = 0
+/** Sync with a second computer; ?demo=sync-none, sync-bringing, sync-failed, sync-skipped, sync-alone, sync-keys, sync-keys-mine, sync-left or sync-out. */
 function demoSync(search: string, now: number): HubState['sync'] {
   const on = new Set((new URLSearchParams(search).get('demo') ?? '').split(','))
   if (on.has('sync-out')) return { on: false, busy: false }
@@ -408,6 +424,7 @@ function demoSync(search: string, now: number): HubState['sync'] {
   const repos = ['agent-flow', 'Armasu', 'armasu-api', 'claude-mods', 'MiroFish', 'bench-kit', 'court-map', 'phone-app', 'vault-tools', 'site', 'outfit-picker', 'jev', 'sweep', 'dotfiles']
   const missing = {
     from: [mac.name], repos: repos.map(folder => ({ folder, repo: `k/${folder}` })),
+    apps: ['ollama'], models: [{ name: 'gemma3:12b', bytes: 8164039732 }],
     plugins: ['superpowers', 'codex', 'ponytail', 'impeccable', 'pixelfx', 'context7', 'code-review'].map(p => `${p}@market`),
     marketplaces: {}, mcps: [{ name: 'composio', url: 'https://example.com/a' }, { name: 'cloudflare', url: 'https://example.com/b' }],
   }
@@ -417,6 +434,7 @@ function demoSync(search: string, now: number): HubState['sync'] {
     missing: alone || on.has('sync-none') || on.has('sync-skipped') ? undefined : missing,
     ...(on.has('sync-skipped') ? { skipped: 3 } : {}),
     ...(on.has('sync-bringing') ? { bringing: 'Cloning agent-flow, 3 of 14' } : {}),
+    ...(on.has('sync-keys') ? { keys: { from: mac.name, at: now - 20 * 60e3, keys: 6 } } : on.has('sync-keys-mine') ? { keys: { from: me.name, at: now - 20 * 60e3, keys: 2, mine: true } } : {}),
     ...(on.has('sync-failed') ? { note: 'Could not clone MiroFish (no access to this repository)' } : {}),
   }
 }
@@ -450,8 +468,11 @@ function baseHub(now: number): HubState {
     ],
     health: { busy: false, at: now - 5 * 60e3, results: [
       { id: 'hook', label: 'Hook server answers', status: 'ok', fixable: false },
-      { id: 'kit', label: 'Kit version matches', status: 'warn', detail: '0.21.4 installed, 0.21.5 shipped', fixable: true },
-      { id: 'codex', label: 'Codex CLI on PATH', status: 'fail', detail: 'not found', fixable: false },
+      { id: 'app', label: 'Phone and browser app', status: 'ok', fixable: false },
+      { id: 'sync', label: 'Sync', status: 'warn', detail: 'Last synced 5 h ago', fixable: false },
+      { id: 'hooks-missing', label: 'Switchboard hooks in Claude Code', status: 'fail', detail: 'Missing, so new Claude chats do not report here', fixable: false },
+      { id: 'signin:codex', label: 'Codex', status: 'warn', detail: 'Signed out', fixable: false },
+      { id: 'disk', label: 'Disk space', status: 'ok', detail: '42 GB free', fixable: false },
     ] },
     pipelines: [{ slug: 'research-build-qa', name: 'Research, build, QA', stages: 3, savedAt: now - DAY }],
     codexKept: [{ kind: 'codex_five_hour', percentUsed: 7, resetsAt: new Date(now + 3 * 3600e3).toISOString() }, { kind: 'codex_seven_day', percentUsed: 2, resetsAt: new Date(now + 5 * DAY).toISOString() }], codexResets: 1, codexDaily: [13.9e6, 15.4e6, 56e3, 6.8e6].map((tokens, i) => ({ day: new Date(now - (5 - i) * DAY).toISOString().slice(0, 10), tokens })),
@@ -525,6 +546,7 @@ function baseHub(now: number): HubState {
       { at: new Date(now - 70e3).toISOString(), who: 'Dana Ortiz', platform: 'twitter', action: 'posted', text: 'Tried the phone mode today. It called me for a design pick while I was out. Weird but useful.' },
     ] },
     macLoad: demoMacLoad(now),
+    localSetup: { ollama: false, here: [], missing: wanted(16, fitLocal(16, false)), folder: '~/.ollama/models' },
     localModels: [{ name: 'qwen3-8b-mirofish', bytes: 6_300_000_000, until: new Date(now + 2 * 60e3).toISOString() }],
     mirofishReports: [
       { simId: 'sim-demo-6', reportId: 'report-demo-6', title: 'Status first, map second', at: new Date(now - 2 * 3600e3).toISOString(), requirement: 'Which view do people open first to see which chats need them?', file: '/Users/k/.claude/switchboard/mirofish/sim-demo-6.md',
@@ -551,6 +573,9 @@ function baseHub(now: number): HubState {
         // Long on purpose: the panel must show it whole, not cut at a fixed length.
         { id: 'dt7', text: 'Make the receipts export match what accounting asked for: one row per line item, the tax split into its own column, refunds as negative rows on the day they happened, and the file named by month so it sorts in Finder. Keep the old CSV format behind a toggle until they confirm the new one imports cleanly into Xero.', at: now - 26 * 60 * 60e3, from: 'd-done', name: 'Receipts export', opts: { worktree: true, loop: { mode: 'autopilot', hours: 3 } } },
         // One of each wait: an approval gating the next item, a dated one, a stopped one, a blocked one.
+        { id: 'dk3', text: 'Test Apple Pay on a real iPhone', at: now - 4 * DAY, when: { parked: true } },
+        { id: 'dk4', text: 'Add a test for refunds that cross midnight', at: now - 2 * 60 * 60e3, when: { parked: true } },
+        { id: 'dk5', text: 'Note the new CSV columns in the README', at: now - 2 * 60 * 60e3, when: { parked: true } },
         { id: 'dt11', text: 'Proposed kit edit (AAR v3): batch agent-browser steps into one call in the aar skill. Needs Kenneth OK before it runs.', short: 'Approve kit rule: batch browser steps', needsOk: true, before: 'dt12', at: now - 16 * 36e5, from: 'd-done' },
         { id: 'dt12', text: 'Batch the browser steps in the aar skill', short: 'Batch browser steps in aar', at: now - 16 * 36e5 },
         { id: 'dt13', text: 'Check the push alerts after two weeks live and tell me if they ring too often', short: 'Check push alerts, 2 weeks live', notBefore: now + 10 * DAY, at: now - 2 * DAY },
@@ -564,11 +589,21 @@ function baseHub(now: number): HubState {
         // Auto-ticked: a commit already said it.
         { id: 'dt8', text: 'Show a spinner while the outfit picker loads', at: now - 3 * 60 * 60e3, from: 'd-old', shipped: { sha: '9f3c2a17be04d1', subject: 'Outfit picker: loading spinner and empty state' } },
         { id: 'dt9', text: 'Bump the Stripe SDK to v15', at: now - 2 * DAY, shipped: { sha: 'CHANGELOG', subject: '0.9.2: Stripe SDK 15' } },
-        { id: 'dt10', text: 'Old finished work nobody needs to see', at: now - 20 * DAY, by: 'd-done' }],
+        { id: 'dt10', text: 'Old finished work nobody needs to see', at: now - 20 * DAY, by: 'd-done' },
+        { id: 'dk1', text: 'Fix the price rounding on receipts', at: now - 2 * 60 * 60e3 },
+        { id: 'dk2', text: 'CSV download for receipts', at: now - 2 * 60 * 60e3 }],
       // An auto chain: To-do 1 done, 2 running in d-work, the rest queued.
       seq: 2, streak: 1, pilot: { on: true, smart: true, at: now - 60 * 60e3 },
       // Smart order put the CSV export over the other two.
-      sort: { at: now - 12 * 60e3, why: { dt1: 'Accounting waits for it', dt4: 'Quick, and it finds what is broken', dt7: 'Builds on the CSV export' }, from: ['dt4', 'dt2', 'dt7', 'dt5', 'dt1', 'dt11', 'dt12', 'dt13', 'dt14', 'dt15', 'dt16', 'dt17', 'dt18'] },
+      // Auto organize's last run: two taken off, one set aside, two added.
+      keep: { at: now - 2 * 60 * 60e3, entries: [
+        { id: 'dk1', k: 'off', title: 'Fix the price rounding on receipts', why: 'Done already', proof: 'Commit 4be81a0: Receipts: round prices once', at: now - 2 * 60 * 60e3 },
+        { id: 'dk2', k: 'off', title: 'CSV download for receipts', why: 'Same as the export item', proof: 'Same work: Add CSV export to the receipts page', at: now - 2 * 60 * 60e3 },
+        { id: 'dk3', k: 'aside', title: 'Test Apple Pay on a real iPhone', why: 'Cannot run here', proof: 'Needs your phone and a signed build', at: now - 2 * 60 * 60e3 },
+        { id: 'dk4', k: 'add', title: 'Add a test for refunds that cross midnight', why: 'Left open by a finished chat', proof: 'From the chat Receipts export', at: now - 2 * 60 * 60e3 },
+        { id: 'dk5', k: 'add', title: 'Note the new CSV columns in the README', why: 'The change shipped without it', proof: 'From commit 9f3c2a1', at: now - 2 * 60 * 60e3 },
+      ] },
+      sort: { at: now - 12 * 60e3, why: { dt1: 'Accounting waits for it', dt4: 'Quick, and it finds what is broken', dt7: 'Builds on the CSV export' }, from: ['dt4', 'dt2', 'dt7', 'dt5', 'dt1', 'dt11', 'dt12', 'dt13', 'dt14', 'dt15', 'dt16', 'dt17', 'dt18', 'dk3', 'dk4', 'dk5'] },
       // What finished chats left, waiting for Accept or Dismiss; d-old is gone from the chat list, so it reads by project and date.
       suggested: [
         { id: 'ds1', text: 'Add the Stripe webhook secret to the Vercel env', at: now - 40 * 60e3, from: 'd-done', name: 'Hub AIs and Starred', why: 'you' },
@@ -910,10 +945,12 @@ export function demoTick(h: HubState, now: number): HubState {
   if (shipMerge) h = demoMergeStep(h, now)
   if (h.pause?.resumeAt && now >= h.pause.resumeAt) h = { ...h, pause: undefined }
   if (now - sortAt >= 1000 && Object.values(h.todos ?? {}).some(l => l.sort?.busy)) h = withPlans({ ...h, todos: Object.fromEntries(Object.entries(h.todos!).map(([f, l]) => [f, l.sort?.busy ? demoSort(l, now) : l])) }, now)
+  if (now - keepAt >= 1000 && Object.values(h.todos ?? {}).some(l => l.keep?.busy)) h = { ...h, todos: Object.fromEntries(Object.entries(h.todos!).map(([f, l]) => [f, l.keep?.busy ? { ...l, keep: { at: l.keep.at, entries: l.keep.entries, note: 'Nothing to change' } } : l])) }
   if (bringAt && h.sync?.bringing && h.sync.missing) {
     const { repos } = h.sync.missing, n = Math.floor((now - bringAt) / 700)
     h = { ...h, sync: { ...h.sync, ...(n < repos.length ? { bringing: `Cloning ${repos[n].folder}, ${n + 1} of ${repos.length}` } : { bringing: undefined, missing: undefined }) } }
   }
+  if (h.localSetup?.busy && now - modelsAt >= 3000) h = { ...h, localSetup: { ollama: true, folder: h.localSetup.folder, here: [...h.localSetup.here, ...h.localSetup.missing], missing: [] } }
   // Pure, since strict mode runs state updaters twice.
   if (unlinkAt && now >= unlinkAt && h.links?.some(l => l.auto)) h = { ...h, links: h.links.filter(l => !l.auto) }
   if (h.researchFolders?.busy && now - organizeAt >= 1500 && organizeOp === 'run' && !h.research?.some(r => !r.folder)) {
@@ -1073,12 +1110,14 @@ const demoMerge = (now: number): Pick<RepoView, 'pr' | 'merge' | 'ci'> => {
 let demoSeq = 0
 export function demoApply(h: HubState, c: HubCommand): HubState {
   switch (c.type) {
+    case 'hub-unarchive': return { ...h, archive: h.archive?.filter(a => a.sessionId !== c.sessionId) }
     // Like approveChat: an approved row in the archive; the card leaves the live list.
+    case 'hub-archive':
     case 'hub-approve': {
       const chat = h.chats.find(x => x.sessionId === c.sessionId), p = h.progress.find(x => x.sessionId === c.sessionId)
       if (!chat || h.archive?.some(a => a.sessionId === c.sessionId)) return h
       const { origin, version } = splitVersion(chat.name)
-      const row = { sessionId: chat.sessionId, ai: chat.ai ?? 'claude', nemotron: chat.nemotron, name: chat.name ?? origin, origin, version, cwd: chat.cwd, project: projectName(chat), startedAt: p?.startedAt, archivedAt: Date.now(), approvedAt: Date.now(), ...(p?.commit ? { commit: p.commit } : {}), ...(p?.report ? { report: p.report } : {}) }
+      const row = { sessionId: chat.sessionId, ai: chat.ai ?? 'claude', nemotron: chat.nemotron, name: chat.name ?? origin, origin, version, cwd: chat.cwd, project: projectName(chat), startedAt: p?.startedAt, archivedAt: Date.now(), ...(c.type === 'hub-approve' ? { approvedAt: Date.now() } : {}), ...(p?.commit ? { commit: p.commit } : {}), ...(p?.report ? { report: p.report } : {}) }
       return { ...h, archive: [row, ...(h.archive ?? [])] }
     }
     // Approve closes the chat; every other answer returns it to work.
@@ -1089,6 +1128,11 @@ export function demoApply(h: HubState, c: HubCommand): HubState {
       const pick = c.choice[0]
       if (typeof pick === 'number' && ask.questions?.[0]?.options[pick] === 'Approve') return demoApply(h, { type: 'hub-approve', sessionId: c.sessionId })
       return { ...h, progress: h.progress.map(p => p.sessionId === c.sessionId ? { ...p, state: 'working', question: undefined, ask: undefined, asks: undefined } : p) }
+    }
+    case 'hub-stop': {
+      const progress = h.progress.map(p => (p.sessionId === c.sessionId ? { ...p, state: 'idle' as const, at: Date.now(), waiting: undefined, question: undefined, ask: undefined, asks: undefined } : p))
+      if (!c.back) return { ...h, progress }
+      return withPlans({ ...h, progress, todos: Object.fromEntries(Object.entries(h.todos ?? {}).map(([f, l]) => [f, { ...l, todo: l.todo.map(({ chat, ...t }) => (chat === c.sessionId ? { ...t, stopped: true as const } : { ...t, ...(chat ? { chat } : {}) })) }])) }, Date.now())
     }
     // A full chat always continues fresh, so only the branch switch applies.
     case 'hub-keep': return c.freshBranch === undefined ? h : { ...h, keep: { ...h.keep, freshBranch: c.freshBranch } }
@@ -1185,13 +1229,17 @@ export function demoApply(h: HubState, c: HubCommand): HubState {
       if (c.op === 'rerun' && r.ci) return done(`re-running the failed jobs in ${r.ci.workflow}`, { ci: { ...r.ci, status: 'in_progress', conclusion: undefined, jobs: r.ci.jobs.map(j => j.conclusion === 'success' ? j : { name: j.name, status: 'queued' }) } })
       return done(`git ${c.op} would run here`)
     }
+    case 'hub-models-get': modelsAt = Date.now(); return h.localSetup ? { ...h, localSetup: { ...h.localSetup, busy: true } } : h
     // Busy now; demoTick fills it in about 1.5 s, like the Haiku call.
     case 'hub-sync-bring': bringAt = Date.now(); return h.sync?.missing ? { ...h, sync: { ...h.sync, note: undefined, bringing: 'Starting' } } : h
     case 'hub-sync-skip': {
       const m = h.sync?.missing
       if (c.undo) return { ...h, sync: demoSync('', Date.now()) }
-      return h.sync && m ? { ...h, sync: { ...h.sync, missing: undefined, skipped: m.repos.length + m.plugins.length + m.mcps.length } } : h
+      return h.sync && m ? { ...h, sync: { ...h.sync, missing: undefined, skipped: missingParts(m).reduce((n, p) => n + p.n, 0) } } : h
     }
+    case 'hub-keys-send': return h.sync ? { ...h, sync: { ...h.sync, keys: { from: 'DESKTOP-7Q2', at: Date.now(), keys: h.signIns.keys?.filter(k => k.saved).length || 1, mine: true } } } : h
+    case 'hub-keys-take': return { ...h, sync: h.sync && { ...h.sync, keys: undefined }, signIns: { ...h.signIns, keys: h.signIns.keys?.map(k => k.saved ? k : { name: k.name, saved: true, last4: 'm0v3' }) } }
+    case 'hub-keys-cancel': return { ...h, sync: h.sync && { ...h.sync, keys: undefined } }
     case 'hub-sync-off': return { ...h, sync: { on: false, busy: false } }
     case 'hub-sync-sign-in': return { ...h, sync: demoSync('', Date.now()) }
     case 'hub-draft-commit': {
@@ -1372,15 +1420,19 @@ export function demoApply(h: HubState, c: HubCommand): HubState {
     case 'hub-todo-pilot':
     case 'hub-todo-when':
     case 'hub-todo-sort':
+    case 'hub-todo-organize':
+    case 'hub-todo-organize-undo':
     case 'hub-todo-run': {
       // Like the extension, the first item for a project with no list starts one.
       const list = h.todos?.[c.path] ?? (c.type === 'hub-todo-add' ? { todo: [] } : undefined)
       if (!list) return h
       const set = (l: typeof list) => withPlans({ ...h, todos: { ...h.todos, [c.path]: l } }, now)
       const now = Date.now(), id = `dt-${now.toString(36)}-${++demoSeq}`
-      if (c.type === 'hub-todo-pilot') return set({ ...list, pilot: { ...list.pilot, ...(c.on !== undefined ? { on: c.on } : {}), ...(c.paused !== undefined ? { paused: c.paused } : {}), ...(c.max !== undefined ? { max: c.max } : {}), ...(c.smart !== undefined ? { smart: c.smart || undefined } : {}), at: now } })
+      if (c.type === 'hub-todo-pilot') return set({ ...list, pilot: { ...list.pilot, ...(c.on !== undefined ? { on: c.on } : {}), ...(c.paused !== undefined ? { paused: c.paused } : {}), ...(c.max !== undefined ? { max: c.max } : {}), ...(c.smart !== undefined ? { smart: c.smart || undefined, smartAt: now } : {}), at: now } })
       // Busy now; demoTick finishes it after a second, like the model call.
       if (c.type === 'hub-todo-sort') { sortAt = now; return set({ ...list, sort: { at: 0, why: {}, from: [], ...list.sort, busy: true } }) }
+      if (c.type === 'hub-todo-organize') { keepAt = now; return set({ ...list, keep: { at: 0, entries: [], ...list.keep, busy: true } }) }
+      if (c.type === 'hub-todo-organize-undo') return set(demoUnkeep(list, c.id, now))
       const starts = ({ notBefore = 0, ...when }: TodoStart) => ({ notBefore, ...(when.parked || when.after ? { when } : {}) })
       if (c.type === 'hub-todo-add') {
         if (!c.text.trim()) return h

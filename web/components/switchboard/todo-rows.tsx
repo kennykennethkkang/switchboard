@@ -1,6 +1,6 @@
 'use client'
 // Row pieces of the to-do panel: an item and a shipped one.
-import { useId, useLayoutEffect, useRef, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react'
 import type { ChatRow, TickedItem, TodoItem, TodoWhy } from '@/lib/hub-types'
 import { aiPath, canWaitFor, rowCues, type Cue } from '@/lib/todo'
 import { isLong, shippedOf, shortSha, titleOf } from '@/lib/todo-view'
@@ -14,8 +14,9 @@ import { startPicks } from '@/lib/model-effort'
 import { PlanBox } from './plan-box'
 import { PlanText, optsKey, usePlanForm } from './plan-form'
 import { WhenButton } from './plan-when'
-import { refocus, type Ops } from './todo-ops'
+import type { Ops } from './todo-ops'
 import { Start } from './todo-start'
+import { StopChat } from './stop-chat'
 import './todo-rows.css'
 
 export const when = (at: number) => { const a = ago(at); return a === 'now' ? 'just now' : `${a} ago` }
@@ -50,7 +51,7 @@ export function Shipped({ t, onBack }: { t: TickedItem; onBack: () => void }) {
       <Text text={t.text} />
       <span className="tdo-meta">{s
         ? <>Shipped in <code className="tdo-sha">{shortSha(s)}</code> <span className="tdo-subj">{s.subject}</span> · {when(t.at)}</>
-        : <>Ticked {t.by ? 'by a chat' : 'by you'} · {when(t.at)}</>}</span>
+        : <>{t.by === 'organize' ? 'Taken off by Auto organize' : `Ticked by ${t.by ? 'a chat' : 'you'}`} · {when(t.at)}</>}</span>
       {met && <details className="tdx-proof"><summary>{met}</summary><Checks t={t} /></details>}
     </div>
     <button type="button" className="hub-btn sm tdo-act" aria-label={`Undo, put back ${t.text}`} onClick={onBack}>Undo</button>
@@ -61,6 +62,15 @@ const WHY: Record<TodoWhy, string> = { blocked: 'Blocked', you: 'Your step', sco
 const day = (at: number) => new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 const cap = (s: string) => s && s[0].toUpperCase() + s.slice(1)
 const Chevron = () => <svg aria-hidden className="tdx-chev" width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M2.5 4l2.5 2.5L7.5 4" /></svg>
+
+/** The row of a pressed button is about to go: the next one takes the focus, so the keyboard keeps its place. */
+const passOn = (from: HTMLElement) => {
+  const li = from.closest('li'), to = li?.nextElementSibling ?? li?.previousElementSibling
+  requestAnimationFrame(() => {
+    const row = to?.isConnected ? to.matches('[data-decide]') ? to as HTMLElement : to.querySelector<HTMLElement>('.tdx-title') : null
+    ;(row ?? document.querySelector<HTMLElement>('[data-add]'))?.focus({ preventScroll: true })
+  })
+}
 
 /** Who left it and when; never "a finished chat". */
 export const fromText = (t: TodoItem, folder: string, chats: ChatRow[]) => {
@@ -103,13 +113,17 @@ function Cues({ cues, ops }: { cues: Cue[]; ops: Ops }) {
   </span>
 }
 
+/** What was typed into an edit, by item (Put back adds -u to its id), until the item says the same: Auto organize or another window can move the row or take it off meanwhile. start: the text it began from. */
+const drafts = new Map<string, { start: string; text: string }>()
+const draftKey = (folder: string, t: TodoItem) => folder + '\n' + t.id.replace(/(-u)+$/, '')
+
 /** The add box again, filled from the item. */
 function EditItem({ folder, t, title, ops }: { folder: string; t: TodoItem; title: string; ops: Ops }) {
-  const [was] = useState(() => splitAttached(t.body ?? t.text)), [text, setText] = useState(was.text), uid = useId()
+  const [full] = useState(t.body ?? t.text), [key] = useState(draftKey(folder, t)), [was] = useState(() => splitAttached(full)), [draft] = useState(drafts.get(key)), [text, setText] = useState(draft?.start === full ? draft.text : was.text), uid = useId()
   const [from] = useState(() => formOf(t.opts, was.text, startPicks(ops.hub).auto))
-  const form = usePlanForm({ hub: ops.hub, upload: ops.upload, folder, text, setText, from, paths: was.paths })
+  const form = usePlanForm({ hub: ops.hub, upload: ops.upload, folder, text, setText: v => { drafts.set(key, { start: full, text: v }); setText(v) }, from, paths: was.paths })
   const [first] = useState(() => optsKey(form.opts))
-  const shut = () => ops.setEditing(null)
+  const shut = () => { drafts.delete(key); ops.setEditing(null) }
   return <form className="tdx-edit" onSubmit={e => { e.preventDefault(); if (form.ready) ops.save(folder, t, form.msg, optsKey(form.opts) === first ? undefined : form.opts ?? null); else if (!form.msg) shut() }}
     onKeyDown={e => { if (e.key === 'Escape' && !e.nativeEvent.isComposing) { e.stopPropagation(); shut() } }}>
     <PlanBox form={form} onSignIns={ops.onSignIns} text={<PlanText form={form} label={`Edit ${title}`} edit />} acts={<>
@@ -124,6 +138,10 @@ export function ItemRow({ folder, row, ops, project, next, note, keys, targets =
   const { t, status, wait } = row
   const uid = useId(), isOpen = ops.open.includes(t.id), busy = ops.busy.has(t.id), editing = ops.editing === t.id
   const open = ops.todos[folder]?.todo ?? []
+  // Saved: the item has the typed text now.
+  const mine = draftKey(folder, t), said = splitAttached(t.body ?? t.text).text.trim()
+  useEffect(() => { if (drafts.get(mine)?.text.trim() === said) drafts.delete(mine) }, [mine, said])
+  const draft = drafts.get(mine), half = draft?.start === (t.body ?? t.text) && draft.text.trim() !== said
   // The waits set on Plan are the button's words. A block, an ended chat, an OK and your own step hold it whatever the start says, so those keep their reason.
   const settable = status === 'ready' || (status === 'waiting' && ['date', 'after', 'parked'].includes(row.wait!.why))
   const start = status === 'ready' ? QUEUE : whenOf(t, Date.now()), behind = start.kind === 'queue' ? wait?.on : undefined
@@ -133,6 +151,7 @@ export function ItemRow({ folder, row, ops, project, next, note, keys, targets =
   const how = status === 'running' ? '' : optsLine(t.opts)
   const title = titleOf(t), wt = wait && waitText(wait, day), src = fromText(t, folder, ops.chats)
   const chat = status === 'running' ? ops.chats.find(c => c.sessionId === t.chat) : undefined
+  const state = chat && ops.hub.progress.find(p => p.sessionId === chat.sessionId)?.state
   const ai = status === 'running' ? aiPath(t.chat, ops.chats, ops.archive) : undefined
   const ok = wait?.why === 'ok'
   // Every held item can still be started by hand, except a step only you can do.
@@ -141,12 +160,12 @@ export function ItemRow({ folder, row, ops, project, next, note, keys, targets =
 
   const key = (e: KeyboardEvent<HTMLLIElement>) => {
     if ((e.target as HTMLElement).closest('input, textarea, select') || e.metaKey || e.ctrlKey || e.altKey) return
-    const li = e.currentTarget, near = () => (li.nextElementSibling ?? li.previousElementSibling) as HTMLElement | null
+    const li = e.currentTarget
     const k = e.key.toLowerCase()
     // 1, 2 and H are for suggestions; an approval row in the same list only takes the arrows.
     const sug = status === 'inbox'
-    if (sug && k === '1' && !busy) { e.preventDefault(); const n = near(); ops.accept(folder, t); n?.focus() }
-    else if (sug && k === '2' && !busy) { e.preventDefault(); const n = near(); ops.decline(folder, t); n?.focus() }
+    if (sug && k === '1' && !busy) { e.preventDefault(); passOn(li); ops.accept(folder, t) }
+    else if (sug && k === '2' && !busy) { e.preventDefault(); passOn(li); ops.decline(folder, t) }
     else if (sug && k === 'h') { e.preventDefault(); setSnoozing(s => !s) }
     else if (k === 'arrowdown' || k === 'arrowup') {
       const to = (k === 'arrowdown' ? li.nextElementSibling : li.previousElementSibling) as HTMLElement | null
@@ -158,10 +177,10 @@ export function ItemRow({ folder, row, ops, project, next, note, keys, targets =
   const shutSnooze = (from: HTMLElement) => { const li = from.closest('li'); setSnoozing(false); requestAnimationFrame(() => li?.querySelector<HTMLElement>('[aria-label^="Snooze:"]')?.focus()) }
 
   const lead = status === 'inbox' ? <span className="tdx-dot" aria-hidden />
-    : <button type="button" className="hub-done tdx-check" aria-label={`Mark ${title} done`} onClick={() => { refocus('[data-add]'); ops.finish(folder, t) }}><span><Check size={10} /></span></button>
+    : <button type="button" className="hub-done tdx-check" aria-label={`Mark ${title} done`} onClick={e => { passOn(e.currentTarget); ops.finish(folder, t) }}><span><Check size={10} /></span></button>
 
   const meta = status === 'inbox' ? [t.why ? WHY[t.why] : '', src].filter(Boolean).join(' · ')
-    : status === 'running' ? `Running in "${chat?.name ?? 'a chat'}"${ai ? ` · ${ai}` : ''}`
+    : status === 'running' ? `${state === 'idle' ? 'Stopped' : 'Running'} in "${chat?.name ?? 'a chat'}"${ai ? ` · ${ai}` : ''}`
     : status === 'waiting' && !settable ? (wait!.why === 'stopped' && unproven(t)) || wt?.detail : src
 
   if (editing) return <li className="tdx-row" data-status={status} data-item={t.id} data-proj={baseName(folder)}>
@@ -188,6 +207,7 @@ export function ItemRow({ folder, row, ops, project, next, note, keys, targets =
       </span>}
       {cues.length > 0 && <Cues cues={cues} ops={ops} />}
       {meta && <span className="tdx-meta">{busy ? 'Starting...' : meta}</span>}
+      {half && <span className="tdx-meta">Your edit is not saved. <button type="button" className="hub-link" aria-label={`Go on with your edit: ${title}`} onClick={() => ops.setEditing(t.id)}>Go on</button></span>}
       {isOpen && <div id={`${uid}-more`} className="tdx-more">
         {(title !== t.text || t.body) && <p className="tdx-full">{t.body ?? t.text}</p>}
         {t.opts?.doneWhen && <div><span className="tdx-meta">Checks before closing</span><Checks t={t} /></div>}
@@ -210,10 +230,11 @@ export function ItemRow({ folder, row, ops, project, next, note, keys, targets =
     <div className="tdx-acts">
       {drag?.moves}
       {status === 'inbox' && <>
-        <button type="button" className="hub-btn sm tdx-accept" disabled={busy} aria-label={`Accept: ${title}`} title="Add it to the queue" onClick={() => ops.accept(folder, t)}>Accept{keys && <kbd>1</kbd>}</button>
-        <button type="button" className="hub-btn sm" disabled={busy} aria-label={`Decline: ${title}`} title="Drop it" onClick={() => ops.decline(folder, t)}>Decline{keys && <kbd>2</kbd>}</button>
+        <button type="button" className="hub-btn sm tdx-accept" disabled={busy} aria-label={`Accept: ${title}`} title="Add it to the queue" onClick={e => { passOn(e.currentTarget); ops.accept(folder, t) }}>Accept{keys && <kbd>1</kbd>}</button>
+        <button type="button" className="hub-btn sm" disabled={busy} aria-label={`Decline: ${title}`} title="Drop it" onClick={e => { passOn(e.currentTarget); ops.decline(folder, t) }}>Decline{keys && <kbd>2</kbd>}</button>
         <button type="button" className="hub-btn sm" disabled={busy} aria-label={`Snooze: ${title}`} aria-expanded={snoozing} title="Hide it for a while" onClick={() => setSnoozing(s => !s)}>Snooze{keys && <kbd>H</kbd>}</button>
       </>}
+      {chat && <StopChat sm sessionId={chat.sessionId} name={title} state={state} held send={ops.send} />}
       {chat && t.chat && <button type="button" className="hub-btn sm" aria-label={`Open chat: ${title}`} onClick={() => ops.jump(t.chat!)}>Open chat</button>}
       {canStart && !busy && <Start folder={folder} t={t} ctx={ops} label={startLabel} title={title} primary={next || ok}
         onStart={picks => (ok ? ops.approve(folder, t, picks) : ops.run(folder, [t.id], { picks }))} />}

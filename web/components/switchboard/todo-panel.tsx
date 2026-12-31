@@ -1,6 +1,7 @@
 'use client'
 // To-do: the add box, Decide, then each project's line, and what is done.
 import { useContext, useEffect, useId, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useDraft } from '@/hooks/use-draft'
 import type { ArchivedChat, ChatRow, TodoList, WindowInfo } from '@/lib/hub-types'
 import type { HubCommand } from '@/lib/vscode-bridge'
@@ -73,12 +74,19 @@ export function TodoPanel({ folder, todos, chats, windows, archive, autoStart = 
       <InboxView folders={other} ctx={{ ...ctx, fold: { open: true, set: () => {} } }} />
     </details>}
     <SyncFold folders={shown} todos={todos} ops={ops} />
-    <p role="status" className="tdx-said">{ops.said}</p>
-    {ops.toast && <div role="status" className="hub-todo-toast">
-      <span className="hub-todo-toast-msg">{ops.toast}</span>
-      <button type="button" className="hub-btn sm" onClick={ops.undoAll}>{ops.undoable.length > 1 ? 'Undo all' : 'Undo'}</button>
-    </div>}
+    <Note ops={ops} />
   </section>
+}
+
+/** What the last press did. In the body: the list is a size container, which would hold a fixed box at its own end. */
+function Note({ ops }: { ops: Ops }) {
+  const undo = () => { const id = ops.undoable[0]?.ids[0]; ops.undoAll(); refocus(`[data-item="${id}"] .tdx-title`) }
+  return typeof document === 'undefined' ? null : createPortal(<div role="status" className="hub-said-host">
+    {(ops.toast || ops.said) && <div className="hub-said">
+      <span>{ops.toast || ops.said}</span>
+      {ops.toast && <button type="button" className="hub-btn sm" onClick={undo}>{ops.undoable.length > 1 ? 'Undo all' : 'Undo'}</button>}
+    </div>}
+  </div>, document.body)
 }
 
 /** One box for every project: the project picker sits beside it. */
@@ -118,21 +126,22 @@ function PilotCtl({ folder, ops, todos, autoStart }: { folder: string; ops: Ops;
     {pilot.hold && <p className="hub-hold tdx-note" data-kind={pilot.hold.kind}>{pilot.hold.text}</p>}
   </>
 }
-function Done({ folder, rows, ops, older }: { folder: string; rows: Data['done']; ops: Ops; older?: number }) {
-  if (!rows.length) return null
+function Done({ folder, rows, ops, older }: { folder: string; rows: Data['done']; ops: Ops; older: Data['done'] }) {
+  const list = (xs: Data['done'], name: string) => <ul role="list" aria-label={`${baseName(folder)}: ${name}`} className="tdo-list">{xs.map(t => <Shipped key={t.id} t={t} onBack={() => ops.restore(folder, t.id)} />)}</ul>
+  if (!rows.length) return older.length ? <details className="tdo-fold" data-sec="done" data-proj={baseName(folder)}><summary>{baseName(folder)}: {older.length} done earlier</summary>{list(older, 'done earlier')}</details> : null
   return <details className="tdo-fold" data-sec="done" data-proj={baseName(folder)}>
-    <summary>{baseName(folder)}: {rows.length} done this week{rows.some(t => 'shipped' in t && t.shipped) ? ', some by commit' : ''}</summary>
-    <ul role="list" aria-label={`${baseName(folder)}: done`} className="tdo-list">{rows.map(t => <Shipped key={t.id} t={t} onBack={() => ops.restore(folder, t.id)} />)}</ul>
-    {!!older && <p className="tdo-foot">{older} older done {older === 1 ? 'item' : 'items'} hidden</p>}
+    <summary>{baseName(folder)}: {rows.length} done this week{rows.some(t => t.shipped) ? ', some by commit' : ''}{rows.some(t => t.by === 'organize') ? ', some by Auto organize' : ''}</summary>
+    {list(rows, 'done')}
+    {older.length > 0 && <details className="tdo-fold"><summary>{older.length} older done {older.length === 1 ? 'item' : 'items'}</summary>{list(older, 'done earlier')}</details>}
   </details>
 }
-const olderOf = (l: TodoList | undefined, shown: number) => Math.max(0, (l?.ticked?.length ?? 0) - shown)
+const olderOf = (l: TodoList | undefined, shown: Data['done']) => (l?.ticked ?? []).filter(t => !shown.some(x => x.id === t.id))
 
 function InboxView({ folders, ctx }: { folders: string[]; ctx: Ctx }) {
   const { ops, todos, data, many, fold } = ctx, force = useContext(ForceOpen)
   const per = folders.map(f => ({ f, d: data(f) })), decide = per.flatMap(({ f, d }) => splitA(d).decide.map((r: Row) => ({ f, r })))
   // One that needs your OK is in Decide.
-  const onLine = (p: (typeof per)[number]) => p.d.open.some(r => r.wait?.why !== 'ok')
+  const onLine = (p: (typeof per)[number]) => p.d.open.some(r => r.wait?.why !== 'ok') || !!todos[p.f]?.keep?.entries.length
   return <>
     {/* Forced open (narrow Plan, header hidden): the saved fold stays untouched. */}
     {decide.length > 0 && <details data-sec="decide" className="tdx-block" open={force || fold.open} onToggle={e => { if (!force) fold.set(e.currentTarget.open) }}>
@@ -140,7 +149,8 @@ function InboxView({ folders, ctx }: { folders: string[]; ctx: Ctx }) {
       <ul role="list" aria-label="Decide" className="tdx-list">{decide.map(({ f, r }) => <ItemRow key={r.t.id} folder={f} row={r} ops={ops} project={many} keys />)}</ul>
     </details>}
     {per.filter(onLine).map(({ f }) => <PlanLine key={f} folder={f} list={todos[f]!} ops={ops} pilot={autopilot(todos[f]!, ctx.autoStart, ops.live)} />)}
-    {per.map(({ f, d }) => <Done key={f} folder={f} rows={d.done} ops={ops} older={olderOf(todos[f], d.done.length)} />)}
+    {/* Only older ones and nothing on the list: under Idle. */}
+    {per.filter(p => p.d.done.length || onLine(p)).map(({ f, d }) => <Done key={f} folder={f} rows={d.done} ops={ops} older={olderOf(todos[f], d.done)} />)}
     <Idle folders={per.filter(p => !onLine(p)).map(p => p.f)} ctx={ctx} />
   </>
 }
@@ -150,7 +160,8 @@ function Idle({ folders, ctx }: { folders: string[]; ctx: Ctx }) {
   if (!folders.length) return null
   return <details className="tdo-fold" data-sec="queue">
     <summary>{folders.length} {folders.length === 1 ? 'project' : 'projects'} with nothing on the list: {folders.map(baseName).join(', ')}</summary>
-    {folders.map(f => <div key={f} className="tdx-lanehead" data-quiet><span className="tdx-pname">{baseName(f)}</span><PilotCtl folder={f} ops={ctx.ops} todos={ctx.todos} autoStart={ctx.autoStart} /></div>)}
+    {folders.map(f => <div key={f} className="tdx-lanehead" data-quiet><span className="tdx-pname">{baseName(f)}</span><PilotCtl folder={f} ops={ctx.ops} todos={ctx.todos} autoStart={ctx.autoStart} />
+      {!ctx.data(f).done.length && <Done folder={f} rows={[]} ops={ctx.ops} older={olderOf(ctx.todos[f], [])} />}</div>)}
   </details>
 }
 

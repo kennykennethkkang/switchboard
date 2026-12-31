@@ -9,7 +9,7 @@ import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { useFlash } from '@/hooks/use-flash'
 import type { HubState, SettingKey, SwitchboardKey } from '@/lib/hub-types'
 import { editorName } from '@/lib/editor'
-import { chatGroups, benchPrompt, blockHits, gearRows, modelsLine, pauseEdit, pauseValue, sweepBadge, sweptNow } from '@/lib/gear-rows'
+import { BLOCKS, SIMPLE_ROWS, chatGroups, benchPrompt, blockHits, gearRows, modelsLine, pauseEdit, pauseValue, sweepBadge, sweptNow } from '@/lib/gear-rows'
 import { withFamilies } from '@/lib/model-effort'
 import { AI_NAME, aiChoices, nemotronModels, nemotronNote, nemotronPick, startAi } from '@/lib/main-ai'
 import { nemotronLabel, type NemotronRef } from '@/lib/nemotron'
@@ -25,7 +25,8 @@ import { ADVANCED_HINT } from './stages'
 import { ago } from '@/lib/look'
 import { pausePct } from '../../../extension/src/hub/pause-at'
 import { advancedRows, raiseLine, raisesFor } from '@/lib/stages-ui'
-import { SyncDevices } from './sync-devices'
+import { localLine } from '@/lib/sync-devices'
+import { LocalModels, SyncDevices } from './sync-devices'
 import './gear.css'
 
 export function Switch({ on, onChange, label, text, disabled }: { on: boolean; onChange: (next: boolean) => void; label: string; text?: string; disabled?: boolean }) {
@@ -60,10 +61,9 @@ const IDLE: Array<[string, string]> = [['5', 'After 5 min'], ['15', 'After 15 mi
 const SECTIONS = ['Chats', 'Models', 'Accounts', 'Integrations', 'Installed'] as const
 export type Section = typeof SECTIONS[number]
 // Simple view: these sections and rows only; Coder view shows them all.
-const SIMPLE_SECTIONS: readonly Section[] = ['Chats', 'Accounts']
-const SIMPLE_ROWS = ['Your name', 'Main AI', 'Nemotron model', 'Continue at usage limit', 'Auto resume after usage limit', 'Pause near the limit', 'Phone mode', 'Updates']
+const SIMPLE_SECTIONS: readonly Section[] = ['Chats', 'Accounts', 'Installed']
 // Simple view names; Coder view keeps the section names.
-const SIMPLE_NAMES: Partial<Record<Section, string>> = { Chats: 'General', Accounts: 'Sign-ins', Installed: 'About' }
+const SIMPLE_NAMES: Partial<Record<Section, string>> = { Chats: 'General', Accounts: 'Sign-ins' }
 // group: rows the panel sets apart under their own heading.
 // group: advanced rows sit under their own heading; roles and tail split the Models pane.
 type Row = { label: string; control: ReactNode; hint?: string; section: Section; group?: 'advanced' | 'roles' | 'tail' }
@@ -87,6 +87,15 @@ function Line({ row, pane }: { row: Row; pane?: string }) {
     </div>
   )
 }
+
+/** To the heading or row of that name in the section that opens now, sometimes ten screens down. */
+const showBlock = (label: string) => requestAnimationFrame(() => {
+  const at = [...document.querySelectorAll<HTMLElement>('.hub-set-panel :is(h3, h4, .hub-set-row span)')].find(e => e.firstChild?.nodeType === 3 && e.firstChild.textContent === label)
+  if (!at) return
+  at.tabIndex = -1
+  at.scrollIntoView({ block: 'center' })
+  at.focus({ preventScroll: true })
+})
 
 const sub = { font: '600 14px/1.2 var(--hub-sans)', color: 'var(--hub-ink)', margin: '28px 0 4px', paddingTop: 16, borderTop: '1px solid var(--hub-hair)' } as const
 
@@ -134,12 +143,16 @@ function Sweep({ hub, send }: { hub: HubState; send: (c: HubCommand) => void }) 
   )
 }
 
-export function Gear({ hub, send, problem, start = 'Chats', folder }: { hub: HubState; send: (c: HubCommand) => void; problem?: { text: string; at: number; for?: HubCommand } | null; start?: Section; folder?: string }) {
+export function Gear({ hub, send, problem, start = 'Chats', find = '', folder }: { hub: HubState; send: (c: HubCommand) => void; problem?: { text: string; at: number; for?: HubCommand } | null; start?: Section; /** Opens on this block, else on a search for it. */ find?: string; folder?: string }) {
   const ed = editorName(hub)
-  const [q, setQ] = useState('')
-  const [at, setAt] = useState<Section>(start)
-  const c = hub.controls.claude
   const sb = hub.controls.switchboard
+  const coder = sb.coderView === true
+  const block = BLOCKS.find(b => b.label === find && b.to && (coder || !b.coder))
+  const [q, setQ] = useState(block ? '' : find)
+  const [at, setAt] = useState<Section>(block?.to ?? start)
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the pick that opened this page
+  useEffect(() => { if (block) showBlock(block.label) }, [])
+  const c = hub.controls.claude
   const old = hub.oldVersions
   const set = (key: SettingKey, value: boolean | string | null) => send({ type: 'hub-setting', key, value })
   const own = (key: SwitchboardKey, value: boolean | number | string | null) => send({ type: 'hub-switchboard', key, value })
@@ -160,7 +173,6 @@ export function Gear({ hub, send, problem, start = 'Chats', folder }: { hub: Hub
   const alerts = phoneAlertsShown()
   const smart = sb.smartModelSwitch !== false
   const raises = smart ? raisesFor(hub, folder) : {}
-  const coder = sb.coderView === true
   const sections: readonly Section[] = coder ? SECTIONS : SIMPLE_SECTIONS
   const pane = sections.includes(at) ? at : 'Chats'
   const nameOf = (s: Section) => (coder ? s : SIMPLE_NAMES[s] ?? s)
@@ -324,8 +336,8 @@ export function Gear({ hub, send, problem, start = 'Chats', folder }: { hub: Hub
   const shown = [coderRow, ...(coder ? rows : rows.filter(r => SIMPLE_ROWS.includes(r.label)))]
   const isHit = (row: Row) => `${row.label} ${row.hint ?? ''} ${row.section}`.toLowerCase().includes(query)
   const hits = query ? shown.filter(isHit) : []
-  const more = query ? rows.filter(r => !shown.includes(r) && isHit(r)).length : 0
-  const blocks = blockHits(query)
+  const more = query ? [...rows.filter(r => !shown.includes(r) && isHit(r)), ...blockHits(query).filter(b => b.coder && !coder)].map(r => r.label) : []
+  const blocks = blockHits(query).filter(b => coder || !b.coder)
   const listHits = query ? lists.filter(l => l.match) : []
 
   const installed = (only = lists) => (
@@ -348,24 +360,32 @@ export function Gear({ hub, send, problem, start = 'Chats', folder }: { hub: Hub
 
   const body = (s: Section) => {
     if (s === 'Accounts') return <SignIns hub={hub} send={send} problem={problem} simple={!coder} />
+    const local = hub.localSetup && localLine(hub.localSetup, !vscodeBridge?.isVSCode && !onMac())
     if (s === 'Installed') return (
       <>
         <Line row={updRow} />
         <Line row={{ section: 'Installed', label: 'Set up', hint: 'Installs the plugins, mods, MCP servers, rules and roles Switchboard works with. Skips what you have.',
           control: <button type="button" className="hub-btn" onClick={() => send({ type: 'hub-setup', ...(vscodeBridge?.isVSCode || onMac() ? {} : { noKey: true }) })}>Set up</button> }} />
-        <Line row={{ section: 'Installed', label: 'Export kit', hint: 'Roles, skills, plugins and mods as one folder you can copy to another computer.',
-          control: <button type="button" className="hub-btn" onClick={() => send({ type: 'hub-kit-export' })}>Export</button> }} />
+        {local && <>
+          <Line row={{ section: 'Installed', label: 'Local models', hint: local.hint,
+            control: local.button && <button type="button" className="hub-btn" aria-disabled={hub.localSetup!.busy} onClick={() => { if (!hub.localSetup!.busy) send({ type: 'hub-models-get' }) }}>{local.button}</button> }} />
+          <LocalModels setup={hub.localSetup!} />
+        </>}
+        {coder && <Line row={{ section: 'Installed', label: 'Export kit', hint: 'Roles, skills, plugins and mods as one folder you can copy to another computer.',
+          control: <button type="button" className="hub-btn" onClick={() => send({ type: 'hub-kit-export' })}>Export</button> }} />}
         <Line row={{ section: 'Installed', label: 'Sync', hint: hub.sync?.on
           ? `Signed in as ${hub.sync.login ?? 'GitHub'}, last sync ${hub.sync.last ? syncAgo(hub.sync.last) : 'never'}. Syncs by itself every 15 minutes.`
           : 'Sign in with GitHub to keep memory, the vault and settings the same on every computer.',
           control: hub.sync?.on
             ? <><button type="button" className="hub-btn" disabled={hub.sync.busy} onClick={() => send({ type: 'hub-sync-now' })}>{hub.sync.busy ? 'Syncing' : 'Sync now'}</button> <button type="button" className="hub-btn" title="Stops syncing. Your files stay as they are." onClick={() => send({ type: 'hub-sync-off' })}>Turn off sync</button></>
             : <button type="button" className="hub-btn" onClick={() => send({ type: 'hub-sync-sign-in' })}>Sign in with GitHub</button> }} />
-        <SyncDevices sync={hub.sync} send={send} />
-        <Sweep hub={hub} send={send} />
-        <ToolPrecedence hub={hub} send={send} />
-        <h4 style={sub}>Installed</h4>
-        {installed()}
+        <SyncDevices sync={hub.sync} send={send} ais={hub.ais} keys={hub.signIns?.keys} away={!vscodeBridge?.isVSCode && !onMac()} />
+        {coder && <>
+          <Sweep hub={hub} send={send} />
+          <ToolPrecedence hub={hub} send={send} />
+          <h4 style={sub}>Installed</h4>
+          {installed()}
+        </>}
       </>
     )
     const all = shown.filter(r => r !== coderRow && r.section === s), mine = all.filter(r => !r.group), grouped = all.filter(r => r.group === 'advanced'), roles = all.filter(r => r.group === 'roles')
@@ -415,15 +435,15 @@ export function Gear({ hub, send, problem, start = 'Chats', folder }: { hub: Hub
           ? <>
               {hits.map(r => <Line key={r.label} row={r} pane={nameOf(r.section)} />)}
               {blocks.map(b => <Line key={b.label} row={{ section: b.to ?? 'Chats', label: b.label, hint: b.hint,
-                control: b.to ? <button type="button" className="hub-btn" onClick={() => { setAt(b.to!); setQ('') }}>Open</button> : null }} />)}
-              {more > 0 && <Line row={{ section: 'Chats', label: `${more} more in the Coder view`, hint: 'The Simple view leaves these settings out. The switch is at the top of General.',
+                control: b.to ? <button type="button" className="hub-btn" onClick={() => { setAt(b.to!); setQ(''); showBlock(b.label) }}>Open</button> : null }} />)}
+              {more.length > 0 && <Line row={{ section: 'Chats', label: `${more.length} more in the Coder view`, hint: `${more.join(', ')}. The Simple view leaves these settings out. The switch is at the top of General.`,
                 control: <button type="button" className="hub-btn" onClick={() => send({ type: 'hub-coder-view', on: true })}>Turn on Coder view</button> }} />}
               {listHits.length > 0 && <><h4 style={sub}>Installed</h4>{installed(listHits)}</>}
-              {!hits.length && !more && !blocks.length && !listHits.length && <p role="status" style={{ color: 'var(--hub-ash)', margin: '8px 0' }}>No setting matches "{q.trim()}". Find looks through chats and commands.</p>}
+              {!hits.length && !more.length && !blocks.length && !listHits.length && <p role="status" style={{ color: 'var(--hub-ash)', margin: '8px 0' }}>No setting matches "{q.trim()}". Find looks through chats, pages and commands.</p>}
             </>
           : body(pane)}
         {!query && pane === 'Integrations' && !!hub.spend?.length && <p style={{ color: 'var(--hub-ash)', margin: '16px 0 0', fontSize: 13 }}>Spend limits for paid tools are on <a href="#usage" className="hub-link">Usage</a>.</p>}
-        {!query && coder && pane === 'Chats' && <Health hub={hub} send={send} />}
+        {!query && pane === 'Chats' && <Health hub={hub} send={send} away={!vscodeBridge?.isVSCode && !onMac()} />}
         <details className="hub-fold-list" style={{ marginTop: 16 }}
           onToggle={e => { const d = e.currentTarget; if (d.open) requestAnimationFrame(() => d.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })) }}>
           <summary>

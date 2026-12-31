@@ -7,9 +7,11 @@ import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'child_process'
 import fs from 'fs'
 import { syncBuiltinESMExports } from 'module'
+import { withMissing } from '../src/hub/devices'
 import * as os from 'os'
 import * as path from 'path'
-import { claudeBinary, claudeCall, codexProfileText, codexState, setupState, setupSteps, writeCodexProfile, type SetupKit } from '../src/hub/setup'
+import { modelRoom } from '../kit/model-room.mjs'
+import { modelSteps, claudeBinary, claudeCall, codexProfileText, codexState, setupRuns, setupState, setupSteps, writeCodexProfile, type SetupKit } from '../src/hub/setup'
 // @ts-expect-error plain .mjs, no types
 import { commandFor, expand, installOwnSkills, installSkills, keyFor, mcpConfig, mirrorAllSkills, mirrorSkill, readKey, refreshSkills, storeKey } from '../kit/setup-run.mjs'
 
@@ -35,6 +37,92 @@ cat "$HOME/.claude/switchboard/keys/$5.keychain"
 delete process.env.CODEX_HOME
 
 describe('setup steps', () => {
+  const extra = { from: ['Mac'], repos: [], plugins: [], marketplaces: {}, mcps: [], apps: ['gh', 'ollama', 'codex', 'ffmpeg', 'whisper', 'uv'],
+    models: [{ name: 'gemma3:12b', bytes: 8164039732 }, { name: 'qwen3:4b', bytes: 2497293803 }] }
+  const bring = (platform: NodeJS.Platform) => setupSteps(withMissing(KIT, extra), { ...fresh, platform })
+  it('can bring programs to a computer without Claude Code', () => {
+    if (process.platform === 'win32') return
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-app-')), plan = path.join(dir, 'plan.json')
+    fs.writeFileSync(path.join(dir, 'winget'), '#!/bin/sh\necho "winget missing" >&2\nexit 1\n', { mode: 0o755 })
+    const all = bring('win32')
+    fs.writeFileSync(plan, JSON.stringify([...all.slice(0, 5), all.find(s => s.run?.[0] === 'claude'), { say: 'Set up done.' }]))
+    const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'kit', 'setup-run.mjs'), plan], { encoding: 'utf8', env: { ...process.env, HOME: dir, PATH: dir } })
+    assert.equal(r.status, 1)
+    assert.equal(r.stderr, '')
+    assert.equal(r.stdout.match(/App Installer/g)?.length, 1)
+    assert.match(r.stdout, /nodejs\.org[\s\S]*Did not finish[\s\S]*nstall Claude Code first/)
+    assert.doesNotMatch(r.stdout, /Set up done/)
+  })
+
+  it('plans programs first and the big downloads last, the smaller ones before', () => {
+    const mac = bring('darwin'), cmds = mac.flatMap(s => s.run ? [s.run.join(' ')] : [])
+    assert.deepEqual(cmds.slice(0, 6), ['brew install gh', 'brew install ollama', 'npm install -g @openai/codex', 'brew install ffmpeg', 'brew install whisper.cpp', 'brew install uv'])
+    assert.deepEqual(cmds.slice(-3), ['brew services start ollama', 'ollama pull qwen3:4b', 'ollama pull gemma3:12b'])
+    assert.match(mac.at(-1)?.say ?? '', /In Codex/)
+    assert.equal(mac[4].unless, 'whisper-cli')
+    assert.deepEqual(mac.slice(0, 6).map(s => s.needs), [['brew'], ['brew'], ['npm'], ['brew'], ['brew'], ['brew']])
+    const win = bring('win32').flatMap(s => s.run?.[0] === 'winget' ? [s.run[s.run.indexOf('--id') + 1]] : [])
+    assert.deepEqual(win, ['GitHub.cli', 'Ollama.Ollama', 'Gyan.FFmpeg', 'astral-sh.uv'])
+    const skipped = setupSteps(withMissing(KIT, extra, ['app:gh', 'model:qwen3:4b']), { ...fresh, platform: 'darwin' })
+    assert.doesNotMatch(JSON.stringify(skipped), /"gh"|qwen3:4b/)
+  })
+
+  it('checks disk per pull, skips missing installers once and continues after failures', () => {
+    if (process.platform === 'win32') return
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-pull-')), plan = path.join(dir, 'plan.json')
+    fs.writeFileSync(path.join(dir, 'claude'), '#!/bin/sh\n', { mode: 0o755 })
+    fs.writeFileSync(path.join(dir, 'ollama'), '#!/bin/sh\necho "fake $*"\n[ "$2" != "qwen3:4b" ]\n', { mode: 0o755 })
+    const mock = path.join(dir, 'mock.mjs')
+    fs.writeFileSync(mock, `import fs from 'node:fs'
+import { syncBuiltinESMExports } from 'node:module'
+fs.statfsSync = () => ({ bavail: 7497293803, bsize: 1 })
+syncBuiltinESMExports()
+globalThis.fetch = async () => ({ ok: true, json: async () => ({ models: [] }) })`)
+    fs.writeFileSync(plan, JSON.stringify([...bring('darwin').filter(s => s.program || s.ollama || s.bytes), { say: 'Reached the end' }]))
+    const run = (...args: string[]) => execFileSync(process.execPath, ['--import', mock, path.join(__dirname, '..', 'kit', 'setup-run.mjs'), plan, ...args], { encoding: 'utf8', env: { ...process.env, HOME: dir, PATH: dir } })
+    assert.match(run('--dry-run'), /brew services start ollama[\s\S]*ollama pull qwen3:4b[\s\S]*ollama pull gemma3:12b/)
+    const out = run()
+    assert.equal(out.match(/brew\.sh/g)?.length, 1)
+    assert.match(out, /nodejs\.org/)
+    assert.match(out, /fake pull qwen3:4b[\s\S]*gemma3:12b.*disk[\s\S]*Reached the end/)
+    assert.doesNotMatch(out, /fake pull gemma3|brew services start/)
+    fs.appendFileSync(mock, `
+let started = false
+globalThis.fetch = async () => {
+  if (!started) { started = true; throw Error('closed') }
+  return { ok: true, json: async () => ({ models: [{ name: 'qwen3:4b' }] }) }
+}`)
+    fs.writeFileSync(path.join(dir, 'brew'), '#!/bin/sh\necho "fake brew $*"\n', { mode: 0o755 })
+    const started = run()
+    assert.match(started, /fake brew services start ollama/)
+    assert.doesNotMatch(started, /fake pull qwen3/)
+    fs.appendFileSync(mock, "\nglobalThis.fetch = async () => { throw Error('closed') }\nglobalThis.setTimeout = f => { queueMicrotask(f) }\n")
+    fs.writeFileSync(path.join(dir, 'brew'), '#!/bin/sh\n[ "$1" != "services" ]\n', { mode: 0o755 })
+    const closed = run()
+    assert.match(closed, /Ollama is not open[\s\S]*Reached the end[\s\S]*Did not finish[\s\S]*Start Ollama/)
+    assert.doesNotMatch(closed, /fake pull/)
+    fs.rmSync(path.join(dir, 'brew'))
+    assert.match(run(), /Get Homebrew[\s\S]*Ollama is not open/)
+    fs.rmSync(path.join(dir, 'ollama'))
+    assert.doesNotMatch(run(), /not open|Start Ollama/, 'the Homebrew line says it')
+  })
+
+  it('knows when Set up has ended', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-runs-')), plan = path.join(dir, 'plan.json'), at = Date.now()
+    assert.equal(setupRuns(at, plan, at + 59_000), true)
+    assert.equal(setupRuns(at, plan, at + 61_000), false)
+    fs.writeFileSync(plan + '.pid', String(process.pid))
+    fs.utimesSync(plan + '.pid', at / 1000 + 5, at / 1000 + 5)
+    assert.equal(setupRuns(at, plan, at + 3 * 3600_000), true)
+    assert.equal(setupRuns(at, plan, at + 13 * 3600_000), false)
+    assert.equal(setupRuns(at + 10_000, plan, at + 80_000), false, 'left by an earlier run')
+    fs.writeFileSync(plan, JSON.stringify([{ say: 'Hi' }]))
+    const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'kit', 'setup-run.mjs'), plan], { encoding: 'utf8', env: { ...process.env, HOME: dir, PATH: dir } })
+    assert.equal(r.status, 1, r.stdout)
+    assert.equal(fs.readFileSync(plan + '.pid', 'utf8'), 'done')
+    assert.equal(setupRuns(at, plan, at + 5000), false, 'over after seconds')
+  })
+
   it('bundles every mod setup.json installs, listed in the bundled marketplace', () => {
     const dir = path.join(__dirname, '..', 'kit', 'mods')
     const market = JSON.parse(fs.readFileSync(path.join(dir, '.claude-plugin', 'marketplace.json'), 'utf8'))
@@ -1108,5 +1196,43 @@ describe('setup key lines', () => {
   })
   it('says nothing about keys when an older caller passes none', () => {
     assert.ok(!says().some(l => /key:/.test(l)))
+  })
+})
+
+describe('Local models', () => {
+  const models = [{ name: 'gemma3:12b', bytes: 8.2e9 }, { name: 'qwen3:4b', bytes: 2.5e9 }]
+  it('only installs Ollama if missing and reuses the small pulls first', () => {
+    const steps = modelSteps(false, models, 'darwin')
+    assert.deepEqual(steps.map(s => s.run?.join(' ')), ['brew install ollama', 'brew services start ollama', 'ollama pull qwen3:4b', 'ollama pull gemma3:12b'])
+    assert.deepEqual(modelSteps(true, models, 'darwin'), steps.slice(1))
+    assert.deepEqual(modelSteps(false, [], 'darwin'), [])
+    assert.equal(modelSteps(false, models, 'win32')[0].run?.[0], 'winget')
+  })
+
+  it('retries an interrupted pull without Claude or a second copy of a finished model', () => {
+    if (process.platform === 'win32') return
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-models-')), plan = path.join(dir, 'plan.json')
+    const mock = path.join(dir, 'mock.mjs')
+    fs.writeFileSync(mock, `import fs from 'node:fs'
+import { syncBuiltinESMExports } from 'node:module'
+fs.statfsSync = () => ({ bavail: 30e9, bsize: 1 })
+syncBuiltinESMExports()
+globalThis.fetch = async () => Response.json({ models: [{ name: 'gemma3:12b' }] })`)
+    fs.writeFileSync(path.join(dir, 'ollama'), `#!/bin/sh
+echo "fake $*"
+if [ -f "$HOME/partial" ]; then echo resumed; else echo x > "$HOME/partial"; exit 1; fi
+`, { mode: 0o755 })
+    fs.writeFileSync(plan, JSON.stringify(modelSteps(true, models, 'darwin')))
+    const run = () => execFileSync(process.execPath, ['--import', mock, path.join(__dirname, '..', 'kit', 'setup-run.mjs'), plan], { encoding: 'utf8', env: { ...process.env, HOME: dir, PATH: dir } })
+    assert.match(run(), /fake pull qwen3:4b[\s\S]*Download again/)
+    const resumed = run()
+    assert.match(resumed, /fake pull qwen3:4b[\s\S]*resumed/)
+    assert.doesNotMatch(resumed, /Claude|gemma3/)
+  })
+
+  it('checks the entire download and leaves the same 5 GB as the runner', () => {
+    assert.match(modelRoom(14.7e9, 9.1e9)!, /14.7 GB to download, 9.1 GB free on this disk/)
+    assert.ok(modelRoom(14.7e9, 19.7e9 - 1))
+    assert.equal(modelRoom(14.7e9, 19.7e9), undefined)
   })
 })

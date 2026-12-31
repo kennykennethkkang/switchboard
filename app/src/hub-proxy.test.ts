@@ -92,7 +92,7 @@ describe('macOnly', () => {
   })
   it('keeps keys, sign-ins, AWS, links and pushes on the Mac', () => {
     for (const type of ['hub-key-save', 'hub-key-remove', 'hub-key-test', 'hub-login-add', 'hub-login-open', 'hub-login-delete', 'hub-aws-add', 'hub-aws-login', 'hub-aws-delete',
-      'hub-ai-login', 'hub-container-login', 'hub-container-code', 'hub-sync-sign-in', 'hub-sync-bring', 'hub-env-setup', 'hub-devices-out', 'hub-open-diff', 'hub-open-note', 'hub-research-reveal', 'hub-research-pdf',
+      'hub-ai-login', 'hub-container-login', 'hub-container-code', 'hub-sync-sign-in', 'hub-sync-bring', 'hub-models-get', 'hub-keys-send', 'hub-keys-take', 'hub-keys-cancel', 'hub-env-setup', 'hub-devices-out', 'hub-open-diff', 'hub-open-note', 'hub-research-reveal', 'hub-research-pdf',
       'hub-open-url', 'hub-open-file', 'hub-mirofish-open', 'hub-kit-export', 'hub-browser']) assert.equal(macOnly(JSON.stringify({ type })), true, type)
     for (const op of ['sync', 'commit-push', 'pr', 'ship', 'discard', 'delete-branch']) assert.equal(macOnly(JSON.stringify({ type: 'hub-git', sessionId: 's', op })), true, op)
   })

@@ -159,17 +159,17 @@ describe('brain brief', () => {
 
 describe('quickAskArgs', () => {
   it('saves no session and runs no hooks', () => {
-    const args = quickAskArgs('hi')
+    const args = quickAskArgs()
     assert.ok(args.includes('--no-session-persistence'))
     assert.deepEqual(JSON.parse(args[args.indexOf('--settings') + 1]), { disableAllHooks: true })
-    assert.equal(args.at(-1), 'hi')
+    assert.equal(args.at(-1), 'haiku')
     assert.equal(args[args.indexOf('--model') + 1], 'haiku')
   })
 
-  it('takes the model as a second argument and keeps the prompt last', () => {
-    const args = quickAskArgs('hi', 'sonnet')
+  it('takes just the model and leaves the prompt to stdin', () => {
+    const args = quickAskArgs('sonnet')
     assert.equal(args[args.indexOf('--model') + 1], 'sonnet')
-    assert.equal(args.at(-1), 'hi')
+    assert.equal(args.at(-1), 'sonnet')
   })
 })
 

@@ -27,7 +27,8 @@ const spawn: Run = (cmd, args, input) => {
   return { code: r.status ?? 1, out: r.stdout ?? '' }
 }
 
-export type KeyStore = { get(n: ApiKeyName): string | undefined; set(n: ApiKeyName, v: string): void; remove(n: ApiKeyName): void }
+/** set with keep: throws instead of replacing. get answers undefined for a locked Keychain too, so no answer does not prove there is no key. */
+export type KeyStore = { get(n: ApiKeyName): string | undefined; set(n: ApiKeyName, v: string, keep?: boolean): void; remove(n: ApiKeyName): void }
 
 export function keyStore(o: { platform?: NodeJS.Platform; run?: Run; dir?: string } = {}): KeyStore {
   if ((o.platform ?? process.platform) === 'darwin') {
@@ -40,10 +41,12 @@ export function keyStore(o: { platform?: NodeJS.Platform; run?: Run; dir?: strin
       },
       // -w last with no value: security asks for it twice on stdin, so it never shows in ps.
       // Past 128 chars that prompt truncates, so long keys go as a security -i command line, still on stdin.
-      set: (n, v) => {
+      // Without -U it refuses an item that exists.
+      set: (n, v, keep) => {
+        const args = ['add-generic-password', ...(keep ? [] : ['-U']), ...who(n), '-w']
         const r = v.length > 128
-          ? run('security', ['-i'], `add-generic-password -U ${who(n).join(' ')} -w "${v}"\n`)
-          : run('security', ['add-generic-password', '-U', ...who(n), '-w'], `${v}\n${v}\n`)
+          ? run('security', ['-i'], `${args.join(' ')} "${v}"\n`)
+          : run('security', args, `${v}\n${v}\n`)
         if (r.code !== 0) throw new Error('the Keychain did not save it')
       },
       remove: n => { run('security', ['delete-generic-password', ...who(n)]) },
@@ -53,10 +56,15 @@ export function keyStore(o: { platform?: NodeJS.Platform; run?: Run; dir?: strin
   const file = (n: string) => path.join(dir, n)
   return {
     get: n => { try { return fs.readFileSync(file(n), 'utf8').trim() || undefined } catch { return undefined } },
-    set: (n, v) => {
+    set: (n, v, keep) => {
       fs.mkdirSync(dir, { recursive: true, mode: 0o700 })
       fs.chmodSync(dir, 0o700)
-      fs.writeFileSync(file(n), v, { mode: 0o600 })
+      const fd = fs.openSync(file(n), keep ? 'wx' : 'w', 0o600)
+      try { fs.writeFileSync(fd, v) } catch (err) {
+        // A full disk leaves a cut key, which the next look takes for a real one. Past the open the file is ours to remove.
+        if (keep) fs.rmSync(file(n), { force: true })
+        throw err
+      } finally { fs.closeSync(fd) }
       fs.chmodSync(file(n), 0o600)
     },
     remove: n => fs.rmSync(file(n), { force: true }),

@@ -37,6 +37,8 @@ export const CLOSE_OUT = ['aar', 'humanizer', 'memory-fix', 'crowd-ab']
 export const GATED: Record<string, string> = { 'marketing-skills': 'SEO, copy, ads, pricing, launches', 'aws-core': 'AWS services', bland: 'voice agents and phone calls', founder: 'startup pricing, pitch decks, go-to-market, fundraising', playwright: 'browser automation over MCP, when agent-browser is not enough', auth0: 'adding Auth0 sign-in to an app', 'claude-seo': 'SEO audits, schema, sitemaps, AI search visibility', 'mobile-agent-testers': 'persona testers for a native iOS or Android app on simulators and emulators' }
 // Claude Code drops skill descriptions past this share of context (default 0.01).
 export const LISTING = { skillListingBudgetFraction: 0.02 }
+// Newer models start without the task tools, and Tasks on a chat's card is read from their calls.
+const TASK_TOOLS = { CLAUDE_CODE_ENABLE_TODO_TOOLS: '1' }
 const MCP = 'mcp:'
 const CLAUDE_AI = 'claude.ai '
 // As Claude Code spells a server in tool names: mcp__claude_ai_Claude_Docs.
@@ -195,12 +197,12 @@ export function uiSdkNote(folder: string): string | undefined {
 
 // Read per write, so the Ask before actions switch reaches the next start or resume.
 // Asking also drops the .mcp.json auto-trust: a cloned repo's server runs its own commands.
-// LISTING rides here so a resume rewrites old settings files with it too.
+// LISTING and the task tools ride here so a resume rewrites old settings files with them too.
 const mode = () => ask.claude
-  ? { ...LISTING, permissions: { defaultMode: 'default' } }
+  ? { ...LISTING, env: TASK_TOOLS, permissions: { defaultMode: 'default' } }
   : ask.auto
-  ? { ...LISTING, permissions: { defaultMode: 'auto' } }
-  : { ...LISTING, permissions: { defaultMode: 'bypassPermissions' }, skipDangerousModePermissionPrompt: true, enableAllProjectMcpServers: true }
+  ? { ...LISTING, env: TASK_TOOLS, permissions: { defaultMode: 'auto' } }
+  : { ...LISTING, env: TASK_TOOLS, permissions: { defaultMode: 'bypassPermissions' }, skipDangerousModePermissionPrompt: true, enableAllProjectMcpServers: true }
 
 const offExtras = (p: ChatProfile) => Object.entries(p.extras ?? {}).filter(([, on]) => !on).map(([k]) => k)
 
@@ -215,7 +217,7 @@ function extraSettings(p: ChatProfile): { deny: string[]; rest: object } {
   const deny = off.filter(n => n !== 'Artifact' && !servers.includes(n)).map(ruleOf)
   const art = p.extras?.Artifact
   return { deny, rest: {
-    ...(art === undefined ? {} : { env: { CLAUDE_CODE_DISABLE_ARTIFACT: art ? '0' : '1' } }),
+    ...(art === undefined ? {} : { env: { ...TASK_TOOLS, CLAUDE_CODE_DISABLE_ARTIFACT: art ? '0' : '1' } }),
     ...(servers.length ? { deniedMcpServers: servers.map(n => ({ serverName: n.slice(MCP.length) })) } : {}),
   } }
 }
@@ -371,7 +373,7 @@ export function resumeSettingsArg(id: string, dir = PROFILES, extra = '', shell:
 function remode(file: string): void {
   try {
     const { permissions: was, skipDangerousModePermissionPrompt: _s, enableAllProjectMcpServers: _e, ...rest } = JSON.parse(fs.readFileSync(file, 'utf8'))
-    fs.writeFileSync(file, `${JSON.stringify({ ...rest, ...modeWith(was?.deny) }, null, 2)}\n`, { mode: 0o600 })
+    fs.writeFileSync(file, `${JSON.stringify({ ...rest, ...modeWith(was?.deny), env: { ...rest.env, ...TASK_TOOLS } }, null, 2)}\n`, { mode: 0o600 })
   } catch { /* unreadable: left for the CLI to report */ }
 }
 

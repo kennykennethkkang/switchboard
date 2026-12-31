@@ -17,6 +17,12 @@ export const feed: {
   stopped: string[]
   // The closing Approve question is on screen, or closed with no answer.
   approval?: boolean
+  // The user picked Approve and no new work has started since.
+  approved?: boolean
+  // Stopped from Switchboard: the notices of background jobs that ended since, until the next turn starts.
+  halted?: string[]
+  // The main chat's running turn.
+  turn?: string
   restored?: string; pausing?: number; freshNote?: string; nudge?: { n: number; tasks: string }
 } = { targets: [], foundAt: -Infinity, lastLive: -Infinity, tasks: new Map(), requests: [], errors: [], shells: new Map(), results: [], stopped: [] }
 export const ind: { at: number; flags: Record<string, unknown> } = { at: -Infinity, flags: {} }
@@ -32,6 +38,16 @@ export const st = {
   quietTicks: 0,
   lastAnswer: '',
   polling: false,
+  // A Stop is ending what ran; a waiting message may have started the next turn already.
+  halting: false,
+  // The commands a Stop cut, to end once the turn is over.
+  cutShells: [] as string[],
+  // Cuts off each call a Code Mode script waits for.
+  scriptCalls: new Set<() => void>(),
+  // Set from a Stop until the stopped reply's scripts are gone: the mark that says so.
+  clearing: '',
+  // A command or an image alone starts its turn with no text, as a script's end does.
+  bare: false,
   // How many message-box prompts Claude Code holds until the turn ends.
   boxed: 0,
   handingOff: undefined as Promise<void> | undefined,

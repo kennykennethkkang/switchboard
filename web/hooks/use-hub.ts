@@ -11,11 +11,12 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { commandWait, vscodeBridge, type HubCommand } from '@/lib/vscode-bridge'
 import type { HubState } from '@/lib/hub-types'
 import { demoApply, demoHub, demoTick, demoUpload, emptyHub } from '@/lib/hub-demo'
-import { fetchHub, fetchHubWhy, postCommand, uploadFile } from '@/lib/hub-remote'
+import { fetchHub, fetchHubWhy, flashRefusal, postCommand, uploadFile } from '@/lib/hub-remote'
 import { keepSame } from '@/lib/hub-share'
 import { UPLOAD_MAX, fmtSize, type Upload } from '@/lib/attach'
 import { MAC_ONLY_TEXT, macOnly, onMac } from '@/lib/mac-only'
 import { pending } from './in-flight'
+import { saidFor, type Said } from '@/lib/said'
 
 const POLL_MS = 2000
 const IDLE_POLL_MS = 15000
@@ -27,15 +28,15 @@ const DEMO_OK = process.env.NEXT_PUBLIC_DEMO !== '0'
 
 /** down: why the standalone app is not live right now, while it shows the last state it had (or nothing). */
 const LOAD_FETCH = new Set(['hub-trend', 'hub-changes', 'hub-pipelines'])
-// These say why they failed next to the box that sent them.
-const OWN_NOTE = new Set(['hub-send', 'hub-new-chat', 'hub-aws-delete'])
 
 // Shell parts mounted without hub props (the nav's account menu) read the one live hub here.
 let shared: { hub: HubState; send: (c: HubCommand) => void } | null = null
 const sharedSubs = new Set<() => void>()
 export const useHubShared = () => useSyncExternalStore(fn => { sharedSubs.add(fn); return () => { sharedSubs.delete(fn) } }, () => shared, () => null)
 
-export function useHub(): { hub: HubState; isLive: boolean; isDemo: boolean; isVSCode: boolean; send: (c: HubCommand) => void; upload: Upload; problem: { text: string; at: number; for?: HubCommand } | null; down?: string; /** The demo took a click that changes nothing here; set for a few seconds. */ inert: boolean; /** Why the last click off the Mac did nothing; set for a few seconds. */ refused?: string } {
+export type Did = Said & { at: number }
+
+export function useHub(): { hub: HubState; isLive: boolean; isDemo: boolean; isVSCode: boolean; send: (c: HubCommand) => void; upload: Upload; problem: { text: string; at: number; for?: HubCommand } | null; /** What the last press did, once it went through. */ did: Did | null; down?: string; /** The demo took a click that changes nothing here; set for a few seconds. */ inert: boolean; /** Why the last click off the Mac did nothing; set for a few seconds. */ refused?: string } {
   const [hub, setHub] = useState<HubState | null>(null)
   const [isVSCode, setIsVSCode] = useState(false)
   const [remote, setRemote] = useState<HubState | null>(null)
@@ -50,13 +51,19 @@ export function useHub(): { hub: HubState; isLive: boolean; isDemo: boolean; isV
   const [refused, setRefused] = useFlash('', 6000)
   const [problem, setProblem] = useState<{ text: string; at: number; for?: HubCommand } | null>(null)
   const [down, setDown] = useState<string>()
+  const [did, setDid] = useState<Did | null>(null)
+  // The words are made at the press: by the answer the chat or the row can be gone.
+  const words = useRef(new WeakMap<HubCommand, Said>())
+  const shownHub = useRef<HubState>(undefined)
+  const took = (c: HubCommand) => { const said = words.current.get(c); if (said) setDid({ ...said, at: Date.now() }) }
 
   useEffect(() => {
     if (!vscodeBridge) return
     const offInit = vscodeBridge.onInit(() => setIsVSCode(true))
     const offHub = vscodeBridge.onHub(s => { pending.endAll(); setHub(h => keepSame(h, s)) })
     const offRefused = vscodeBridge.onRefused((c, why) => setProblem({ text: `${c.type.replace('hub-', '')} failed: ${why}`, at: Date.now(), for: c }))
-    return () => { offInit(); offHub(); offRefused() }
+    const offTaken = vscodeBridge.onTaken(took)
+    return () => { offInit(); offHub(); offRefused(); offTaken() }
   }, [])
 
   useEffect(() => {
@@ -108,10 +115,13 @@ export function useHub(): { hub: HubState; isLive: boolean; isDemo: boolean; isV
     return () => clearInterval(t)
   }, [isDemo])
   const send = useCallback((c: HubCommand) => {
+    const said = shownHub.current && saidFor(c, shownHub.current, !isVSCode)
+    if (said) words.current.set(c, said)
     if (isDemo) {
       // demoApply returns the same object for a command it does not act on.
       // data fetches sent on load are not clicks; only clicks get the "only in VS Code" flash
-      if (!LOAD_FETCH.has(c.type) && demoApply(demoRef.current, c) === demoRef.current) setInert(Date.now())
+      if (demoApply(demoRef.current, c) !== demoRef.current) took(c)
+      else if (!LOAD_FETCH.has(c.type)) setInert(Date.now())
       const end = pending.start(pressed); setDemo(d => demoApply(d, c)); end()
     }
     else if (!isVSCode && remoteRef.current) {
@@ -120,8 +130,8 @@ export function useHub(): { hub: HubState; isLive: boolean; isDemo: boolean; isV
       const end = pending.start(pressed)
       void postCommand(c).then(why => {
         if (why) setProblem({ text: `${c.type.replace('hub-', '')} failed: ${why}`, at: Date.now(), for: c })
-        // A research chat gets no start note.
-        if (why && clicked && (!OWN_NOTE.has(c.type) || (c.type === 'hub-new-chat' && c.research))) setRefused(`That did not work: ${why}`)
+        if (why && flashRefusal(c, clicked)) setRefused(`That did not work: ${why}`)
+        if (!why) took(c)
         return fetchHub()
       }).then(s => s && setRemote(r => keepSame(r, s))).finally(end)
     }
@@ -149,6 +159,7 @@ export function useHub(): { hub: HubState; isLive: boolean; isDemo: boolean; isV
   const extBusy = !!(live?.sweep?.busy || live?.jarvis?.busy || live?.repo?.busy || live?.voice === 'transcribing')
   useEffect(() => pending.setExt(extBusy), [extBusy])
   const out = live ?? (isDemo ? demo : empty)
+  shownHub.current = out
   useEffect(() => { shared = { hub: out, send }; sharedSubs.forEach(f => f()) }, [out, send])
-  return { hub: out, isLive: live !== null && !down, isDemo, isVSCode, send, upload, problem, down: isVSCode ? undefined : down, inert: !!inert, refused: refused || undefined }
+  return { hub: out, isLive: live !== null && !down, isDemo, isVSCode, send, upload, problem, did, down: isVSCode ? undefined : down, inert: !!inert, refused: refused || undefined }
 }

@@ -136,7 +136,7 @@ test('the demo applies to-do commands to its sample list, with one item a chat t
   const at = '/Users/k/GitHub/Armasu'
   let h = demoHub(0)
   const list = () => h.todos![at]
-  assert.equal(list().ticked?.length, 4)
+  assert.equal(list().ticked?.length, 6)
   h = demoApply(h, { type: 'hub-todo-remove', path: at, id: 'dt1' })
   assert.ok(!list().todo.some(t => t.id === 'dt1'))
   assert.equal(list().ticked?.[0].id, 'dt1')
@@ -146,7 +146,7 @@ test('the demo applies to-do commands to its sample list, with one item a chat t
   assert.equal(list().todo.find(t => t.id === 'dt4')?.text, 'Edited')
   const ticked = list().ticked![1]
   h = demoApply(h, { type: 'hub-todo-restore', path: at, id: ticked.id })
-  assert.equal(list().ticked?.length, 4)
+  assert.equal(list().ticked?.length, 6)
   assert.ok(list().todo.some(t => t.text === ticked.text && t.id !== ticked.id && t.from === ticked.from && t.before === ticked.before))
   h = demoApply(h, { type: 'hub-todo-run', path: at, ids: ['dt4'] })
   assert.ok(list().todo.find(t => t.id === 'dt4')?.chat)
@@ -416,6 +416,9 @@ test('demo Approve moves the chat to History as approved', () => {
   assert.ok(a?.approvedAt)
   assert.equal(a?.name, 'Hub AIs and Starred')
   assert.equal(demoApply(h, { type: 'hub-approve', sessionId: 'd-done' }).archive?.filter(x => x.sessionId === 'd-done').length, 1)
+  const put = demoApply(demoHub(), { type: 'hub-archive', sessionId: 'd-done' })
+  assert.equal(put.archive?.find(x => x.sessionId === 'd-done')?.approvedAt, undefined)
+  assert.ok(!demoApply(put, { type: 'hub-unarchive', sessionId: 'd-done' }).archive?.some(x => x.sessionId === 'd-done'))
 })
 
 test('demo answers a question and sends a finished chat back to working', () => {
@@ -532,4 +535,21 @@ test('demo code project lists, reads and searches', () => {
     assert.equal(demoCode(h, DEMO_CODE_ROOT, 'file', { path: f.path }).file!.diff, f.status === 'untracked' ? undefined : f.diff)
     assert.deepEqual(rows.filter(r => r[0] !== '-').map(r => r.slice(1)), text.slice(from, from + rows.filter(r => r[0] !== '-').length))
   }
+})
+
+test('the demo takes back one Auto organize change at a time, and runs it again', () => {
+  const path = '/Users/k/GitHub/Armasu', h = demoHub(), list = h.todos![path]
+  assert.deepEqual(list.keep!.entries.map(e => e.k).sort(), ['add', 'add', 'aside', 'off', 'off'])
+  let x = h
+  for (const e of list.keep!.entries) x = demoApply(x, { type: 'hub-todo-organize-undo', path, id: e.id })
+  const after = x.todos![path], ids = after.todo.map(t => t.id)
+  assert.deepEqual(after.keep!.entries, [])
+  for (const e of list.keep!.entries) assert.equal(ids.includes(e.id), e.k !== 'add', e.id)
+  assert.ok(after.todo.every(t => !list.keep!.entries.some(e => e.id === t.id) || !t.when?.parked))
+  const busy = demoApply(h, { type: 'hub-todo-organize', path })
+  assert.equal(busy.todos![path].keep!.busy, true)
+  const done = demoTick(busy, Date.now() + 2000).todos![path].keep!
+  assert.ok(!done.busy && done.at >= list.keep!.at)
+  const off = demoApply(h, { type: 'hub-todo-pilot', path, smart: false }).todos![path].pilot!
+  assert.ok(off.smartAt && !off.smart)
 })

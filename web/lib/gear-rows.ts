@@ -70,16 +70,21 @@ export function roleModels(installed: Installed[], lead?: string): Record<string
 /** Whether a settings search hits one of the words: whole keywords by their start, so one letter does not match everything. A phrase matches word starts in a row. */
 export const keywordHit = (words: string, q: string) => !!q && ` ${words}`.includes(` ${q}`)
 
-/** Settings blocks that are not rows, so search has to know them by name. to: the section to open; none, it sits under every page. */
-export const BLOCKS: Array<{ label: string; hint: string; to?: 'Accounts' | 'Installed' | 'Integrations' | 'Chats'; words: string }> = [
+export const HEALTH_HINT = 'Windows, phone app, sync, hooks, sign-ins, mods, local models and disk space.'
+
+/** Settings blocks that are not rows, so search has to know them by name. to: the section to open; none, it sits under every page. coder: Simple view leaves it out. */
+export const BLOCKS: Array<{ label: string; coder?: true; hint: string; to?: 'Accounts' | 'Installed' | 'Integrations' | 'Chats'; words: string }> = [
   { label: 'Accounts', to: 'Accounts', hint: 'AWS profiles, web app logins, and which ones each project uses.', words: 'accounts sign-ins sign in signin logins login aws web apps chrome projects' },
-  { label: 'API keys', to: 'Accounts', hint: 'Keys kept in a project\'s env file, and the AI sign-ins.', words: 'api keys key openrouter env secrets ai sign-ins sign in' },
-  { label: 'Sweep', to: 'Installed', hint: 'Scans plugins and skills; Fix in a chat, Rescan and Approve for the flagged ones.', words: 'sweep scan skillspector review flagged approve rescan safety' },
+  { label: 'API keys', coder: true, to: 'Accounts', hint: 'Keys kept in a project\'s env file, and the AI sign-ins.', words: 'api keys key openrouter env secrets ai sign-ins sign in' },
+  { label: 'Local models', to: 'Installed', hint: 'See which models run here and download the ones you need.', words: 'models ollama nemotron qwen gemma download drafts ratings' },
+  { label: 'Sync', to: 'Installed', hint: 'Your other computers, what this one lacks, and Bring over.', words: 'sync github second other computer device move keys bring over' },
+  { label: 'Installed', coder: true, to: 'Installed', hint: 'Every role, skill, plugin, mod and MCP server on this computer.', words: 'installed tools roles skills plugins mods mcp servers' },
+  { label: 'Sweep', coder: true, to: 'Installed', hint: 'Scans plugins and skills; Fix in a chat, Rescan and Approve for the flagged ones.', words: 'sweep scan skillspector review flagged approve rescan safety' },
   { label: 'Set up', to: 'Installed', hint: 'Installs the plugins, mods, MCP servers, rules and roles Switchboard works with.', words: 'set up setup install kit' },
-  { label: 'Export kit', to: 'Installed', hint: 'Roles, skills, plugins and mods as one folder to copy to another computer.', words: 'export kit copy folder another mac windows computer' },
-  { label: 'Add a plugin or skill', to: 'Installed', hint: 'A GitHub repo, swept before it is added.', words: 'add plugin skill github repo install' },
-  { label: 'Spend limits', to: 'Integrations', hint: 'Monthly caps on paid tools, on the Usage page.', words: 'spend limits cap monthly paid dollars budget' },
-  { label: 'Check health', to: 'Chats', hint: 'Hook server, kit version, mods, CLIs, hub port and MCP config.', words: 'check health doctor fix hooks diagnose' },
+  { label: 'Export kit', coder: true, to: 'Installed', hint: 'Roles, skills, plugins and mods as one folder to copy to another computer.', words: 'export kit copy folder another mac windows computer' },
+  { label: 'Add a plugin or skill', coder: true, to: 'Installed', hint: 'A GitHub repo, swept before it is added.', words: 'add plugin skill github repo install' },
+  { label: 'Spend limits', coder: true, to: 'Integrations', hint: 'Monthly caps on paid tools, on the Usage page.', words: 'spend limits cap monthly paid dollars budget' },
+  { label: 'Check health', to: 'Chats', hint: HEALTH_HINT, words: 'check health doctor fix hooks diagnose disk space storage' },
   { label: 'Loops and Autopilot', hint: 'Not a setting: open a chat on Chats and pick one under its title, with how long it may run.', words: 'loops autopilot goal timer proactive run indefinitely rounds' },
   { label: 'About and credits', hint: 'At the bottom of every settings page.', words: 'about credits licenses license thanks' },
 ]
@@ -113,6 +118,10 @@ const CHAT_GROUPS: Array<[string, string[]]> = [
   ['Windows and phone', ['Phone mode', 'Phone alerts', 'Keep phone access in Apple Notes', 'Show agent browsers', 'One window', 'Keep Switchboard app running']],
   ['Advanced', ['Fix stuck items', 'Learn automatically', 'Stop dev servers and close tabs when a chat ends', 'Test anti-copy hardening (experimental)', 'Old Switchboard versions']],
 ]
+/** Simple view shows these rows only. */
+export const SIMPLE_ROWS = ['Your name', 'Main AI', 'Nemotron model', 'Continue at usage limit', 'Auto resume after usage limit', 'Pause near the limit', 'Phone mode', 'Phone alerts', 'Updates']
+/** The settings Find offers by name; Settings' own search has them all. */
+export const SETTING_NAMES = [...CHAT_GROUPS.flatMap(([, rows]) => rows), 'Updates']
 export function chatGroups<T extends { label: string }>(rows: T[]) {
   const known = (l: string) => CHAT_GROUPS.some(([, ls]) => ls.includes(l))
   return CHAT_GROUPS.map(([head, ls]) => [head, rows.filter(r => ls.includes(r.label) || (head === 'Advanced' && !known(r.label)))] as const).filter(([, r]) => r.length)

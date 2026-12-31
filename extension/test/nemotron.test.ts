@@ -45,8 +45,8 @@ test('fitLocal: the Bolt size follows the card, or the memory of a machine witho
 })
 
 test('nemotronSetup: an old Ollama is updated first', () => {
-  assert.equal(nemotronSetup('nemotron-a:b'), 'Save an NVIDIA key in Sign-ins, or run: ollama pull nemotron-a:b')
-  assert.equal(nemotronSetup('nemotron-a:b', true), 'Save an NVIDIA key in Sign-ins, or update Ollama to 0.40.22 or newer and run: ollama pull nemotron-a:b')
+  assert.equal(nemotronSetup('nemotron-a:b'), 'Save an NVIDIA key in Sign-ins, or download nemotron-a:b in Settings, Local models')
+  assert.equal(nemotronSetup('nemotron-a:b', true), 'Save an NVIDIA key in Sign-ins, or update Ollama to 0.40.22 or newer and download nemotron-a:b in Settings, Local models')
 })
 
 test('onCodex: Codex and Nemotron share the Codex CLI', () => {

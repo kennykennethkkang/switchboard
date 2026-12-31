@@ -138,7 +138,7 @@ function Card({ idea, ctx }: { idea: Idea; ctx: CardCtx }) {
     ctx.send({ type: 'hub-todo-add', path: idea.project, text: idea.note ? idea.title + ': ' + idea.note : idea.title })
     ctx.refocus(idea.id)
     edit({ status: 'done' })
-    ctx.say('Sent to Plan and marked done: ' + idea.title)
+    ctx.say('Marked done: ' + idea.title)
   }
   if (editing) return <EditForm idea={idea} ctx={ctx} onDone={() => { setEditing(false); requestAnimationFrame(() => editBtn.current?.focus()) }} />
   return <article ref={ref} className="idp-card" data-id={idea.id} data-s={idea.status} tabIndex={-1} aria-labelledby={id}>

@@ -124,6 +124,7 @@ export const SWITCHBOARD_KEYS: SwitchboardKey[] = ['hooks', 'statusBar', 'idleMi
 /** Every field of every hub command, as protocol.ts declares it; the runner trusts these types. */
 const SHAPES: { [T in HubCommand['type']]: { [K in Exclude<keyof Extract<HubCommand, { type: T }>, 'type'>]-?: Check } } = {
   'hub-send': { sessionId: str, text: str },
+  'hub-stop': { sessionId: str, back: opt(bool) },
   'hub-answer': { sessionId: str, askId: str, choice: picks },
   'hub-rc': { on: bool, sessionId: opt(str) },
   'hub-open-url': { url: str },
@@ -239,7 +240,11 @@ const SHAPES: { [T in HubCommand['type']]: { [K in Exclude<keyof Extract<HubComm
   'hub-sync-now': {},
   'hub-sync-off': {},
   'hub-sync-bring': {},
+  'hub-models-get': {},
   'hub-sync-skip': { undo: opt(bool) },
+  'hub-keys-send': {},
+  'hub-keys-take': {},
+  'hub-keys-cancel': {},
   'hub-update-check': {},
   'hub-update-reload': {},
   'hub-old-versions': {},
@@ -288,6 +293,8 @@ const SHAPES: { [T in HubCommand['type']]: { [K in Exclude<keyof Extract<HubComm
   'hub-todo-sync': { path: str, on: bool },
   'hub-todo-pilot': { path: str, on: opt(bool), paused: opt(bool), max: opt(okMax), smart: opt(bool) },
   'hub-todo-sort': { path: str },
+  'hub-todo-organize': { path: str },
+  'hub-todo-organize-undo': { path: str, id: str },
   'hub-todo-when': { path: str, ids: v => Array.isArray(v) && v.length > 0 && v.length <= 500 && v.every(okId), when: any(oneOf(null), validWhen) },
   'hub-todo-replace': { path: str, remote: v => typeof v === 'string' && /^[0-9a-f]{40}$/.test(v) },
 }
@@ -308,11 +315,11 @@ export function commandProblem(c: unknown): string | undefined {
 // hub-env-setup writes saved keys into a project's env file, hub-tool-add installs a repo, hub-auto-merge merges into main, hub-update-reload cuts off every chat.
 // hub-dev-start and hub-todo-run stay open: a chat can run a dev server or start a peer chat (todo_add) on its own.
 const PANEL_ONLY = new Set([
-  'hub-git', 'hub-deploy', 'hub-deploy-auto', 'hub-key-save', 'hub-key-test', 'hub-key-remove', 'hub-setting', 'hub-approve', 'hub-open-url', 'hub-device', 'hub-devices-out',
+  'hub-git', 'hub-deploy', 'hub-deploy-auto', 'hub-key-save', 'hub-key-test', 'hub-key-remove', 'hub-keys-send', 'hub-keys-take', 'hub-keys-cancel', 'hub-setting', 'hub-approve', 'hub-open-url', 'hub-device', 'hub-devices-out',
   'hub-env-setup', 'hub-tool-add', 'hub-auto-merge', 'hub-update-reload', 'hub-old-versions', 'hub-research-reveal', 'hub-research-pdf', 'hub-test-local',
-  'hub-answer', 'hub-budget', 'hub-learn', 'hub-spend', 'hub-switchboard', 'hub-adjust-apply', 'hub-adjust-undo', 'hub-chat-tools', 'hub-toggle', 'hub-setup', 'hub-sync-bring', 'hub-rules-sync',
+  'hub-answer', 'hub-budget', 'hub-learn', 'hub-spend', 'hub-switchboard', 'hub-adjust-apply', 'hub-adjust-undo', 'hub-chat-tools', 'hub-toggle', 'hub-setup', 'hub-sync-bring', 'hub-models-get', 'hub-sync-off', 'hub-rules-sync',
   'hub-login-app-add', 'hub-login-app-delete', 'hub-login-add', 'hub-login-open', 'hub-login-agent', 'hub-login-delete',
-  'hub-aws-add', 'hub-aws-login', 'hub-aws-delete', 'hub-health-fix', 'hub-loop', 'hub-loop-seen', 'hub-loop-review', 'hub-snapshot-restore', 'hub-open-file',
+  'hub-aws-add', 'hub-aws-login', 'hub-aws-delete', 'hub-health-fix', 'hub-loop', 'hub-stop', 'hub-loop-seen', 'hub-loop-review', 'hub-snapshot-restore', 'hub-open-file',
 ])
 
 // The header keeps the token out of URLs; ?token= stays for older windows and mods. A header, when sent, is the only one read.
@@ -346,7 +353,8 @@ export function handleHub(hub: HubService, method: string | undefined, url: stri
 
   if (method === 'GET' && u.pathname === '/hub/inbox') {
     if (!hub.isToken(sent)) return { status: 403, body: '' }
-    const items = hub.take(u.searchParams.get('session') ?? '')
+    const id = u.searchParams.get('session') ?? '', items = hub.take(id)
+    if (u.searchParams.has('stop')) hub.stoppable.add(id)
     return { status: 200, body: JSON.stringify(items), contentType: 'application/json' }
   }
 

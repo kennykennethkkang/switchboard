@@ -1174,3 +1174,93 @@ test('an Autopilot chat gets its own branch unless the switch says no', async ()
     assert.deepEqual(launched.slice(n).map(l => l.cwd), [cwd])
   }
 })
+
+test('Codex and Nemotron act on the latest typed stop once, even after the wrap replaces it', async t => {
+  const { chats } = state
+  t.after(() => { state.chats = chats; sent.length = 0 })
+  for (const nemotron of [undefined, 'local:nemotron-test']) {
+    const sessionId = randomUUID(), file = path.join(home, sessionId + '.jsonl')
+    const panel = startPanel()
+    codexFiles.set(sessionId, file)
+    t.after(() => { codexFiles.delete(sessionId); clearIndefinite(sessionId) })
+    saveProfile(sessionId, { plugins: {}, skills: {}, indefinite: 1000, budget: { autopilot: true } })
+    const poll = async (at: number, ...messages: string[]) => {
+      fs.writeFileSync(file, messages.map(message => JSON.stringify({ timestamp: new Date(at).toISOString(), type: 'event_msg', payload: nemotron ? { type: 'user_message', message } : { type: 'item_completed', item: { type: 'UserMessage', content: [{ type: 'text', text: message }] } } })).join('\n'))
+      state.chats = [{ sessionId, ai: 'codex', nemotron, cwd: home, status: 'idle', live: true, updatedAt: at }] as never
+      const before = sent.length
+      await panel.refreshChats()
+      for (let i = 0; i < 100 && sent.length === before; i++) await new Promise(r => setTimeout(r, 10))
+    }
+    sent.length = 0
+    await poll(2000, 'stop autopilot', 'two more hours')
+    assert.equal(savedProfile(sessionId)?.budget?.stopAt, undefined)
+    await poll(3000, 'please stop autopilot')
+    assert.ok(savedProfile(sessionId)?.budget?.stopAt)
+    assert.match(sent.at(-1)!, /Autopilot is stopping \(stopped by you\)/)
+    await poll(4000, sent.at(-1)!)
+    assert.match(sent.at(-1)!, /Autopilot is still stopping/)
+  }
+})
+
+test('a stop typed while Codex works is kept, and goes out when the turn ends', async t => {
+  const { chats } = state
+  const sessionId = randomUUID(), file = path.join(home, sessionId + '.jsonl')
+  t.after(() => { state.chats = chats; sent.length = 0; codexFiles.delete(sessionId); clearIndefinite(sessionId) })
+  const panel = startPanel()
+  codexFiles.set(sessionId, file)
+  saveProfile(sessionId, { plugins: {}, skills: {}, indefinite: 1000, budget: { autopilot: true } })
+  const poll = async (at: number, status: string, message: string) => {
+    fs.writeFileSync(file, JSON.stringify({ timestamp: new Date(at).toISOString(), type: 'event_msg', payload: { type: 'item_completed', item: { type: 'UserMessage', content: [{ type: 'text', text: message }] } } }))
+    state.chats = [{ sessionId, ai: 'codex', cwd: home, status, live: true, updatedAt: at }] as never
+    await panel.refreshChats()
+    await new Promise(r => setTimeout(r, 200))
+  }
+  sent.length = 0
+  await poll(2000, 'busy', 'stop autopilot')
+  assert.ok(savedProfile(sessionId)?.budget?.stopAt)
+  assert.deepEqual(sent, [])
+  await poll(3000, 'idle', 'a long answer pushed the stop out')
+  assert.match(sent.at(-1) ?? '', /Autopilot is stopping \(stopped by you\)/)
+})
+
+test('what Switchboard types itself never reads as a stop', () => {
+  const { autopilotPrompt, loopPrompt } = require('../src/hub/actions') as typeof import('../src/hub/actions')
+  const { INDEFINITE_ROUND, autopilotRound, roundText, scoutRound, wrapMore, wrapRound } = require('../src/hub/indefinite') as typeof import('../src/hub/indefinite')
+  const { typedStop } = require('../src/hub/hub-panel-codex') as typeof import('../src/hub/hub-panel-codex')
+  const log = 'x stop autopilot\nstop autopilot\nstop the goal loop'
+  const own = [autopilotRound(1, '8.0 h left', 1), scoutRound(4, '2.0 h left', 1), wrapRound('time is up', 1), wrapMore('time is up'), INDEFINITE_ROUND, roundText('pnpm test', log), roundText('pnpm test', log, '/p/goal.md'), autopilotPrompt(8, 1), loopPrompt(true, 'all tests pass')!]
+  assert.deepEqual(own.filter(t => typedStop(t, true) || typedStop(t, false)), [])
+  assert.deepEqual([typedStop('stop autopilot', true), typedStop('stop the goal loop', false), typedStop('stop autopilot', false)], [true, true, false])
+})
+
+test('a Codex goal loop ends on a typed stop, not on talk about another loop', async t => {
+  const { chats } = state
+  const sessionId = randomUUID(), file = path.join(home, sessionId + '.jsonl')
+  t.after(() => { state.chats = chats; sent.length = 0; codexFiles.delete(sessionId); clearIndefinite(sessionId) })
+  const panel = startPanel()
+  codexFiles.set(sessionId, file)
+  saveProfile(sessionId, { plugins: {}, skills: {}, indefinite: 1000 })
+  const poll = async (at: number, message: string) => {
+    fs.writeFileSync(file, JSON.stringify({ timestamp: new Date(at).toISOString(), type: 'event_msg', payload: { type: 'user_message', message } }))
+    state.chats = [{ sessionId, ai: 'codex', cwd: home, status: 'idle', live: true, updatedAt: at }] as never
+    await panel.refreshChats()
+    await new Promise(r => setTimeout(r, 200))
+  }
+  await poll(2000, 'explain the turn loop')
+  assert.ok(savedProfile(sessionId)?.indefinite)
+  await poll(3000, 'stop the goal loop')
+  assert.equal(savedProfile(sessionId)?.indefinite, undefined)
+})
+
+test('Run returns the start failure and frees its to-do claim', async t => {
+  const { changeTodo, addTodo } = require('../src/hub/todo') as typeof import('../src/hub/todo')
+  const folder = path.join(home, 'no-cli')
+  fs.mkdirSync(folder)
+  Object.assign(state, { projects: [{ path: folder, name: 'Example' }], chats: [], progress: [], todos: {} })
+  await changeTodo(folder, d => addTodo(d, 'Explain the parser', Date.now(), 'failed'))
+  codexBin = undefined
+  t.after(() => { codexBin = 'codex' })
+  const answer = await handleHubMessage({ type: 'hub-todo-run', path: folder, ids: ['failed'], ai: 'codex', auto: false })
+  assert.match(String(answer), /codex is not on PATH/)
+  assert.equal((state as unknown as { todos: Record<string, { todo: { chat?: string }[] }> }).todos[folder].todo[0].chat, undefined)
+})

@@ -4,7 +4,8 @@
 import type { EngineInterface, Register } from 'claude-code'
 import { budgetDenial, fullRun, heavy, loadHold, memoryHold, pausedDenial, readCompany, startsToday } from './company'
 import { askHome, count, midTurnNote, ownerOf, poll, postLive, readNote, settle, start } from './feed'
-import { ASK, ASK_RULE, EDITS, FRESH, KEEP, KEPT_TOOLS, OWN, RECALL, RESULTS_KEPT, afterTool, asksApproval, checkFresh, errorEntry, freshStart, keepError, handedOff, handoff, heldBack, notePlan, noteTasks, restoreFeed, saveFeed, stagesRule, unanswered, wrapUp } from './handoff'
+import { ASK, ASK_RULE, EDITS, FRESH, KEEP, KEPT_TOOLS, OWN, RECALL, RESULTS_KEPT, afterTool, approvalAnswer, asksApproval, checkFresh, errorEntry, freshStart, keepError, handedOff, handoff, heldBack, notePlan, noteTasks, reopen, restoreFeed, saveFeed, stagesRule, unanswered, wrapUp } from './handoff'
+import { STOPPED, cuttable, holdNotice, noteCutShell, scriptsGone, unhalt } from './halt'
 import { POLL_MS, cwdOf, homeDir, norm, post } from './hub'
 import { carryGoal, indefiniteAsk, indefiniteDenial, indefiniteStop, noteCut, noteWrap, retryCut, saysStop } from './indefinite'
 import { cutAgain, fiveHour, heldNow, holdTick, noteActive, takeResume } from './limits'
@@ -70,6 +71,8 @@ export const register: Register = on => {
       inputSchema: { type: 'object', properties: { query: { type: 'string' }, scope: { type: 'string', enum: ['all', 'research'] } }, required: ['query'] },
     })
     $.clock.every(POLL_MS, () => {
+      // A working chat hears a Stop at once.
+      if (feed.turn) st.quietTicks = 0
       const work = timerWork(++st.quietTicks, Boolean(held.hold))
       if (work.poll) void poll($).then(delivered => { if (delivered) st.quietTicks = 0 }).catch(() => undefined)
       if (work.hold) void holdTick($).catch(() => undefined)
@@ -105,6 +108,13 @@ export const register: Register = on => {
   })
 
   on('prompt.submit', async ($, e, next) => {
+    const notice = e.origin?.kind === 'task-notification' || e.text.startsWith('<task-notification>')
+    if (notice && (await holdNotice($, e.text))) { shellsDone(e.text); return { drop: 'the chat is stopped, so this waits for your next message' } }
+    if (e.command || !e.text.trim()) st.bare = true
+    await restoreFeed($).catch(() => undefined)
+    // Typed over a running turn, it waits; that turn's end or the next start passes the notices on.
+    const kept = feed.turn ? [] : await unhalt($)
+    if (kept.length) e = { ...e, context: [...(e.context ?? []), ...kept] }
     // An agent's or a mod's text may quote a stop, so only a person's is read clause by clause.
     const typed = !e.command && (e.origin?.kind === 'composer' || e.origin?.kind === 'bridge')
     await noteWrap($, typed && saysStop(e.text) ? 'stop' : e.text).catch(() => undefined)
@@ -115,7 +125,7 @@ export const register: Register = on => {
     shellsDone(e.text)
     await noteActive($)
     // Notifications and this mod's own wrap-up are no requests of the user's.
-    if (e.isMeta || e.command || e.origin?.kind === 'task-notification' || e.text.startsWith(OWN) || e.text.startsWith('<task-notification>')) return next(e)
+    if (e.isMeta || e.command || notice || e.text.startsWith(OWN)) return next(e)
     st.spin = { at: 0, n: 0, rests: 0 }
     await restoreFeed($).catch(() => undefined)
     feed.nudge = undefined
@@ -147,6 +157,7 @@ export const register: Register = on => {
   // A resumed agent is no new start, and its model is fixed.
   on('agent.spawn', async ($, e, next) => {
     st.quietTicks = 0
+    await reopen($).catch(() => undefined)
     if (e.resume) return next(e)
     const held = (await heldBack($)) ?? (await memoryHold($))
     if (held) return { deny: held }
@@ -181,9 +192,14 @@ export const register: Register = on => {
 
   on('tool.call', async ($, e, next) => {
     const tool = String(e.tool)
+    await restoreFeed($).catch(() => undefined)
+    const script = String(e.tool_use_id ?? '').startsWith('repl_') && !(e as { agentId?: string }).agentId
+    // halt's own TaskStop comes through here too, and a pause must not keep the subagents of a stopped chat alive.
+    const ours = st.halting && tool === 'TaskStop'
+    if (feed.halted && !ours) return { deny: STOPPED }
     await noteActive($)
     const c = await readCompany($).catch(() => company)
-    const held = (await heldNow($).catch(() => undefined)) ?? pausedDenial(tool, c.paused)
+    const held = ours ? undefined : (await heldNow($).catch(() => undefined)) ?? pausedDenial(tool, c.paused)
     if (held) return { deny: held }
     const noAsk = await indefiniteDenial($, tool).catch(() => undefined)
     if (noAsk) return { deny: noAsk }
@@ -205,15 +221,24 @@ export const register: Register = on => {
     if (tool.startsWith('mcp__')) await count($, ownerOf(tool)).catch(() => undefined)
     await restoreFeed($).catch(() => undefined)
     const asks = tool === 'AskUserQuestion' && !(e as { agentId?: string }).agentId
+    if (script && st.clearing && !(await scriptsGone($, next.signal))) return { deny: STOPPED }
+    // The wait for a free computer above may have outlasted a Stop.
+    if (feed.halted && !ours) return { deny: STOPPED }
     // Saved before the wait: the question can stay open for 2 h, past a turn end or a reload.
     if (asks) { feed.approval = asksApproval((e as { questions?: unknown }).questions); await saveFeed($).catch(() => undefined) }
-    const ran = await next(e)
-    if (asks && !unanswered(ran)) { feed.approval = false; await saveFeed($).catch(() => undefined) }
+    const ran = await (script ? cuttable(next(e)) : next(e))
+    if (asks && !unanswered(ran)) {
+      feed.approval = false
+      const answer = approvalAnswer(ran.result)
+      if (answer !== undefined) feed.approved = answer === 'Approve'
+      await saveFeed($).catch(() => undefined)
+    }
     if (ran.deny === undefined) {
       // Only an edit that ran: a denied one would read as this chat editing a file it never wrote.
       if (EDITS.has(tool) && typeof file === 'string') feed.file = norm(file)
       const agentId = (e as { agentId?: string }).agentId
       const run = agentId ? live.get(agentId) : undefined
+      if (EDITS.has(tool) && !agentId) await reopen($).catch(() => undefined)
       if (EDITS.has(tool) && typeof file === 'string' && run) {
         const f = norm(file)
         // appended until any edit rewrites it
@@ -222,6 +247,7 @@ export const register: Register = on => {
       }
       noteTasks(tool, e as Record<string, unknown>, ran.result)
       noteShell(tool, e as Record<string, unknown>, ran.result, ran.text ?? '')
+      noteCutShell(ran.result)
     }
     if (ran.isError && ran.text) feed.errors = keepError(feed.errors, errorEntry(tool, ran.text))
     if (KEPT_TOOLS.has(tool) || (tool === 'Bash' && (e as { run_in_background?: unknown }).run_in_background === true) || ran.isError) await saveFeed($).catch(() => undefined)
@@ -243,9 +269,23 @@ export const register: Register = on => {
     return next({ ...e, instructions: [e.instructions, `${KEEP}\n\n${handoff.note}`].filter(Boolean).join('\n\n') })
   })
 
+  on('turn.start', async ($, e, next) => {
+    await restoreFeed($).catch(() => undefined)
+    // The end of a Code Mode script starts a turn with no prompt; in a stopped chat it is the script halt ended.
+    if (!e.agentId && feed.halted && !e.text && !st.bare) await $.turn.abort({ turnId: e.turnId }).catch(() => undefined)
+    else if (!e.agentId) {
+      st.notes.push(...(await unhalt($)))
+      feed.turn = e.turnId
+      st.bare = false
+      void saveFeed($).catch(() => undefined)
+    }
+    return next(e)
+  })
+
   on('turn.complete', async ($, e, next) => {
     const done = await next(e)
-    if (!e.agentId) await noteActive($)
+    if (!e.agentId) { feed.turn = undefined; void saveFeed($).catch(() => undefined) }
+    if (!e.agentId && !feed.halted) await noteActive($)
     if (e.agentId) {
       // A subagent's report, one line; its whole transcript stays on disk.
       const line = redact(e.answer.split('\n').find(l => l.trim()) ?? '').trim().slice(0, 160)
@@ -253,7 +293,7 @@ export const register: Register = on => {
       if (live.get(e.agentId)?.role.endsWith('-codex') && LIMIT_TEXT.test(e.answer)) st.codexLimitAt = await $.clock.now()
       if (company.smart) await endRun($, e.agentId, e.answer).catch(() => undefined)
       live.delete(e.agentId)
-    } else if (e.reason === 'answer') {
+    } else if (e.reason === 'answer' && !feed.halted) {
       st.lastAnswer = e.answer
       await checkFresh($).catch(() => undefined)
       await settle($, e.answer).catch(() => undefined)
@@ -262,6 +302,7 @@ export const register: Register = on => {
   })
 
   on('classic.Stop', async ($, e, next) => {
+    if (feed.halted) return next(e)
     const block = await indefiniteStop($, (e as { last_assistant_message?: string }).last_assistant_message ?? st.lastAnswer)
     return block ? { block } : next(e)
   }).catch(($, e, next) => next(e))

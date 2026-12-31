@@ -5,6 +5,7 @@ import { useFlash } from '@/hooks/use-flash'
 import type { ArchivedChat, ChatRow, HubState, TodoItem, TodoList, TodoOpts, WindowInfo } from '@/lib/hub-types'
 import type { HubCommand } from '@/lib/vscode-bridge'
 import type { Upload } from '@/lib/attach'
+import { saysItself } from '@/lib/said'
 import { runLanded } from '@/lib/todo'
 import { liveSnoozes, snoozeTo, snoozed } from '@/lib/todo-layout'
 import { holdsItem, titleOf } from '@/lib/todo-view'
@@ -33,6 +34,10 @@ export function useTodoOps({ todos, chats, archive = [], windows, starting, send
   const [said, say] = useFlash('', 3000)
   const [open, setOpen] = useState<string[]>([])
   const [editing, setEditing] = useState<string | null>(null)
+  useEffect(() => {
+    if (!editing || Object.values(todos).some(l => l.todo.some(t => t.id === editing))) return
+    say('That item went off the list. Put it back, and Edit still has your text.'); setEditing(null)
+  }, [todos, editing])
   const [wait, setWait] = useState<Wait | null>(null)
   const [snoozes, setSnoozes] = useState<Record<string, number>>({})
   useEffect(() => setSnoozes(readSnoozes()), [])
@@ -136,7 +141,7 @@ export function useTodoOps({ todos, chats, archive = [], windows, starting, send
     if ((todos[folder]?.todo ?? []).some(x => !hidden.has(x.id) && same(x.body ?? x.text, t))) { say('Already on the list.'); return 'dup' }
     const start = startOf(w), top = asShown(listOf(folder), Date.now())
     if (w.kind === 'next' && top.due.length) sendOrder(folder, top.todo.map(x => x.id), top.due)
-    send({ type: 'hub-todo-add', path: folder, text: t, ...(opts ? { opts } : {}), ...(start ? { when: start } : {}), ...(w.kind === 'next' ? { next: true as const } : {}) })
+    send(saysItself({ type: 'hub-todo-add', path: folder, text: t, ...(opts ? { opts } : {}), ...(start ? { when: start } : {}), ...(w.kind === 'next' ? { next: true as const } : {}) }))
     return 'ok'
   }
   const jump = (id: string) => {
@@ -146,7 +151,8 @@ export function useTodoOps({ todos, chats, archive = [], windows, starting, send
   const setPilot = (folder: string, c: { on?: boolean; paused?: boolean; smart?: boolean }) => send({ type: 'hub-todo-pilot', path: folder, ...c })
   /** How many of the project's items run at once, 1 to 4. */
   const setMax = (folder: string, max: number) => send({ type: 'hub-todo-pilot', path: folder, max })
-  const sort = (folder: string) => send({ type: 'hub-todo-sort', path: folder })
+  const organize = (folder: string) => send({ type: 'hub-todo-organize', path: folder })
+  const unorganize = (folder: string, id: string) => { send({ type: 'hub-todo-organize-undo', path: folder, id }) }
   function sendOrder(folder: string, ids: string[], free: string[] = []) {
     if (free.length) send({ type: 'hub-todo-when', path: folder, ids: free, when: null })
     send({ type: 'hub-todo-move', path: folder, ids })
@@ -173,6 +179,6 @@ export function useTodoOps({ todos, chats, archive = [], windows, starting, send
     say(w.kind === 'next' ? 'On top of the queue.' : w.kind === 'queue' ? 'Back in the queue.' : `${words[0].toUpperCase()}${words.slice(1)}.`)
   }
 
-  return { ...ctx, todos, chats, archive, windows, said, say, open, toggle, editing, setEditing, save, busy, hidden, toast, undoable, undoAll, live, run, approve, accept, decline, finish, snooze, wake, isSnoozed, snoozedCount: Object.keys(snoozes).length, restore, add, jump, setPilot, setMax, setWhen, ahead, order, sort, unsort, send }
+  return { ...ctx, todos, chats, archive, windows, said, say, open, toggle, editing, setEditing, save, busy, hidden, toast, undoable, undoAll, live, run, approve, accept, decline, finish, snooze, wake, isSnoozed, snoozedCount: Object.keys(snoozes).length, restore, add, jump, setPilot, setMax, setWhen, ahead, order, unsort, organize, unorganize, send }
 }
 export type Ops = ReturnType<typeof useTodoOps>

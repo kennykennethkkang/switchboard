@@ -7,8 +7,10 @@ import { runTargets, type Pilot } from '@/lib/todo'
 import { rowsOf, type Row } from '@/lib/todo-layout'
 import { titleOf } from '@/lib/todo-view'
 import { whenOf } from '@/lib/plan-when'
-import { asShown, dropAt, dropWords, lineOf, moveIds, nth, sortLine, stepIds, together, type Drop, type Stop, type Zone } from '@/lib/plan-line'
+import { asShown, dropAt, dropWords, keptLine, keptNote, lineOf, moveIds, nth, sortLine, stepIds, together, type Drop, type Stop, type Zone } from '@/lib/plan-line'
 import { baseName } from '@/lib/path'
+import { organizes } from '../../../extension/src/hub/organize'
+import { KeptFold } from './plan-kept'
 import { Seg } from './page-kit'
 import { ItemRow } from './todo-rows'
 import { refocus, type Ops } from './todo-ops'
@@ -38,7 +40,7 @@ export function PlanLine({ folder, list: saved, pilot, ops }: { folder: string; 
   const now = Date.now(), ahead = ops.ahead[folder]?.todo, todo = asShown(ahead ?? saved.todo, now).todo
   const list = { ...saved, todo, ...(ahead ? { plan: undefined } : {}) }
   const line = lineOf(list, rowsOf(list, ops.live, now, () => false).open.filter(r => !ops.hidden.has(r.t.id)), now)
-  const max = Math.min(4, Math.max(1, list.pilot?.max ?? 1)), joined = together(line, max), name = baseName(folder), uid = useId(), smart = !!list.pilot?.smart, sorted = sortLine(list.sort, ahead ?? saved.todo, now), targets = runTargets(ops.chats, folder)
+  const max = Math.min(4, Math.max(1, list.pilot?.max ?? 1)), joined = together(line, max), name = baseName(folder), uid = useId(), smart = organizes(list.pilot), sorted = sortLine(list.sort, ahead ?? saved.todo, now), busy = !!(list.keep?.busy || list.sort?.busy), kept = keptLine(list.keep, now), targets = runTargets(ops.chats, folder)
 
   const root = useRef<HTMLDivElement>(null), ghost = useRef<HTMLDivElement>(null)
   const press = useRef<{ id: string; x: number; y: number; px: number; py: number } | null>(null)
@@ -142,7 +144,7 @@ export function PlanLine({ folder, list: saved, pilot, ops }: { folder: string; 
         const q = `[data-moves="${t.id}"] `
         requestAnimationFrame(() => (document.querySelector<HTMLElement>(`${q}[data-dir="${dir}"]:not(:disabled)`) ?? document.querySelector<HTMLElement>(`${q}button:not(:disabled)`))?.focus())
       }}><Up down={dir > 0} /></button>
-    return <ItemRow key={t.id} folder={folder} row={r} ops={ops} next={queued && c.n === 1} note={zone === 'next' ? list.sort?.why[t.id] : undefined} targets={targets} onTop={queued && c.n! > 1 ? () => land(t, { k: 'order', at: 0 }) : undefined}
+    return <ItemRow key={t.id} folder={folder} row={r} ops={ops} next={queued && c.n === 1} note={keptNote(list, t.id) ?? (zone === 'next' ? list.sort?.why[t.id] : undefined)} targets={targets} onTop={queued && c.n! > 1 ? () => { land(t, { k: 'order', at: 0 }); refocus(`[data-item="${t.id}"] .tdx-title`) } : undefined}
       drag={{
         grip: <>
           <span className="pln-node" aria-hidden>{queued && c.n}</span>
@@ -165,6 +167,9 @@ export function PlanLine({ folder, list: saved, pilot, ops }: { folder: string; 
     {rows(zone) || (empty && <p className="pln-none">{empty}</p>)}
   </div>
 
+  const back = sorted?.back
+  const orderUndo = back && <button type="button" className="hub-btn sm" aria-label="Undo the new order" onClick={() => ops.unsort(folder, back)}>Undo</button>
+
   return <div ref={root} className="pln" role="group" aria-label={`${name}: plan`} data-proj={name} data-sec="queue" data-off={!pilot.on || pilot.paused || undefined} data-dragging={dragging || undefined}
     onPointerDown={down} onPointerMove={move} onPointerUp={drop} onPointerCancel={stop}>
     <div className="pln-head">
@@ -175,12 +180,13 @@ export function PlanLine({ folder, list: saved, pilot, ops }: { folder: string; 
         {pilot.on && <button type="button" className="hub-btn sm" aria-pressed={pilot.paused} onClick={() => ops.setPilot(folder, { paused: !pilot.paused })}>{pilot.paused ? 'Resume' : 'Pause'}</button>}
       </span>
       <span className="tdx-pilot">
-        <button type="button" role="switch" className="hub-switch pln-smart" aria-checked={smart} aria-describedby={`${uid}-s`} onClick={() => { ops.setPilot(folder, { smart: !smart }); if (!smart) ops.sort(folder) }}><span aria-hidden />Smart order</button>
-        {!smart && line.next.length > 1 && <button type="button" className="hub-btn sm" aria-disabled={list.sort?.busy} onClick={() => list.sort?.busy || ops.sort(folder)}>Sort once</button>}
+        <button type="button" role="switch" className="hub-switch pln-smart" aria-checked={smart} aria-describedby={`${uid}-s`} onClick={() => { ops.setPilot(folder, { smart: !smart }); if (!smart) ops.organize(folder) }}><span aria-hidden />Auto organize</button>
+        <button type="button" className="hub-btn sm" aria-disabled={busy} aria-busy={busy} onClick={() => busy || ops.organize(folder)}>{busy ? 'Organizing...' : 'Organize now'}</button>
       </span>
-      <p className={!sorted && (smart || line.next.length > 1) ? 'pln-hint' : 'pln-sr'} id={`${uid}-s`}>Claude puts the queue in order and learns from your moves.</p>
-      {sorted && <p className="pln-sorted" role="status">{sorted.text}{sorted.back && <button type="button" className="hub-link" onClick={() => ops.unsort(folder, sorted.back!)}>Undo</button>}</p>}
+      <p className={kept || sorted ? 'pln-sr' : 'pln-hint'} id={`${uid}-s`}>Claude sorts the queue, takes off what is done and adds what is missing.</p>
+      {!kept && sorted && <p className="pln-sorted" role="status">{sorted.text}{orderUndo}</p>}
     </div>
+    <KeptFold folder={folder} list={list} ops={ops} order={orderUndo} />
     <div className="pln-track">
       {sec('now', undefined, 'Nothing is running.')}
       {sec('next', !pilot.on ? 'Auto-run is off, so press Start on one' : pilot.hold?.text ?? (joined ? `The first ${joined} start together` : undefined),
@@ -188,8 +194,7 @@ export function PlanLine({ folder, list: saved, pilot, ops }: { folder: string; 
       {line.later.length > 0 && sec('later')}
     </div>
     {line.held.length > 0 && sec('held')}
-    <div className="pln-tray" data-empty={!line.tray.length || undefined} data-over={drag?.d?.k === 'park' || undefined}>{sec('tray', undefined, 'Drag a row here to keep it out of the queue.')}</div>
-    {drag && <>
+    <div className="pln-tray" data-empty={!line.tray.length || undefined} data-over={drag?.d?.k === 'park' || undefined}>{sec('tray', undefined, 'Drag a row here to keep it out of the queue.')}</div>    {drag && <>
       {drag.mark !== undefined && <div className="pln-mark" data-set={drag.d?.k === 'after' || undefined} style={{ top: drag.mark }} aria-hidden />}
       <div ref={ghost} className="pln-ghost" aria-hidden><b>{titleOf(todo.find(t => t.id === drag.id) ?? { text: '' })}</b><span data-no={!drag.d || undefined}>{dropWords(line, todo, drag.id, drag.d, now)}</span></div>
     </>}

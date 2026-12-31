@@ -61,10 +61,10 @@ async function prepare(from: string): Promise<string | undefined> {
     if (Number(/^num_ctx\s+(\d+)/m.exec(has.parameters ?? '')?.[1]) !== CONTEXT) {
       // Ollama can pull a missing source during create.
       const source = await post('/api/show', { model: from })
-      if (!source.ok) return 'Ollama could not find ' + from
+      if (!source.ok) return 'Ollama could not find ' + from + '. Download it in Settings, Local models'
       if ((await source.json() as Show).remote_host) return away
       const made = await post('/api/create', { model, from, parameters: { num_ctx: CONTEXT }, stream: false })
-      if (!made.ok) return 'Ollama could not create ' + model
+      if (!made.ok) return 'Ollama could not create ' + model + '. Update Ollama or free some disk space, then try again'
       const now = await post('/api/show', { model })
       if (!now.ok) return 'Ollama could not check ' + model
       if ((await now.json() as Show).remote_host) return away

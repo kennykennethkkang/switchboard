@@ -15,6 +15,7 @@ import { canReply } from '@/lib/reply-ask'
 import { hubCounts } from '@/lib/now'
 import { PLACES, PLATE, buildCourt, markSpot, courtSummary, plainWord, YARD_TAG_CAP, forcedSpot, freeSpot, type Box as Box4, chatOf, courtEvents, fitCourt, lod, type Court, type CourtNode, type CourtState } from '@/lib/court-map'
 import { askChoice } from '@/lib/ask'
+import { saysItself } from '@/lib/said'
 import { optionSmart, smartMarkText } from '@/lib/smart'
 import { END_S, THAW_S, arrivals, heldChats, nextPause, pauseLine, ropeAwake, ropesBusy, ropesOf, endedRopes, thawAt, type PauseFx, type Rope, type Thaw } from '@/lib/board-fx'
 import { BASKET, CARP, pixCanvas } from '@/lib/sprites/carp'
@@ -1155,7 +1156,7 @@ function rowAct(kind: CourtNode['kind'], i: Item, hub: HubState, send: Send) {
 function ReplyBox({ to, send, label = 'Message this chat' }: { to: { sessionId: string; note?: string }; send: Send; label?: string }) {
   const [text, setText] = useState(''), [said, setSaid] = useState('')
   if (to.note) return <p className="bp-sub">{to.note}</p>
-  const go = () => { const t = text.trim(); if (!t) return; send({ type: 'hub-send', sessionId: to.sessionId, text: t }); setText(''); setSaid(t) }
+  const go = () => { const t = text.trim(); if (!t) return; send(saysItself({ type: 'hub-send', sessionId: to.sessionId, text: t })); setText(''); setSaid(t) }
   return <div className="bp-form">
     <textarea className="bp-text" rows={3} aria-label={label} placeholder={label} value={text}
       onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); go() } }} />
@@ -1541,7 +1542,7 @@ export function BoardView({ hub, isDemo, send: sendHub, onClose, onNew, onTodo, 
   const open = (id: string, close?: boolean) => { zoomed.current = !!close; setPicked(id); requestAnimationFrame(() => st.current.show(id, close)) }
   // Closing a card that zoomed in puts the board back to the fit view.
   const unpick = () => { setPicked(undefined); if (zoomed.current) { zoomed.current = false; st.current.refit() } }
-  const answer = (sessionId: string, ask: Ask, choice: Choice, said: string) => { send({ type: 'hub-answer', sessionId, askId: ask.id, choice }); setSent(m => ({ ...m, [ask.id]: said })) }
+  const answer = (sessionId: string, ask: Ask, choice: Choice, said: string) => { send(saysItself({ type: 'hub-answer', sessionId, askId: ask.id, choice })); setSent(m => ({ ...m, [ask.id]: said })) }
   const desks = court.nodes.filter(n => n.kind === 'desk'), yards = court.nodes.filter(n => n.kind === 'courtyard')
   // Header counts chats, the same unit as its chats total.
   const shared = hubCounts(hub)

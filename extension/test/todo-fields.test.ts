@@ -9,6 +9,7 @@ import * as os from 'os'
 import * as path from 'path'
 import { execFileSync } from 'child_process'
 import { addTodo, afterEnd, afterFinish, autoStartPlan, acceptSuggestion, changelogFiles, claimItems, clearGone, commitCovered, dropped, editTodo, emptyDoc, filterAsk, finishItem, laterOnly, laterPrompt, laterTitled, mergeDocs, parseDoc, parseTitled, readDoc, restoreTicked, shippedSince, storeFor, todoFinished, toolStep, upcoming } from '../src/hub/todo'
+import { hub } from '../src/hub/hub-service'
 import type { ChatProgress, TodoDoc, TodoItem } from '../src/hub/types'
 
 const HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-home-'))
@@ -153,6 +154,36 @@ describe('stale suggestions', () => {
   it('an item with no source closes nothing', () => {
     const d = doc({ todo: [item('a', { text: 'Release the Tailscale phone fix' })], suggested: [sug('f0', 'Tailscale viewing is broken on phone', 'c83')] })
     assert.equal(finishItem(d, 'a', undefined, 100).suggested?.length, 1)
+  })
+
+  it('neither check names what a chat on a local model left', async () => {
+    const was = hub.get()
+    try {
+      hub.set({ archive: [{ sessionId: 'mac', ai: 'codex', nemotron: 'local:nemotron-3.5-bolt:e2b', cwd: '/p', project: 'p' }] as never })
+      const file = path.join(HOME, 'local-left.json')
+      fs.writeFileSync(file, JSON.stringify(doc({ todo: [item('t1', { text: 'Fix the harvest numbers', from: 'mac' }), item('t2', { text: 'Fix the toolbar' })], suggested: [sug('s1', 'Move the cellar plan', 'mac')] })))
+      let asked = ''
+      const ask = async (q: string) => { asked += q; return 'none' }
+      await commitCovered({ file }, { sha: 'abc1234', message: 'Fix the toolbar' }, ask, 5)
+      await todoFinished({ file }, { sessionId: 'c9', cwd: '/p', state: 'done', roles: [], tasks: [], startedAt: 0, at: 0, report: { done: ['Fix the toolbar'], left: [] } } as never, ask)
+      assert.equal(asked.match(/Fix the toolbar/g)!.length, 4)
+      assert.doesNotMatch(asked, /harvest|cellar/)
+    } finally { hub.set({ archive: was.archive }) }
+  })
+
+  it('the commit check knows a closed local chat from the History file', async () => {
+    const was = hub.get(), history = path.join(HOME, '.claude', 'switchboard', 'archive.json')
+    try {
+      hub.set({ chats: [], archive: [], starred: [] })
+      fs.mkdirSync(path.dirname(history), { recursive: true })
+      fs.writeFileSync(history, JSON.stringify([{ sessionId: 'mac', name: 'Farm', origin: 'mac', version: 1, cwd: '/p', archivedAt: 1, ai: 'codex', nemotron: 'local:nemotron-3.5-bolt:e2b' }]))
+      const file = path.join(HOME, 'local-closed.json')
+      fs.writeFileSync(file, JSON.stringify(doc({ todo: [item('t1', { text: 'Fix the harvest numbers', from: 'mac' }), item('t2', { text: 'Fix the toolbar' })] })))
+      let asked = ''
+      await commitCovered({ file }, { sha: 'abc1234', message: 'Fix the toolbar' }, async q => { asked = q; return 'none' }, 5)
+      assert.match(asked, /t2: Fix the toolbar/)
+      assert.doesNotMatch(asked, /harvest/)
+    } finally { fs.rmSync(history, { force: true }); hub.set({ chats: was.chats, archive: was.archive, starred: was.starred }) }
   })
 
   it('a commit message ticks the suggestions and items the model says it covers, with the commit as proof', async () => {

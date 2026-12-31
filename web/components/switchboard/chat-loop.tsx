@@ -1,7 +1,7 @@
 'use client'
 
 // A chat's loop (Turn, Goal, Autopilot, Timer, Proactive), its time and cost line, and Refine now, under its title.
-import { useEffect, useId, useState, type PointerEvent } from 'react'
+import { useEffect, useId, useRef, useState, type PointerEvent } from 'react'
 import type { ChatProfile, ChatRow } from '@/lib/hub-types'
 import { projectName, splitVersion } from '@/lib/archive'
 import { vscodeBridge, type HubCommand } from '@/lib/vscode-bridge'
@@ -45,19 +45,25 @@ export const runFor = (v: string) => (v ? { hours: Number(v) } : {})
 export const PROACTIVE_NOTE = "Made with /schedule in a new Claude chat. It runs in Anthropic's cloud, hourly at most or on GitHub events, and uses your plan."
 
 /** The Turn / Goal / Autopilot / Timer / Proactive buttons (Auto first with auto); hover or keyboard focus shows the mode's card. */
-export function LoopSeg<M extends LoopChoice>({ value, onPick, label: name, only, auto }: { value: M; onPick: (m: M) => void; label: string; only?: LoopMode[]; auto?: boolean }) {
+export function LoopSeg<M extends LoopChoice>({ value, on, onPick, label: name, only, auto }: { value: M; /** The loop that runs now, while another one's form is open. */ on?: LoopMode; onPick: (m: M) => void; label: string; only?: LoopMode[]; auto?: boolean }) {
   const [tip, setTip] = useState<LoopChoice>()
   useEscape(!!tip, () => setTip(undefined))
   const id = useId()
   const list = [...(auto ? [AUTO] : []), ...MODES.filter(([m]) => !only || only.includes(m))]
   const shown = tip && list.find(([m]) => m === tip)
-  const mouse = (m?: LoopChoice) => (e: PointerEvent) => { if (e.pointerType === 'mouse') setTip(m) }
+  // A pick changes the form's height, so its button can slide back under a still mouse: no card for it until another is pointed at.
+  const picked = useRef<LoopChoice>(undefined)
+  const mouse = (m?: LoopChoice) => (e: PointerEvent) => {
+    if (e.pointerType !== 'mouse') return
+    if (m && m !== picked.current) picked.current = undefined
+    setTip(m && m === picked.current ? undefined : m)
+  }
   return (
     <span className="hub-tip-at" style={{ width: 'fit-content' }} onPointerLeave={mouse(undefined)}>
       <span style={{ ...label, display: 'block' }}>{name}</span>
       <div role="group" aria-label={name} className="cv-seg">
-        {list.map(([m, text]) => <button key={m} type="button" title={`${text}: ${LOOP_INFO[m].use}`} aria-pressed={value === m} aria-describedby={tip === m ? id : undefined} onClick={() => { setTip(undefined); onPick(m as M) }}
-          onPointerEnter={mouse(m)} onFocus={e => { if (e.currentTarget.matches(':focus-visible')) setTip(m) }} onBlur={() => setTip(undefined)}>{text}</button>)}
+        {list.map(([m, text]) => <button key={m} type="button" title={`${text}: ${LOOP_INFO[m].use}`} aria-pressed={value === m} aria-describedby={tip === m ? id : undefined} onClick={() => { setTip(undefined); picked.current = m; onPick(m as M) }} data-on={on === m || undefined}
+          onPointerEnter={mouse(m)} onFocus={e => { if (e.currentTarget.matches(':focus-visible')) setTip(m) }} onBlur={() => setTip(undefined)}>{text}{on === m && <span className="sr-only"> (on now)</span>}</button>)}
       </div>
       {shown && <div id={id} role="tooltip" className="hub-tip" style={{ width: 'min(360px, calc(100vw - 32px))' }}>
         <div style={{ display: 'grid', gap: 6, padding: 12, borderRadius: 10, fontSize: 13, color: 'var(--hub-body)', background: 'var(--hub-elev)', border: '1px solid var(--hub-hair-strong)', boxShadow: 'var(--hub-shadow-pop)' }}>
@@ -139,20 +145,28 @@ export function ChatLoop({ chat, profile, branch, send }: { chat: ChatRow; profi
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState(() => budgetForm(chat.budget))
   const line = budgetLine(chat), fill = budgetFill(chat)
+  // A start puts a strip and a report above this card, which would push it off a phone's screen.
+  const box = useRef<HTMLDivElement>(null), started = useRef(false)
+  useEffect(() => {
+    if (!started.current || active === 'turn') return
+    started.current = false
+    box.current?.querySelector('.hub-loop-bar')?.scrollIntoView({ block: 'nearest' })
+  }, [active])
+  const start = (loop: Extract<HubCommand, { type: 'hub-loop' }>['loop']) => { started.current = loop.mode !== active; send({ type: 'hub-loop', sessionId: id, loop }) }
   const pick = (m: LoopMode) => { setView(m); setMade(false); if (m === 'turn' && active !== 'turn') send({ type: 'hub-loop', sessionId: id, loop: { mode: 'turn' } }) }
-  const goal = () => { send({ type: 'hub-loop', sessionId: id, loop: { mode: 'goal', ...(doneWhen.trim() ? { doneWhen: doneWhen.trim() } : {}) } }); setDoneWhen('') }
-  const timer = () => send({ type: 'hub-loop', sessionId: id, loop: { mode: 'timer', everyMin: Number(every) as Every, ...(prompt.trim() ? { text: prompt.trim() } : {}) } })
-  const autopilot = () => send({ type: 'hub-loop', sessionId: id, loop: { mode: 'autopilot', ...runFor(hours) } })
+  const goal = () => { start({ mode: 'goal', ...(doneWhen.trim() ? { doneWhen: doneWhen.trim() } : {}) }); setDoneWhen('') }
+  const timer = () => start({ mode: 'timer', everyMin: Number(every) as Every, ...(prompt.trim() ? { text: prompt.trim() } : {}) })
+  const autopilot = () => start({ mode: 'autopilot', ...runFor(hours) })
   const routine = () => { if (!what.trim()) return; send({ type: 'hub-new-chat', path: chat.cwd, text: scheduleText(what), remote: false }); setWhat(''); setMade(true) }
   const save = () => { send({ type: 'hub-budget', sessionId: id, ...budgetMsg(form.hours, codex ? '' : form.usd, form.gate) }); setOpen(false) }
   return (
-    <div className="cp-budget" style={{ display: 'grid', gap: 8, minWidth: 0 }}>
+    <div ref={box} className="cp-budget" style={{ display: 'grid', gap: 8, minWidth: 0 }}>
       {(line || fill !== undefined) && <div style={{ display: 'grid', gap: 6 }}>
         {line && <span className="hub-num" style={{ fontSize: 13, color: 'var(--hub-body)' }} title="Time since the chat started and what it has cost">{line}</span>}
         {fill !== undefined && <TaskBar done={Math.round(fill * 100)} total={100} label="Progress toward the time or cost limit" height={3} />}
       </div>}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-        <LoopSeg value={view} onPick={pick} label="Loop" />
+        <LoopSeg value={view} on={active === 'turn' ? undefined : active} onPick={pick} label="Loop" />
         <button type="button" className="hub-btn" onClick={() => send({ type: 'hub-refine', sessionId: id })} title="Runs the aar skill on this chat now, then it carries on">Refine now</button>
       </div>
       <LoopBar chat={chat} profile={profile} branch={branch} send={send} />

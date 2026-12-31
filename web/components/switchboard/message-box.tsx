@@ -4,6 +4,7 @@ import type { ChatRow, DroppedPrompt } from '@/lib/hub-types'
 import type { HubCommand } from '@/lib/vscode-bridge'
 import { boxNote, dropOf, newestDrop, effortCommand, EFFORTS, OPTS_KEY, readOpts, sendFailure, sendKeywords, withKeywords, writeOpts, type ChatOpts, type Effort, type Keywords } from '@/lib/message-box'
 import { MAX_MESSAGE as MAX, withAttached, type Upload } from '@/lib/attach'
+import { saysItself } from '@/lib/said'
 import { readStore, writeStore } from '@/lib/store'
 import { AttachButton, AttachChips, dropStyle, useAttach, type Attached } from './attach'
 import { chip } from './tool-chips'
@@ -112,7 +113,7 @@ export function MessageBox({ chat, dropped, send, upload, problem, tools, tidy }
   // Its text is in the page's Not sent note, with Send again.
   const turnedDown = effortNewest ? undefined : dropOf(dropped, sent?.cmd, sent?.since)
   const pickEffort = (e: Effort) => {
-    const cmd = { type: 'hub-send', sessionId: chat.sessionId, text: effortCommand(e) } as const
+    const cmd = saysItself({ type: 'hub-send', sessionId: chat.sessionId, text: effortCommand(e) } as const)
     send(cmd)
     setEffortSent({ cmd, at: Date.now(), was: opts.effort ?? 'default', since: newestDrop(dropped) })
     keep({ effort: e, ultracode: opts.ultracode })
@@ -130,7 +131,7 @@ export function MessageBox({ chat, dropped, send, upload, problem, tools, tidy }
     if (!msg || note || files.busy || over > 0 || td.busy) return
     const tidied = await td.final(text)
     const out = message(tidied)
-    const cmd: HubCommand = { type: 'hub-send', sessionId: chat.sessionId, text: out.length > MAX ? msg : out }
+    const cmd: HubCommand = saysItself({ type: 'hub-send', sessionId: chat.sessionId, text: out.length > MAX ? msg : out })
     if (named) send({ type: 'hub-loop', sessionId: chat.sessionId, loop: named })
     send(cmd)
     const n = files.paths.length

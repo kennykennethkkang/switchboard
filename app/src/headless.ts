@@ -11,8 +11,9 @@ import { chatProject, claimTree } from '../../extension/src/hub/git'
 import { isNemotron } from '../../extension/src/hub/nemotron'
 import { AIS, readAis } from '../../extension/src/hub/ais'
 import { projectFolders } from '../../extension/src/hub/local'
-import { mergeProjects, projectName, shellQuote } from '../../extension/src/hub/projects'
+import { mergeProjects, newChatCommand, projectName, shellQuote, ultracodeFlags } from '../../extension/src/hub/projects'
 import { loadTodos, todoFolders } from '../../extension/src/hub/todo'
+import type { WebviewToExtensionMessage } from '../../extension/src/protocol'
 import { ensureHookScript } from '../../extension/src/discovery'
 
 const REPO_ROOTS = [path.join(os.homedir(), 'Documents', 'GitHub')]
@@ -31,21 +32,37 @@ export function chatSpawn(folder: string, command: string, tmux: string | undefi
   return { cmd: 'osascript', args: ['-e', `tell application "Terminal" to do script "${as(`cd ${shellQuote(folder, 'posix')} && ${command}`)}"`] }
 }
 
-type Run = (cmd: string, args: string[]) => void
-const runDetached: Run = (cmd, args) => { execFile(cmd, args, err => { if (err) console.log(`New chat failed: ${err.message}`) }) }
+type Start = Extract<WebviewToExtensionMessage, { type: 'hub-new-chat' }>
+type Run = (cmd: string, args: string[]) => void | Promise<void>
+const runDetached: Run = (cmd, args) => new Promise<void>((resolve, reject) => {
+  const child = execFile(cmd, args, err => err ? reject(new Error(`${cmd} failed (${err.code ?? 'launch error'})`)) : resolve())
+  // PowerShell stays open for the chat. tmux and osascript exit after launching it.
+  if (process.platform === 'win32') child.once('spawn', resolve)
+})
 
 /** hub-new-chat with no editor: true when started, else why not. */
-export function newChatHeadless(m: { path: string; text?: string; ai?: string; model?: string }, run: Run = runDetached, tmux = tmuxBin()): true | string {
+export function newChatHeadless(m: Omit<Start, 'type' | 'remote' | 'ai'> & { remote?: boolean; ai?: string }, run: Run = runDetached, tmux = tmuxBin()): true | string | Promise<true | string> {
+  if (!m.path || m.repo) return 'Open an editor window to create or clone a repo.'
+  // A single turn carries Smart select's learning record too.
+  const mode = m.loop?.mode ?? m.smartLoop?.final ?? m.smartLoop?.pick
+  const needs = mode && mode !== 'turn' ? 'a loop' : m.worktree ? 'a worktree' : m.branch ? 'a new branch'
+    : m.container ? 'a container' : m.waitOn?.length ? 'a wait for another chat' : m.group ? 'a group'
+    : m.workbench ? 'Workbench' : m.research ? 'research' : m.tools ? 'custom tools' : undefined
+  if (needs) return `Open an editor window to start a chat with ${needs}.`
   const folder = chatProject(m.path, hub.get().projects)
   if (!hub.get().projects.some(p => p.path === folder)) return `${folder} is not in the project list`
   const ai = m.ai ?? 'claude'
   if (ai === 'nemotron' || (ai === 'codex' && isNemotron(m.model))) return 'Open an editor window to start a Nemotron chat.'
   if (ai !== 'claude' && ai !== 'codex') return `Open an editor window to start a ${ai} chat.`
   const name = projectName(folder)
-  const command = AIS[ai].startCommand({ text: m.text, name }, process.platform === 'win32' ? 'powershell' : 'posix')
+  const shell = process.platform === 'win32' ? 'powershell' : 'posix'
+  const { text, model, effort, advisor, ultracode } = m
+  const command = ai === 'claude'
+    ? (shell === 'powershell' ? "$env:CLAUDE_CODE_ENABLE_TODO_TOOLS='1'; " : 'CLAUDE_CODE_ENABLE_TODO_TOOLS=1 ') + newChatCommand({ text, name, model, advisor, remote: m.remote ? name : undefined, ...ultracodeFlags({ effort, ultracode }) }, shell)
+    : AIS.codex.startCommand({ text, model, effort }, shell)
   const s = chatSpawn((folder === m.path ? undefined : claimTree(m.path)) ?? folder, command, tmux, `sb-${name.replace(/[^\w-]/g, '-')}-${Date.now().toString(36)}`)
-  run(s.cmd, s.args)
-  return true
+  const started = run(s.cmd, s.args)
+  return started instanceof Promise ? started.then(() => true as const, err => `Could not start the chat (${err.message})`) : true
 }
 
 /** Polls while no editor window is live; returns the stopper. */
@@ -60,10 +77,10 @@ export function startHeadless(workspace: string, editorLive: () => Promise<boole
   }
   hub.runner = async c => {
     if (c.type !== 'hub-new-chat') return 'Open an editor window with Switchboard for that.'
-    const m = c as unknown as { path: string; text?: string; ai?: string; model?: string }
+    const m = c as Start
     // Before the first scan lands, or a repo made since.
     const { projects } = hub.get()
-    if (!projects.some(p => p.path === chatProject(m.path, projects))) await refreshProjects()
+    if (m.path && !projects.some(p => p.path === chatProject(m.path, projects))) await refreshProjects()
     return newChatHeadless(m)
   }
   let busy = false

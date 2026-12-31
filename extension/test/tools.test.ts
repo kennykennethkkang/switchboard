@@ -28,7 +28,8 @@ const inv: Installed[] = [
   { kind: 'role', name: 'engineer', enabled: true },
 ]
 
-const LB = { skillListingBudgetFraction: 0.02 }
+const TASKS = { CLAUDE_CODE_ENABLE_TODO_TOOLS: '1' }
+const LB = { skillListingBudgetFraction: 0.02, env: TASKS }
 const BY = { ...LB, permissions: { defaultMode: 'bypassPermissions' }, skipDangerousModePermissionPrompt: true, enableAllProjectMcpServers: true }
 
 test('defaultProfile: every plugin on but the gated bundles, mods and archived skills left out', () => {
@@ -244,12 +245,12 @@ test('no remote on resume: with a profile its file, without one the switch inlin
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tools-'))
   const bare = '2f8fad5b-d9cb-469f-a165-70867728950e'
   chatSettings(bare, undefined, true, dir)
-  assert.equal(resumeSettingsArg(bare, dir, '', 'posix'), ` --settings '{"remoteControlAtStartup":false,"skillListingBudgetFraction":0.02,"permissions":{"defaultMode":"bypassPermissions"},"skipDangerousModePermissionPrompt":true,"enableAllProjectMcpServers":true}'`)
+  assert.equal(resumeSettingsArg(bare, dir, '', 'posix'), ` --settings '{"remoteControlAtStartup":false,"skillListingBudgetFraction":0.02,"env":{"CLAUDE_CODE_ENABLE_TODO_TOOLS":"1"},"permissions":{"defaultMode":"bypassPermissions"},"skipDangerousModePermissionPrompt":true,"enableAllProjectMcpServers":true}'`)
   const withTools = '3f8fad5b-d9cb-469f-a165-70867728950e'
   const file = chatSettings(withTools, { plugins: {}, skills: {} }, true, dir)!
   assert.equal(resumeSettingsArg(withTools, dir, '', 'posix'), ` --settings '${file}'`)
   assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).remoteControlAtStartup, false)
-  assert.equal(resumeSettingsArg('4f8fad5b-d9cb-469f-a165-70867728950e', dir, '', 'posix'), ` --settings '{"skillListingBudgetFraction":0.02,"permissions":{"defaultMode":"bypassPermissions"},"skipDangerousModePermissionPrompt":true,"enableAllProjectMcpServers":true}'`)
+  assert.equal(resumeSettingsArg('4f8fad5b-d9cb-469f-a165-70867728950e', dir, '', 'posix'), ` --settings '{"skillListingBudgetFraction":0.02,"env":{"CLAUDE_CODE_ENABLE_TODO_TOOLS":"1"},"permissions":{"defaultMode":"bypassPermissions"},"skipDangerousModePermissionPrompt":true,"enableAllProjectMcpServers":true}'`)
 })
 
 test('no remote follows a handoff to the fresh chat, with or without tools; a normal chat hands off as before', () => {
@@ -261,7 +262,7 @@ test('no remote follows a handoff to the fresh chat, with or without tools; a no
   assert.equal(a.off, true)
   assert.equal(isNoRemote(fresh, dir), true)
   assert.equal(JSON.parse(fs.readFileSync(a.settings!, 'utf8')).remoteControlAtStartup, false)
-  assert.deepEqual(handoffSettings(old, fresh2, undefined, dir), { settings: '{"remoteControlAtStartup":false,"skillListingBudgetFraction":0.02,"permissions":{"defaultMode":"bypassPermissions"},"skipDangerousModePermissionPrompt":true,"enableAllProjectMcpServers":true}', off: true })
+  assert.deepEqual(handoffSettings(old, fresh2, undefined, dir), { settings: '{"remoteControlAtStartup":false,"skillListingBudgetFraction":0.02,"env":{"CLAUDE_CODE_ENABLE_TODO_TOOLS":"1"},"permissions":{"defaultMode":"bypassPermissions"},"skipDangerousModePermissionPrompt":true,"enableAllProjectMcpServers":true}', off: true })
   const normal = '8f8fad5b-d9cb-469f-a165-70867728950e', next = '9f8fad5b-d9cb-469f-a165-70867728950e'
   const b = handoffSettings(normal, next, p, dir)
   assert.equal(b.off, false)
@@ -623,7 +624,7 @@ test('extras: built-ins start off and servers on, the settings file turns off wh
   const d = defaultProfile(extrasInv)
   assert.deepEqual(d.extras, { Artifact: false, Workflow: false, 'mcp:posthog': false, 'mcp:cloudflare': true, 'mcp:claude.ai Claude Docs': false })
   const s = profileSettings({ ...d, extras: { ...d.extras, 'mcp:posthog': false, 'mcp:claude.ai Claude Docs': false } }) as Record<string, any>
-  assert.deepEqual(s.env, { CLAUDE_CODE_DISABLE_ARTIFACT: '1' })
+  assert.deepEqual(s.env, { ...TASKS, CLAUDE_CODE_DISABLE_ARTIFACT: '1' })
   assert.deepEqual(s.permissions.deny, ['Workflow', 'mcp__claude_ai_Claude_Docs'])
   assert.ok(s.permissions.defaultMode)
   assert.deepEqual(s.deniedMcpServers, [{ serverName: 'posthog' }])
@@ -631,7 +632,7 @@ test('extras: built-ins start off and servers on, the settings file turns off wh
   assert.deepEqual([on.env.CLAUDE_CODE_DISABLE_ARTIFACT, on.permissions.deny, on.deniedMcpServers], ['0', ['mcp__claude_ai_Claude_Docs'], undefined])
   // A profile from before extras leaves every one of them alone.
   const old = profileSettings({ plugins: {}, skills: {} }) as Record<string, any>
-  assert.deepEqual([old.env, old.permissions.deny, old.deniedMcpServers], [undefined, undefined, undefined])
+  assert.deepEqual([old.env, old.permissions.deny, old.deniedMcpServers], [TASKS, undefined, undefined])
 })
 
 test('extras: cleanProfile keeps the panel\'s picks and drops unknown names', () => {
@@ -645,7 +646,7 @@ test('extras: a settings file whose profile is unreadable keeps its deny rules u
   fs.writeFileSync(path.join(dir, `${id}.json`), 'not json')
   resumeSettingsArg(id, dir)
   const s = JSON.parse(fs.readFileSync(file, 'utf8'))
-  assert.deepEqual([s.permissions.deny, s.deniedMcpServers, s.env.CLAUDE_CODE_DISABLE_ARTIFACT], [['Workflow', 'mcp__claude_ai_Claude_Docs'], [{ serverName: 'posthog' }], '1'])
+  assert.deepEqual([s.permissions.deny, s.deniedMcpServers, s.env], [['Workflow', 'mcp__claude_ai_Claude_Docs'], [{ serverName: 'posthog' }], { ...TASKS, CLAUDE_CODE_DISABLE_ARTIFACT: '1' }])
 })
 
 test('turnOn: extras by name, a plugin of the same name first, and what to do until the next start', () => {
@@ -671,13 +672,24 @@ test('toolsNote: off built-ins are named with their use past the plugin cap', ()
   assert.match(n, /and 25 more/)
 })
 
+test('every chat has the task tools: by its file, inline, without Code Mode, and in an old file brought up to date', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tools-')), on = (json: string) => JSON.parse(json).env.CLAUDE_CODE_ENABLE_TODO_TOOLS
+  const id = 'c1f8fad5-d9cb-469f-a165-70867728950e', old = 'c2f8fad5-d9cb-469f-a165-70867728950e'
+  assert.equal(on(fs.readFileSync(chatSettings(id, { plugins: {}, skills: {}, extras: { Artifact: true } }, false, dir), 'utf8')), '1')
+  assert.equal(on(chatSettings(undefined, undefined, false, dir)), '1')
+  assert.equal(on(chatSettings(undefined, undefined, false, dir, true)), '1')
+  fs.writeFileSync(path.join(dir, `${old}.settings.json`), JSON.stringify({ env: { CLAUDE_CODE_EXPERIMENTAL_CODE_MODE: '0' }, permissions: {} }))
+  resumeSettingsArg(old, dir)
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, `${old}.settings.json`), 'utf8')).env, { CLAUDE_CODE_EXPERIMENTAL_CODE_MODE: '0', ...TASKS })
+})
+
 test('no Code Mode: env 0 in the file and inline, kept on resume and handoff, beside the Artifact switch', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tools-'))
   const id = 'b1f8fad5-d9cb-469f-a165-70867728950e'
   const p = { plugins: {}, skills: {}, extras: { Artifact: false } }
   const file = chatSettings(id, p, false, dir, true)
   assert.equal(isNoCodeMode(id, dir), true)
-  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).env, { CLAUDE_CODE_DISABLE_ARTIFACT: '1', CLAUDE_CODE_EXPERIMENTAL_CODE_MODE: '0' })
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).env, { ...TASKS, CLAUDE_CODE_DISABLE_ARTIFACT: '1', CLAUDE_CODE_EXPERIMENTAL_CODE_MODE: '0' })
   resumeSettingsArg(id, dir, '', 'posix')
   assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).env.CLAUDE_CODE_EXPERIMENTAL_CODE_MODE, '0')
   const bare = 'b2f8fad5-d9cb-469f-a165-70867728950e'
@@ -690,7 +702,7 @@ test('no Code Mode: env 0 in the file and inline, kept on resume and handoff, be
   const plain = 'b4f8fad5-d9cb-469f-a165-70867728950e'
   const f2 = chatSettings(plain, p, false, dir)
   assert.equal(isNoCodeMode(plain, dir), false)
-  assert.deepEqual(JSON.parse(fs.readFileSync(f2, 'utf8')).env, { CLAUDE_CODE_DISABLE_ARTIFACT: '1' })
+  assert.deepEqual(JSON.parse(fs.readFileSync(f2, 'utf8')).env, { ...TASKS, CLAUDE_CODE_DISABLE_ARTIFACT: '1' })
 })
 
 test('onlyKept drops entries for sessions that are gone', () => {

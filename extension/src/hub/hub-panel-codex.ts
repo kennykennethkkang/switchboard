@@ -10,9 +10,11 @@ import { continueText, hub, pauseText, resetMs } from './hub-service'
 import { indefiniteOn, readProfiles } from './tools'
 import { newestPlanFile } from './local'
 import { logLoop, readSettings } from './smart-select'
+import { namedPick, stopped } from './loop'
 import { tuneOf } from './smart-tune'
 import { autopilotPrompt, loopPrompt, setLoop, type ChatStart, codexClaims, openCodexFolders, bindCodexTerminals, codexExited, closeCodexChat, codexTied, sendToCodex, continueInFreshChat, headBranch, newChat, fixUpMerges, restartInPlace, resumeChat, indefiniteDone, noteLoopEnd, setCheckBack, noteCheckBack, type RunOpts } from './actions'
 import { readDoneCheck, stampedChats } from './approve'
+import { askedText } from './progress'
 import { revivedChats, syncTerminals } from './terminals'
 import { codexFiles, endedCodex, lastCodexPrompt, lastCodexTurn, readAis, rolloutLines } from './ais'
 import { AUTOPILOT_DIR, autopilotEnd, budgetEnd, codexAutopilot, codexRound, unfinished, wrapMore, wrapRound, AUTOPILOT_DONE, goalCheck, goalFor, goalHandoffLine, roundText, runGate, usageLine, type GateExec } from './indefinite'
@@ -32,7 +34,7 @@ import { RESTARTED } from './cut-off'
 import { onCodex } from './nemotron'
 import { rememberChats } from './reap'
 import { codeTask } from './smart-pick'
-import { type RunLabel, nextAutoRun, autoStartPlan, changeTodo, claimTodo, holdReason, holdShown, START_GRACE_MS, clearGoneChats, loadTodos, moveTodoChat, runLabel, runMessage, runningChats, projectOf, sortTick, startTodo } from './todo'
+import { type RunLabel, nextAutoRun, autoStartPlan, changeTodo, claimTodo, holdReason, holdShown, START_GRACE_MS, clearGoneChats, loadTodos, moveTodoChat, runLabel, runMessage, runningChats, projectOf, organizeTick, startTodo } from './todo'
 import { follow, outcomeIn } from '../../ask/chats.mjs'
 import { randomUUID } from 'crypto'
 import { notifyIndefiniteDone, notifyMerged } from './notify'
@@ -52,6 +54,12 @@ export const repoInUse = (root: string, chats: ChatRow[]) => {
 export const liveWorktree = (chats: ChatRow[]) => {
   const open = openCodexFolders()
   return open ? liveIn([...chats, ...open], codexTied) : () => true
+}
+
+/** A person typed that this loop ends. Switchboard's own rounds can quote a failed check's output, so they never count. */
+export function typedStop(prompt = '', autopilot: boolean): boolean {
+  const asked = prompt.length <= 4000 && !/^(?:Autopilot is (?:on|stopping|still stopping)|Run indefinitely is on)\b/.test(prompt) ? askedText(prompt) : undefined
+  return !!asked && (autopilot ? !!namedPick(asked, 'autopilot')?.stop : stopped(asked) === 'goal')
 }
 
 type PendingWaits = Map<string, { on: string[]; at: number }>
@@ -235,11 +243,22 @@ export function codexPanel(d: {
 
   async function indefiniteRounds(chats: ChatRow[]): Promise<void> {
     for (const c of chats) {
-      if (c.ai !== 'codex' || c.status !== 'idle' || !codexTied(c.sessionId)) continue
+      if (c.ai !== 'codex' || !codexTied(c.sessionId)) continue
       const { indefinite: on, budget } = readProfiles([c.sessionId])[c.sessionId] ?? {}
       if (on === undefined) continue
       const file = codexFiles.get(c.sessionId)
-      const turn = file && c.updatedAt !== undefined ? lastCodexTurn(await rolloutLines(file, c.updatedAt)) : { aborted: false, answer: undefined }
+      const lines = file && c.updatedAt !== undefined ? await rolloutLines(file, c.updatedAt) : []
+      if (!budget?.stopAt && typedStop(lastCodexPrompt(lines, budget?.setAt ?? on), !!budget?.autopilot)) {
+        if (!budget?.autopilot) {
+          finishCodexRun(c, on, 'stopped by you')
+          continue
+        }
+        await setLoop(c.sessionId, { mode: 'autopilot', stop: true })
+        budget.stopAt = Date.now()
+      }
+      // A stop typed mid-turn counts at once: a long turn pushes it out of the part of the file that is read.
+      if (c.status !== 'idle') continue
+      const turn = lastCodexTurn(lines)
       const held = d.state().closingCodex.has(c.sessionId) || !!hub.get().pause || (!c.nemotron && !!hub.get().codexPause) || hub.get().archive.some(a => a.sessionId === c.sessionId)
       const end = budget?.autopilot ? autopilotEnd(budget, on, Date.now(), c.costUsd) : undefined
       // More time was given after the wrap-up went out.
@@ -419,7 +438,7 @@ export function codexPanel(d: {
     // newChat refuses a folder the project list does not have yet; wait for it rather than burn the item.
     if (folder === os.homedir() || folder === path.parse(folder).root || !s.projects.some(p => p.path === folder)) return
     // Not awaited: the next start never waits for a sort.
-    void sortTick(folder, claudeUsage).catch(err => log.warn('Smart order failed:', err))
+    void organizeTick(folder, claudeUsage).catch(err => log.warn('Auto organize failed:', err))
     autoBusy = true
     try {
       if (!s.todos?.[folder]) await loadTodos([folder])
@@ -457,7 +476,7 @@ export function codexPanel(d: {
    * them; false when they were taken meanwhile. manual: the Run button (claimItems). A chat that cannot start frees them.
    * A Codex chat takes the claim over once it has an id.
    */
-  async function runInNewChat(folder: string, items: TodoItem[], manual = false, picked?: TodoOpts): Promise<boolean> {
+  async function runInNewChat(folder: string, items: TodoItem[], manual = false, picked?: TodoOpts): Promise<boolean | string> {
     const sessionId = randomUUID()
     const live = liveIds()
     // On before the claim shows, so no page calls the item stopped.
@@ -474,13 +493,13 @@ export function codexPanel(d: {
     const code = codeTask(claimedItems.map(t => t.text).join('\n'))
     const others = runningChats(fresh, live, Date.now())
     others.delete(sessionId)
-    void startChat(folder, { type: 'hub-new-chat', path: folder, remote: false, text: runMessage(claimedItems), ...opts }, { claim: sessionId, label, code, beside: others.size > 0 }).catch(err => (err as Error).message).then(problem => {
+    const result = startChat(folder, { type: 'hub-new-chat', path: folder, remote: false, text: runMessage(claimedItems), ...opts }, { claim: sessionId, label, code, beside: others.size > 0 }).catch(err => (err as Error).message).then(async problem => {
       prepare(sessionId, false)
-      if (!problem) return
-      refuse(problem)
-      void unmark().catch(() => {})
+      if (!problem) return true
+      await unmark().catch(err => log.warn('Could not release the to-do claim:', err))
+      return refuse(problem)
     })
-    return true
+    return manual ? result : true
   }
 
   /**

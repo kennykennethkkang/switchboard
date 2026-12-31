@@ -40,12 +40,12 @@ export function devPanel(refresh: () => void) {
   /** The folder of a dev command a request names: only a listed project's. */
   const devRequest = (folder: string) => knownDev(hub.get().dev, folder) ?? knownDev(devRows(devFolders(), readDev, [], null), folder)
 
-  async function stopServer(pid: number): Promise<void> {
+  async function stopServer(pid: number): Promise<string | undefined> {
     const server = (await listServers(true)).find(s => s.pid === pid)
     if (!server) return
     const pick = await vscode.window.showWarningMessage(`Stop ${server.command} on :${server.port}${server.folder ? ` (${server.folder})` : ''}?`, { modal: true }, 'Stop it')
-    if (pick !== 'Stop it') return
-    try { process.kill(pid) } catch (err) { void vscode.window.showWarningMessage(`Could not stop it (${(err as Error).message}).`) }
+    if (pick !== 'Stop it') return 'Stop cancelled in the editor'
+    try { process.kill(pid) } catch (err) { return `Could not stop it (${(err as Error).message})` }
     // A fresh list first, or the shared one still names it.
     setTimeout(() => { void listServers(true).finally(refresh) }, 800)
   }
@@ -57,8 +57,8 @@ export function devPanel(refresh: () => void) {
         if (!row) return refuse('that folder is not a project with a dev script')
         const home = devHome(readWindows(), row.folder, process.pid)
         // The window holding the project runs it; when that window does not answer, this one does.
-        if (home) void postWindow(home, { kind: 'dev-start', folder: row.folder }).then(ok => { if (!ok) runDev(row) })
-        else runDev(row)
+        if (home) return postWindow(home, { kind: 'dev-start', folder: row.folder }).then(ok => { if (!ok) runDev(row); return true })
+        runDev(row)
         return true
       }
       case 'hub-dev-stop': {
@@ -67,13 +67,15 @@ export function devPanel(refresh: () => void) {
         stopDev(row.project)
         for (const w of readWindows()) if (w.pid !== process.pid) void postWindow(w, { kind: 'dev-stop', folder: row.folder })
         // A server started by hand has no terminal anywhere: once the terminals had their chance, stop it by pid (the Mac asks first).
-        setTimeout(async () => {
+        return new Promise(resolve => setTimeout(resolve, 3000)).then(async () => {
           const port = devRows([row.folder], () => row, await listServers(true), null)[0]?.port
           const pid = hub.get().servers.find(s => s.port === port)?.pid
-          if (pid) void stopServer(pid)
-          else refresh()
-        }, 3000)
-        return true
+          if (pid) {
+            const problem = await stopServer(pid)
+            if (problem) return refuse(problem)
+          } else refresh()
+          return true
+        })
       }
       default:
         return undefined

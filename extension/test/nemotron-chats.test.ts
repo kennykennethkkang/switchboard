@@ -136,7 +136,9 @@ test('a model pulled after an empty look shows up within half a minute', async t
   assert.equal((await detect()).installed, false)
   models = [{ name: local.slice(6) }]
   assert.equal((await detect()).installed, false)
-  now += 30_000
+  now += 29_999
+  assert.equal((await detect()).installed, false)
+  now++
   assert.deepEqual((await detect()).models, [local])
 })
 
@@ -151,7 +153,7 @@ test('a resume line pasted in a shell gives Codex the same arguments', { skip: p
 test('offline discovery gives one next step or the hosted fallback', async () => {
   let saved = false
   const detect = detectNemotron(async () => true, () => saved, async () => { throw Error('offline') }, async () => 'nemotron-3.5-bolt:e4b')
-  assert.deepEqual(await detect(), { installed: false, models: [], detail: 'Save an NVIDIA key in Sign-ins, or run: ollama pull nemotron-3.5-bolt:e4b' })
+  assert.deepEqual(await detect(), { installed: false, models: [], detail: 'Save an NVIDIA key in Sign-ins, or download nemotron-3.5-bolt:e4b in Settings, Local models' })
   saved = true
   assert.deepEqual((await detect()).models, HOSTED)
   assert.equal(AIS.nemotron.optional, undefined)
@@ -160,7 +162,7 @@ test('offline discovery gives one next step or the hosted fallback', async () =>
 
 test('setup names the update when this Ollama is too old to pull', async () => {
   const at = (version: unknown) => detectNemotron(async () => true, () => false, async url => Response.json(String(url).endsWith('/api/version') ? { version } : { models: [] }), async () => 'nemotron-3.5-bolt:e4b')()
-  assert.match((await at('0.40.18')).detail!, /update Ollama to 0\.40\.22 or newer and run: ollama pull nemotron-3\.5-bolt:e4b$/)
+  assert.match((await at('0.40.18')).detail!, /update Ollama to 0\.40\.22 or newer and download nemotron-3\.5-bolt:e4b in Settings, Local models$/)
   for (const v of ['0.40.22', '0.41.0', '0.0.0-dev', undefined]) assert.doesNotMatch((await at(v)).detail!, /update/, String(v))
 })
 
@@ -257,4 +259,31 @@ test('a local copy can have an implicit latest tag or a hyphenated source tag', 
   const row = (model: string) => codexRow([meta, JSON.stringify({ type: 'turn_context', payload: { model } })], 0)
   assert.equal(row('switchboard-nemotron-nano-4b-q4:latest')?.nemotron, 'local:' + source)
   assert.equal(row('switchboard-nemotron-test')?.nemotron, 'local:nemotron-test')
+})
+
+test('a failed Ollama read gets three seconds and retries after five', async t => {
+  let now = 1, reads = 0
+  t.mock.method(Date, 'now', () => now)
+  const timeout = t.mock.method(AbortSignal, 'timeout')
+  const detect = detectNemotron(async () => true, () => false, async url => {
+    if (!String(url).endsWith('/api/tags') || ++reads === 1) throw Error('closed')
+    return Response.json({ models: [{ name: local.slice(6) }] })
+  })
+  assert.equal((await detect()).installed, false)
+  now += 4999
+  assert.equal((await detect()).installed, false)
+  now++
+  assert.deepEqual((await detect()).models, [local])
+  assert.equal(timeout.mock.calls[0].arguments[0], 3000)
+})
+
+test('a missing source or a failed copy says what to do next', async t => {
+  const { ensureLocal } = await import('../src/hub/nemotron-provider')
+  let source = false
+  t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) =>
+    source && url.endsWith('/api/show') && JSON.parse(String(init.body)).model === local.slice(6)
+      ? Response.json({}) : new Response('', { status: 404 }))
+  assert.equal(await ensureLocal(local.slice(6)), 'Ollama could not find ' + local.slice(6) + '. Download it in Settings, Local models')
+  source = true
+  assert.equal(await ensureLocal(local.slice(6)), 'Ollama could not create ' + copy + '. Update Ollama or free some disk space, then try again')
 })

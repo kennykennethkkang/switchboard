@@ -8,6 +8,8 @@ import './guide.css'
 const OPEN = 'gd-open'
 const DONE = 'gd-done'
 const PAD = 6
+/** Rings for a step whose own part is not there; a click in one uses no feature. */
+const WHOLE = [PAGE, '.hub-set-panel']
 
 /** Opens the guide, showing a step when given one (Help's Show me). */
 export const showGuide = (id?: string) => window.dispatchEvent(new CustomEvent(OPEN, { detail: id }))
@@ -168,7 +170,7 @@ export function Guide({ page, go, coder }: { page: Page; go: (p: Page) => void; 
     const click = (e: MouseEvent) => {
       const t = e.target as Element
       if (t.closest?.('.gd-panel, .gd-note')) return
-      for (const s of steps) if (parts(s.target).some(sel => sel !== PAGE && t.closest?.(sel))) tick(s.id)
+      for (const s of steps) if (parts(s.target).some(sel => !WHOLE.includes(sel) && t.closest?.(sel))) tick(s.id)
     }
     document.addEventListener('click', click, true)
     return () => document.removeEventListener('click', click, true)
@@ -196,7 +198,12 @@ export function Guide({ page, go, coder }: { page: Page; go: (p: Page) => void; 
   }, [open])
   useEffect(() => { if (open) requestAnimationFrame(() => (slim ? slimBtn.current : root.current)?.focus()) }, [open, slim, host])
 
-  const close = () => { setOpen(false); setSlim(false); setPing(undefined); if (opener.current?.isConnected) opener.current.focus() }
+  const close = () => {
+    setOpen(false); setSlim(false); setPing(undefined)
+    // Find leaves the body as the opener, and that takes no focus.
+    const back = opener.current?.isConnected && opener.current !== document.body ? opener.current : document.getElementById('hub-main')
+    back?.focus({ preventScroll: true })
+  }
   const keys = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') { e.preventDefault(); if (ping) setPing(undefined); else close(); return }
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
@@ -213,7 +220,7 @@ export function Guide({ page, go, coder }: { page: Page; go: (p: Page) => void; 
       <aside ref={root} className="gd-panel" data-slim={slim || undefined} aria-labelledby="gd-p-t" tabIndex={-1} onKeyDown={keys} style={{ '--gd-bottom': `${lift}px` } as CSSProperties}>
         {slim
           ? <button ref={slimBtn} type="button" className="gd-slim" onClick={() => { setSlim(false); setPing(undefined) }}>
-              <b id="gd-p-t">Guide</b><span className="gd-p-n">{n} of {steps.length}</span><span className="gd-slim-go">Back to list</span>
+              <b id="gd-p-t">Guide</b><span className="gd-p-n">{n} of {steps.length} done</span><span className="gd-slim-go">Back to list</span>
             </button>
           : <>
               <div className="gd-p-head">

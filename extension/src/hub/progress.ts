@@ -714,6 +714,8 @@ export function step(prev: ChatProgress | undefined, payload: Payload, now: numb
       return { ...p, state: 'working', ...NO_ASK, waiting: undefined }
     case 'SwitchboardIdle':
       return { ...p, state: 'idle', ...NO_ASK, finishing: undefined }
+    case 'SwitchboardStopped':
+      return { ...stopped(p), ...NO_ASK, limited: undefined }
     case 'SwitchboardWaiting':
       return payload.recovered_ask && typeof payload.recovered_ask === 'object'
         ? addAsk({ ...p, state: 'needs-you', question: str(payload.message) }, payload.recovered_ask as Ask)
@@ -725,8 +727,12 @@ export function step(prev: ChatProgress | undefined, payload: Payload, now: numb
 
 /** A chat waiting on background subagents or jobs that sent nothing for the cap has nothing left running. */
 export function settle(p: ChatProgress, now: number): ChatProgress {
-  if (!p.waiting || now - p.at < RUNNING_CAP_MS) return p
-  const { waiting: _, running: __, jobs: ___, finishing: ____, ...rest } = p
+  return !p.waiting || now - p.at < RUNNING_CAP_MS ? p : stopped(p)
+}
+
+/** Idle, its subagents and jobs counted as ended. */
+function stopped(p: ChatProgress): ChatProgress {
+  const { waiting: _, running: __, jobs: ___, subJobs: ____, finishing: _____, ...rest } = p
   return { ...rest, state: 'idle', roles: rest.roles.map(r => r.state === 'active' ? { ...r, state: 'done' as const } : r), ...(rest.helpers ? { helpers: idled(rest.helpers) } : {}) }
 }
 

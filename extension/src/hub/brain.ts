@@ -231,14 +231,19 @@ export function askContext(state: HubState, cwd: string, gone: Server[], now = D
 
 /** A throwaway call: no transcript saved, and no hooks, so it never shows up as a chat in Switchboard. */
 // No plugins, MCP servers, tools or default system prompt: a quick ask took 17 s with them.
-export const quickAskArgs = (prompt: string, model = 'haiku') => ['-p', '--no-session-persistence', '--settings', JSON.stringify({ disableAllHooks: true }), '--setting-sources', '', '--strict-mcp-config', '--disable-slash-commands', '--tools', '', '--system-prompt', 'Answer exactly as the prompt asks.', '--model', model, prompt]
+export const quickAskArgs = (model = 'haiku') => ['-p', '--no-session-persistence', '--settings', JSON.stringify({ disableAllHooks: true }), '--setting-sources', '', '--strict-mcp-config', '--disable-slash-commands', '--tools', '', '--system-prompt', 'Answer exactly as the prompt asks.', '--model', model]
 
 /** One quick answer from Claude Code on the subscription, Haiku unless model says otherwise; rejects on error. */
 export function quickAsk(prompt: string, timeoutMs = ASK_TIMEOUT_MS, model = 'haiku'): Promise<string> {
   // CLAUDE_CODE_CHILD_SESSION keeps this throwaway call out of the chat list and /resume.
-  const call = cliCall(claudeBinary(), quickAskArgs(prompt, model))
-  return new Promise((resolve, reject) => execFile(call.cmd, call.args, { windowsVerbatimArguments: call.windowsVerbatimArguments, windowsHide: true, timeout: timeoutMs, maxBuffer: 1 << 20, env: { ...process.env, CLAUDE_CODE_CHILD_SESSION: '1', CLAUDE_CODE_PROMPT_CACHE_TTL: '5m' } },
-    (err, stdout) => (err ? reject(err) : resolve(stdout.trim()))))
+  const call = cliCall(claudeBinary(), quickAskArgs(model))
+  return new Promise((resolve, reject) => {
+    const child = execFile(call.cmd, call.args, { windowsVerbatimArguments: call.windowsVerbatimArguments, windowsHide: true, timeout: timeoutMs, maxBuffer: 1 << 20, env: { ...process.env, CLAUDE_CODE_CHILD_SESSION: '1', CLAUDE_CODE_PROMPT_CACHE_TTL: '5m' } },
+      (err, stdout) => (err ? reject(err) : resolve(stdout.trim())))
+    // The callback above has the reason; a closed pipe only hides it.
+    child.stdin?.on('error', () => {})
+    child.stdin?.end(prompt)
+  })
 }
 
 /** One paid Haiku call per question, with the project's board as its only context. */

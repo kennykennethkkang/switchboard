@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.21.336
+
+- Stop on a working chat, first under its title and on its row in Plan. It ends the reply, its agents and its loop; the chat stays open and takes your next message. Also for Codex chats, where a command already running goes on until it is done or you stop it in Live
+- A stopped chat keeps its Plan item until you press Put item back. The item then waits under Stopped until you press Start again
+- Kit: usage-meter 0.6.44
+
+## 0.21.335
+
+- Auto organize takes items off again when Done already holds ten items your chats finished. In 0.21.334 such a change was dropped without a word
+
+## 0.21.334
+
+- Auto organize takes off steps to release a Switchboard version that is already behind the running one, and no longer adds them from old notes
+- An item left by a chat on a local model carries a mark, so it stays away from Claude after the chat is gone and on your other computers
+- The Simple view has Settings, Installed: updates, Set up, Local models and Sync
+- Start autopilot on a phone keeps its card on the screen, and a dot marks the loop that runs while you look at another one
+- Check health has a button for missing hooks
+- Plan: older done items open, a row says when your edit is not saved, and what you closed yourself stays in Done longer than what Auto organize took off
+- When a phone loses the answer to a button, it says that it may have gone through
+- Find knows disk, storage and night
+
+## 0.21.333
+
+- Auto organize keeps the Plan in order: it takes off what is done, repeated or no task, sets aside what cannot run here and adds what is missing. Each change has a reason and Undo
+- Every button says what it did or why not, also on the phone. Recent in the bottom bar keeps the last ten
+- Approve from a page that is behind no longer closes a chat that works again
+- Bring over also installs programs and downloads local models on a second computer, and Move keys sends your API keys there, locked with a code
+- Settings, Installed, Local models: what is here, what is missing, and one button to get it
+- Check health looks at all of Switchboard and says what to do next. It is in the Simple view too
+- The Mac stays awake on power while Autopilot or a goal works
+- Claude chats have their task list again
+- Find knows settings and how-tos by the word you type
+- Items left by a chat on a local model are no longer sent to Claude by the computer that ran it
+- Plan: after Done, Accept or Decline the next row has the focus, and a half typed edit is there when you come back
+
 ## 0.21.332
 
 - A message a Claude chat turns down is no longer lost. After Esc in its terminal, Claude Code takes nothing from Switchboard until someone types there, and the message box said the message was sent. Now the box says it did not go in and why, and a note on every page keeps the text, with Send again. A phone that slept still hears of it, up to 2 hours later

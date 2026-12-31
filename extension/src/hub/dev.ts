@@ -2,7 +2,7 @@
  * The Dev button: each project's dev command, its port, its Tailscale link, and Keep awake.
  * Pure parts are tested; the readers run tailscale, ps or caffeinate and never throw.
  */
-import { spawn } from 'child_process'
+import { spawn, type ChildProcess } from 'child_process'
 import * as fs from 'fs'
 import * as http from 'http'
 import * as os from 'os'
@@ -170,10 +170,11 @@ export async function readScreenElsewhere(session: string, wins: Win[], ms = 200
 /** How long a new chat may take to answer: under the page's 90 s start note (started-note.tsx) and the app's COMMAND_MS (hub-proxy.ts).
  * A refusal after that shows on the Mac only. */
 export const NEW_CHAT_MS = 85_000
+const SLOW = ['hub-new-chat', 'hub-todo-run', 'hub-resume', 'hub-loop']
 
 /** Runs a hub-* command in another window, as its panel would. False: it did not take it. A string: it took it and refused, and why.
- * A slow answer is still running there and counts as taken, or it would run twice. A new chat answers once it is made, so it gets longer. */
-export async function postCommand(w: Win, command: { type: string }, ms = command.type === 'hub-new-chat' ? NEW_CHAT_MS : 2000, panel = () => keptSecret(PANEL_SECRET)): Promise<boolean | string> {
+ * A slow answer is still running there and counts as taken, or it would run twice. Those in SLOW answer once the chat is up, so they get longer. */
+export async function postCommand(w: Win, command: { type: string }, ms = SLOW.includes(command.type) ? NEW_CHAT_MS : 2000, panel = () => keptSecret(PANEL_SECRET)): Promise<boolean | string> {
   try {
     const r = await postLocal(w.port, '/hub/command', command, ms, { 'x-switchboard-token': panel() })
     return r.ok || (r.status === 400 && r.text) || false
@@ -254,6 +255,16 @@ export async function awakePid(file = AWAKE_FILE): Promise<number | undefined> {
   if (/(^|\/)caffeinate -dis -w \d+$/.test((await run('ps', ['-p', String(pid), '-o', 'args='])).trim())) return pid
   fs.rmSync(file, { force: true })
   return undefined
+}
+
+let runHold: ChildProcess | undefined
+/** Autopilot or a goal at work holds the Mac awake: -s counts on power only, so a laptop on battery still sleeps. Ends with this window's extension host. */
+export function holdForRuns(on: boolean): void {
+  if (process.platform !== 'darwin' || on === !!runHold) return
+  if (!on) { runHold?.kill(); runHold = undefined; return }
+  const child = runHold = spawn('caffeinate', ['-s', '-w', String(process.pid)], { stdio: 'ignore' })
+  const gone = () => { if (runHold === child) runHold = undefined }
+  child.on('error', gone).on('exit', gone)
 }
 
 // One toggle at a time in this window, so a double click cannot start two caffeinates.

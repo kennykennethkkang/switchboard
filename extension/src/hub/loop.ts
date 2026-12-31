@@ -168,7 +168,7 @@ const QUOTED = /```[\s\S]*?```|"[^"\n]*"|\u201c[^\u201d\n]*\u201d|`[^`\n]*`|^[ \
 const TOLD = /(?:\(|\b(?:says?|reads?|type[sd]?|typing|called|named|label(?:l?ed)?|phrases?|words?|texts?|examples?|cases|bug|issue|button|message|prompt|command):)\s*(?=[^,:()\n]*autopilot)/g
 /** Without the stops that are only talked about: quoted, in a list, or after "the button says:". A line that goes on is a clause of its sentence. */
 const spoken = (t: string) => t.replace(QUOTED, ' x ').replace(/[ \t]+/g, ' ').replace(TOLD, ' x ').replace(/(?<![.!?;\n] ?)\n(?!\s*\n)/g, ', ')
-function stopped(text: string): LoopMode | undefined {
+export function stopped(text: string): LoopMode | undefined {
   const t = plain(text), all = STOP.exec(words(t))
   if (all) return (all[1] ?? all[2]) as LoopMode
   const lines = sentences(spoken(t))

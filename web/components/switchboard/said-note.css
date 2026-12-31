@@ -1,0 +1,35 @@
+.hub-said {
+  position: fixed; left: 50%; bottom: calc(48px + env(safe-area-inset-bottom)); translate: -50%; z-index: 31;
+  display: flex; align-items: center; gap: 10px; max-width: min(560px, calc(100vw - 24px)); padding: 8px 8px 8px 14px; border-radius: 10px;
+  background: var(--hub-elev); box-shadow: var(--hub-shadow-pop), inset 0 0 0 1px var(--hub-hair-strong); color: var(--hub-ink); font-size: 13px; line-height: 1.4;
+}
+.hub-said > span, .said-list span { min-width: 0; overflow-wrap: anywhere; }
+:is(.hub-said, .said-list) b { font-weight: 500; }
+.hub-said > span::before { content: '✓'; margin-right: 8px; color: var(--hub-green); }
+:is(.hub-said, .said-list) q { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; color: var(--hub-mute); quotes: none; }
+:is(.hub-said, .said-list) .hub-btn { flex: none; }
+.hub-started ~ .hub-said-host .hub-said { margin-bottom: 60px; }
+@media (max-width: 760px) { .hub-said { width: calc(100vw - 24px); bottom: calc(var(--nav-h, 52px) + 44px + env(safe-area-inset-bottom)); } .hub-said > span { flex: 1; } }
+/* Beside the research notice, which sits bottom right; over it when there is no room, or the guide has moved it left. */
+@media (min-width: 1000px) and (max-width: 1399px) { :root:not([data-gd-dock]) body:has(.rl-toast) .hub-said { left: auto; right: 432px; translate: none; max-width: calc(100vw - 664px); } }
+:root[data-gd-dock] body:has(.rl-toast) .hub-said { bottom: calc(184px + env(safe-area-inset-bottom)); }
+@media (max-width: 999px) { body:has(.rl-toast) .hub-said { bottom: calc(184px + env(safe-area-inset-bottom)); } }
+@media (max-width: 640px) { body:has(.rl-toast) .hub-said { bottom: calc(var(--nav-h, 52px) + 104px + env(safe-area-inset-bottom)); } }
+@media (max-width: 760px) and (pointer: coarse) { :is(.hub-said, .said-list) .hub-btn { min-height: 44px; min-width: 44px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .hub-said { animation: hub-said 220ms cubic-bezier(0.2, 0, 0, 1); }
+  @keyframes hub-said { from { opacity: 0; transform: translateY(8px); } }
+}
+.sb-did > i { font-style: normal; color: var(--hub-green); }
+.said-list {
+  position: fixed; inset: auto 16px calc(42px + env(safe-area-inset-bottom)) auto; margin: 0; width: min(420px, calc(100vw - 24px)); box-sizing: border-box; max-height: min(420px, 60dvh); overflow: auto; padding: 4px 0; border: 1px solid var(--hub-hair-strong); border-radius: 12px;
+  background: var(--hub-elev); box-shadow: var(--hub-shadow-pop); color: var(--hub-ink); font: 400 13px/1.4 var(--hub-sans);
+}
+body:has(.said-list:popover-open) .hub-said { visibility: hidden; }
+.said-list ul { list-style: none; margin: 0; padding: 0; }
+.said-list li { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 14px; }
+.said-list li + li { border-top: 1px solid var(--hub-hair); }
+.said-list li > span { flex: 1; }
+.said-list :is(b, small) { display: block; }
+.said-list small { color: var(--hub-mute); font-size: 12px; }
+@media (max-width: 760px) { .sb-did { min-width: 44px; justify-content: center; } .sb-did > span { display: none; } .said-list { right: 12px; bottom: calc(var(--nav-h, 52px) + 54px + env(safe-area-inset-bottom)); } }

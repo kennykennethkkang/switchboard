@@ -1,15 +1,18 @@
-/** What each synced computer has (repos, plugins, MCP servers), so another one can say what it lacks and bring it over. No vscode here. */
+/** What each synced computer has, so another one can say what it lacks and bring it over. No vscode here. */
 import { execFile } from 'child_process'
 import * as fs from 'fs'
+import * as os from 'os'
 import * as path from 'path'
 import { promisify } from 'util'
 import { isRecord, readJsonOr } from '../fs-utils'
 import { noGit, projectKey } from './sync-core'
-import type { SetupKit, SetupState } from './setup'
+import { APPS, appInstall, type SetupKit, type SetupState } from './setup'
+import { pullable } from './local-models'
+import { runPath } from './run-files'
 import type { Missing } from './types'
 
 /** day: when it last synced; a time would make an idle computer commit on every round. repos: folder under ~/Documents/GitHub to owner/repo. marketplaces: name to owner/repo. mcps: name to url. */
-export type Device = { id: string; name: string; os: string; day: string; version: string; repos: Record<string, string>; plugins: string[]; marketplaces: Record<string, string>; mcps: Record<string, string> }
+export type Device = { id: string; name: string; os: string; day: string; version: string; repos: Record<string, string>; plugins: string[]; marketplaces: Record<string, string>; mcps: Record<string, string>; apps?: string[]; models?: Record<string, number> }
 
 const run = promisify(execFile)
 const PLUGIN = /^[a-z0-9][\w.-]*@[a-z0-9][\w.-]*$/i
@@ -21,6 +24,20 @@ const github = (url: unknown, folder: string) => { const k = typeof url === 'str
 const sorted = <T>(o: Record<string, T>) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)))
 /** A plain https address: it ends up in a command, and a query, a user or a long part of the path can be a key. */
 const openUrl = (u: unknown) => typeof u === 'string' && /^https:\/\/[a-z\d.-]+(:\d+)?(\/[\w.~+:@-]*)*$/i.test(u) && !/\/[^/]{20,}/.test(u.slice(8))
+
+export function appsOn(search?: string) {
+  const dirs = (search ?? runPath()).split(path.delimiter).filter(Boolean)
+  const win = process.platform === 'win32'
+  if (win && search === undefined && process.env.LOCALAPPDATA) {
+    dirs.push(path.join(process.env.LOCALAPPDATA, 'Programs', 'Ollama'), path.join(process.env.LOCALAPPDATA, 'Microsoft', 'WinGet', 'Links'))
+    dirs.push(path.join(process.env.ProgramFiles ?? 'C:\\Program Files', 'GitHub CLI'))
+  }
+  const suffixes = win ? ['.exe', '.cmd'] : ['']
+  return Object.keys(APPS).filter(id => dirs.some(dir => suffixes.some(ext => {
+    const file = path.join(dir, APPS[id].bin + ext)
+    try { fs.accessSync(file, fs.constants.X_OK); return fs.statSync(file).isFile() } catch { return false }
+  })))
+}
 
 /** This computer's own record. root: ~/Documents/GitHub, where the other computer clones to. */
 export function thisDevice(o: { id: string; name: string; os: string; day: string; version: string; home: string; root: string; projects: { path: string; remote?: string }[] }): Device {
@@ -41,6 +58,7 @@ export function thisDevice(o: { id: string; name: string; os: string; day: strin
       return repo && NAME.test(n) && REPO.test(repo) ? [[n, repo]] : []
     }))),
     mcps: sorted(Object.fromEntries(Object.entries(servers).flatMap(([n, s]) => NAME.test(n) && openUrl(s?.url) && !s.headers && !s.headersHelper ? [[n, s.url!]] : []))),
+    apps: appsOn(),
   }
 }
 
@@ -55,6 +73,8 @@ export function parseDevice(v: unknown): Device | undefined {
     plugins: (Array.isArray(v.plugins) ? v.plugins : []).filter((p): p is string => typeof p === 'string' && PLUGIN.test(p)),
     marketplaces: pairs(v.marketplaces, r => REPO.test(r)),
     mcps: pairs(v.mcps, openUrl),
+    apps: [...new Set((Array.isArray(v.apps) ? v.apps : []).filter((id): id is string => typeof id === 'string' && Object.hasOwn(APPS, id)))],
+    models: Object.fromEntries(Object.entries(isRecord(v.models) ? v.models : {}).filter((e): e is [string, number] => pullable(e[0], e[1]))),
   }
 }
 
@@ -65,7 +85,8 @@ export function readDevices(dir: string): Device[] {
   return files.flatMap(f => parseDevice(readJsonOr(path.join(dir, f))) ?? []).sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : 0))
 }
 
-export const missingKeys = (m: Missing) => [...m.repos.map(r => `repo:${r.repo}`), ...m.plugins.map(p => `plugin:${p}`), ...m.mcps.map(s => `mcp:${s.name}`)]
+export const missingKeys = (m: Missing) => [...m.repos.map(r => `repo:${r.repo}`), ...m.plugins.map(p => `plugin:${p}`), ...m.mcps.map(s => `mcp:${s.name}`),
+  ...(m.apps ?? []).map(id => `app:${id}`), ...(m.models ?? []).map(s => `model:${s.name}`)]
 
 /** Remotes (projectKey) of the checkouts in root and in these folders, read from disk: a repo can sit under another name. */
 export function reposOn(root: string, folders: string[]): string[] {
@@ -76,8 +97,10 @@ export function reposOn(root: string, folders: string[]): string[] {
 }
 
 /** What the other computers have and this one lacks, but for skip (missingKeys the user said no to). A plugin that is off here is not missing. */
-export function missingHere(others: Device[], here: Pick<SetupState, 'plugins' | 'marketplaces' | 'mcps' | 'plain'> & { /** reposOn */ repos: string[]; root: string }, skip: string[] = []): Missing | undefined {
+export function missingHere(others: Device[], here: Pick<SetupState, 'plugins' | 'marketplaces' | 'mcps' | 'plain'> & { /** reposOn */ repos: string[]; root: string; apps?: string[]; /** every model here */ models?: string[]; platform?: NodeJS.Platform; memory?: number }, skip: string[] = []): Missing | undefined {
   const no = new Set(skip), mine = new Set(here.repos)
+  const apps = here.apps ?? appsOn(), memory = here.memory ?? os.totalmem(), platform = here.platform ?? process.platform
+  const ollama = apps.includes('ollama') || (!no.has('app:ollama') && !!appInstall('ollama', platform) && others.some(d => d.apps?.includes('ollama')))
   const m: Missing = { from: [], repos: [], plugins: [], marketplaces: {}, mcps: [] }
   for (const d of others) {
     const before = missingKeys(m).length
@@ -95,6 +118,12 @@ export function missingHere(others: Device[], here: Pick<SetupState, 'plugins' |
     for (const [name, url] of Object.entries(d.mcps)) {
       if (!no.has(`mcp:${name}`) && ![...here.mcps, ...here.plain, ...m.mcps.map(s => s.name)].includes(name)) m.mcps.push({ name, url })
     }
+    for (const id of d.apps ?? []) {
+      if (!no.has(`app:${id}`) && !apps.includes(id) && !m.apps?.includes(id) && appInstall(id, platform)) (m.apps ??= []).push(id)
+    }
+    for (const [name, bytes] of Object.entries(d.models ?? {})) {
+      if (ollama && bytes <= memory * 0.75 && !no.has(`model:${name}`) && !here.models?.includes(name) && !m.models?.some(s => s.name === name)) (m.models ??= []).push({ name, bytes })
+    }
     if (missingKeys(m).length > before) m.from.push(d.name)
   }
   return missingKeys(m).length ? m : undefined
@@ -103,6 +132,8 @@ export function missingHere(others: Device[], here: Pick<SetupState, 'plugins' |
 /** Set up's own list plus what is missing, less what was left off here; Set up skips what is there. */
 export const withMissing = (kit: SetupKit, m: Missing, skip: string[] = []): SetupKit => ({
   ...kit,
+  apps: m.apps?.filter(id => !skip.includes(`app:${id}`)),
+  models: m.models?.filter(s => !skip.includes(`model:${s.name}`)),
   marketplaces: { ...m.marketplaces, ...kit.marketplaces },
   plugins: [...new Set([...kit.plugins, ...m.plugins.filter(id => !id.endsWith('@kenneth-mods'))])].filter(id => !skip.includes(`plugin:${id}`)),
   mods: kit.mods.filter(n => !skip.includes(`plugin:${n}@kenneth-mods`)),

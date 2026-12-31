@@ -9,7 +9,7 @@ import { closeChatTerminal } from './ais'
 import { askedText, RUN_PROMPT } from './progress'
 import { isResearch } from './research'
 import { CHAT_PREFIX } from './terminal-tags'
-import type { ChatProgress, ChatRow, DoneCheck } from './types'
+import type { Ask, ChatProgress, ChatRow, DoneCheck } from './types'
 
 const DONE_CHECK = path.join(os.homedir(), '.claude', 'switchboard', 'done-check')
 
@@ -102,10 +102,18 @@ export const closingApprove = (payload: Record<string, unknown>) => closingPick(
 const isClosing = (question: unknown, labels: unknown[]) => typeof question === 'string' && question.includes(APPROVE_QUESTION)
   && labels.length === APPROVE_OPTIONS.length && APPROVE_OPTIONS.every((l, i) => labels[i] === l)
 
-/** Chats that show the done-check stamp: done ones, and ones whose open prompt is the closing question. */
-export const stampedChats = (progress: ChatProgress[]) => progress.filter(p => p.state === 'done'
-  || (p.state === 'needs-you' && p.ask?.kind === 'question' && !p.ask.sub && !!p.ask.questions?.some(q => isClosing(q.question, q.options)))).map(p => p.sessionId)
+const closingAsk = (a?: Ask) => a?.kind === 'question' && !a.sub && !!a.questions?.some(q => isClosing(q.question, q.options))
 
+/** Why a chat cannot be approved now: approvalBlock, or a prompt other than its closing question. */
+export function approveRefusal(p?: ChatProgress): string | undefined {
+  if (!p) return
+  const asks = p.asks?.length ? p.asks : p.ask ? [p.ask] : []
+  const closing = asks.length > 0 && asks.every(a => closingAsk(a) && a.questions?.length === 1)
+  return approvalBlock(p) ?? ((p.state === 'needs-you' || asks.length) && !closing ? 'answer the pending prompt before approving this chat' : undefined)
+}
+
+/** Chats that show the done-check stamp: done ones, and ones whose open prompt is the closing question. */
+export const stampedChats = (progress: ChatProgress[]) => progress.filter(p => p.state === 'done' || (p.state === 'needs-you' && closingAsk(p.ask))).map(p => p.sessionId)
 
 /** By name, for callers without the owner map (terminals.ts): actions.ts names chat terminals `Claude Code: ...` or `Codex: ...`. */
 export const ourTerminal = (t: { name: string }) => CHAT_PREFIX.test(t.name)

@@ -9,8 +9,24 @@
 .pln .pln-max .pk-seg > button { justify-content: center; min-width: 32px; padding: 4px 8px; font-variant-numeric: tabular-nums; }
 
 .pln-hint, .pln-sorted { flex: 1 0 100%; order: 4; margin: 0; font: 400 12px/1.4 var(--hub-sans); color: var(--hub-mute); }
-.pln-sorted > .hub-link { margin-left: 10px; }
-@container (max-width: 640px) { .pln-sorted { flex: 1 1 auto; order: 0; } }
+.pln-sorted > .hub-btn { margin-left: 10px; }
+@media (max-width: 760px) { .pln-hint { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+.pln-head .hub-btn[aria-busy='true'] { cursor: progress; color: var(--hub-mute); }
+
+/* What Auto organize changed: one line, the rest in its fold. */
+.pln-kept { min-width: 0; font: 400 12px/1.4 var(--hub-sans); color: var(--hub-mute); }
+.pln-kept > summary { display: flex; align-items: center; gap: 8px; min-height: 28px; cursor: pointer; list-style: none; }
+.pln-kept > summary::-webkit-details-marker { display: none; }
+.pln-kept > summary::after { content: ''; flex: none; width: 5px; height: 5px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.pln-kept[open] > summary::after { transform: rotate(225deg); }
+.pln-kept > ul { margin: 0; padding: 0; list-style: none; }
+.pln-kept li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px var(--pln-g); border-top: 1px solid var(--hub-hair); }
+.pln-kept-t { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.pln-kept-t > b { font: 500 13px/1.4 var(--hub-sans); color: var(--hub-ink); }
+.pln-proof { font-size: 12px; color: var(--hub-mute); }
+.pln-kept-t > .pln-why { color: var(--hub-ink); font-size: 12px; }
+.pln-kept li .hub-btn { flex: none; white-space: nowrap; }
+@media (pointer: coarse), (max-width: 760px) { .pln-kept > summary { min-height: 44px; } .pln-kept li { padding-left: 8px; } }
 @media (pointer: coarse), (max-width: 760px) {
   /* The title's target is taller than its words; the line under it may sit in that room. */
   .pln .tdx-line + :is(.tdx-why, .tdx-meta) { margin-top: -8px; pointer-events: none; }

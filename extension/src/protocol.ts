@@ -62,6 +62,8 @@ export type ExtensionToWebviewMessage =
   | { type: 'hub-state'; hub: HubState }
   /** A command this page sent was refused, and why. */
   | { type: 'hub-refused'; command: WebviewToExtensionMessage; why: string }
+  /** One it took. */
+  | { type: 'hub-taken'; command: WebviewToExtensionMessage }
   /** The fields that moved since the last one this view was sent. */
   | { type: 'hub-state'; delta: { set: Record<string, unknown>; del: string[] } }
   /** The mic's level, 0..1, about 12 a second while it listens; kept out of hub-state. */
@@ -121,6 +123,8 @@ export type WebviewToExtensionMessage =
   /** The chat view asks for a chat's outputs, a transcript page, one screenshot or its terminal screen; answered by 'chat' with the same id. */
   | { type: 'chat-get'; id: string; sessionId: string; what: 'outputs' | 'transcript' | 'shot' | 'screen'; before?: number; path?: string }
   | { type: 'hub-send'; sessionId: string; text: string }
+  /** Ends the chat's reply and its loop; it stays open for the next message. back: its to-do items leave it, and only Start again runs them. */
+  | { type: 'hub-stop'; sessionId: string; back?: boolean }
   | { type: 'hub-answer'; sessionId: string; askId: string; choice: Choice }
   | { type: 'hub-rc'; on: boolean; sessionId?: string }
   | { type: 'hub-open-url'; url: string }
@@ -263,8 +267,13 @@ export type WebviewToExtensionMessage =
   | { type: 'hub-sync-off' }
   /** Installs and clones what the other synced computers have and this one lacks. */
   | { type: 'hub-sync-bring' }
+  | { type: 'hub-models-get' }
   /** Leaves what is missing now off this computer, so it is not offered again; undo offers all of it again. */
   | { type: 'hub-sync-skip'; undo?: boolean }
+  /** API keys to another computer, locked with a code shown once (key-move.ts): send, enter the code there, or take them back. */
+  | { type: 'hub-keys-send' }
+  | { type: 'hub-keys-take' }
+  | { type: 'hub-keys-cancel' }
   | { type: 'hub-update-check' }
   | { type: 'hub-update-reload' }
   /** Deletes the old Switchboard versions no open window runs. */
@@ -332,6 +341,10 @@ export type WebviewToExtensionMessage =
   | { type: 'hub-todo-pilot'; path: string; on?: boolean; paused?: boolean; max?: number; smart?: boolean }
   /** Smart order: sorts the project's queue once, now. */
   | { type: 'hub-todo-sort'; path: string }
+  /** Auto organize, once and now. */
+  | { type: 'hub-todo-organize'; path: string }
+  /** Takes one of its changes back; id is the entry's. */
+  | { type: 'hub-todo-organize-undo'; path: string; id: string }
   /** Replaces when the items start, whole; null: plain items of the queue again. */
   | { type: 'hub-todo-when'; path: string; ids: string[]; when: TodoStart | null }
   | { type: 'hub-todo-replace'; path: string; remote: string }

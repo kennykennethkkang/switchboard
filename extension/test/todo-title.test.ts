@@ -7,6 +7,9 @@ test('todoTitle follows the Plan row title rule', () => {
   assert.equal(todoTitle('Make the export match what accounting asked for: one row per line item, split tax'), 'Make the export match what accounting asked for')
   assert.equal(todoTitle('Long task '.repeat(10)), 'Long task Long task Long task Long task Long task Long...')
   assert.equal(todoTitle('anything', 'Short name:'), 'Short name')
+  // A bare label says too little, also one kept from an older version.
+  const text = 'Linux laptop only: show battery, charger and heat in the bar and warn early'
+  for (const short of [undefined, 'Linux laptop only:']) assert.equal(todoTitle(text, short), 'Linux laptop only: show battery, charger and heat in the...')
 })
 
 test('todoTitle drops a leading source note and start date', () => {

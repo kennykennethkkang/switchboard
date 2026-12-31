@@ -3,7 +3,7 @@ import * as assert from 'node:assert/strict'
 import * as fs from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
-import { liveRuns, loopEnd, parseRun, readLoopEnds, readRun, reviewItem, saveLoopEnd, updateLoopEnd } from '../src/hub/loop-ends'
+import { runsAtWork, liveRuns, loopEnd, parseRun, readLoopEnds, readRun, reviewItem, saveLoopEnd, updateLoopEnd } from '../src/hub/loop-ends'
 import { autopilotRound, wrapRound } from '../src/hub/indefinite'
 import type { ChatProfile, ChatProgress } from '../src/hub/types'
 
@@ -106,5 +106,25 @@ describe('loop-ends.json', () => {
     assert.deepEqual(readLoopEnds(file, Date.now() + 31 * 24 * 3_600_000), [])
     fs.writeFileSync(file, '{"no":"list"}')
     assert.deepEqual(readLoopEnds(file), [])
+  })
+})
+
+describe('runsAtWork', () => {
+  const now = 1_000 * 3_600_000, H = 3_600_000
+  const at = (o: object) => [{ sessionId: 'a', live: true, status: 'idle', statusAt: now - H, ...o }]
+  const on = () => profile(undefined)
+  it('is a live chat with Autopilot or a goal on, also between rounds and in a usage pause', () => {
+    assert.equal(runsAtWork(at({}), on, now), true)
+    assert.equal(runsAtWork(at({ status: 'busy', statusAt: now - 9 * H }), on, now), true)
+    assert.equal(runsAtWork(at({ statusAt: undefined }), on, now), true)
+  })
+  it('is not a closed chat, a chat with no loop, or a loop left on in a chat that has been still for six hours', () => {
+    assert.equal(runsAtWork(at({ live: false }), on, now), false)
+    assert.equal(runsAtWork(at({}), () => undefined, now), false)
+    assert.equal(runsAtWork(at({}), () => ({ plugins: {}, skills: {}, checkBack: { everyMin: 30, count: 0 } }), now), false)
+    assert.equal(runsAtWork(at({ statusAt: now - 7 * H }), on, now), false)
+    // A Codex row has no statusAt, only when its log was last written.
+    assert.equal(runsAtWork(at({ statusAt: undefined, updatedAt: now - 7 * H }), on, now), false)
+    assert.equal(runsAtWork(at({ statusAt: undefined, updatedAt: now - H }), on, now), true)
   })
 })

@@ -115,7 +115,7 @@ export type Ai = {
   loginCommand: string
   /** open: sessions listed whatever their age. */
   chats: (open?: ReadonlySet<string>) => Promise<ChatRow[]>
-  startCommand: (o: { text?: string; name?: string; model?: string }, shell: Shell) => string
+  startCommand: (o: { text?: string; name?: string; model?: string; effort?: string }, shell: Shell) => string
   /** extra: Claude's name note or a Nemotron model ref. */
   resumeCommand: (sessionId: string, extra?: string) => string
   /** Left out of the hub entirely until its CLI is on PATH. */
@@ -159,8 +159,16 @@ const onPath = (cli: string) => {
   return on
 }
 
-type Line = { type?: string; payload?: { id?: string; model_provider?: string; model?: string; cwd?: string; type?: string; message?: string; last_agent_message?: string; role?: string; content?: { text?: string }[]; info?: { last_token_usage?: { input_tokens?: number }; model_context_window?: number } } }
-const parse = (line: string): Line | undefined => { try { return JSON.parse(line) } catch { return undefined } }
+type Line = { timestamp?: string; type?: string; payload?: { id?: string; model_provider?: string; model?: string; cwd?: string; type?: string; message?: string; last_agent_message?: string; role?: string; content?: { text?: string }[]; info?: { last_token_usage?: { input_tokens?: number }; model_context_window?: number } } }
+type Item = { type?: string; content?: { text?: string }[] }
+const parse = (line: string): Line | undefined => {
+  try {
+    const r = JSON.parse(line) as Line & { payload?: { item?: Item } }, item = r.payload?.type === 'item_completed' ? r.payload.item : undefined
+    // Codex 0.167 and newer; older rollouts have user_message.
+    if (item?.type === 'UserMessage') r.payload = { type: 'user_message', message: (item.content ?? []).map(c => c.text ?? '').join('\n') }
+    return r
+  } catch { return undefined }
+}
 const HANDOFFS = path.join(os.homedir(), '.claude', 'handoffs')
 const CONTINUE = /Continue from (.+?\.md): read it first/
 const TURN_END = new Set(['task_complete', 'turn_complete', 'turn_aborted'])
@@ -268,13 +276,13 @@ export function lastCodexTurn(lines: string[]): { answer?: string; aborted: bool
 }
 
 /** The last thing typed in a Codex chat. */
-export function lastCodexPrompt(lines: string[]): string | undefined {
-  let last: string | undefined
-  for (const line of lines) {
-    const r = parse(line)
-    if (r?.type === 'event_msg' && r.payload?.type === 'user_message' && r.payload.message) last = r.payload.message
+export function lastCodexPrompt(lines: string[], since?: number): string | undefined {
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const r = parse(lines[i])
+    if (r?.type !== 'event_msg' || r.payload?.type !== 'user_message') continue
+    if (since !== undefined && !(Date.parse(r.timestamp ?? '') >= since)) return
+    return r.payload.message
   }
-  return last
 }
 
 // Each rollout's last read lines by its mtime, so an idle chat's unchanged file is not read again every refresh.
@@ -404,24 +412,26 @@ export function detectNemotron(cli: () => Promise<boolean>, saved: () => boolean
   const oldOllama = () => get(OLLAMA_URL + '/api/version', { signal: AbortSignal.timeout(1000) })
     .then(async r => compareVersions((await r.json() as { version: string }).version, OLLAMA_MIN) < 0).catch(() => false)
   const readLocal = async (): Promise<string[]> => {
+    let retry = 5000
     try {
-      const r = await get(OLLAMA_URL + '/api/tags', { signal: AbortSignal.timeout(1000) })
+      const r = await get(OLLAMA_URL + '/api/tags', { signal: AbortSignal.timeout(3000) })
       if (r.ok) {
         const refs = localRefs((await r.json() as { models: { name: string }[] }).models.map(m => m.name))
         for (const ref of refs) rememberSource(ref.slice(6))
         const first = 'local:' + await best()
         if (refs.length) return refs.sort((a, b) => Number(b === first) - Number(a === first))
+        retry = 30_000
       }
     } catch { /* Ollama is off */ }
     setup = nemotronSetup(await best(), await oldOllama())
+    localUntil = Date.now() + retry
     return []
   }
   let localList: Promise<string[]> = Promise.resolve([]), localUntil = 0
   const local = () => {
     if (Date.now() >= localUntil) {
       localUntil = Date.now() + PATH_MS
-      // An empty list is asked again soon, so a fresh ollama pull shows up.
-      localList = readLocal().then(refs => { if (!refs.length) localUntil = Date.now() + 30_000; return refs })
+      localList = readLocal()
     }
     return localList
   }
@@ -456,7 +466,11 @@ export const AIS: Record<AiId, Ai> = {
     // One command so PowerShell 5.1 runs it; the Sign in button's tooltip names --device-auth for a remote machine.
     loginCommand: 'codex login',
     chats: codexChats,
-    startCommand: (o, shell) => `codex -c ${CODEX_NO_UPDATE}${o.text?.trim() ? ` ${shellQuote(o.text, shell)}` : ''}`,
+    startCommand: (o, shell) => {
+      const model = o.model ? ` -m ${shellQuote(o.model, shell)}` : ''
+      const effort = o.effort ? ` -c ${shellQuote('model_reasoning_effort=' + o.effort, shell)}` : ''
+      return `codex -c ${CODEX_NO_UPDATE}${model}${effort}${o.text?.trim() ? ` ${shellQuote(o.text, shell)}` : ''}`
+    },
     resumeCommand: codexResume,
   },
   nemotron: {

@@ -1024,6 +1024,8 @@ test('subJobs: a subagent\'s background Bash is kept apart, never holding the ch
   // Its own TaskStop ends it too.
   const stopped = step(p, ev('PostToolUse', { tool_name: 'TaskStop', agent_id: 'e1', tool_input: { task_id: 'bo727da6e' }, tool_response: {} }), 5000)!
   assert.equal(stopped.subJobs, undefined)
+  // Stopping the chat ends its subagents, so their jobs go too.
+  assert.equal(step(p, ev('SwitchboardStopped'), 5000)!.subJobs, undefined)
   // So does the lead's Stop when its transcript says it ended.
   const led = step(p, ev('Stop', { ...COMMIT, bg_finished: ['toolu_01AoVrFSc66BD5YHtMHRjmbx'] }), 5000)!
   assert.equal(led.subJobs, undefined)

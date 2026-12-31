@@ -422,7 +422,8 @@ describe('hub state and command routes', () => {
       { type: 'hub-chat-tools', sessionId: 's', tools: { plugins: {}, skills: {}, mcps: {} } },
       { type: 'hub-loop', sessionId: 's', loop: { mode: 'autopilot', stop: true } },
       { type: 'hub-toggle', kind: 'mod', name: 'm', enabled: true },
-      { type: 'hub-setup' }, { type: 'hub-sync-bring' }, { type: 'hub-rules-sync' },
+      { type: 'hub-setup' }, { type: 'hub-sync-bring' }, { type: 'hub-models-get' }, { type: 'hub-sync-off' }, { type: 'hub-rules-sync' },
+      { type: 'hub-keys-send' }, { type: 'hub-keys-take' }, { type: 'hub-keys-cancel' },
       { type: 'hub-login-app-add', name: 'mail', url: 'https://example.com' },
       { type: 'hub-login-app-delete', app: 'mail' },
       { type: 'hub-login-add', app: 'mail', label: 'work', url: 'https://example.com' },
@@ -532,6 +533,58 @@ describe('close after handoff', () => {
     assert.equal(h.ingest({ token: h.token, kind: 'handoff', sessionId: 'a', cwd: '/u/Armasu', note, plan: 'docs/p.md' }), false)
     assert.equal(h.ingest({ token: h.token, kind: 'handoff', sessionId: 'a', cwd: '/u/Armasu', note }), true)
     assert.deepEqual(got, ['/u/Armasu/docs/p.md', undefined])
+  })
+
+  it('a stop resolves with the answer of the chat, whose row goes idle with nothing left running', async () => {
+    const h = new HubService()
+    for (const e of [{ hook_event_name: 'UserPromptSubmit', prompt: 'go' }, { hook_event_name: 'SubagentStart', agent_type: 'engineer', agent_id: 'e1' }]) h.hook({ session_id: 'c1', cwd: '/w', ...e })
+    h.stoppable.add('c1')
+    const first = h.stopTurn('c1'), again = h.stopTurn('c1')
+    assert.deepEqual(h.take('c1').map(i => i.kind), ['stop'])
+    assert.equal(h.ingest({ token: h.token, kind: 'stopped', sessionId: 'c1' }), true)
+    assert.deepEqual(await Promise.all([first, again]), [true, true])
+    const p = h.get().progress[0]
+    assert.deepEqual([p.state, p.waiting, p.roles.map(r => r.state)], ['idle', undefined, ['done']])
+    // A message that waited started the next turn.
+    h.hook({ session_id: 'c1', cwd: '/w', hook_event_name: 'UserPromptSubmit', prompt: 'next' })
+    h.ingest({ token: h.token, kind: 'stopped', sessionId: 'c1', next: true })
+    assert.equal(h.get().progress[0].state, 'working')
+    const failed = h.stopTurn('c1')
+    h.ingest({ token: h.token, kind: 'stop-failed', sessionId: 'c1' })
+    assert.equal(await failed, false)
+    assert.equal(h.ingest({ token: h.token, kind: 'stopped' }), false)
+  })
+
+  it('a stop nobody fetched is taken back, so it cannot end a later turn', async () => {
+    const h = new HubService()
+    h.queue('c1', { kind: 'prompt', text: 'hi' })
+    // An older mod would take a stop for a compaction, so it gets none until its poll says it knows one.
+    assert.equal(await h.stopTurn('c1'), undefined)
+    handleHub(h, 'GET', `/hub/inbox?session=c1&stop=1&token=${h.token}`, '')
+    h.queue('c1', { kind: 'prompt', text: 'hi' })
+    assert.equal(await h.stopTurn('c1', 5), undefined)
+    assert.deepEqual(h.take('c1').map(i => i.kind), ['prompt'])
+  })
+
+  it('a stop drops the resume a usage pause or limit owes the chat', () => {
+    for (const ai of ['codex', undefined] as const) {
+      const h = new HubService()
+      h.hook({ session_id: 'c1', cwd: '/w', hook_event_name: 'UserPromptSubmit', prompt: 'go' })
+      h.hook({ session_id: 'c1', cwd: '/w', hook_event_name: 'StopFailure', error: 'rate_limit', ...(ai ? { ai } : {}) }, 1000)
+      assert.equal(h.goneDue(() => false, 1e15).length, 1)
+      h.hook({ session_id: 'c1', cwd: '/w', hook_event_name: 'StopFailure', error: 'rate_limit', ...(ai ? { ai } : {}) }, 1000)
+      h.hook({ session_id: 'c1', cwd: '/w', hook_event_name: 'SwitchboardStopped' }, 2000, true)
+      assert.deepEqual(h.goneDue(() => false, 1e15), [])
+      assert.deepEqual([h.get().progress[0].state, h.get().progress[0].limited], ['idle', undefined])
+    }
+  })
+
+  it('takes a stop from the panel only', () => {
+    const h = new HubService()
+    h.runner = () => true
+    assert.equal(commandProblem({ type: 'hub-stop', sessionId: 'c1', back: true }), undefined)
+    assert.match(commandProblem({ type: 'hub-stop' })!, /sessionId/)
+    assert.equal(handleHub(h, 'POST', `/hub/command?token=${h.token}`, JSON.stringify({ type: 'hub-stop', sessionId: 'c1' }))?.status, 403)
   })
 
   it('tells the panel when a close failed', () => {
@@ -1596,6 +1649,16 @@ describe('Codex usage limit', () => {
     b.codexOwns = owns
     return b
   }
+
+  it('a stopped Codex chat is not resumed when its pause ends', () => {
+    const { h, dir } = setup()
+    codex99(h)
+    assert.ok(h.retrying())
+    h.hook({ session_id: 'x', cwd: '/r', hook_event_name: 'SwitchboardStopped' }, now + 5, true)
+    assert.ok(!h.retrying())
+    assert.deepEqual(h.get().codexPause?.chats, [])
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'codex-limits.json'), 'utf8')).pause.chats, [])
+  })
 
   it('leaves a busy Nemotron chat running at the OpenAI limit', () => {
     const { h } = setup()

@@ -4,7 +4,8 @@ import * as os from 'os'
 import * as path from 'path'
 import assert from 'node:assert/strict'
 import * as http from 'http'
-import { awakeArgs, awakePid, devCommand, devHome, devLink, devRows, knownDev, needsWindow, offArgs, markReloading, postCommand, postWindow, readWindows, sendHome, serveArgs, servedPorts } from '../src/hub/dev'
+import { awakeArgs, awakePid, devCommand, devHome, devLink, devRows, holdForRuns, knownDev, needsWindow, offArgs, markReloading, postCommand, postWindow, readWindows, sendHome, serveArgs, servedPorts } from '../src/hub/dev'
+import { run } from '../src/hub/local'
 import { HubService } from '../src/hub/hub-service'
 import { handleHub, tokenHeader } from '../src/hub/routes'
 
@@ -105,6 +106,19 @@ describe('keep awake', () => {
     assert.deepEqual(awakeArgs(4242), ['-dis', '-w', '4242'])
     // The extension host is a child of the VS Code app process.
     assert.deepEqual(awakeArgs(), ['-dis', '-w', String(process.ppid)])
+  })
+
+  it('a run holds the Mac awake once, on power only, and gives it back', { skip: process.platform !== 'darwin' && 'caffeinate is macOS only' }, async () => {
+    const mine = async () => (await run('ps', ['-axo', 'args='])).split('\n').filter(l => l.trim() === `caffeinate -s -w ${process.pid}`).length
+    try {
+      holdForRuns(true); holdForRuns(true)
+      assert.equal(await mine(), 1)
+      holdForRuns(false); holdForRuns(false)
+      for (let i = 0; i < 50 && await mine(); i++) await new Promise(r => setTimeout(r, 20))
+      assert.equal(await mine(), 0)
+      holdForRuns(true)
+      assert.equal(await mine(), 1)
+    } finally { holdForRuns(false) }
   })
 
   it('takes the pid file only for our caffeinate, so a reused pid is never shown on or killed', { skip: process.platform !== 'darwin' && 'caffeinate is macOS only' }, async () => {
@@ -239,6 +253,16 @@ describe('window posts', () => {
     process.off('uncaughtException', onUncaught)
     assert.deepEqual(uncaught, [])
   })
+})
+
+it('waits for a window that takes its time to refuse a start, a resume or a loop', async () => {
+  const server = http.createServer((req, res) => { req.resume(); setTimeout(() => res.writeHead(400).end('no CLI here'), 2200) })
+  await new Promise<void>(r => server.listen(0, '127.0.0.1', r))
+  const w = { pid: 1, port: (server.address() as { port: number }).port, hubToken: 't', workspace: '/r' }
+  try {
+    const said = await Promise.all(['hub-todo-run', 'hub-resume', 'hub-loop'].map(type => postCommand(w, { type }, undefined, () => 't')))
+    assert.deepEqual(said, ['no CLI here', 'no CLI here', 'no CLI here'])
+  } finally { server.closeAllConnections(); await new Promise(r => server.close(r)) }
 })
 
 describe('sendHome', () => {

@@ -65,8 +65,7 @@ export function summaryPrompt(name: string, d: Digest, tasks: Pick<TaskRow, 'sub
 // --disallowedTools is variadic and would eat the prompt, so --permission-mode sits between them.
 const DENY = 'Bash,Read,Write,Edit,NotebookEdit,WebFetch,WebSearch,Skill,Agent,Task'
 export const summaryArgs = (prompt: string) => {
-  const a = quickAskArgs(prompt)
-  return [...a.slice(0, -1), '--disallowedTools', DENY, '--permission-mode', 'dontAsk', prompt]
+  return [...quickAskArgs(), '--disallowedTools', DENY, '--permission-mode', 'dontAsk', prompt]
 }
 
 const DASH = new RegExp(`\\s*[${String.fromCharCode(0x2013, 0x2014)}]\\s*`, 'g')

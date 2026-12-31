@@ -1,5 +1,5 @@
 // One project's items as a line in time: what runs, what starts next, what waits, and where a dragged row lands.
-import type { TodoItem, TodoList } from './hub-types'
+import type { KeepEntry, TodoItem, TodoList } from './hub-types'
 import type { Row } from './todo-layout'
 import { ago } from './look'
 import { canWaitFor, holdOf } from './todo'
@@ -116,6 +116,31 @@ export function dropWords(line: Line, todo: TodoItem[], id: string, d: Drop | un
   if (d.k === 'after') return `Starts after ${titleOf(t(d.id)!)} is done`
   const w = whenOf(t(id)!, now)
   return `${d.at ? `Starts ${nth(d.at + 1)} in the queue` : 'Starts next'}${w.kind === 'time' ? `, not ${clock(w.at, now)}` : ''}`
+}
+
+export const KEPT: Record<KeepEntry['k'], string> = { off: 'Taken off', aside: 'Set aside', add: 'Added' }
+/** One line for what Auto organize did last. */
+export function keptLine(k: TodoList['keep'], now: number): string | undefined {
+  if (k?.busy) return 'Organizing the queue...'
+  if (!k?.at || !k.entries.length && k.note) return k?.note
+  // The fold keeps older runs too; one run stamps all its changes within a minute.
+  const a = ago(k.at, now), last = k.entries.filter(e => e.at > k.at - 60_000)
+  const did = (['off', 'aside', 'add'] as const).flatMap(kind => { const n = last.filter(e => e.k === kind).length; return n ? [`${n} ${KEPT[kind].toLowerCase()}`] : [] })
+  const line = `Organized ${a === 'now' ? 'just now' : `${a} ago`}: ${did.join(', ') || 'nothing to change'}`
+  // A note says how the newest run went; the changes of the one before are still in the fold.
+  return k.note ? `${k.note}. ${line}` : line
+}
+/** A change can be taken back only while it still stands. */
+export function canUndo(e: KeepEntry, list: TodoList): boolean {
+  if (e.k === 'off') return !list.todo.some(t => t.id === e.id)
+  const t = list.todo.find(x => x.id === e.id)
+  return !!t && (e.k === 'aside' ? !!t.when?.parked : !t.chat)
+}
+
+/** Why a row Auto organize added or set aside is where it is. */
+export function keptNote(list: TodoList, id: string): string | undefined {
+  const e = list.keep?.entries.find(x => x.id === id && x.k !== 'off')
+  return e && canUndo(e, list) ? `${KEPT[e.k]}: ${e.why}` : undefined
 }
 
 /** What the smart sort did last. back: the whole order before it, for Undo; none when that is the order now. */

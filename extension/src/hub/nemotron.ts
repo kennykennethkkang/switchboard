@@ -23,7 +23,7 @@ export const fitLocal = (gb: number, card: boolean) => `nemotron-3.5-bolt:${card
 
 /** The one next step before Nemotron can run. */
 export const nemotronSetup = (fit: string, oldOllama = false) =>
-  `Save an NVIDIA key in Sign-ins, or ${oldOllama ? `update Ollama to ${OLLAMA_MIN} or newer and ` : ''}run: ollama pull ${fit}`
+  `Save an NVIDIA key in Sign-ins, or ${oldOllama ? `update Ollama to ${OLLAMA_MIN} or newer and ` : ''}download ${fit} in Settings, Local models`
 
 /** An Ollama tag that runs on Ollama's servers. */
 export const isCloud = (name: string) => /[:-]cloud$/i.test(name)

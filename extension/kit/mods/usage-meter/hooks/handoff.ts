@@ -18,7 +18,7 @@ export const KEEP = 'Keep the handoff below in the summary word for word: it is 
 export type Shell = { id: string; command: string; output?: string }
 export type Result = { id: string; line: string }
 // What the feed remembers between hooks; the chat's own part is saved to the store (saveFeed) so a reload keeps it.
-export type Kept = { tasks?: Array<[string, Task]>; ask?: string; requests?: string[]; errors?: string[]; shells?: Shell[]; results?: Result[]; stopped?: string[]; summary?: Summary; pausing?: number; approval?: boolean; at: number }
+export type Kept = { tasks?: Array<[string, Task]>; ask?: string; requests?: string[]; errors?: string[]; shells?: Shell[]; results?: Result[]; stopped?: string[]; summary?: Summary; pausing?: number; approval?: boolean; approved?: boolean; halted?: string[]; turn?: string; at: number }
 export const FEEDS_KEPT = 20
 export const REQUESTS_KEPT = 10
 /** This session's saved feed, once per session: a reloaded mod picks up where it was. */
@@ -40,6 +40,10 @@ export async function restoreFeed($: EngineInterface) {
   feed.summary = k?.summary
   feed.pausing = k?.pausing
   feed.approval = k?.approval
+  feed.approved = k?.approved
+  feed.halted = k?.halted
+  // A turn may have started while the store was read.
+  feed.turn ??= k?.turn
   feed.freshNote = undefined
   feed.nudge = undefined
   if (fresh) feed.plan = feed.file = feed.prompt = undefined
@@ -49,7 +53,7 @@ export async function saveFeed($: EngineInterface) {
   const all = ((await $.store.get('feeds')) ?? {}) as Record<string, Kept>
   const mine: Kept = {
     tasks: [...feed.tasks], ask: feed.ask, requests: feed.requests.slice(-REQUESTS_KEPT), errors: feed.errors,
-    shells: [...feed.shells.values()], results: feed.results, stopped: feed.stopped, summary: feed.summary, pausing: feed.pausing, approval: feed.approval, at: await $.clock.now(),
+    shells: [...feed.shells.values()], results: feed.results, stopped: feed.stopped, summary: feed.summary, pausing: feed.pausing, approval: feed.approval, approved: feed.approved, halted: feed.halted, turn: feed.turn, at: await $.clock.now(),
   }
   await $.store.set('feeds', Object.fromEntries(Object.entries({ ...all, [id]: mine } as Record<string, Kept>).sort((a, b) => b[1].at - a[1].at).slice(0, FEEDS_KEPT)))
 }
@@ -96,6 +100,15 @@ export const closedOut = (answer: string) => /commit message[^\n]*\n+```/i.test(
 export const asksApproval = (questions: unknown) => Array.isArray(questions) && questions.some(q => String((q as { question?: unknown } | undefined)?.question ?? '').includes('Approve this chat as finished'))
 // How Claude Code words a question that closed with no answer; a hook's refusal reads differently.
 export const unanswered = (ran: { isError?: boolean; text?: string }) => ran.isError === true && /wait for the user to tell you how to proceed/.test(ran.text ?? '')
+/** The user's answer to the closing question; undefined when this call has none. */
+export const approvalAnswer = (result: unknown) => Object.entries((result as { answers?: Record<string, unknown> } | undefined)?.answers ?? {}).find(([question]) => asksApproval([{ question }]))?.[1]
+/** New work after the Approve answer, so a near full chat hands off again. */
+export async function reopen($: EngineInterface) {
+  await restoreFeed($)
+  if (!feed.approved) return
+  feed.approved = false
+  await saveFeed($)
+}
 /** Finished but for the user's answer: a fresh chat could only ask it again. */
 export async function awaitsApproval($: EngineInterface) {
   return feed.approval === true && !feed.shells.size && !(await liveAgents($)).length

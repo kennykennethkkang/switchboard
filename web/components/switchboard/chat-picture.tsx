@@ -178,12 +178,12 @@ const NO_MODELS: Record<string, string> = {}
 /** profile: the chat's own plugins and skills, when Switchboard started it with a set; onProfile saves a change. */
 /** limits and autoContinue: for the usage-limit note; onSend: queues a message to this chat. note: an extra mute line under the head (a pause). */
 /** place: the VS Code window holding the chat. menu: Outputs and the more menu. message: the message box; given a function, it gets the Tools popover body. */
-export function ChatPicture({ chat, progress, stuckItems, all = [], live, instant, demo, models = NO_MODELS, profile, flagged = [], smart, globalOff, limits = [], autoContinue = false, autoResume = true, repo, place, menu, message, note, installed, connections, toolsOpen, onInstalled, onProfile, onCommand, onFocus, onScreen, onAnswer, onCopy, onSend, approve, block, check, links = [], simple, report, changed, changes, onChanges }: {
+export function ChatPicture({ chat, progress, stuckItems, all = [], live, instant, demo, models = NO_MODELS, profile, flagged = [], smart, globalOff, limits = [], autoContinue = false, autoResume = true, repo, place, stop, menu, message, note, installed, connections, toolsOpen, onInstalled, onProfile, onCommand, onFocus, onScreen, onAnswer, onCopy, onSend, approve, block, check, links = [], simple, report, changed, changes, onChanges }: {
   simple?: boolean; /** The Autopilot run (run-report.tsx), first on the page while it goes. */ report?: ReactNode; /** Its worktree's changed files on Ship, and what opens them. */ changed?: number; onChanges?: () => void; /** They open here instead (Simple view has no Ship page). */ changes?: ReactNode
   chat: ChatRow; progress?: ChatProgress; /** hub.stuck, for the stuck look. */ stuckItems?: StuckItem[]; /** Every chat's progress, the history behind the estimate. */ all?: ChatProgress[]; live?: SessionLive; instant?: boolean; models?: Record<string, string>; /** The browser demo: the node drawer shows sample runs. */ demo?: boolean
   profile?: ChatProfile; flagged?: string[]; smart?: SmartRecord; globalOff?: string[]; limits?: Limit[]; autoContinue?: boolean; autoResume?: boolean; onProfile?: (p: ChatProfile) => void; onCommand?: (c: HubCommand) => void; onFocus: () => void; /** Opens the chat's live terminal in this page (app and phone; VS Code has the real one). */ onScreen?: () => void; onAnswer?: (askId: string, choice: Choice) => void; onCopy: (text: string) => Promise<boolean>; onSend?: (text: string) => void; /** The Approve bar, while it waits for approval. */ approve?: ReactNode; /** Why an Approve answer is held (approveBlock). */ block?: string; /** The done-check stamp under the closing question. */ check?: DoneCheck
   /** hub.repo: the Merge back band reads the branch it merges into and the changed-file count from it. */ repo?: RepoView | null
-  place?: { name: string; color: string }; menu?: ReactNode; message?: ReactNode | ((tools: ReactNode) => ReactNode); note?: ReactNode; installed?: Installed[]; connections?: Connection[]; toolsOpen?: boolean; onInstalled?: () => void; /** Its wait links, for the Orbit arcs and the waiting word. */ links?: LinkChip[]
+  place?: { name: string; color: string }; /** Its Stop button. */ stop?: ReactNode; menu?: ReactNode; message?: ReactNode | ((tools: ReactNode) => ReactNode); note?: ReactNode; installed?: Installed[]; connections?: Connection[]; toolsOpen?: boolean; onInstalled?: () => void; /** Its wait links, for the Orbit arcs and the waiting word. */ links?: LinkChip[]
 }) {
   const [showTools, setShowTools] = useState(true)
   useEffect(() => { if (readStore(TOOLS_KEY) === 'off') setShowTools(false) }, [])
@@ -280,6 +280,7 @@ export function ChatPicture({ chat, progress, stuckItems, all = [], live, instan
           </p>
         </div>
         <div className="hub-pic-acts cp-acts">
+          {stop}
           {onScreen && <button type="button" className="hub-btn" onClick={onScreen} title="This chat's live terminal, here">Terminal</button>}
           <button type="button" className="hub-btn" onClick={onFocus} title={remote ? 'Brings up its terminal on the Mac' : "Brings up this chat's terminal"}>{onScreen ? 'On Mac' : remote ? 'Terminal on Mac' : 'Terminal'}</button>
           {menu}

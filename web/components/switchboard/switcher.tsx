@@ -15,9 +15,9 @@ const Marked = ({ text, hits }: { text: string; hits: number[] }) => {
 export type AskBits = { value: string; onValue: (v: string) => void; input: RefObject<HTMLInputElement | null>; askRef: { current?: () => void } }
 
 /** Cmd+K: type part of a name or command, arrows to move, Enter to open, Esc to close. Focus stays in the dialog. */
-/** tint: the window color of a result's folder. jarvis: text that is no chat pick offers Ask Jarvis, and the reply shows here. filter: the project chips. */
-export function Switcher({ items, tint, onPick, onClose, jarvis, filter }: {
-  items: SwitchItem[]; tint?: (item: SwitchItem) => string | undefined; onPick: (item: SwitchItem) => void; onClose: () => void
+/** tint: the window color of a result's folder. jarvis: text that is no chat pick offers Ask Jarvis, and the reply shows here. filter: the project chips. onSettings: a last row that searches Settings for the text. */
+export function Switcher({ items, tint, onPick, onSettings, onClose, jarvis, filter }: {
+  items: SwitchItem[]; tint?: (item: SwitchItem) => string | undefined; onPick: (item: SwitchItem) => void; onSettings?: (q: string) => void; onClose: () => void
   jarvis?: (bits: AskBits) => ReactNode; filter?: ReactNode
 }) {
   useDialog()
@@ -28,7 +28,9 @@ export function Switcher({ items, tint, onPick, onClose, jarvis, filter }: {
   const list = useId()
   const ranked = useMemo(() => rankItems(items, q).slice(0, 50), [items, q])
   const asking = !!jarvis && !!q.trim()
-  const n = ranked.length + (asking ? 1 : 0)
+  const setRow = ranked.length + (asking ? 1 : 0)
+  const settings = !!onSettings && !!q.trim()
+  const n = setRow + (settings ? 1 : 0)
   const sel = Math.min(at, Math.max(0, n - 1))
   useEffect(() => {
     const back = document.activeElement as HTMLElement | null
@@ -50,13 +52,13 @@ export function Switcher({ items, tint, onPick, onClose, jarvis, filter }: {
     // Arrows and Enter belong to the input; Enter on a chip or Confirm is that button's own.
     if (e.target !== input.current) return
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setAt((sel + (e.key === 'ArrowDown' ? 1 : -1) + n) % Math.max(1, n)) }
-    else if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); if (ranked[sel]) onPick(ranked[sel].item); else if (asking) ask() }
+    else if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); if (ranked[sel]) onPick(ranked[sel].item); else if (asking && sel === ranked.length) ask(); else if (settings) onSettings(q.trim()) }
   }
-  const label = jarvis ? 'Find a chat or command, or ask Jarvis' : 'Find a chat or command'
+  const label = jarvis ? 'Find a chat or command, or ask Jarvis' : 'Find a chat, page or setting'
   return (
     <div className="hub-scrim" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
       <div role="dialog" aria-modal="true" aria-label={label} className="hub-palette" data-ask={jarvis ? '' : undefined} onKeyDown={key}>
-        <input ref={input} value={q} onChange={e => { setQ(e.target.value); setAt(0) }} placeholder={jarvis ? label : 'Find a chat or command'}
+        <input ref={input} value={q} onChange={e => { setQ(e.target.value); setAt(0) }} placeholder={label}
           role="combobox" aria-expanded="true" aria-controls={list} aria-autocomplete="list" aria-activedescendant={n ? `${list}-${sel}` : undefined} />
         {filter && <div className="pal-filter">{filter}</div>}
         <ul id={list} role="listbox" aria-label="Results" onMouseDown={e => e.preventDefault()}>
@@ -87,6 +89,12 @@ export function Switcher({ items, tint, onPick, onClose, jarvis, filter }: {
             <li id={`${list}-${ranked.length}`} role="option" aria-selected={sel === ranked.length} className="pal-ask"
               onMouseMove={() => setAt(ranked.length)} onClick={ask}>
               <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Ask Jarvis: <b>{q.trim()}</b></span>
+            </li>
+          )}
+          {settings && (
+            <li id={`${list}-${setRow}`} role="option" aria-selected={sel === setRow} className="pal-ask"
+              onMouseMove={() => setAt(setRow)} onClick={() => onSettings(q.trim())}>
+              <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Search Settings: <b>{q.trim()}</b></span>
             </li>
           )}
           {!n && <li role="presentation" style={{ color: 'var(--hub-ash)', cursor: 'default' }}>{jarvis ? 'Type a chat name or command, or a question for Jarvis.' : 'Nothing matches.'}</li>}

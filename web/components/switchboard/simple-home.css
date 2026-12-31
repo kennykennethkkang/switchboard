@@ -41,5 +41,6 @@
 .fr-ready { max-width: min(240px, 100%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sh-hint { margin: -4px 0 0; font-size: 12px; line-height: 1.4; color: var(--hub-mute); }
 
-/* 200% zoom on a phone: the setup header wraps instead of pushing the page sideways */
-@media (max-width: 299px) { .fr-head { flex-wrap: wrap; } .fr-head h2, .fr-next .hub-btn { white-space: normal; } .hub-approve > span { flex-wrap: wrap; } }
+/* small phones, and 200% zoom: the setup header wraps instead of pushing the page sideways */
+@media (max-width: 380px) { .fr-head { flex-wrap: wrap; } }
+@media (max-width: 299px) { .fr-head h2, .fr-next .hub-btn { white-space: normal; } .hub-approve > span { flex-wrap: wrap; } }
