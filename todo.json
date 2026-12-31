@@ -99,18 +99,6 @@
    "run": 460,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "811d7217",
-   "text": "Release Switchboard 0.21.338 with the new notifications, once both worktrees are merged into main. Start only when the worktrees notification-system-overhaul-4463 and plan-page-and-notification-overhaul-c5ca are both gone from `git -C <main> worktree list` and the Switchboard row in /hub/state?fields=ship has merging false. Each waits for Kenneth to approve its chat; never poll main, never release from main before the Plan page worktree is in it (0.21.337 was installed from there). Then, in main: extension/package.json and CHANGELOG.md already say 0.21.337. Bump to 0.21.338, add the six changelog lines from the Left part of .switchboard/changes/2026-12-31-notifications-list.md, run the type check and both full test suites, package with CLAUDE_MODS_KIT=/nonexistent (no kit change), compare the unpacked package with switchboard-0.21.337.vsix, install, move it to claude-mods/kit in place of 0.21.337, and check that the bell is in the installed page. Memory note: release-and-reload. Put together in a scratch clone on 2026-12-30 at 23:38 the two had no clash and all tests passed (1,166 and 3,484).",
-   "at": 1798704351599,
-   "chat": "70a39ca1-f421-4e3e-83b4-c6de0232e11d",
-   "host": "62903adf5e340f87",
-   "from": "1da7e2c9-7632-4fe6-a5ef-44df55ee1d43",
-   "name": "Plan page and notification overhaul",
-   "short": "Release Switchboard 0.21.338 with the new notifications,...",
-   "run": 472,
-   "auto": true
   }
  ],
  "removed": {
@@ -1114,7 +1102,8 @@
   "0bd1f253": 1798672019086,
   "594ad760-ok": 1798679265774,
   "89ea7b25": 1798704357490,
-  "11d6839f": 1798704420229
+  "11d6839f": 1798704420229,
+  "811d7217": 1798705508142
  },
  "order": {
   "ids": [
@@ -1136,7 +1125,38 @@
  },
  "seq": 472,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "bb455bed",
+   "text": "Smaller points from the testers are in the backlog, rows 214 to 235.",
+   "at": 1798703509349,
+   "from": "1da7e2c9-7632-4fe6-a5ef-44df55ee1d43",
+   "name": "Plan page and notification overhaul",
+   "why": "later",
+   "short": "Address testers' smaller points, backlog rows 214–235"
+  },
+  {
+   "id": "48f6899b",
+   "text": "Ideas that a local-model chat saved before this version have no mark, so their text can go to Claude.",
+   "at": 1798704420229,
+   "from": "1da7e2c9-7632-4fe6-a5ef-44df55ee1d43",
+   "name": "Plan page and notification overhaul",
+   "why": "later",
+   "short": "Handle unmarked older local notes that can reach Claude"
+  }
+ ],
  "ticked": [
+  {
+   "id": "811d7217",
+   "text": "Release Switchboard 0.21.338 with the new notifications, once both worktrees are merged into main. Start only when the worktrees notification-system-overhaul-4463 and plan-page-and-notification-overhaul-c5ca are both gone from `git -C <main> worktree list` and the Switchboard row in /hub/state?fields=ship has merging false. Each waits for Kenneth to approve its chat; never poll main, never release from main before the Plan page worktree is in it (0.21.337 was installed from there). Then, in main: extension/package.json and CHANGELOG.md already say 0.21.337. Bump to 0.21.338, add the six changelog lines from the Left part of .switchboard/changes/2026-12-31-notifications-list.md, run the type check and both full test suites, package with CLAUDE_MODS_KIT=/nonexistent (no kit change), compare the unpacked package with switchboard-0.21.337.vsix, install, move it to claude-mods/kit in place of 0.21.337, and check that the bell is in the installed page. Memory note: release-and-reload. Put together in a scratch clone on 2026-12-30 at 23:38 the two had no clash and all tests passed (1,166 and 3,484).",
+   "from": "1da7e2c9-7632-4fe6-a5ef-44df55ee1d43",
+   "name": "Plan page and notification overhaul",
+   "short": "Release Switchboard 0.21.338 with the new notifications,...",
+   "run": 472,
+   "auto": true,
+   "at": 1798705508142,
+   "by": "70a39ca1-f421-4e3e-83b4-c6de0232e11d"
+  },
   {
    "id": "89ea7b25",
    "text": "Make the release after the merge. The changelog lines are in the change note.",
@@ -1231,36 +1251,6 @@
    "short": "Learn proposal for kit/rules.md, not applied (not better:",
    "run": 465,
    "auto": true
-  },
-  {
-   "id": "c5dc3353",
-   "text": "Release 0.21.329 after this merge. It makes To-do 458 live: a refused chat says why on the phone.",
-   "at": 1798605079977,
-   "by": "d5bc3895-32de-4fcf-be22-1278b30d8070",
-   "from": "4a1a42db-279a-434f-a854-9f74902cecfd",
-   "name": "To-do 457: Phone on its side (over 760 px wide)",
-   "why": "later",
-   "short": "Release 0.21.329 so a refused chat says why on the phone"
-  }
- ],
- "suggested": [
-  {
-   "id": "bb455bed",
-   "text": "Smaller points from the testers are in the backlog, rows 214 to 235.",
-   "at": 1798703509349,
-   "from": "1da7e2c9-7632-4fe6-a5ef-44df55ee1d43",
-   "name": "Plan page and notification overhaul",
-   "why": "later",
-   "short": "Address testers' smaller points, backlog rows 214–235"
-  },
-  {
-   "id": "48f6899b",
-   "text": "Ideas that a local-model chat saved before this version have no mark, so their text can go to Claude.",
-   "at": 1798704420229,
-   "from": "1da7e2c9-7632-4fe6-a5ef-44df55ee1d43",
-   "name": "Plan page and notification overhaul",
-   "why": "later",
-   "short": "Handle unmarked older local notes that can reach Claude"
   }
  ]
 }
