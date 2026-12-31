@@ -15,18 +15,6 @@
    "notBefore": 0
   },
   {
-   "id": "a4d02623",
-   "text": "Two computers that have not synced can both start one item: the newer row wins whole and the other's chat is dropped (mergeDocs). Older than this run",
-   "when": {
-    "parked": true
-   },
-   "at": 1798650553318,
-   "from": "organize",
-   "name": "Backlog row 122",
-   "short": "Two computers that have not synced can both start one item:",
-   "notBefore": 0
-  },
-  {
    "id": "ca3966c4",
    "text": "An approved chat can stay alive, and Ship then never merges its worktree",
    "when": {
@@ -36,6 +24,18 @@
    "from": "organize",
    "name": "Backlog row 82",
    "short": "An approved chat can stay alive, and Ship then never...",
+   "notBefore": 0
+  },
+  {
+   "id": "a4d02623",
+   "text": "Two computers that have not synced can both start one item: the newer row wins whole and the other's chat is dropped (mergeDocs). Older than this run",
+   "when": {
+    "parked": true
+   },
+   "at": 1798650553318,
+   "from": "organize",
+   "name": "Backlog row 122",
+   "short": "Two computers that have not synced can both start one item:",
    "notBefore": 0
   },
   {
@@ -72,6 +72,12 @@
    "short": "Learn proposal for kit/skills/aar/SKILL.md, not applied...",
    "run": 476,
    "auto": true
+  },
+  {
+   "id": "0fd7a6b7",
+   "text": "Memory consolidation: 4 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-31-8c20211f.md. Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
+   "at": 1798752545438,
+   "short": "Memory consolidation: 4 proposed rewrites or merges in..."
   },
   {
    "id": "0b754a45",
@@ -127,12 +133,6 @@
    "run": 460,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "0fd7a6b7",
-   "at": 1798752545438,
-   "text": "Memory consolidation: 4 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-31-8c20211f.md. Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
-   "short": "Memory consolidation: 4 proposed rewrites or merges in..."
   }
  ],
  "removed": {
@@ -1149,18 +1149,18 @@
  "order": {
   "ids": [
    "48f6899b-ok",
-   "a4d02623",
    "ca3966c4",
+   "a4d02623",
    "22efde3f",
    "b8b567c1-ok",
    "76d4505e",
+   "0fd7a6b7",
    "0b754a45",
    "6f754997",
    "c7f9ed92",
-   "881ed263",
    "3396dd9c"
   ],
-  "at": 1798752200745
+  "at": 1798752620322
  },
  "pilot": {
   "smart": true,
