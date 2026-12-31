@@ -1115,7 +1115,8 @@
   "594ad760-ok": 1798679265774,
   "89ea7b25": 1798704357490,
   "11d6839f": 1798704420229,
-  "811d7217": 1798705508142
+  "811d7217": 1798705508142,
+  "bb455bed": 1798706852744
  },
  "order": {
   "ids": [
@@ -1138,6 +1139,17 @@
  },
  "seq": 473,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "48f6899b",
+   "text": "Ideas that a local-model chat saved before this version have no mark, so their text can go to Claude.",
+   "at": 1798704420229,
+   "from": "1da7e2c9-7632-4fe6-a5ef-44df55ee1d43",
+   "name": "Plan page and notification overhaul",
+   "why": "later",
+   "short": "Handle unmarked older local notes that can reach Claude"
+  }
+ ],
  "ticked": [
   {
    "id": "811d7217",
@@ -1244,26 +1256,6 @@
    "short": "Learn proposal for kit/rules.md, not applied (not better:",
    "run": 465,
    "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "bb455bed",
-   "text": "Smaller points from the testers are in the backlog, rows 214 to 235.",
-   "at": 1798703509349,
-   "from": "1da7e2c9-7632-4fe6-a5ef-44df55ee1d43",
-   "name": "Plan page and notification overhaul",
-   "why": "later",
-   "short": "Address testers' smaller points, backlog rows 214–235"
-  },
-  {
-   "id": "48f6899b",
-   "text": "Ideas that a local-model chat saved before this version have no mark, so their text can go to Claude.",
-   "at": 1798704420229,
-   "from": "1da7e2c9-7632-4fe6-a5ef-44df55ee1d43",
-   "name": "Plan page and notification overhaul",
-   "why": "later",
-   "short": "Handle unmarked older local notes that can reach Claude"
   }
  ]
 }
