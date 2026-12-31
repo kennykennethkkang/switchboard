@@ -66,8 +66,12 @@
   {
    "id": "76d4505e",
    "text": "Learn proposal for kit/skills/aar/SKILL.md, not applied (not better: 75% -> 68%). Diff: /Users/kennykennethkkang/.claude/self-improve/runs/2026-12-31T21-19-19-809Z/candidate.diff",
-   "at": 1798752134053,
-   "short": "Learn proposal for kit/skills/aar/SKILL.md, not applied..."
+   "at": 1798752538968,
+   "short": "Learn proposal for kit/skills/aar/SKILL.md, not applied...",
+   "chat": "b9adfca8-550d-414e-b681-9e52f76edba6",
+   "host": "62903adf5e340f87",
+   "run": 476,
+   "auto": true
   },
   {
    "id": "0b754a45",
@@ -1157,18 +1161,18 @@
   "smartAt": 1798628884082,
   "at": 0
  },
- "seq": 475,
+ "seq": 476,
  "streak": 130,
  "ticked": [
   {
    "id": "881ed263",
    "text": "The silent-job watch stops a chat's keep-awake timer. `detect` in extension/src/hub/stuck.ts treats a background job with no new output as stuck, and only SERVER commands are exempt, so `caffeinate -i -s -t 7200` was stopped in chat 84b4ede6 (2026-12-30 00:56 UTC) and `caffeinate -is -t 13504` in chat c995d569 (2026-12-30 14:12 UTC). Both were Autopilot runs, and a timer never prints. Fix: exempt a bare `caffeinate` job with `-t N` until N seconds after its start, then let the normal rule apply. A caffeinate that wraps a command (`caffeinate -s pnpm test`) must still count as before. Tests go in extension/test/stuck.test.ts. Found by the 2026-12-31 improve-system run; read in the code and in both transcripts, not reproduced in a test.",
+   "at": 1798752531258,
+   "by": "54519396-1ad5-465e-a754-0f6526eea780",
    "from": "1713f750-f4cf-4d8f-a662-45c278775a74",
    "short": "The silent-job watch stops a chat's keep-awake timer.",
    "run": 475,
-   "auto": true,
-   "at": 1798752531258,
-   "by": "54519396-1ad5-465e-a754-0f6526eea780"
+   "auto": true
   },
   {
    "id": "7baa6d58",
