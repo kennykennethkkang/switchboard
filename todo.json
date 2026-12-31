@@ -99,6 +99,14 @@
    "run": 460,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "811d7217",
+   "at": 1798704346434,
+   "from": "1da7e2c9-7632-4fe6-a5ef-44df55ee1d43",
+   "name": "Plan page and notification overhaul",
+   "text": "Release Switchboard 0.21.338 with the new notifications, once both worktrees are merged into main. Start only when the worktrees notification-system-overhaul-4463 and plan-page-and-notification-overhaul-c5ca are both gone from `git -C <main> worktree list` and the Switchboard row in /hub/state?fields=ship has merging false. Each waits for Kenneth to approve its chat; never poll main, never release from main before the Plan page worktree is in it (0.21.337 was installed from there). Then, in main: extension/package.json and CHANGELOG.md already say 0.21.337. Bump to 0.21.338, add the six changelog lines from the Left part of .switchboard/changes/2026-12-31-notifications-list.md, run the type check and both full test suites, package with CLAUDE_MODS_KIT=/nonexistent (no kit change), compare the unpacked package with switchboard-0.21.337.vsix, install, move it to claude-mods/kit in place of 0.21.337, and check that the bell is in the installed page. Memory note: release-and-reload. Put together in a scratch clone on 2026-12-30 at 23:38 the two had no clash and all tests passed (1,166 and 3,484).",
+   "short": "Release Switchboard 0.21.338 with the new notifications,..."
   }
  ],
  "removed": {
