@@ -40,10 +40,14 @@
   {
    "id": "0938db7f",
    "text": "Notifications: a click on a Mac notice opens its chat, not Script Editor. macOS ties a notice to the program that sent it, and desktopNotice in extension/src/hub/progress.ts sends it with osascript. Look at a small signed helper app or an existing one, and say what it costs before building. Backlog row 206. Start only once the worktree notification-system-overhaul-4463 is merged into main (Ship no longer lists it), since the code is in that branch. From the chat \"Notification system overhaul\".",
-   "at": 1798703203213,
+   "at": 1798705522218,
    "from": "eef92359-28aa-47ba-a408-9888cebc92b4",
    "name": "Notification system overhaul",
-   "short": "Notifications: a click on a Mac notice opens its chat,..."
+   "short": "Notifications: a click on a Mac notice opens its chat,...",
+   "chat": "6235d9fd-fc52-4275-89b9-a16ddcf8835a",
+   "host": "62903adf5e340f87",
+   "run": 473,
+   "auto": true
   },
   {
    "id": "0b754a45",
@@ -1123,39 +1127,19 @@
   "smartAt": 1798628884082,
   "at": 0
  },
- "seq": 472,
+ "seq": 473,
  "streak": 130,
- "suggested": [
-  {
-   "id": "bb455bed",
-   "text": "Smaller points from the testers are in the backlog, rows 214 to 235.",
-   "at": 1798703509349,
-   "from": "1da7e2c9-7632-4fe6-a5ef-44df55ee1d43",
-   "name": "Plan page and notification overhaul",
-   "why": "later",
-   "short": "Address testers' smaller points, backlog rows 214–235"
-  },
-  {
-   "id": "48f6899b",
-   "text": "Ideas that a local-model chat saved before this version have no mark, so their text can go to Claude.",
-   "at": 1798704420229,
-   "from": "1da7e2c9-7632-4fe6-a5ef-44df55ee1d43",
-   "name": "Plan page and notification overhaul",
-   "why": "later",
-   "short": "Handle unmarked older local notes that can reach Claude"
-  }
- ],
  "ticked": [
   {
    "id": "811d7217",
    "text": "Release Switchboard 0.21.338 with the new notifications, once both worktrees are merged into main. Start only when the worktrees notification-system-overhaul-4463 and plan-page-and-notification-overhaul-c5ca are both gone from `git -C <main> worktree list` and the Switchboard row in /hub/state?fields=ship has merging false. Each waits for Kenneth to approve its chat; never poll main, never release from main before the Plan page worktree is in it (0.21.337 was installed from there). Then, in main: extension/package.json and CHANGELOG.md already say 0.21.337. Bump to 0.21.338, add the six changelog lines from the Left part of .switchboard/changes/2026-12-31-notifications-list.md, run the type check and both full test suites, package with CLAUDE_MODS_KIT=/nonexistent (no kit change), compare the unpacked package with switchboard-0.21.337.vsix, install, move it to claude-mods/kit in place of 0.21.337, and check that the bell is in the installed page. Memory note: release-and-reload. Put together in a scratch clone on 2026-12-30 at 23:38 the two had no clash and all tests passed (1,166 and 3,484).",
+   "at": 1798705508142,
+   "by": "70a39ca1-f421-4e3e-83b4-c6de0232e11d",
    "from": "1da7e2c9-7632-4fe6-a5ef-44df55ee1d43",
    "name": "Plan page and notification overhaul",
    "short": "Release Switchboard 0.21.338 with the new notifications,...",
    "run": 472,
-   "auto": true,
-   "at": 1798705508142,
-   "by": "70a39ca1-f421-4e3e-83b4-c6de0232e11d"
+   "auto": true
   },
   {
    "id": "89ea7b25",
@@ -1251,6 +1235,26 @@
    "short": "Learn proposal for kit/rules.md, not applied (not better:",
    "run": 465,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "bb455bed",
+   "text": "Smaller points from the testers are in the backlog, rows 214 to 235.",
+   "at": 1798703509349,
+   "from": "1da7e2c9-7632-4fe6-a5ef-44df55ee1d43",
+   "name": "Plan page and notification overhaul",
+   "why": "later",
+   "short": "Address testers' smaller points, backlog rows 214–235"
+  },
+  {
+   "id": "48f6899b",
+   "text": "Ideas that a local-model chat saved before this version have no mark, so their text can go to Claude.",
+   "at": 1798704420229,
+   "from": "1da7e2c9-7632-4fe6-a5ef-44df55ee1d43",
+   "name": "Plan page and notification overhaul",
+   "why": "later",
+   "short": "Handle unmarked older local notes that can reach Claude"
   }
  ]
 }
