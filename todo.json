@@ -91,6 +91,19 @@
    "run": 460,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "48f6899b-ok",
+   "at": 1798736124197,
+   "from": "1da7e2c9-7632-4fe6-a5ef-44df55ee1d43",
+   "name": "Plan page and notification overhaul",
+   "why": "later",
+   "short": "Handle unmarked older local notes that can reach Claude",
+   "text": "Ideas that a local-model chat saved before this version have no mark, so their text can go to Claude.",
+   "when": {
+    "parked": true
+   },
+   "notBefore": 0
   }
  ],
  "removed": {
@@ -1098,7 +1111,8 @@
   "811d7217": 1798705508142,
   "bb455bed": 1798706852744,
   "0938db7f": 1798732504490,
-  "7baa6d58": 1798735582945
+  "7baa6d58": 1798735582945,
+  "48f6899b": 1798736124197
  },
  "order": {
   "ids": [
@@ -1121,28 +1135,17 @@
  },
  "seq": 474,
  "streak": 130,
- "suggested": [
-  {
-   "id": "48f6899b",
-   "text": "Ideas that a local-model chat saved before this version have no mark, so their text can go to Claude.",
-   "at": 1798704420229,
-   "from": "1da7e2c9-7632-4fe6-a5ef-44df55ee1d43",
-   "name": "Plan page and notification overhaul",
-   "why": "later",
-   "short": "Handle unmarked older local notes that can reach Claude"
-  }
- ],
  "ticked": [
   {
    "id": "7baa6d58",
    "text": "Windows CI: fix the extension tests that fail on windows-latest. The last four pushes failed there (5996194, f7c62f5, 11de02e, d9ad499), Ubuntu passes on 5996194. Read the newest CI run first, since a push after 2026-12-31 may differ. Run 52875586763, job 163691441154: 13 failures in 4 places. (1) extension/test/code-files.test.ts:206 expects branch 'main', gets undefined. (2) code-files.test.ts:330 compares RUNNER~1 with runneradmin, the short and long form of the temp folder. (3) merge-back.test.ts, 10 tests: at least two get \\r\\n where \\n is expected, so check core.autocrlf in the test repos, and if the merge itself changes line ends on Windows it is a product bug. (4) sync-recover.test.ts:290 renames bare.git to a name Windows refuses. Memory note: windows-ci-portability. From To-do 472 (release 0.21.338).",
+   "at": 1798735582945,
+   "by": "ecea843c-03f3-4091-ac9e-3165e423778e",
    "from": "70a39ca1-f421-4e3e-83b4-c6de0232e11d",
    "name": "To-do 472: Release Switchboard 0.21.338 with the new notificatio",
    "short": "Windows CI: fix the extension tests that fail on...",
    "run": 474,
-   "auto": true,
-   "at": 1798735582945,
-   "by": "ecea843c-03f3-4091-ac9e-3165e423778e"
+   "auto": true
   },
   {
    "id": "0938db7f",
