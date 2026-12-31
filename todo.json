@@ -41,11 +41,11 @@
    "id": "0938db7f",
    "text": "Notifications: a click on a Mac notice opens its chat, not Script Editor. macOS ties a notice to the program that sent it, and desktopNotice in extension/src/hub/progress.ts sends it with osascript. Look at a small signed helper app or an existing one, and say what it costs before building. Backlog row 206. Start only once the worktree notification-system-overhaul-4463 is merged into main (Ship no longer lists it), since the code is in that branch. From the chat \"Notification system overhaul\".",
    "at": 1798705522218,
+   "chat": "6235d9fd-fc52-4275-89b9-a16ddcf8835a",
+   "host": "62903adf5e340f87",
    "from": "eef92359-28aa-47ba-a408-9888cebc92b4",
    "name": "Notification system overhaul",
    "short": "Notifications: a click on a Mac notice opens its chat,...",
-   "chat": "6235d9fd-fc52-4275-89b9-a16ddcf8835a",
-   "host": "62903adf5e340f87",
    "run": 473,
    "auto": true
   },
@@ -103,6 +103,14 @@
    "run": 460,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "7baa6d58",
+   "at": 1798705540019,
+   "from": "70a39ca1-f421-4e3e-83b4-c6de0232e11d",
+   "name": "To-do 472: Release Switchboard 0.21.338 with the new notificatio",
+   "text": "Windows CI: fix the extension tests that fail on windows-latest. The last four pushes failed there (5996194, f7c62f5, 11de02e, d9ad499), Ubuntu passes on 5996194. Read the newest CI run first, since a push after 2026-12-31 may differ. Run 52875586763, job 163691441154: 13 failures in 4 places. (1) extension/test/code-files.test.ts:206 expects branch 'main', gets undefined. (2) code-files.test.ts:330 compares RUNNER~1 with runneradmin, the short and long form of the temp folder. (3) merge-back.test.ts, 10 tests: at least two get \\r\\n where \\n is expected, so check core.autocrlf in the test repos, and if the merge itself changes line ends on Windows it is a product bug. (4) sync-recover.test.ts:290 renames bare.git to a name Windows refuses. Memory note: windows-ci-portability. From To-do 472 (release 0.21.338).",
+   "short": "Windows CI: fix the extension tests that fail on..."
   }
  ],
  "removed": {
