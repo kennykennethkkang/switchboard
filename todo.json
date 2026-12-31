@@ -71,11 +71,19 @@
   },
   {
    "id": "0938db7f",
+   "text": "Notifications: a click on a Mac notice opens its chat, not Script Editor. macOS ties a notice to the program that sent it, and desktopNotice in extension/src/hub/progress.ts sends it with osascript. Look at a small signed helper app or an existing one, and say what it costs before building. Backlog row 206. Start only once the worktree notification-system-overhaul-4463 is merged into main (Ship no longer lists it), since the code is in that branch. From the chat \"Notification system overhaul\".",
    "at": 1798703203213,
    "from": "eef92359-28aa-47ba-a408-9888cebc92b4",
    "name": "Notification system overhaul",
-   "text": "Notifications: a click on a Mac notice opens its chat, not Script Editor. macOS ties a notice to the program that sent it, and desktopNotice in extension/src/hub/progress.ts sends it with osascript. Look at a small signed helper app or an existing one, and say what it costs before building. Backlog row 206. Start only once the worktree notification-system-overhaul-4463 is merged into main (Ship no longer lists it), since the code is in that branch. From the chat \"Notification system overhaul\".",
    "short": "Notifications: a click on a Mac notice opens its chat,..."
+  },
+  {
+   "id": "0b754a45",
+   "at": 1798703203617,
+   "from": "eef92359-28aa-47ba-a408-9888cebc92b4",
+   "name": "Notification system overhaul",
+   "text": "Notifications: Cancel on a usage pause adds a line to the bell's list. Today the last line still says chats wait (pauseNews in extension/src/hub/news.ts, called from hub-service.ts on pause and resume only). Start only once the worktree notification-system-overhaul-4463 is merged into main (Ship no longer lists it), since the code is in that branch. From the chat \"Notification system overhaul\".",
+   "short": "Notifications: Cancel on a usage pause adds a line to..."
   }
  ],
  "removed": {
