@@ -51,6 +51,19 @@
    "notBefore": 0
   },
   {
+   "id": "b8b567c1-ok",
+   "text": "Find why the question at 03:12 on 31 December made no row in the Notifications list.",
+   "when": {
+    "parked": true
+   },
+   "at": 1798743431324,
+   "from": "6235d9fd-fc52-4275-89b9-a16ddcf8835a",
+   "name": "To-do 473: Fix Mac notification clicks opening Script Editor",
+   "why": "later",
+   "short": "Find why the 03:12 question on 31 Dec made no notification r",
+   "notBefore": 0
+  },
+  {
    "id": "0b754a45",
    "text": "Notifications: Cancel on a usage pause adds a line to the bell's list. Today the last line still says chats wait (pauseNews in extension/src/hub/news.ts, called from hub-service.ts on pause and resume only). Start only once the worktree notification-system-overhaul-4463 is merged into main (Ship no longer lists it), since the code is in that branch. From the chat \"Notification system overhaul\".",
    "when": {
@@ -104,19 +117,6 @@
    "run": 460,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "b8b567c1-ok",
-   "at": 1798743431324,
-   "from": "6235d9fd-fc52-4275-89b9-a16ddcf8835a",
-   "name": "To-do 473: Fix Mac notification clicks opening Script Editor",
-   "why": "later",
-   "short": "Find why the 03:12 question on 31 Dec made no notification r",
-   "text": "Find why the question at 03:12 on 31 December made no row in the Notifications list.",
-   "when": {
-    "parked": true
-   },
-   "notBefore": 0
   }
  ],
  "removed": {
@@ -1135,12 +1135,13 @@
    "a4d02623",
    "ca3966c4",
    "22efde3f",
+   "b8b567c1-ok",
    "0b754a45",
    "6f754997",
    "c7f9ed92",
    "3396dd9c"
   ],
-  "at": 1798736150935
+  "at": 1798743461114
  },
  "pilot": {
   "smart": true,
