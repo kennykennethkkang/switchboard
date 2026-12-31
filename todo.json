@@ -2,15 +2,6 @@
  "version": 1,
  "todo": [
   {
-   "id": "594ad760-ok",
-   "text": "Four pieces are on the to-do, and each waits for the merge: Learn and chance gains (its chat, To-do 390, is already open), the UI round, the newest kit rules, and one test chat on NVIDIA's servers.",
-   "at": 1798104135590,
-   "from": "f6a3f850-c9a2-4060-89da-f4a53afb8ad6",
-   "name": "Switchboard AI Research Autopilot",
-   "why": "blocked",
-   "short": "Do Learn and chance gains, UI round, kit rules, NVIDIA test"
-  },
-  {
    "id": "3396dd9c",
    "text": "Windows computer only: make Live list each test, build and server there (backlog row 100). Today extension/src/hub/mac-load-sampler.ts gives totals only on Windows. On a Mac, end without changes. Note: .switchboard/changes/2026-12-25-to-do-451-bug-round.md.",
    "when": {
@@ -1061,7 +1052,8 @@
   "c2042663": 1798612168294,
   "96e0bda2": 1798621809764,
   "35b10b3d": 1798654153140,
-  "0bd1f253": 1798672019086
+  "0bd1f253": 1798672019086,
+  "594ad760-ok": 1798679265774
  },
  "order": {
   "ids": [
@@ -1098,13 +1090,13 @@
   {
    "id": "0bd1f253",
    "text": "Stop button for a running chat, on the chat and on its Plan row: end this reply, keep the chat reachable, and leave its item or put it back in the queue. Start only after Ship has merged the worktree switchboard-autopilot-system-optimizatio-8048 (0.21.335). Found so far: a stop by Esc leaves a Claude chat refusing every Switchboard message until someone types in its terminal (CHANGELOG 0.21.332), and typing from the phone is off unless a setting on the Mac allows it (typeKeys in extension/src/hub/screen.ts, 403). So it needs a soft stop in claude-mods/usage-meter, a command in protocol.ts and routes.ts, the same for Codex chats, and the two page views. Autopilot has End now already; Live stops single runs, not the chat. Ask Kenneth first, with live builds: where the button sits, and what happens to the item. Backlog row 186 in .switchboard/autopilot/backlog.md. From the chat \"Switchboard Autopilot System Optimization\".",
+   "at": 1798672019086,
+   "by": "1da341b9-71f8-4833-aa26-7dfb32ce95e2",
    "from": "c995d569-f249-498d-8464-eb8c93a34f6b",
    "name": "Switchboard Autopilot System Optimization",
    "short": "Stop button for a running chat, on the chat and on its...",
    "run": 471,
-   "auto": true,
-   "at": 1798672019086,
-   "by": "1da341b9-71f8-4833-aa26-7dfb32ce95e2"
+   "auto": true
   },
   {
    "id": "35b10b3d",
