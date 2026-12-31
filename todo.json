@@ -2,6 +2,19 @@
  "version": 1,
  "todo": [
   {
+   "id": "48f6899b-ok",
+   "text": "Ideas that a local-model chat saved before this version have no mark, so their text can go to Claude.",
+   "when": {
+    "parked": true
+   },
+   "at": 1798736124197,
+   "from": "1da7e2c9-7632-4fe6-a5ef-44df55ee1d43",
+   "name": "Plan page and notification overhaul",
+   "why": "later",
+   "short": "Handle unmarked older local notes that can reach Claude",
+   "notBefore": 0
+  },
+  {
    "id": "a4d02623",
    "text": "Two computers that have not synced can both start one item: the newer row wins whole and the other's chat is dropped (mergeDocs). Older than this run",
    "when": {
@@ -91,19 +104,6 @@
    "run": 460,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "48f6899b-ok",
-   "at": 1798736124197,
-   "from": "1da7e2c9-7632-4fe6-a5ef-44df55ee1d43",
-   "name": "Plan page and notification overhaul",
-   "why": "later",
-   "short": "Handle unmarked older local notes that can reach Claude",
-   "text": "Ideas that a local-model chat saved before this version have no mark, so their text can go to Claude.",
-   "when": {
-    "parked": true
-   },
-   "notBefore": 0
   }
  ],
  "removed": {
@@ -1116,17 +1116,16 @@
  },
  "order": {
   "ids": [
+   "48f6899b-ok",
    "a4d02623",
    "ca3966c4",
-   "7baa6d58",
-   "0938db7f",
    "22efde3f",
    "0b754a45",
    "6f754997",
    "c7f9ed92",
    "3396dd9c"
   ],
-  "at": 1798705591001
+  "at": 1798736150935
  },
  "pilot": {
   "smart": true,
