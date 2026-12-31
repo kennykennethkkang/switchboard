@@ -55,11 +55,19 @@
   },
   {
    "id": "6f754997",
+   "text": "Notifications: Send back asks for a reason, in the bell's list (web/components/switchboard/notice-open.tsx) and on Home, which has the same button. One optional line of text that goes to the chat with the send back. Backlog row 217. Start only once the worktree notification-system-overhaul-4463 is merged into main (Ship no longer lists it), since the code is in that branch. From the chat \"Notification system overhaul\".",
    "at": 1798703202021,
    "from": "eef92359-28aa-47ba-a408-9888cebc92b4",
    "name": "Notification system overhaul",
-   "text": "Notifications: Send back asks for a reason, in the bell's list (web/components/switchboard/notice-open.tsx) and on Home, which has the same button. One optional line of text that goes to the chat with the send back. Backlog row 217. Start only once the worktree notification-system-overhaul-4463 is merged into main (Ship no longer lists it), since the code is in that branch. From the chat \"Notification system overhaul\".",
    "short": "Notifications: Send back asks for a reason, in the..."
+  },
+  {
+   "id": "c7f9ed92",
+   "at": 1798703202581,
+   "from": "eef92359-28aa-47ba-a408-9888cebc92b4",
+   "name": "Notification system overhaul",
+   "text": "Notifications: a \"Cleared\" filter in the bell's list, so a clear is never final. Cleared rows already stay in ~/.claude/switchboard/news.json for 14 days (extension/src/hub/news.ts, readNews leaves them out). Put back takes a row out of it. Backlog row 219. Start only once the worktree notification-system-overhaul-4463 is merged into main (Ship no longer lists it), since the code is in that branch. From the chat \"Notification system overhaul\".",
+   "short": "Notifications: a \"Cleared\" filter in the bell's list, so..."
   }
  ],
  "removed": {
