@@ -104,11 +104,11 @@
    "id": "811d7217",
    "text": "Release Switchboard 0.21.338 with the new notifications, once both worktrees are merged into main. Start only when the worktrees notification-system-overhaul-4463 and plan-page-and-notification-overhaul-c5ca are both gone from `git -C <main> worktree list` and the Switchboard row in /hub/state?fields=ship has merging false. Each waits for Kenneth to approve its chat; never poll main, never release from main before the Plan page worktree is in it (0.21.337 was installed from there). Then, in main: extension/package.json and CHANGELOG.md already say 0.21.337. Bump to 0.21.338, add the six changelog lines from the Left part of .switchboard/changes/2026-12-31-notifications-list.md, run the type check and both full test suites, package with CLAUDE_MODS_KIT=/nonexistent (no kit change), compare the unpacked package with switchboard-0.21.337.vsix, install, move it to claude-mods/kit in place of 0.21.337, and check that the bell is in the installed page. Memory note: release-and-reload. Put together in a scratch clone on 2026-12-30 at 23:38 the two had no clash and all tests passed (1,166 and 3,484).",
    "at": 1798704351599,
+   "chat": "70a39ca1-f421-4e3e-83b4-c6de0232e11d",
+   "host": "62903adf5e340f87",
    "from": "1da7e2c9-7632-4fe6-a5ef-44df55ee1d43",
    "name": "Plan page and notification overhaul",
    "short": "Release Switchboard 0.21.338 with the new notifications,...",
-   "chat": "70a39ca1-f421-4e3e-83b4-c6de0232e11d",
-   "host": "62903adf5e340f87",
    "run": 472,
    "auto": true
   }
@@ -1112,7 +1112,8 @@
   "96e0bda2": 1798621809764,
   "35b10b3d": 1798654153140,
   "0bd1f253": 1798672019086,
-  "594ad760-ok": 1798679265774
+  "594ad760-ok": 1798679265774,
+  "89ea7b25": 1798704357490
  },
  "order": {
   "ids": [
@@ -1134,7 +1135,37 @@
  },
  "seq": 472,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "11d6839f",
+   "text": "Ideas that a local-model chat saved before this version have no mark. Their text can go to Claude.",
+   "at": 1798703509349,
+   "from": "1da7e2c9-7632-4fe6-a5ef-44df55ee1d43",
+   "name": "Plan page and notification overhaul",
+   "why": "later",
+   "short": "Handle unmarked local-chat ideas that can reach Claude"
+  },
+  {
+   "id": "bb455bed",
+   "text": "Smaller points from the testers are in the backlog, rows 214 to 235.",
+   "at": 1798703509349,
+   "from": "1da7e2c9-7632-4fe6-a5ef-44df55ee1d43",
+   "name": "Plan page and notification overhaul",
+   "why": "later",
+   "short": "Address testers' smaller points, backlog rows 214–235"
+  }
+ ],
  "ticked": [
+  {
+   "id": "89ea7b25",
+   "text": "Make the release after the merge. The changelog lines are in the change note.",
+   "from": "0902470b-e851-4bda-9917-a5273ff101d5",
+   "name": "Plan Page Autopilot Overhaul",
+   "why": "later",
+   "short": "Make the release after the merge",
+   "at": 1798704357490,
+   "by": "1da7e2c9-7632-4fe6-a5ef-44df55ee1d43"
+  },
   {
    "id": "0bd1f253",
    "text": "Stop button for a running chat, on the chat and on its Plan row: end this reply, keep the chat reachable, and leave its item or put it back in the queue. Start only after Ship has merged the worktree switchboard-autopilot-system-optimizatio-8048 (0.21.335). Found so far: a stop by Esc leaves a Claude chat refusing every Switchboard message until someone types in its terminal (CHANGELOG 0.21.332), and typing from the phone is off unless a setting on the Mac allows it (typeKeys in extension/src/hub/screen.ts, 403). So it needs a soft stop in claude-mods/usage-meter, a command in protocol.ts and routes.ts, the same for Codex chats, and the two page views. Autopilot has End now already; Live stops single runs, not the chat. Ask Kenneth first, with live builds: where the button sits, and what happens to the item. Backlog row 186 in .switchboard/autopilot/backlog.md. From the chat \"Switchboard Autopilot System Optimization\".",
@@ -1229,43 +1260,6 @@
    "name": "To-do 457: Phone on its side (over 760 px wide)",
    "why": "later",
    "short": "Release 0.21.329 so a refused chat says why on the phone"
-  },
-  {
-   "id": "f61c93d5",
-   "text": "usage-meter writes model-escalations.md into a worktree's own memory folder, so the lesson is lost when the worktree goes and memory-health lists it as an orphan in every chat (29 exit 1 results in 19 chats, 2026-12-21 to 12-28; from the Learn run 37d1bb0b). Cause, read in the code, not reproduced: endRun in claude-mods/usage-meter/hooks/model.ts (about line 272) uses memoryDir(home, rootOf($)), and in a worktree chat rootOf is the worktree. The note also has no [[link]], and lint in extension/src/hub/graph.ts counts a note with no note link as an orphan. Fix: 1. for a root under <repo>/.claude/worktrees/<name>, write to the memory folder of <repo>, and list the learned rows of the repo and all its worktrees there. 2. add one [[link]] in escalationNote to a note that exists in that folder, or leave this machine-written note out of orphans in graph.ts. 3. tests for both in usage-meter/tests/usage-meter.test.ts. Two notes exist today, under the clearcard clear-card-ui-ux-overhaul-54ec and Zellizard zellizard-app-autopilot-revamp-db8f project folders: move their lines to the repo's folder, keep the old files in memory/archive.",
-   "at": 1798589855827,
-   "by": "84b4ede6-f552-4c21-b87a-eb64367f98ad",
-   "from": "37d1bb0b-07ea-41e5-9743-c587f065a191",
-   "short": "usage-meter writes model-escalations.md into a..."
-  }
- ],
- "suggested": [
-  {
-   "id": "89ea7b25",
-   "text": "Make the release after the merge. The changelog lines are in the change note.",
-   "at": 1798604852619,
-   "from": "0902470b-e851-4bda-9917-a5273ff101d5",
-   "name": "Plan Page Autopilot Overhaul",
-   "why": "later",
-   "short": "Make the release after the merge"
-  },
-  {
-   "id": "11d6839f",
-   "text": "Ideas that a local-model chat saved before this version have no mark. Their text can go to Claude.",
-   "at": 1798703509349,
-   "from": "1da7e2c9-7632-4fe6-a5ef-44df55ee1d43",
-   "name": "Plan page and notification overhaul",
-   "why": "later",
-   "short": "Handle unmarked local-chat ideas that can reach Claude"
-  },
-  {
-   "id": "bb455bed",
-   "text": "Smaller points from the testers are in the backlog, rows 214 to 235.",
-   "at": 1798703509349,
-   "from": "1da7e2c9-7632-4fe6-a5ef-44df55ee1d43",
-   "name": "Plan page and notification overhaul",
-   "why": "later",
-   "short": "Address testers' smaller points, backlog rows 214–235"
   }
  ]
 }
