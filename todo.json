@@ -59,7 +59,12 @@
    "at": 1798703202021,
    "from": "eef92359-28aa-47ba-a408-9888cebc92b4",
    "name": "Notification system overhaul",
-   "short": "Notifications: Send back asks for a reason, in the..."
+   "short": "Notifications: Send back asks for a reason, in the...",
+   "whenAt": 1798703246214,
+   "notBefore": 0,
+   "when": {
+    "parked": true
+   }
   },
   {
    "id": "c7f9ed92",
@@ -67,7 +72,12 @@
    "at": 1798703202581,
    "from": "eef92359-28aa-47ba-a408-9888cebc92b4",
    "name": "Notification system overhaul",
-   "short": "Notifications: a \"Cleared\" filter in the bell's list, so..."
+   "short": "Notifications: a \"Cleared\" filter in the bell's list, so...",
+   "whenAt": 1798703246214,
+   "notBefore": 0,
+   "when": {
+    "parked": true
+   }
   },
   {
    "id": "0938db7f",
@@ -79,11 +89,16 @@
   },
   {
    "id": "0b754a45",
+   "text": "Notifications: Cancel on a usage pause adds a line to the bell's list. Today the last line still says chats wait (pauseNews in extension/src/hub/news.ts, called from hub-service.ts on pause and resume only). Start only once the worktree notification-system-overhaul-4463 is merged into main (Ship no longer lists it), since the code is in that branch. From the chat \"Notification system overhaul\".",
    "at": 1798703203617,
    "from": "eef92359-28aa-47ba-a408-9888cebc92b4",
    "name": "Notification system overhaul",
-   "text": "Notifications: Cancel on a usage pause adds a line to the bell's list. Today the last line still says chats wait (pauseNews in extension/src/hub/news.ts, called from hub-service.ts on pause and resume only). Start only once the worktree notification-system-overhaul-4463 is merged into main (Ship no longer lists it), since the code is in that branch. From the chat \"Notification system overhaul\".",
-   "short": "Notifications: Cancel on a usage pause adds a line to..."
+   "short": "Notifications: Cancel on a usage pause adds a line to...",
+   "whenAt": 1798703246214,
+   "notBefore": 0,
+   "when": {
+    "parked": true
+   }
   }
  ],
  "removed": {
