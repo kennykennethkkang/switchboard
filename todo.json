@@ -26,18 +26,6 @@
    "notBefore": 0
   },
   {
-   "id": "7baa6d58",
-   "text": "Windows CI: fix the extension tests that fail on windows-latest. The last four pushes failed there (5996194, f7c62f5, 11de02e, d9ad499), Ubuntu passes on 5996194. Read the newest CI run first, since a push after 2026-12-31 may differ. Run 52875586763, job 163691441154: 13 failures in 4 places. (1) extension/test/code-files.test.ts:206 expects branch 'main', gets undefined. (2) code-files.test.ts:330 compares RUNNER~1 with runneradmin, the short and long form of the temp folder. (3) merge-back.test.ts, 10 tests: at least two get \\r\\n where \\n is expected, so check core.autocrlf in the test repos, and if the merge itself changes line ends on Windows it is a product bug. (4) sync-recover.test.ts:290 renames bare.git to a name Windows refuses. Memory note: windows-ci-portability. From To-do 472 (release 0.21.338).",
-   "at": 1798731770195,
-   "chat": "ecea843c-03f3-4091-ac9e-3165e423778e",
-   "host": "62903adf5e340f87",
-   "from": "70a39ca1-f421-4e3e-83b4-c6de0232e11d",
-   "name": "To-do 472: Release Switchboard 0.21.338 with the new notificatio",
-   "short": "Windows CI: fix the extension tests that fail on...",
-   "run": 474,
-   "auto": true
-  },
-  {
    "id": "22efde3f",
    "text": "Changes on a separate copy shows only uncommitted files, so committed work reads \"0 files\" next to Approve. Compare with the commit it branched from",
    "when": {
@@ -1109,7 +1097,8 @@
   "11d6839f": 1798704420229,
   "811d7217": 1798705508142,
   "bb455bed": 1798706852744,
-  "0938db7f": 1798732504490
+  "0938db7f": 1798732504490,
+  "7baa6d58": 1798735582945
  },
  "order": {
   "ids": [
@@ -1145,19 +1134,30 @@
  ],
  "ticked": [
   {
+   "id": "7baa6d58",
+   "text": "Windows CI: fix the extension tests that fail on windows-latest. The last four pushes failed there (5996194, f7c62f5, 11de02e, d9ad499), Ubuntu passes on 5996194. Read the newest CI run first, since a push after 2026-12-31 may differ. Run 52875586763, job 163691441154: 13 failures in 4 places. (1) extension/test/code-files.test.ts:206 expects branch 'main', gets undefined. (2) code-files.test.ts:330 compares RUNNER~1 with runneradmin, the short and long form of the temp folder. (3) merge-back.test.ts, 10 tests: at least two get \\r\\n where \\n is expected, so check core.autocrlf in the test repos, and if the merge itself changes line ends on Windows it is a product bug. (4) sync-recover.test.ts:290 renames bare.git to a name Windows refuses. Memory note: windows-ci-portability. From To-do 472 (release 0.21.338).",
+   "from": "70a39ca1-f421-4e3e-83b4-c6de0232e11d",
+   "name": "To-do 472: Release Switchboard 0.21.338 with the new notificatio",
+   "short": "Windows CI: fix the extension tests that fail on...",
+   "run": 474,
+   "auto": true,
+   "at": 1798735582945,
+   "by": "ecea843c-03f3-4091-ac9e-3165e423778e"
+  },
+  {
    "id": "0938db7f",
    "text": "Notifications: a click on a Mac notice opens its chat, not Script Editor. macOS ties a notice to the program that sent it, and desktopNotice in extension/src/hub/progress.ts sends it with osascript. Look at a small signed helper app or an existing one, and say what it costs before building. Backlog row 206. Start only once the worktree notification-system-overhaul-4463 is merged into main (Ship no longer lists it), since the code is in that branch. From the chat \"Notification system overhaul\".",
+   "at": 1798732504490,
    "from": "eef92359-28aa-47ba-a408-9888cebc92b4",
    "name": "Notification system overhaul",
    "short": "Notifications: a click on a Mac notice opens its chat,...",
-   "run": 473,
-   "auto": true,
-   "stopped": true,
-   "at": 1798732504490,
    "shipped": {
     "sha": "CHANGELOG",
     "subject": "Mac: a click on a notice opens its chat, in the window that holds it, or its row in Notifications when the chat has ended. It opened Script Editor before. Notices now carry Switchboard's name and icon, so macOS asks once if Switchboard may send them. Without that, no notice shows on the Mac; the bell still has them all"
-   }
+   },
+   "run": 473,
+   "auto": true,
+   "stopped": true
   },
   {
    "id": "811d7217",
@@ -1245,15 +1245,6 @@
    "name": "To-do 467: Release the Codex job tab fix (To-do 464) once Ship h",
    "short": "usage-meter:",
    "run": 468,
-   "auto": true
-  },
-  {
-   "id": "bba50a46",
-   "text": "Memory consolidation: 8 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-28-addbac8b.md, 1 adding claims with no source (marked unproven). Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
-   "at": 1798605434699,
-   "by": "af1efa8b-27db-4f39-8e18-671948d41b6a",
-   "short": "Memory consolidation:",
-   "run": 466,
    "auto": true
   }
  ]
