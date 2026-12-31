@@ -52,6 +52,14 @@
    "name": "Backlog row 20",
    "short": "Changes on a separate copy shows only uncommitted files,...",
    "notBefore": 0
+  },
+  {
+   "id": "6f754997",
+   "at": 1798703202021,
+   "from": "eef92359-28aa-47ba-a408-9888cebc92b4",
+   "name": "Notification system overhaul",
+   "text": "Notifications: Send back asks for a reason, in the bell's list (web/components/switchboard/notice-open.tsx) and on Home, which has the same button. One optional line of text that goes to the chat with the send back. Backlog row 217. Start only once the worktree notification-system-overhaul-4463 is merged into main (Ship no longer lists it), since the code is in that branch. From the chat \"Notification system overhaul\".",
+   "short": "Notifications: Send back asks for a reason, in the..."
   }
  ],
  "removed": {
@@ -1075,17 +1083,6 @@
  },
  "seq": 471,
  "streak": 130,
- "suggested": [
-  {
-   "id": "89ea7b25",
-   "text": "Make the release after the merge. The changelog lines are in the change note.",
-   "at": 1798604852619,
-   "from": "0902470b-e851-4bda-9917-a5273ff101d5",
-   "name": "Plan Page Autopilot Overhaul",
-   "why": "later",
-   "short": "Make the release after the merge"
-  }
- ],
  "ticked": [
   {
    "id": "0bd1f253",
@@ -1189,6 +1186,17 @@
    "by": "84b4ede6-f552-4c21-b87a-eb64367f98ad",
    "from": "37d1bb0b-07ea-41e5-9743-c587f065a191",
    "short": "usage-meter writes model-escalations.md into a..."
+  }
+ ],
+ "suggested": [
+  {
+   "id": "89ea7b25",
+   "text": "Make the release after the merge. The changelog lines are in the change note.",
+   "at": 1798604852619,
+   "from": "0902470b-e851-4bda-9917-a5273ff101d5",
+   "name": "Plan Page Autopilot Overhaul",
+   "why": "later",
+   "short": "Make the release after the merge"
   }
  ]
 }
