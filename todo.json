@@ -36,14 +36,13 @@
   {
    "id": "0938db7f",
    "text": "Notifications: a click on a Mac notice opens its chat, not Script Editor. macOS ties a notice to the program that sent it, and desktopNotice in extension/src/hub/progress.ts sends it with osascript. Look at a small signed helper app or an existing one, and say what it costs before building. Backlog row 206. Start only once the worktree notification-system-overhaul-4463 is merged into main (Ship no longer lists it), since the code is in that branch. From the chat \"Notification system overhaul\".",
-   "at": 1798705522218,
-   "chat": "6235d9fd-fc52-4275-89b9-a16ddcf8835a",
-   "host": "62903adf5e340f87",
+   "at": 1798731757599,
    "from": "eef92359-28aa-47ba-a408-9888cebc92b4",
    "name": "Notification system overhaul",
    "short": "Notifications: a click on a Mac notice opens its chat,...",
    "run": 473,
-   "auto": true
+   "auto": true,
+   "stopped": true
   },
   {
    "id": "22efde3f",
@@ -1139,17 +1138,6 @@
  },
  "seq": 473,
  "streak": 130,
- "suggested": [
-  {
-   "id": "48f6899b",
-   "text": "Ideas that a local-model chat saved before this version have no mark, so their text can go to Claude.",
-   "at": 1798704420229,
-   "from": "1da7e2c9-7632-4fe6-a5ef-44df55ee1d43",
-   "name": "Plan page and notification overhaul",
-   "why": "later",
-   "short": "Handle unmarked older local notes that can reach Claude"
-  }
- ],
  "ticked": [
   {
    "id": "811d7217",
@@ -1256,6 +1244,17 @@
    "short": "Learn proposal for kit/rules.md, not applied (not better:",
    "run": 465,
    "auto": true
+  }
+ ],
+ "suggested": [
+  {
+   "id": "48f6899b",
+   "text": "Ideas that a local-model chat saved before this version have no mark, so their text can go to Claude.",
+   "at": 1798704420229,
+   "from": "1da7e2c9-7632-4fe6-a5ef-44df55ee1d43",
+   "name": "Plan page and notification overhaul",
+   "why": "later",
+   "short": "Handle unmarked older local notes that can reach Claude"
   }
  ]
 }
