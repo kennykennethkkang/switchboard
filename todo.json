@@ -29,24 +29,13 @@
    "id": "7baa6d58",
    "text": "Windows CI: fix the extension tests that fail on windows-latest. The last four pushes failed there (5996194, f7c62f5, 11de02e, d9ad499), Ubuntu passes on 5996194. Read the newest CI run first, since a push after 2026-12-31 may differ. Run 52875586763, job 163691441154: 13 failures in 4 places. (1) extension/test/code-files.test.ts:206 expects branch 'main', gets undefined. (2) code-files.test.ts:330 compares RUNNER~1 with runneradmin, the short and long form of the temp folder. (3) merge-back.test.ts, 10 tests: at least two get \\r\\n where \\n is expected, so check core.autocrlf in the test repos, and if the merge itself changes line ends on Windows it is a product bug. (4) sync-recover.test.ts:290 renames bare.git to a name Windows refuses. Memory note: windows-ci-portability. From To-do 472 (release 0.21.338).",
    "at": 1798731770195,
+   "chat": "ecea843c-03f3-4091-ac9e-3165e423778e",
+   "host": "62903adf5e340f87",
    "from": "70a39ca1-f421-4e3e-83b4-c6de0232e11d",
    "name": "To-do 472: Release Switchboard 0.21.338 with the new notificatio",
    "short": "Windows CI: fix the extension tests that fail on...",
-   "chat": "ecea843c-03f3-4091-ac9e-3165e423778e",
-   "host": "62903adf5e340f87",
    "run": 474,
    "auto": true
-  },
-  {
-   "id": "0938db7f",
-   "text": "Notifications: a click on a Mac notice opens its chat, not Script Editor. macOS ties a notice to the program that sent it, and desktopNotice in extension/src/hub/progress.ts sends it with osascript. Look at a small signed helper app or an existing one, and say what it costs before building. Backlog row 206. Start only once the worktree notification-system-overhaul-4463 is merged into main (Ship no longer lists it), since the code is in that branch. From the chat \"Notification system overhaul\".",
-   "at": 1798731757599,
-   "from": "eef92359-28aa-47ba-a408-9888cebc92b4",
-   "name": "Notification system overhaul",
-   "short": "Notifications: a click on a Mac notice opens its chat,...",
-   "run": 473,
-   "auto": true,
-   "stopped": true
   },
   {
    "id": "22efde3f",
@@ -1119,7 +1108,8 @@
   "89ea7b25": 1798704357490,
   "11d6839f": 1798704420229,
   "811d7217": 1798705508142,
-  "bb455bed": 1798706852744
+  "bb455bed": 1798706852744,
+  "0938db7f": 1798732504490
  },
  "order": {
   "ids": [
@@ -1142,7 +1132,33 @@
  },
  "seq": 474,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "48f6899b",
+   "text": "Ideas that a local-model chat saved before this version have no mark, so their text can go to Claude.",
+   "at": 1798704420229,
+   "from": "1da7e2c9-7632-4fe6-a5ef-44df55ee1d43",
+   "name": "Plan page and notification overhaul",
+   "why": "later",
+   "short": "Handle unmarked older local notes that can reach Claude"
+  }
+ ],
  "ticked": [
+  {
+   "id": "0938db7f",
+   "text": "Notifications: a click on a Mac notice opens its chat, not Script Editor. macOS ties a notice to the program that sent it, and desktopNotice in extension/src/hub/progress.ts sends it with osascript. Look at a small signed helper app or an existing one, and say what it costs before building. Backlog row 206. Start only once the worktree notification-system-overhaul-4463 is merged into main (Ship no longer lists it), since the code is in that branch. From the chat \"Notification system overhaul\".",
+   "from": "eef92359-28aa-47ba-a408-9888cebc92b4",
+   "name": "Notification system overhaul",
+   "short": "Notifications: a click on a Mac notice opens its chat,...",
+   "run": 473,
+   "auto": true,
+   "stopped": true,
+   "at": 1798732504490,
+   "shipped": {
+    "sha": "CHANGELOG",
+    "subject": "Mac: a click on a notice opens its chat, in the window that holds it, or its row in Notifications when the chat has ended. It opened Script Editor before. Notices now carry Switchboard's name and icon, so macOS asks once if Switchboard may send them. Without that, no notice shows on the Mac; the bell still has them all"
+   }
+  },
   {
    "id": "811d7217",
    "text": "Release Switchboard 0.21.338 with the new notifications, once both worktrees are merged into main. Start only when the worktrees notification-system-overhaul-4463 and plan-page-and-notification-overhaul-c5ca are both gone from `git -C <main> worktree list` and the Switchboard row in /hub/state?fields=ship has merging false. Each waits for Kenneth to approve its chat; never poll main, never release from main before the Plan page worktree is in it (0.21.337 was installed from there). Then, in main: extension/package.json and CHANGELOG.md already say 0.21.337. Bump to 0.21.338, add the six changelog lines from the Left part of .switchboard/changes/2026-12-31-notifications-list.md, run the type check and both full test suites, package with CLAUDE_MODS_KIT=/nonexistent (no kit change), compare the unpacked package with switchboard-0.21.337.vsix, install, move it to claude-mods/kit in place of 0.21.337, and check that the bell is in the installed page. Memory note: release-and-reload. Put together in a scratch clone on 2026-12-30 at 23:38 the two had no clash and all tests passed (1,166 and 3,484).",
@@ -1239,26 +1255,6 @@
    "short": "Memory consolidation:",
    "run": 466,
    "auto": true
-  },
-  {
-   "id": "52921a66",
-   "text": "Learn proposal for kit/rules.md, not applied (not better: 91% -> 88%). Diff: /Users/kennykennethkkang/.claude/self-improve/runs/2026-12-28T08-41-58-131Z/candidate.diff",
-   "at": 1798605080219,
-   "by": "2b7b7c39-d362-4ed3-8940-b6a9cd639e66",
-   "short": "Learn proposal for kit/rules.md, not applied (not better:",
-   "run": 465,
-   "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "48f6899b",
-   "text": "Ideas that a local-model chat saved before this version have no mark, so their text can go to Claude.",
-   "at": 1798704420229,
-   "from": "1da7e2c9-7632-4fe6-a5ef-44df55ee1d43",
-   "name": "Plan page and notification overhaul",
-   "why": "later",
-   "short": "Handle unmarked older local notes that can reach Claude"
   }
  ]
 }
