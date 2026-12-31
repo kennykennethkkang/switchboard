@@ -63,11 +63,19 @@
   },
   {
    "id": "c7f9ed92",
+   "text": "Notifications: a \"Cleared\" filter in the bell's list, so a clear is never final. Cleared rows already stay in ~/.claude/switchboard/news.json for 14 days (extension/src/hub/news.ts, readNews leaves them out). Put back takes a row out of it. Backlog row 219. Start only once the worktree notification-system-overhaul-4463 is merged into main (Ship no longer lists it), since the code is in that branch. From the chat \"Notification system overhaul\".",
    "at": 1798703202581,
    "from": "eef92359-28aa-47ba-a408-9888cebc92b4",
    "name": "Notification system overhaul",
-   "text": "Notifications: a \"Cleared\" filter in the bell's list, so a clear is never final. Cleared rows already stay in ~/.claude/switchboard/news.json for 14 days (extension/src/hub/news.ts, readNews leaves them out). Put back takes a row out of it. Backlog row 219. Start only once the worktree notification-system-overhaul-4463 is merged into main (Ship no longer lists it), since the code is in that branch. From the chat \"Notification system overhaul\".",
    "short": "Notifications: a \"Cleared\" filter in the bell's list, so..."
+  },
+  {
+   "id": "0938db7f",
+   "at": 1798703203213,
+   "from": "eef92359-28aa-47ba-a408-9888cebc92b4",
+   "name": "Notification system overhaul",
+   "text": "Notifications: a click on a Mac notice opens its chat, not Script Editor. macOS ties a notice to the program that sent it, and desktopNotice in extension/src/hub/progress.ts sends it with osascript. Look at a small signed helper app or an existing one, and say what it costs before building. Backlog row 206. Start only once the worktree notification-system-overhaul-4463 is merged into main (Ship no longer lists it), since the code is in that branch. From the chat \"Notification system overhaul\".",
+   "short": "Notifications: a click on a Mac notice opens its chat,..."
   }
  ],
  "removed": {
