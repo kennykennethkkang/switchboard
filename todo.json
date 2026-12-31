@@ -109,17 +109,6 @@
    "notBefore": 0
   },
   {
-   "id": "881ed263",
-   "text": "The silent-job watch stops a chat's keep-awake timer. `detect` in extension/src/hub/stuck.ts treats a background job with no new output as stuck, and only SERVER commands are exempt, so `caffeinate -i -s -t 7200` was stopped in chat 84b4ede6 (2026-12-30 00:56 UTC) and `caffeinate -is -t 13504` in chat c995d569 (2026-12-30 14:12 UTC). Both were Autopilot runs, and a timer never prints. Fix: exempt a bare `caffeinate` job with `-t N` until N seconds after its start, then let the normal rule apply. A caffeinate that wraps a command (`caffeinate -s pnpm test`) must still count as before. Tests go in extension/test/stuck.test.ts. Found by the 2026-12-31 improve-system run; read in the code and in both transcripts, not reproduced in a test.",
-   "at": 1798751968466,
-   "chat": "54519396-1ad5-465e-a754-0f6526eea780",
-   "host": "62903adf5e340f87",
-   "from": "1713f750-f4cf-4d8f-a662-45c278775a74",
-   "short": "The silent-job watch stops a chat's keep-awake timer.",
-   "run": 475,
-   "auto": true
-  },
-  {
    "id": "3396dd9c",
    "text": "Windows computer only: make Live list each test, build and server there (backlog row 100). Today extension/src/hub/mac-load-sampler.ts gives totals only on Windows. On a Mac, end without changes. Note: .switchboard/changes/2026-12-25-to-do-451-bug-round.md.",
    "when": {
@@ -1144,7 +1133,8 @@
   "7baa6d58": 1798735582945,
   "48f6899b": 1798736124197,
   "1e8eea78": 1798743431324,
-  "b8b567c1": 1798743431324
+  "b8b567c1": 1798743431324,
+  "881ed263": 1798752531258
  },
  "order": {
   "ids": [
@@ -1170,6 +1160,16 @@
  "seq": 475,
  "streak": 130,
  "ticked": [
+  {
+   "id": "881ed263",
+   "text": "The silent-job watch stops a chat's keep-awake timer. `detect` in extension/src/hub/stuck.ts treats a background job with no new output as stuck, and only SERVER commands are exempt, so `caffeinate -i -s -t 7200` was stopped in chat 84b4ede6 (2026-12-30 00:56 UTC) and `caffeinate -is -t 13504` in chat c995d569 (2026-12-30 14:12 UTC). Both were Autopilot runs, and a timer never prints. Fix: exempt a bare `caffeinate` job with `-t N` until N seconds after its start, then let the normal rule apply. A caffeinate that wraps a command (`caffeinate -s pnpm test`) must still count as before. Tests go in extension/test/stuck.test.ts. Found by the 2026-12-31 improve-system run; read in the code and in both transcripts, not reproduced in a test.",
+   "from": "1713f750-f4cf-4d8f-a662-45c278775a74",
+   "short": "The silent-job watch stops a chat's keep-awake timer.",
+   "run": 475,
+   "auto": true,
+   "at": 1798752531258,
+   "by": "54519396-1ad5-465e-a754-0f6526eea780"
+  },
   {
    "id": "7baa6d58",
    "text": "Windows CI: fix the extension tests that fail on windows-latest. The last four pushes failed there (5996194, f7c62f5, 11de02e, d9ad499), Ubuntu passes on 5996194. Read the newest CI run first, since a push after 2026-12-31 may differ. Run 52875586763, job 163691441154: 13 failures in 4 places. (1) extension/test/code-files.test.ts:206 expects branch 'main', gets undefined. (2) code-files.test.ts:330 compares RUNNER~1 with runneradmin, the short and long form of the temp folder. (3) merge-back.test.ts, 10 tests: at least two get \\r\\n where \\n is expected, so check core.autocrlf in the test repos, and if the merge itself changes line ends on Windows it is a product bug. (4) sync-recover.test.ts:290 renames bare.git to a name Windows refuses. Memory note: windows-ci-portability. From To-do 472 (release 0.21.338).",
@@ -1272,17 +1272,6 @@
    "run": 467,
    "auto": true,
    "stopped": true
-  },
-  {
-   "id": "7c3250a6",
-   "text": "usage-meter: while one message from Switchboard waits for a chat's turn to end, the chat stops collecting all others. poll() in claude-mods/usage-meter/hooks/feed.ts awaits deliver(), which awaits $.prompt.submit; that stays pending until the prompt starts, so st.polling stays true. After 10 s hub.takes (extension/src/hub/hub-service.ts) says false in every window: the message box answers \"that chat is not collecting messages\", and check-backs, stop, close and handoff items do not arrive until the turn ends. Seen 2026-12-30 05:02:06 UTC in chat 77aa4d53: queue-operation enqueue with no dequeue, takes false in all six windows from then on, another busy chat true. Want: the poll goes on while a prompt waits, order of messages kept, a resume note still claimed once (takeResume), st.boxed still right for the waiting prompt. Test first in usage-meter/tests, bump the mod, release.",
-   "at": 1798610052732,
-   "by": "c66e305a-fd00-4fa3-ab22-17c54e37550d",
-   "from": "77aa4d53-157d-403c-a9bb-5914a0924adc",
-   "name": "To-do 467: Release the Codex job tab fix (To-do 464) once Ship h",
-   "short": "usage-meter:",
-   "run": 468,
-   "auto": true
   }
  ]
 }
