@@ -1249,5 +1249,24 @@
    "run": 468,
    "auto": true
   }
+ ],
+ "suggested": [
+  {
+   "id": "1e8eea78",
+   "text": "Test one real click on a Mac notice.",
+   "at": 1798741212235,
+   "from": "6235d9fd-fc52-4275-89b9-a16ddcf8835a",
+   "name": "To-do 473: Fix Mac notification clicks opening Script Editor",
+   "why": "later"
+  },
+  {
+   "id": "b8b567c1",
+   "text": "Find why the question at 03:12 on 31 December made no row in the Notifications list.",
+   "at": 1798741212235,
+   "from": "6235d9fd-fc52-4275-89b9-a16ddcf8835a",
+   "name": "To-do 473: Fix Mac notification clicks opening Script Editor",
+   "why": "later",
+   "short": "Find why the 03:12 question on 31 Dec made no notification r"
+  }
  ]
 }
