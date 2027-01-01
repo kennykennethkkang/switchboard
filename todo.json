@@ -1283,5 +1283,16 @@
    "auto": true,
    "stopped": true
   }
+ ],
+ "suggested": [
+  {
+   "id": "347b56cf",
+   "text": "Release the keep-awake timer fix after Ship merges this worktree. Changelog line: \"A keep-awake timer (`caffeinate -t`) a chat starts in the background runs to its end. It was stopped after 30 minutes as a silent job\".",
+   "at": 1798775521097,
+   "from": "54519396-1ad5-465e-a754-0f6526eea780",
+   "name": "To-do 475: The silent-job watch stops a chat's keep-awake timer.",
+   "why": "later",
+   "short": "Release the keep-awake timer fix after Ship merges worktree"
+  }
  ]
 }
