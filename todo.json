@@ -64,16 +64,6 @@
    "notBefore": 0
   },
   {
-   "id": "0fd7a6b7",
-   "text": "Memory consolidation: 4 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-31-8c20211f.md. Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
-   "at": 1798775551709,
-   "chat": "6f2953e8-882f-4808-9f81-815710fa6d6a",
-   "host": "62903adf5e340f87",
-   "short": "Memory consolidation: 4 proposed rewrites or merges in...",
-   "run": 477,
-   "auto": true
-  },
-  {
    "id": "347b56cf-ok",
    "text": "Release the keep-awake timer fix after Ship merges this worktree. Changelog line: \"A keep-awake timer (`caffeinate -t`) a chat starts in the background runs to its end. It was stopped after 30 minutes as a silent job\".",
    "when": {
@@ -1153,7 +1143,8 @@
   "b8b567c1": 1798743431324,
   "881ed263": 1798752531258,
   "76d4505e": 1798775547489,
-  "347b56cf": 1798775605818
+  "347b56cf": 1798775605818,
+  "0fd7a6b7": 1798775738466
  },
  "order": {
   "ids": [
@@ -1179,6 +1170,15 @@
  "seq": 477,
  "streak": 130,
  "ticked": [
+  {
+   "id": "0fd7a6b7",
+   "text": "Memory consolidation: 4 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-31-8c20211f.md. Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
+   "short": "Memory consolidation: 4 proposed rewrites or merges in...",
+   "run": 477,
+   "auto": true,
+   "at": 1798775738466,
+   "by": "6f2953e8-882f-4808-9f81-815710fa6d6a"
+  },
   {
    "id": "76d4505e",
    "text": "Learn proposal for kit/skills/aar/SKILL.md, not applied (not better: 75% -> 68%). Diff: /Users/kennykennethkkang/.claude/self-improve/runs/2026-12-31T21-19-19-809Z/candidate.diff",
@@ -1276,17 +1276,6 @@
    "from": "4b06cf8d-759b-4164-98ad-8cc28b35a1e4",
    "short": "Learn proposal, approve before applying:",
    "run": 470,
-   "auto": true
-  },
-  {
-   "id": "c2042663",
-   "text": "usage-meter: after Esc in a Claude chat's terminal, every message sent from Switchboard is lost until someone types in that terminal, while the message box says it was sent. Claude Code answers $.prompt.submit with {drop: \"the session was stopped and nobody has sent input since\"} and sendBoxed() in claude-mods/usage-meter/hooks/feed.ts ignores the answer; the same for a waiting message that Esc takes off the queue ({drop: \"the prompt was removed from the queue before it ran\"}). Seen 2026-12-30 on the live rig in the vault, raw/hub-live-box-test, with usage-meter 0.6.40 and 0.6.41 (Claude Code 2.1.358). Want: the box says the message did not go in and why, or it is typed into the terminal, or it is kept and sent once the chat takes input again. Check resume notes and check-backs too. Test first, bump the mod, release. Found by chat c66e305a (To-do 468).",
-   "at": 1798612168294,
-   "by": "bb90047f-2c05-4f9d-8f81-7f6243b4b948",
-   "from": "c66e305a-fd00-4fa3-ab22-17c54e37550d",
-   "name": "To-do 468: usage-meter",
-   "short": "usage-meter:",
-   "run": 469,
    "auto": true
   }
  ]
