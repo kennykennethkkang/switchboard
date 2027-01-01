@@ -67,9 +67,9 @@
    "id": "0fd7a6b7",
    "text": "Memory consolidation: 4 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-31-8c20211f.md. Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
    "at": 1798775551709,
-   "short": "Memory consolidation: 4 proposed rewrites or merges in...",
    "chat": "6f2953e8-882f-4808-9f81-815710fa6d6a",
    "host": "62903adf5e340f87",
+   "short": "Memory consolidation: 4 proposed rewrites or merges in...",
    "run": 477,
    "auto": true
   },
@@ -127,6 +127,19 @@
    "run": 460,
    "auto": true,
    "stopped": true
+  },
+  {
+   "id": "347b56cf-ok",
+   "at": 1798775605818,
+   "from": "54519396-1ad5-465e-a754-0f6526eea780",
+   "name": "To-do 475: The silent-job watch stops a chat's keep-awake timer.",
+   "why": "later",
+   "short": "Release the keep-awake timer fix after Ship merges worktree",
+   "text": "Release the keep-awake timer fix after Ship merges this worktree. Changelog line: \"A keep-awake timer (`caffeinate -t`) a chat starts in the background runs to its end. It was stopped after 30 minutes as a silent job\".",
+   "when": {
+    "parked": true
+   },
+   "notBefore": 0
   }
  ],
  "removed": {
@@ -1139,7 +1152,8 @@
   "1e8eea78": 1798743431324,
   "b8b567c1": 1798743431324,
   "881ed263": 1798752531258,
-  "76d4505e": 1798775547489
+  "76d4505e": 1798775547489,
+  "347b56cf": 1798775605818
  },
  "order": {
   "ids": [
@@ -1274,17 +1288,6 @@
    "short": "usage-meter:",
    "run": 469,
    "auto": true
-  }
- ],
- "suggested": [
-  {
-   "id": "347b56cf",
-   "text": "Release the keep-awake timer fix after Ship merges this worktree. Changelog line: \"A keep-awake timer (`caffeinate -t`) a chat starts in the background runs to its end. It was stopped after 30 minutes as a silent job\".",
-   "at": 1798775521097,
-   "from": "54519396-1ad5-465e-a754-0f6526eea780",
-   "name": "To-do 475: The silent-job watch stops a chat's keep-awake timer.",
-   "why": "later",
-   "short": "Release the keep-awake timer fix after Ship merges worktree"
   }
  ]
 }
