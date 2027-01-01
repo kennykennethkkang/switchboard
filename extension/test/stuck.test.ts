@@ -55,6 +55,19 @@ test('job: a dev server is quiet by design, so silence never flags it; a test ru
   assert.equal(quiet('bash run.sh', 'Build Next.js app').length, 1)
 })
 
+test('job: a bare caffeinate timer is quiet until it ends; one that wraps a command is a job like any other', () => {
+  const quiet = (command: string, age: number, out?: number) => detect(input({ progress: [prog({ jobs: [{ id: 'j1', command, startedAt: T0 - age * MIN }] })], procs: [], outAt: new Map([['j1', out === undefined ? undefined : T0 - out * MIN]]) }), newWatch(), T0)
+  for (const c of ['caffeinate -i -s -t 7200', 'caffeinate -is -t 7200', 'caffeinate -t 7200 -i', 'caffeinate -ist7200', '/usr/bin/caffeinate -t 7200']) {
+    assert.deepEqual(quiet(c, 119, 119), [], c)
+    // Past its end the usual wait starts over: 15 min with an output file, 30 without.
+    assert.deepEqual(quiet(c, 134, 134), [], c)
+    assert.equal(quiet(c, 135, 135)[0]?.since, T0 - 15 * MIN, c)
+    assert.deepEqual(quiet(c, 149), [], c)
+    assert.equal(quiet(c, 150).length, 1, c)
+  }
+  for (const c of ['caffeinate -s pnpm test', 'caffeinate -t 7200 pnpm test', 'caffeinate -i', 'caffeinate -t 7200; pnpm test', 'caffeinate -t 7200 & pnpm test', 'pnpm test && caffeinate -t 7200', 'caffeinate -t 7200\npnpm test']) assert.equal(quiet(c, 40, 40).length, 1, c)
+})
+
 test('job: with an output file, 15 min with no new output; a finished one never counts', () => {
   const p = prog({ subJobs: [{ id: 'j1', task: 'b1', agent: 'a1', startedAt: T0 - 40 * MIN }] })
   assert.deepEqual(detect(input({ progress: [p], procs: [], outAt: new Map([['j1', T0 - 14 * MIN]]) }), newWatch(), T0), [])

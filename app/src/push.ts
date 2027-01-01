@@ -19,14 +19,15 @@ const MANIFEST = JSON.stringify({
 const SW = `self.addEventListener('push', e => {
   let d = {}
   try { d = e.data.json() } catch {}
-  e.waitUntil(self.registration.showNotification(d.title || 'Switchboard', { body: d.body || '', icon: '/apple-icon.png', data: { chat: d.chat } }))
+  e.waitUntil(self.registration.showNotification(d.title || 'Switchboard', { body: d.body || '', icon: '/apple-icon.png', data: { chat: d.chat, notice: d.notice } }))
 })
 self.addEventListener('notificationclick', e => {
   e.notification.close()
-  const chat = e.notification.data && e.notification.data.chat
+  const { chat, notice } = e.notification.data || {}
+  const to = chat ? { chat } : notice ? { notice } : undefined
   e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(l => {
-    if (!l.length) return clients.openWindow(chat ? '/?chat=' + encodeURIComponent(chat) : '/')
-    if (chat) l[0].postMessage({ chat })
+    if (!l.length) return clients.openWindow(to ? '/?' + (chat ? 'chat=' : 'notice=') + encodeURIComponent(chat || notice) : '/')
+    if (to) l[0].postMessage(to)
     return l[0].focus()
   }))
 })

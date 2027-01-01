@@ -44,7 +44,7 @@ export function PlanLine({ folder, list: saved, pilot, ops }: { folder: string; 
 
   const root = useRef<HTMLDivElement>(null), ghost = useRef<HTMLDivElement>(null)
   const press = useRef<{ id: string; x: number; y: number; px: number; py: number } | null>(null)
-  const [drag, setDrag] = useState<{ id: string; d?: Drop; mark?: number } | null>(null)
+  const [drag, setDrag] = useState<{ id: string; d?: Drop; mark?: number } | null>(null), [sets, setSets] = useState(false)
 
   const place = () => {
     const p = press.current, el = root.current
@@ -162,18 +162,22 @@ export function PlanLine({ folder, list: saved, pilot, ops }: { folder: string; 
     const all = cells(line[zone]), end = zone === 'next' && joined ? all.findIndex(c => c.kind === 'stop' && c.n === joined) : zone === 'now' && line.now.length > 1 ? all.length - 1 : -1
     return all.length > 0 && <ul role="list" className="tdx-list pln-list" aria-label={`${name}: ${HEAD[zone]}`}>{all.map((c, i) => row(zone, c, i > end ? undefined : i === 0 ? 'first' : i === end ? 'last' : 'mid'))}</ul>
   }
-  const sec = (zone: Zone, hint?: ReactNode, empty?: ReactNode) => <div className="pln-sec" data-zone={zone} data-sec={SEC[zone]} data-band={zone === 'next' || zone === 'tray' ? zone : undefined}>
-    <h4>{zone === 'held' && line.held.some(s => s.r.wait?.why !== 'stopped') ? 'Held up' : HEAD[zone]}{hint && <span>{hint}</span>}</h4>
-    {rows(zone) || (empty && <p className="pln-none">{empty}</p>)}
+  const sec = (zone: Zone, hint?: ReactNode, act?: ReactNode) => <div className="pln-sec" data-zone={zone} data-sec={SEC[zone]} data-band={zone === 'next' || zone === 'tray' ? zone : undefined} data-empty={!line[zone].length || undefined}>
+    <h4>{zone === 'held' && line.held.some(s => s.r.wait?.why !== 'stopped') ? 'Held up' : HEAD[zone]}{hint && <span>{hint}</span>}{act}</h4>
+    {rows(zone)}
   </div>
 
   const back = sorted?.back
+  const tray = line.tray.map(s => s.r.t.id), tally = [[line.now.length, 'running'], [line.next.length, 'queued'], [line.later.length, 'later'], [line.held.length, 'stopped'], [tray.length, 'not queued']].filter(([n]) => n).map(([n, w]) => `${n} ${w}`).join(', ')
   const orderUndo = back && <button type="button" className="hub-btn sm" aria-label="Undo the new order" onClick={() => ops.unsort(folder, back)}>Undo</button>
 
   return <div ref={root} className="pln" role="group" aria-label={`${name}: plan`} data-proj={name} data-sec="queue" data-off={!pilot.on || pilot.paused || undefined} data-dragging={dragging || undefined}
     onPointerDown={down} onPointerMove={move} onPointerUp={drop} onPointerCancel={stop}>
     <div className="pln-head">
-      <span className="tdx-pname">{name}{pilot.paused && <span className="tdx-tag" data-k="paused">Paused</span>}</span>
+      <span className="tdx-pname">{name}<span className="pln-tally">{tally}</span>{pilot.paused && <span className="tdx-tag" data-k="paused">Paused</span>}</span>
+      {pilot.paused && <button type="button" className="hub-btn sm" onClick={() => ops.setPilot(folder, { paused: false })}>Resume</button>}
+      <button type="button" className="hub-btn sm pln-set" aria-expanded={sets} aria-controls={`${uid}-sets`} onClick={() => setSets(!sets)}>{!pilot.on ? 'Starts when you press Start' : max > 1 ? `Starts by itself, ${max} at once` : 'Starts by itself'}<Up down={!sets} /></button>
+      {sets && <div className="pln-sets" id={`${uid}-sets`} role="group" aria-label={`How ${name} runs`}>
       <span className="pln-max"><span>Run at once</span><Seg label="How many run at once" value={String(max) as '1'} options={MAX} onChange={n => ops.setMax(folder, +n)} /></span>
       <span className="tdx-pilot">
         <button type="button" role="switch" className="hub-switch" aria-checked={pilot.on} title="Starts the items here by itself, top to bottom" onClick={() => ops.setPilot(folder, { on: !pilot.on })}><span aria-hidden />Auto-run</button>
@@ -183,18 +187,19 @@ export function PlanLine({ folder, list: saved, pilot, ops }: { folder: string; 
         <button type="button" role="switch" className="hub-switch pln-smart" aria-checked={smart} aria-describedby={`${uid}-s`} onClick={() => { ops.setPilot(folder, { smart: !smart }); if (!smart) ops.organize(folder) }}><span aria-hidden />Auto organize</button>
         <button type="button" className="hub-btn sm" aria-disabled={busy} aria-busy={busy} onClick={() => busy || ops.organize(folder)}>{busy ? 'Organizing...' : 'Organize now'}</button>
       </span>
-      <p className={kept || sorted ? 'pln-sr' : 'pln-hint'} id={`${uid}-s`}>Claude sorts the queue, takes off what is done and adds what is missing.</p>
-      {!kept && sorted && <p className="pln-sorted" role="status">{sorted.text}{orderUndo}</p>}
+      <p className="pln-hint" id={`${uid}-s`}>Auto organize lets Claude sort the queue, take off what is done, add what is missing and give each item a clear title.</p>
+      </div>}
     </div>
-    <KeptFold folder={folder} list={list} ops={ops} order={orderUndo} />
+    <KeptFold folder={folder} list={list} ops={ops} order={kept ? orderUndo : undefined} />
     <div className="pln-track">
-      {sec('now', undefined, 'Nothing is running.')}
-      {sec('next', !pilot.on ? 'Auto-run is off, so press Start on one' : pilot.hold?.text ?? (joined ? `The first ${joined} start together` : undefined),
-        <>Nothing queued. Add something above<span className="pln-fine">, or drag a row here</span>.</>)}
+      {line.now.length > 0 && sec('now')}
+      {sec('next', !line.next.length ? <>Nothing queued<span className="pln-fine">. Drag a row here, or press Queue on one</span></> : !pilot.on ? 'Auto-run is off, so press Start on one' : pilot.hold?.text ?? (joined ? `The first ${joined} start together` : undefined))}
       {line.later.length > 0 && sec('later')}
     </div>
     {line.held.length > 0 && sec('held')}
-    <div className="pln-tray" data-empty={!line.tray.length || undefined} data-over={drag?.d?.k === 'park' || undefined}>{sec('tray', undefined, 'Drag a row here to keep it out of the queue.')}</div>    {drag && <>
+    {(tray.length > 0 || dragging) && <div className="pln-tray" data-over={drag?.d?.k === 'park' || undefined}>{sec('tray', tray.length ? 'These wait until you queue or start them' : 'Drop it here to keep it out of the queue',
+      tray.length > 1 && <button type="button" className="hub-btn sm" onClick={() => ops.start([{ folder, now: [], next: [...line.next.map(s => s.r.t.id), ...tray] }])}>Queue all {tray.length}</button>)}</div>}
+    {drag && <>
       {drag.mark !== undefined && <div className="pln-mark" data-set={drag.d?.k === 'after' || undefined} style={{ top: drag.mark }} aria-hidden />}
       <div ref={ghost} className="pln-ghost" aria-hidden><b>{titleOf(todo.find(t => t.id === drag.id) ?? { text: '' })}</b><span data-no={!drag.d || undefined}>{dropWords(line, todo, drag.id, drag.d, now)}</span></div>
     </>}

@@ -9,7 +9,7 @@ import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { useFlash } from '@/hooks/use-flash'
 import type { HubState, SettingKey, SwitchboardKey } from '@/lib/hub-types'
 import { editorName } from '@/lib/editor'
-import { BLOCKS, SIMPLE_ROWS, chatGroups, benchPrompt, blockHits, gearRows, modelsLine, pauseEdit, pauseValue, sweepBadge, sweptNow } from '@/lib/gear-rows'
+import { BLOCKS, SIMPLE_ROWS, chatGroups, clockHour, benchPrompt, blockHits, gearRows, modelsLine, pauseEdit, pauseValue, sweepBadge, sweptNow } from '@/lib/gear-rows'
 import { withFamilies } from '@/lib/model-effort'
 import { AI_NAME, aiChoices, nemotronModels, nemotronNote, nemotronPick, startAi } from '@/lib/main-ai'
 import { nemotronLabel, type NemotronRef } from '@/lib/nemotron'
@@ -237,8 +237,12 @@ export function Gear({ hub, send, problem, start = 'Chats', find = '', folder }:
       control: <Switch label="Code chats in their own worktree" on={sb.codeWorktrees !== false} onChange={next => own('codeWorktrees', next)} /> },
     { section: 'Chats', label: 'Show agent browsers', hint: 'Browsers agents drive through Playwright open in a window you can see. Off runs them headless, so nothing lands on your screen. Applies to chats started after the change.',
       control: <Switch label="Show agent browsers" on={sb.showBrowsers === true} onChange={next => own('showBrowsers', next)} /> },
-    { section: 'Chats', label: 'Chat notices', hint: `Done, question, stuck and AWS sign-in notices. System sends them to the Mac or Windows notification center only, where they fade on their own. ${ed} pop-up adds one with a Show button, gone after about 10 seconds once ${ed} has focus. Status bar adds a line there for 20 seconds. The Needs you strip always shows them.`,
-      control: <Pick label="Chat notices" options={[['system', 'System'], ['toast', `${ed} pop-up`], ['status', 'Status bar']]} value={sb.notices ?? (sb.toasts === true ? 'toast' : 'system')} onChange={v => own('notices', v)} /> },
+    { section: 'Chats', label: 'Notices on this computer', hint: `Each event is told in one place. With Switchboard in front of you, that is a note on the page. Otherwise it is what you pick here. All of them also wait under the bell.`,
+      control: <Pick label="Notices on this computer" options={[['system', 'System notification'], ['toast', `${ed} pop-up`], ['status', `${ed} status bar`], ['off', 'Bell only']]} value={sb.notices ?? (sb.toasts === true ? 'toast' : 'system')} onChange={v => own('notices', v)} /> },
+    { section: 'Chats', label: 'Notices on your phone', hint: 'Needs Phone alerts turned on in the phone app. Away means no key or mouse on this computer for 3 minutes.',
+      control: <Pick label="Notices on your phone" options={[['away', 'When I am away'], ['always', 'Always'], ['never', 'Never']]} value={sb.phoneWhen ?? 'away'} onChange={v => own('phoneWhen', v)} /> },
+    { section: 'Chats', label: 'Quiet hours', hint: 'No calls, no phone notices and no pop-ups then: news waits under the bell. A stuck chat or a sign-in that runs out still shows on this computer, without a sound.',
+      control: <Pick label="Quiet hours" options={[['', 'Off'], ...[...new Set(['21-7', '22-7', '22-8', '23-8', '0-8', ...(sb.quietHours ? [sb.quietHours] : [])])].map((q): [string, string] => [q, q.split('-').map(clockHour).join(' to ')])]} value={sb.quietHours ?? ''} onChange={v => own('quietHours', v || null)} /> },
     { section: 'Chats', label: 'Where pop-ups show', hint: `Where ${ed} puts every pop-up, from Switchboard and other extensions. Top right keeps them clear of the terminal and chat input.`,
       control: <Pick label="Where pop-ups show" options={NOTICE_SPOTS} value={sb.noticeSpot ?? 'top-right'} onChange={v => own('noticeSpot', v)} /> },
     { section: 'Chats', label: 'Claude chat permissions', hint: 'Bypass runs commands and tools without asking and trusts project MCP servers. Ask brings the approval prompts back. Auto lets a classifier approve each call and block risky ones beyond the task; after 3 blocks in a row it asks you. Applies to chats started or resumed after the change. Chats you reach from the Claude app (Remote Control) pick it up the next time Remote Control restarts.',
@@ -259,7 +263,7 @@ export function Gear({ hub, send, problem, start = 'Chats', find = '', folder }:
       control: <Switch label="Brief for new chats" on={sb.brief} onChange={next => own('brief', next)} /> },
     { section: 'Chats', label: 'Phone mode', hint: 'Call me instead of asking in chats: questions, stuck and finished chats, and usage pauses and resumes ring your phone.',
       control: <Switch label="Phone mode" on={sb.phone === true} onChange={next => own('phone', next)} /> },
-    { section: 'Chats', label: 'Push to your phone', hint: 'Lets a chat push through the Claude app. Finished chats come through Phone alerts.', control: <Switch label="Push to your phone" on={c.push} onChange={next => set('agentPushNotifEnabled', next)} /> },
+    { section: 'Chats', label: 'Push to your phone', hint: 'Lets a chat push through the Claude app. Switchboard\'s own notices come through Phone alerts.', control: <Switch label="Push to your phone" on={c.push} onChange={next => set('agentPushNotifEnabled', next)} /> },
     ...(alerts ? [{ section: 'Chats' as const, label: 'Phone alerts', hint: alerts === 'https'
       ? 'Needs HTTPS: turn on HTTPS Certificates on the DNS page of the Tailscale admin console, then open the https link.'
       : alerts === 'hint'

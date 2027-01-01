@@ -26,7 +26,7 @@
  * POST /hub/device  the standalone app passes on a device asking to sign in, or that it was answered (token in the x-switchboard-token header or the query)
  * POST /hub/question       the ask tool's question {sessionId, id, questions}; GET ?id= holds 25 s for its answer (204: ask again, 410: gone);
  *      /hub/question/done  ?id=: answered in the terminal (token in the x-switchboard-token header or the query)
- * POST /hub/idea    the ask server's idea_add {cwd, title, note?, link?, project?}
+ * POST /hub/idea    the ask server's idea_add {cwd, title, note?, link?, project?, session?}
  * POST /hub/todo    the ask server's todo_add or todo_done {op, cwd, text?, id?, before?, beforeId?, session?, proof?}; answers a line for the chat (token in the x-switchboard-token header or the query)
  * POST /hub/tool-on the ask server's tool_on {session, name}: a plugin or skill on for that chat; answers a line for it (token in the x-switchboard-token header or the query)
  * POST /hub/sweep   the ask server's sweep {name?}: rescan one tool, or start Sweep all; answers a line. Never approves: that is hub-sweep-approve, Kenneth's click (token in the x-switchboard-token header or the query)
@@ -43,17 +43,19 @@ import type { GitOp, SettingKey, SwitchboardKey } from './types'
 import { validAiSetting } from './nemotron-provider'
 import { isAi } from './ais'
 import { isLoopPick, isSmartLoop } from './loop'
-import { isRepoAsk, projectName } from './projects'
+import { isRepoAsk, projectName, repoTop } from './projects'
+import { mainOf } from './git'
 import { isKeyName } from './keys'
 import { CODEX_EFFORTS, CODEX_MODELS, roleModelOk } from './roles'
 import { questionAsk } from './progress'
 import { answerQuestion, closeQuestion, openQuestion, questionOf, waitQuestion } from './questions'
 import { phoneAsk } from './phone'
-import { BODY_MAX, okId, okMax, startChecks, todoTool, type TodoCall } from './todo'
+import { BODY_MAX, CLEAN_MAX, isLocalChat, okId, okMax, startChecks, todoTool, type TodoCall } from './todo'
 import { toolOn } from './tools'
 import { projectId, readGraph, recall, recentGraph, type MemoryGraph } from './graph'
 import { offerResearch } from './research'
 import { LIBRARY, readResearch } from './research-library'
+import { inQuiet } from './tell'
 
 /** The browser's hub-research-read: the saved markdown in the reply, or why not. */
 export function researchReadReply(root: string, id: string): HubReply {
@@ -74,7 +76,7 @@ import { chatLabel, saveUpload, UploadRefused } from './uploads'
 import { isClipType } from './voice'
 import { SPEND_KEYS, SPEND_MODES } from './spend'
 import { applyIdea, IDEA_MAX, IDEA_STATUSES } from './ideas'
-import { readIdeas, writeIdeas } from './ideas-file'
+import { readIdeas, shownIdeas, writeIdeas } from './ideas-file'
 import { TIDY_MAX, tidyMessage } from './tidy'
 import { MEANS_MAX, WORD_MAX } from './vocab'
 import { isTabCommand, TAB_OPS } from './window-tabs'
@@ -109,17 +111,19 @@ const picks: Check = v => Array.isArray(v) && v.length > 0 && v.length <= 4 && v
 const flags = (v: unknown) => obj(v) && Object.values(v).every(bool)
 const profile: Check = v => obj(v) && flags(v.plugins) && flags(v.skills) && (v.assets === undefined || flags(v.assets))
 const SETTING_KEYS: SettingKey[] = ['autoCompactEnabled', 'autoCompactWindow', 'autoContinueAtUsageLimit', 'remoteControlAtStartup', 'agentPushNotifEnabled', 'inputNeededNotifEnabled', 'model', 'effortLevel', 'tui', 'statusLine']
+const newsIds: Check = v => Array.isArray(v) && v.length <= 200 && v.every(str)
 const GIT_OPS: GitOp[] = ['sync', 'commit', 'commit-push', 'switch', 'create', 'undo', 'discard', 'pr', 'stash', 'pop', 'delete-branch', 'rerun', 'ship', 'push', 'merge-back', 'merge-all']
 // The request body has a size cap too, so the count stays modest; web/lib/ship-card.ts says the same before sending.
 const MAX_PATHS = 1000
 const SPLIT_MAX = 8000
+const okIds = (max: number): Check => v => Array.isArray(v) && v.length <= max && v.every(okId)
 const paths: Check = v => Array.isArray(v) && v.length <= MAX_PATHS && v.every(x => typeof x === 'string')
 const startFields = Object.fromEntries(Object.entries(startChecks).map(([key, check]) => [key, opt(check)])) as Record<keyof typeof startChecks, Check>
 const validOpts: Check = v => obj(v) && Object.keys(v).every(k => Object.hasOwn(startFields, k) && startFields[k as keyof typeof startFields](v[k]))
 const validProof = opt(v => Array.isArray(v) && v.every(p => obj(p) && num(p.check) && oneOf('met', 'unmet', 'unknown')(p.state) && opt(str)(p.how)))
 const whenFields: Record<string, Check> = { parked: opt(oneOf(true)), after: opt(okId), notBefore: opt(v => num(v) && (v as number) > 0 && (v as number) <= 8.64e15) }
 const validWhen: Check = v => obj(v) && Object.keys(v).every(k => Object.hasOwn(whenFields, k) && whenFields[k](v[k]))
-export const SWITCHBOARD_KEYS: SwitchboardKey[] = ['hooks', 'statusBar', 'idleMinutes', 'brief', 'askBrain', 'syncRules', 'accessNote', 'autoStart', 'autoFix', 'autoResume', 'stopServers', 'name', 'askClaude', 'claudeMode', 'askCodex', 'codexMode', 'keepApp', 'hardenBuild', 'pauseAt', 'pauseAtFiveHour', 'learn', 'oneWindow', 'showBrowsers', 'toasts', 'notices', 'noticeSpot', 'phone', 'smartModelSwitch', 'codexFirst', 'mainAi', 'nemotronModel', 'codexModel', 'codexEffort', 'autoPick', 'autoMerge', 'codeWorktrees']
+export const SWITCHBOARD_KEYS: SwitchboardKey[] = ['hooks', 'statusBar', 'idleMinutes', 'brief', 'askBrain', 'syncRules', 'accessNote', 'autoStart', 'autoFix', 'autoResume', 'stopServers', 'name', 'askClaude', 'claudeMode', 'askCodex', 'codexMode', 'keepApp', 'hardenBuild', 'pauseAt', 'pauseAtFiveHour', 'learn', 'oneWindow', 'showBrowsers', 'toasts', 'notices', 'noticeSpot', 'phoneWhen', 'quietHours', 'phone', 'smartModelSwitch', 'codexFirst', 'mainAi', 'nemotronModel', 'codexModel', 'codexEffort', 'autoPick', 'autoMerge', 'codeWorktrees']
 
 /** Every field of every hub command, as protocol.ts declares it; the runner trusts these types. */
 const SHAPES: { [T in HubCommand['type']]: { [K in Exclude<keyof Extract<HubCommand, { type: T }>, 'type'>]-?: Check } } = {
@@ -166,7 +170,7 @@ const SHAPES: { [T in HubCommand['type']]: { [K in Exclude<keyof Extract<HubComm
   'hub-research-organize': { op: oneOf('run', 'all', 'undo', 'auto-on', 'auto-off') },
   'hub-adjust-apply': { report: str, keys: v => Array.isArray(v) && v.length > 0 && v.length <= 36 && v.every(x => typeof x === 'string') },
   'hub-adjust-undo': { id: slug, force: opt(bool) },
-  'hub-adjust-skip': { report: str, key: slug },
+  'hub-adjust-skip': { report: str, key: slug, back: opt(bool) },
   'hub-web': { phone: bool },
   'hub-toggle': { kind: oneOf('mod', 'plugin', 'skill'), name: str, enabled: bool },
   'hub-setting': { key: oneOf(...SETTING_KEYS), value: any(bool, num, str, oneOf(null)) },
@@ -180,6 +184,7 @@ const SHAPES: { [T in HubCommand['type']]: { [K in Exclude<keyof Extract<HubComm
   'hub-new-chat': { path: str, text: opt(str), remote: bool, branch: opt(str), ...startFields, ai: opt(isAi), tools: opt(profile), repo: opt(isRepoAsk), waitOn: opt(v => Array.isArray(v) && v.length <= 20 && v.every(x => typeof x === 'string')), group: opt(str), workbench: opt(bool), smartLoop: opt(isSmartLoop) },
   'hub-split': { reqId: str, path: str, text: v => typeof v === 'string' && v.length <= SPLIT_MAX },
   'hub-idea': { op: oneOf('add', 'edit', 'delete'), id: opt(str), title: opt(upTo(1000)), note: opt(upTo(10_000)), link: opt(upTo(4000)), project: opt(any(upTo(4000), oneOf(null))), status: opt(oneOf(...IDEA_STATUSES)) },
+  'hub-ideas-check': {},
   'hub-tidy': { reqId: str, text: upTo(TIDY_MAX) },
   'hub-vocab': { word: v => typeof v === 'string' && v.trim().length > 0 && v.length <= WORD_MAX, means: upTo(MEANS_MAX) },
   'hub-pick-tools': { text: str, path: opt(str) },
@@ -188,6 +193,8 @@ const SHAPES: { [T in HubCommand['type']]: { [K in Exclude<keyof Extract<HubComm
   'hub-coder-view': { on: bool },
   'hub-first-run': { dismissed: bool },
   'hub-loop-seen': { id: str },
+  'hub-news-read': { ids: newsIds, upTo: num, unread: opt(oneOf(true)) },
+  'hub-news-clear': { ids: newsIds, upTo: num, back: opt(oneOf(true)) },
   'hub-loop-review': { id: str, n: v => Number.isInteger(v), review: oneOf('good', 'change') },
   'hub-stage': { path: str, run: str, n: num, status: oneOf('done', 'redo') },
   'hub-escalation-reset': { project: str, role: str, files: paths },
@@ -210,7 +217,7 @@ const SHAPES: { [T in HubCommand['type']]: { [K in Exclude<keyof Extract<HubComm
   'hub-unarchive': { sessionId: str },
   'hub-approve': { sessionId: str },
   'hub-open-note': { sessionId: str },
-  'hub-focus-chat': { sessionId: str },
+  'hub-focus-chat': { sessionId: str, raise: opt(bool) },
   'hub-open-chat': { sessionId: str },
   'hub-terminal': { id: num, act: oneOf('show', 'close') },
   'hub-keep': { onFull: opt(oneOf('compact', 'fresh')), freshBranch: opt(bool) },
@@ -282,7 +289,7 @@ const SHAPES: { [T in HubCommand['type']]: { [K in Exclude<keyof Extract<HubComm
   'hub-auto-merge': { repo: str, on: bool },
   'hub-harden': { sessionId: str },
   'hub-draft-commit': { sessionId: str },
-  'hub-todo-add': { path: str, text: upTo(BODY_MAX), opts: opt(validOpts), when: opt(validWhen), next: opt(oneOf(true)) },
+  'hub-todo-add': { path: str, text: upTo(BODY_MAX), opts: opt(validOpts), when: opt(validWhen), next: opt(oneOf(true)), local: opt(oneOf(true)) },
   'hub-todo-edit': { path: str, id: str, text: upTo(BODY_MAX), opts: opt(any(oneOf(null), validOpts)) },
   'hub-todo-remove': { path: str, id: str },
   'hub-todo-restore': { path: str, id: str },
@@ -295,6 +302,9 @@ const SHAPES: { [T in HubCommand['type']]: { [K in Exclude<keyof Extract<HubComm
   'hub-todo-sort': { path: str },
   'hub-todo-organize': { path: str },
   'hub-todo-organize-undo': { path: str, id: str },
+  'hub-todo-check': { path: str },
+  'hub-todo-clean': { path: str, ids: okIds(CLEAN_MAX) },
+  'hub-todo-go': { path: str, now: okIds(20), next: okIds(500) },
   'hub-todo-when': { path: str, ids: v => Array.isArray(v) && v.length > 0 && v.length <= 500 && v.every(okId), when: any(oneOf(null), validWhen) },
   'hub-todo-replace': { path: str, remote: v => typeof v === 'string' && /^[0-9a-f]{40}$/.test(v) },
 }
@@ -319,7 +329,7 @@ const PANEL_ONLY = new Set([
   'hub-env-setup', 'hub-tool-add', 'hub-auto-merge', 'hub-update-reload', 'hub-old-versions', 'hub-research-reveal', 'hub-research-pdf', 'hub-test-local',
   'hub-answer', 'hub-budget', 'hub-learn', 'hub-spend', 'hub-switchboard', 'hub-adjust-apply', 'hub-adjust-undo', 'hub-chat-tools', 'hub-toggle', 'hub-setup', 'hub-sync-bring', 'hub-models-get', 'hub-sync-off', 'hub-rules-sync',
   'hub-login-app-add', 'hub-login-app-delete', 'hub-login-add', 'hub-login-open', 'hub-login-agent', 'hub-login-delete',
-  'hub-aws-add', 'hub-aws-login', 'hub-aws-delete', 'hub-health-fix', 'hub-loop', 'hub-stop', 'hub-loop-seen', 'hub-loop-review', 'hub-snapshot-restore', 'hub-open-file',
+  'hub-aws-add', 'hub-aws-login', 'hub-aws-delete', 'hub-health-fix', 'hub-loop', 'hub-stop', 'hub-loop-seen', 'hub-loop-review', 'hub-news-read', 'hub-news-clear', 'hub-snapshot-restore', 'hub-open-file',
 ])
 
 // The header keeps the token out of URLs; ?token= stays for older windows and mods. A header, when sent, is the only one read.
@@ -501,7 +511,7 @@ export function handleHub(hub: HubService, method: string | undefined, url: stri
     if (!hub.isToken(sent)) return { status: 403, body: '' }
     // fields=chats,live: a chat's mod asks for the few it reads, every 10 s per chat. It is no view, so it keeps no window on full reads; archive rows are just the id and approval.
     const only = u.searchParams.get('fields')?.split(',')
-    const s = { ...hub.get(), phoneUrls: null, thisWindow: undefined, devices: undefined }
+    const s = { ...hub.get(), phoneUrls: null, thisWindow: undefined, openNotice: undefined, devices: undefined }
     if (only) return { status: 200, body: stateJson({ ...s, archive: s.archive.map(a => ({ sessionId: a.sessionId, approvedAt: a.approvedAt })) }, new Set(only)), contentType: 'application/json' }
     hub.stateReadAt = Date.now()
     return { status: 200, body: stateJson(s), contentType: 'application/json' }
@@ -539,7 +549,8 @@ export function handleHub(hub: HubService, method: string | undefined, url: stri
       openQuestion(hubAsk.id, b.sessionId as string, hubAsk)
       hub.asked(b.sessionId as string, hubAsk)
       // Phone mode: whichever answers first, the call or the terminal, wins.
-      if (hub.get().controls.switchboard.phone) void phoneAsk(hubAsk, hub.get().chats.find(c => c.sessionId === b.sessionId)?.name ?? 'a chat').then(c => { if (c) answerQuestion(hubAsk.id, c) })
+      const sb = hub.get().controls.switchboard
+      if (sb.phone && !inQuiet(sb.quietHours, Date.now())) void phoneAsk(hubAsk, hub.get().chats.find(c => c.sessionId === b.sessionId)?.name ?? 'a chat').then(c => { if (c) answerQuestion(hubAsk.id, c) })
       return { status: 204, body: '' }
     }
     if (method === 'GET' && u.pathname === '/hub/question') {
@@ -584,14 +595,18 @@ export function handleHub(hub: HubService, method: string | undefined, url: stri
     let b: unknown
     try { b = JSON.parse(body) } catch { return { status: 400, body: '' } }
     if (!obj(b) || typeof b.cwd !== 'string' || !b.cwd || typeof b.title !== 'string' || !b.title.trim() || b.title.length > IDEA_MAX.title
-      || !opt(upTo(IDEA_MAX.note))(b.note) || !opt(upTo(IDEA_MAX.link))(b.link) || !opt(upTo(IDEA_MAX.link))(b.project)) return { status: 400, body: 'Give a title, cwd and string fields within the Ideas limits.' }
+      || !opt(upTo(IDEA_MAX.note))(b.note) || !opt(upTo(IDEA_MAX.link))(b.link) || !opt(upTo(IDEA_MAX.link))(b.project) || !opt(upTo(200))(b.session)) return { status: 400, body: 'Give a title, cwd and string fields within the Ideas limits.' }
     const { title, note, link, project } = b as { title: string; note?: string; link?: string; project?: string }
     try {
-      const current = readIdeas()
-      const ideas = applyIdea(current, { op: 'add', title, note, link, project: project?.trim() || projectName(b.cwd) })
-      if (ideas === current) return { status: 400, body: 'The Ideas board is full.' }
+      const current = readIdeas(), { projects = [], chats = [] } = hub.get(), asked = project?.trim(), home = mainOf(repoTop(b.cwd) ?? b.cwd)
+      // The board keeps folders; a name with no project here stays a name.
+      const at = asked ? projects.find(p => p.path === asked || p.name.toLowerCase() === asked.toLowerCase())?.path ?? asked : projects.find(p => p.path === home)?.path ?? projectName(b.cwd)
+      const added = applyIdea(current, { op: 'add', title, note, link, project: at })
+      if (added === current) return { status: 400, body: 'The Ideas board is full.' }
+      const from = typeof b.session === 'string' ? chats.find(c => c.sessionId === b.session)?.name?.slice(0, 64) : undefined
+      const ideas = [{ ...added[0], ...(from ? { from } : {}), ...(typeof b.session === 'string' && isLocalChat(b.session) ? { local: true as const } : {}) }, ...added.slice(1)]
       writeIdeas(ideas)
-      hub.set({ ideas })
+      hub.set({ ideas: shownIdeas(projects) })
       return text(`Added idea ${ideas[0].id}: ${ideas[0].title}`)
     } catch (err) { return { status: 500, body: (err as Error).message } }
   }

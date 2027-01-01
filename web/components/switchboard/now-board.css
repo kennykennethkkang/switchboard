@@ -90,6 +90,7 @@
 .nb-tag[data-kind='you'], .nb-tag[data-kind='stopped'] { color: var(--hub-yellow); }
 .nb-next[data-kind='stopped'] { border-left-color: var(--hub-yellow); }
 .nb-text { margin: 0; font-size: 13px; line-height: 1.45; color: var(--hub-ink); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.nb-about { margin: 0; font-size: 12px; line-height: 1.45; color: var(--hub-mute); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .nb-acts { display: flex; gap: 6px; }
 .nb-acts:empty { display: none; }
 

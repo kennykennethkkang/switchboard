@@ -1,5 +1,5 @@
 import './temp-home'
-import { describe, it, before, after } from 'node:test'
+import { describe, it, before, after, beforeEach, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
 import * as fs from 'fs'
 import * as os from 'os'
@@ -68,6 +68,8 @@ describe('merge back uncommitted worktree work', () => {
     fs.mkdirSync(main)
     sh(main, 'init', '-q', '-b', 'main')
     sh(main, 'config', 'user.email', 't@t'); sh(main, 'config', 'user.name', 'T'); sh(main, 'config', 'commit.gpgsign', 'false')
+    // The throwaway home hides the global config, and Git for Windows then checks files out with CRLF.
+    sh(main, 'config', 'core.autocrlf', 'false')
     fs.writeFileSync(path.join(main, 'a.txt'), '1\n')
     sh(main, 'add', '.'); sh(main, 'commit', '-qm', 'init')
     excludeWorktrees(main)
@@ -378,5 +380,107 @@ describe('merge back uncommitted worktree work', () => {
     assert.equal(fs.readFileSync(path.join(main, 'e0.txt'), 'utf8'), '')
     assert.ok(fs.existsSync(wt))
     fs.rmSync(path.join(main, 'e0.txt'))
+  })
+})
+
+describe('merge back with core.autocrlf on, as Git for Windows sets it', () => {
+  const crlf = (s: string) => s.replace(/\n/g, '\r\n')
+  const text = (edit: Record<number, string> = {}) => Array.from({ length: 9 }, (_, i) => edit[i + 1] ?? `l${i + 1}`).join('\n') + '\n'
+  let tmp = '', main = '', wt = ''
+  const put = (dir: string, f: string, s: string) => fs.writeFileSync(path.join(dir, f), s)
+  const get = (f: string) => fs.readFileSync(path.join(main, f), 'utf8')
+  const back = () => gitOp(wt, { op: 'merge-back', confirmed: true }, undefined, false, idle)
+  beforeEach(() => {
+    tmp = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'sb-mb-')))
+    main = path.join(tmp, 'repo'); wt = path.join(main, '.claude', 'worktrees', 'w')
+    fs.mkdirSync(main)
+    sh(main, 'init', '-q', '-b', 'main')
+    for (const [k, v] of [['user.email', 't@t'], ['user.name', 'T'], ['commit.gpgsign', 'false'], ['core.autocrlf', 'true']]) sh(main, 'config', k, v)
+    for (const f of ['list.txt', 'run.sh', 'old.txt', 'gone.txt']) put(main, f, text())
+    sh(main, 'add', '.'); sh(main, 'commit', '-qm', 'init')
+    excludeWorktrees(main)
+    sh(main, 'worktree', 'add', '-q', '-b', 'worktree-w', wt)
+    // As a fresh clone has them, and the worktree too; run.sh is one a chat wrote in main.
+    for (const f of ['list.txt', 'old.txt', 'gone.txt']) put(main, f, crlf(text()))
+  })
+  afterEach(() => fs.rmSync(tmp, { recursive: true, force: true }))
+
+  it('keeps the line ends each file has in main: edited, new and renamed', async () => {
+    put(main, 'was.sh', text()); sh(main, 'add', 'was.sh'); sh(main, 'commit', '-qm', 'was'); sh(wt, 'merge', '-q', 'main')
+    put(wt, 'run.sh', crlf(text({ 2: 'w2' })))
+    put(wt, 'list.txt', text({ 2: 'w2' }))
+    put(wt, 'new.sh', '#!/bin/sh\n')
+    fs.rmSync(path.join(wt, 'was.sh')); put(wt, 'is.sh', crlf(text({ 2: 'w2' })))
+    const r = await back()
+    assert.equal(r.ok, true, r.text)
+    assert.deepEqual(['run.sh', 'list.txt', 'new.sh', 'is.sh'].map(get), [text({ 2: 'w2' }), crlf(text({ 2: 'w2' })), '#!/bin/sh\n', text({ 2: 'w2' })])
+    assert.ok(!fs.existsSync(path.join(main, 'was.sh')))
+  })
+
+  it('gives CRLF where the repo asks for it', async () => {
+    put(main, '.gitattributes', '*.bat text eol=crlf\n'); sh(main, 'add', '.'); sh(main, 'commit', '-qm', 'attributes'); sh(wt, 'merge', '-q', 'main')
+    put(wt, 'new.bat', 'echo\n')
+    const r = await back()
+    assert.equal(r.ok, true, r.text)
+    assert.equal(get('new.bat'), 'echo\r\n')
+  })
+
+  const failing = (then = () => {}) => mergeWorktrees(main, idle, async () => { const merged = fs.existsSync(path.join(main, 'new.sh')); if (merged) then(); return { ok: !merged, text: 'test failed' } }, wt)
+
+  it('puts main back byte for byte when the checks fail', async () => {
+    const mixed = crlf(text()).replace('\r\n', '\n')
+    put(main, 'old.txt', mixed); put(wt, 'new.sh', 'n\n'); fs.rmSync(path.join(wt, 'gone.txt'))
+    for (const f of ['run.sh', 'list.txt', 'old.txt']) put(wt, f, crlf(text({ 2: 'w2' })))
+    const r = await failing()
+    assert.match(r.text, /test failed, undone/)
+    assert.deepEqual(['run.sh', 'list.txt', 'old.txt', 'gone.txt'].map(get), [text(), crlf(text()), mixed, crlf(text())])
+    assert.ok(!fs.existsSync(path.join(main, 'new.sh')))
+  })
+
+  it('keeps what main changed while the checks ran, line ends too', async () => {
+    put(wt, 'new.sh', 'n\n'); put(main, 'list.txt', crlf(text({ 5: 'same' }))); put(wt, 'list.txt', crlf(text({ 5: 'same' })))
+    for (const f of ['run.sh', 'old.txt']) put(wt, f, crlf(text({ 2: 'w2' })))
+    const r = await failing(() => { put(main, 'run.sh', text({ 2: 'w2', 9: 'mine' })); put(main, 'old.txt', text({ 2: 'w2' })); put(main, 'list.txt', text({ 5: 'same' })) })
+    assert.match(r.text, /test failed, undone/)
+    assert.deepEqual(['run.sh', 'old.txt', 'list.txt'].map(get), [text({ 9: 'mine' }), text(), text({ 5: 'same' })])
+  })
+
+  it('merges three-way when the two sides changed different lines', async () => {
+    // Side by side, so a plain apply fails.
+    for (const f of ['list.txt', 'run.sh']) put(wt, f, crlf(text({ 6: 'w6' })))
+    put(main, 'list.txt', crlf(text({ 4: 'm4' }))); put(main, 'run.sh', text({ 4: 'm4' }))
+    fs.rmSync(path.join(wt, 'gone.txt'))
+    const r = await back()
+    assert.equal(r.ok, true, r.text)
+    assert.deepEqual([get('list.txt'), get('run.sh')], [crlf(text({ 4: 'm4', 6: 'w6' })), text({ 4: 'm4', 6: 'w6' })])
+    assert.ok(!fs.existsSync(path.join(main, 'gone.txt')))
+  })
+
+  it('still clashes when both sides changed the same line, or main mixes line ends', async () => {
+    for (const mine of [crlf(text({ 4: 'm4' })), crlf(text({ 5: 'm5' })).replace('\r\n', '\n')]) {
+      put(wt, 'list.txt', crlf(text({ 4: 'w4' }))); put(main, 'list.txt', mine)
+      const r = await back()
+      assert.equal(r.ok, false)
+      assert.match(r.text, /same lines in list\.txt/)
+      assert.equal(get('list.txt'), mine)
+    }
+  })
+
+  it('never doubles a CR when the work itself tells git to leave line ends alone', async () => {
+    put(wt, '.gitattributes', '* -text\n'); put(wt, 'list.txt', crlf(text({ 2: 'w2' })))
+    put(wt, 'run.sh', crlf(text({ 6: 'w6' }))); put(main, 'run.sh', text({ 4: 'm4' }))
+    const r = await back()
+    assert.equal(r.ok, false, r.text)
+    assert.deepEqual([get('list.txt'), get('run.sh')], [crlf(text()), text({ 4: 'm4' })])
+    assert.ok(fs.existsSync(wt))
+  })
+
+  it('takes a change of line ends that is the work itself', async () => {
+    sh(main, 'config', 'core.autocrlf', 'false')
+    for (const d of [main, wt]) sh(d, 'checkout', '--', '.')
+    put(wt, 'list.txt', crlf(text()))
+    const r = await back()
+    assert.equal(r.ok, true, r.text)
+    assert.equal(get('list.txt'), crlf(text()))
   })
 })

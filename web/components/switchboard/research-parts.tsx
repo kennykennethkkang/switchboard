@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { answerBlocks, citations, inline, siteOf } from '@/lib/research'
-import { ADDED } from '../../../extension/src/hub/research-question'
+import { ADDED, reportTitle } from '../../../extension/src/hub/research-question'
 import { checkReport } from '../../../extension/src/hub/research-check'
 import { withoutActions } from '@/lib/workbench'
 import { vscodeBridge } from '@/lib/vscode-bridge'
@@ -191,12 +191,12 @@ export const useArrows = (sel: string) => {
 
 /** current: false while a live draft is open instead. */
 export function Row({ r, s, onPick, showFolder, current }: { r: ResearchItem; s: St; onPick: () => void; showFolder?: boolean; current?: false }) {
-  const f = folderOf(s, r)
+  const f = folderOf(s, r), title = reportTitle(r.question, r.summary)
   return (
     <li className="rl-li-row" draggable onDragStart={e => { e.dataTransfer.setData('text/plain', r.id); e.dataTransfer.effectAllowed = 'move'; set({ drag: r.id }) }} onDragEnd={() => set({ drag: undefined })} data-dragging={s.drag === r.id || undefined}>
       <button type="button" className="rl-row" aria-current={current !== false && r.id === s.sel ? 'true' : undefined} onClick={onPick}>
         {unseen(s, r) && <span className="rl-new"><span className="sr-only">New: </span></span>}
-        <span className="rl-row-q">{r.question}</span>
+        <span className="rl-row-q">{title}</span>
         <span className="rl-row-meta">
           <Chip project={r.project} /><span>{when(r.at)}</span><span>{r.sources} sources</span>{!!r.minutes && <span>{r.minutes} min</span>}<Conf level={r.confidence} short />
           {showFolder && f && <span className="rl-row-folder">{f}</span>}
@@ -204,7 +204,7 @@ export function Row({ r, s, onPick, showFolder, current }: { r: ResearchItem; s:
           {!r.asks?.length && r.added && <span className="rl-row-added">+{r.added.n} follow-up{r.added.n === 1 ? '' : 's'}</span>}
         </span>
       </button>
-      <MoveMenu r={r} label={`Move ${r.question}`} />
+      <MoveMenu r={r} label={`Move ${title}`} />
     </li>
   )
 }
@@ -341,7 +341,7 @@ export function Report({ r, onBack, onChat, backLabel, siblings }: { r: Research
   const leave = () => {
     const i = siblings.indexOf(r.id)
     const next = siblings[i + 1] ?? siblings[i - 1]
-    set({ sel: undefined, toast: st.toast === r.id ? undefined : st.toast })
+    set({ sel: undefined })
     if (next) pick(next)
     else onBack?.()
   }
@@ -360,7 +360,7 @@ export function Report({ r, onBack, onChat, backLabel, siblings }: { r: Research
     const c = checkReport(text)
     return { findings: c.findings, cited: c.cited, sources: c.sources, missing: c.missing.length, dead: undefined }
   }, [r.check, text])
-  const level = r.confidence ?? confOf(text)
+  const level = r.confidence ?? confOf(text), title = reportTitle(r.question, r.summary)
   const [copied, setCopied] = useState(false)
   const copy = () => { if (r.file) void navigator.clipboard?.writeText(r.file).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1800) }) }
   const jump = (id: string) => {
@@ -380,7 +380,8 @@ export function Report({ r, onBack, onChat, backLabel, siblings }: { r: Research
       <Note s={st} />
       <header className="rl-report-head">
         <p className="rl-kicker"><Chip project={r.project} /><span>{when(r.at)}</span>{!!r.minutes && <span>{r.minutes} min budget</span>}<span>{r.sources} sources</span><span className="rl-kicker-chat">{r.chat}</span>{folderOf(st, r) && <span className="rl-kicker-folder">{Ico.folder}{folderOf(st, r)}</span>}</p>
-        <h2 id={`rl-q-${r.id}`}>{r.question}</h2>
+        <h2 id={`rl-q-${r.id}`}>{title}</h2>
+        {title !== r.question && <details className="rl-asked"><summary>What was asked</summary><p>{r.question}</p></details>}
         <div className="rl-stats">
           {r.added && <span className="rl-stat rl-stat-added">{addedLine(r.added)}</span>}
           <span className="rl-stats-acts">

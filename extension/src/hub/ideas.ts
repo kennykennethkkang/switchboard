@@ -15,8 +15,11 @@ export const isIdea = (v: unknown): v is Idea => {
   const i = v as Idea
   const optStr = (s: unknown) => s === undefined || typeof s === 'string'
   return !!i && typeof i.id === 'string' && typeof i.title === 'string' && IDEA_STATUSES.includes(i.status) && typeof i.at === 'number'
-    && typeof i.updatedAt === 'number' && optStr(i.note) && optStr(i.link) && optStr(i.project)
+    && typeof i.updatedAt === 'number' && optStr(i.note) && optStr(i.link) && optStr(i.project) && optStr(i.from)
 }
+
+/** An idea as one text: what its card and the check are made from, and what a Plan item or a new chat gets. */
+export const ideaText = (i: Pick<Idea, 'title' | 'note' | 'link'>) => [i.title, i.note, i.link].filter(Boolean).join('\n')
 
 const cut = (s: string | undefined, max: number) => s?.trim().slice(0, max) || undefined
 

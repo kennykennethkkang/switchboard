@@ -18,7 +18,7 @@ const progress = { sessionId: id, state: 'working' }
 const state = {
   installed: [], chats: [{ sessionId: id, status: 'idle' }], progress: [progress], ideas: [] as Idea[],
   controls: { switchboard: { autoMerge: false }, claude: {} }, signIns: { projects: {}, chrome: [] },
-  live: [], projects: [], archive: [], pause: false,
+  live: [], projects: [], archive: [], starred: [], pause: false,
 }
 const hub = {
   get: () => state, set: (patch: object) => Object.assign(state, patch), isToken: (v: string) => v === 'tok',
@@ -466,6 +466,12 @@ test('idea_add requires the hub token, defaults to the repo name and updates the
   await add({ title: 'Sync', project: 'client' })
   assert.equal(state.ideas[0].project, 'client')
   assert.deepEqual(readIdeas(), state.ideas)
+  Object.assign(state, { projects: [{ name: 'Demo', path: repo }], chats: [{ sessionId: 's1', name: 'Search work' }] })
+  await add({ title: 'Filters', session: 's1' })
+  assert.deepEqual([state.ideas[0].project, state.ideas[0].from], [repo, 'Search work'])
+  await add({ title: 'Badges', project: 'demo' })
+  assert.deepEqual([state.ideas[0].project, state.ideas[0].from], [repo, undefined])
+  assert.equal((await add({ title: 'x', session: 1 }))?.status, 400)
 })
 
 const startPanel = (pendingWaits = new Map()) => codexPanel({

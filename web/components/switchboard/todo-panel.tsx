@@ -1,5 +1,5 @@
 'use client'
-// To-do: the add box, Decide, then each project's line, and what is done.
+// To-do: the add box, the smart bar, what needs you, then each project's line, and what is done.
 import { useContext, useEffect, useId, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useDraft } from '@/hooks/use-draft'
@@ -7,7 +7,7 @@ import type { ArchivedChat, ChatRow, TodoList, WindowInfo } from '@/lib/hub-type
 import type { HubCommand } from '@/lib/vscode-bridge'
 import { autopilot, canWaitFor } from '@/lib/todo'
 import { whenWords, type When } from '@/lib/plan-when'
-import { closedOf, splitA, splitKnown, rowsOf, toggled, type Row } from '@/lib/todo-layout'
+import { closedOf, decides, splitA, splitKnown, rowsOf, toggled, type Row } from '@/lib/todo-layout'
 import { shownProjects, titleOf } from '@/lib/todo-view'
 import { baseName } from '@/lib/path'
 import { panel, caps } from './look'
@@ -17,6 +17,7 @@ import { refocus, useTodoOps, type FormCtx, type Ops } from './todo-ops'
 import { PlanBox, Word } from './plan-box'
 import { PlanText, usePlanForm } from './plan-form'
 import { PlanLine } from './plan-line'
+import { SmartBar, useSmart } from './plan-bar'
 import './todo-panel.css'
 
 type Props = FormCtx & {
@@ -35,7 +36,7 @@ type Data = ReturnType<typeof rowsOf>
 type Fold = { open: boolean; set: (open: boolean) => void }
 type Ctx = { ops: Ops; todos: Record<string, TodoList>; data: (f: string) => Data; autoStart: boolean; many: boolean; fold: Fold }
 
-/** Whether Decide is folded, kept on this device. */
+/** Whether Needs you is folded, kept on this device. */
 function useFold(): Fold {
   const [closed, setClosed] = useState<string[]>([]), open = !closed.includes('decide')
   useEffect(() => { try { setClosed(closedOf(localStorage.getItem(CLOSED_KEY))) } catch { /* storage blocked: open */ } }, [])
@@ -61,12 +62,15 @@ export function TodoPanel({ folder, todos, chats, windows, archive, autoStart = 
   }
   const ctx: Ctx = { ops, todos, data, autoStart, many: shown.length > 1, fold }
   const none = main.every(f => { const d = data(f); return !d.open.length && !d.inbox.length })
+  const smart = useSmart(main, ops, autoStart, !!hub.pause || Object.values(todos).some(l => l.plan?.hold?.kind === 'limit')), many = main.length > 1
   return <section aria-labelledby={`${uid}-h`} className="tdo tdx" style={panel}>
     <h3 id={`${uid}-h`} style={{ ...caps, flex: 'none' }} title="Work for later, shared by every chat in the project">To-do</h3>
     {none && <p className="tdx-tally">Nothing waiting on you</p>}
     <AddBox ops={ops} folders={shown} folder={folder} />
     {ops.snoozedCount > 0 && <button type="button" className="hub-link tdx-wake" onClick={ops.wake}>{ops.snoozedCount} snoozed. Show {ops.snoozedCount === 1 ? 'it' : 'them'} again</button>}
     {none && <p className="tdx-empty">Nothing here yet. Add something above, or chats will leave work here when they finish.</p>}
+    {/* The last item taken off still has its Undo here. */}
+    {(!none || !!smart.gone) && <SmartBar s={smart} many={many} />}
     <InboxView folders={main} ctx={ctx} />
     {other.length > 0 && <details className="tdx-other">
       <summary>Other folders<span className="hub-todo-n">{other.length}</span></summary>
@@ -86,7 +90,7 @@ function Note({ ops }: { ops: Ops }) {
       <span>{ops.toast || ops.said}</span>
       {ops.toast && <button type="button" className="hub-btn sm" onClick={undo}>{ops.undoable.length > 1 ? 'Undo all' : 'Undo'}</button>}
     </div>}
-  </div>, document.body)
+  </div>, document.getElementById('notes') ?? document.body)
 }
 
 /** One box for every project: the project picker sits beside it. */
@@ -95,18 +99,18 @@ function AddBox({ ops, folders, folder }: { ops: Ops; folders: string[]; folder:
   const [added, setAdded] = useState<{ kind: When['kind']; words: string }>()
   useEffect(() => setProject(folder), [folder])
   useEffect(() => { if (added) { const id = setTimeout(() => setAdded(undefined), 4000); return () => clearTimeout(id) } }, [added])
-  const [text, setText, clearText] = useDraft('todo:new')
+  const [text, setText, clearText] = useDraft('todo:new'), [used, setUsed] = useState(false)
   const projects = folders.includes(folder) ? folders : [folder, ...folders]
   const form = usePlanForm({ hub: ops.hub, upload: ops.upload, folder: project, text, setText: v => { setAdded(undefined); setText(v) } })
   const others = canWaitFor('', ops.todos[project]?.todo ?? []).filter(t => !ops.hidden.has(t.id)).map(t => ({ id: t.id, title: titleOf(t) }))
-  const go = () => { if (ops.add(project, form.msg, form.opts, form.when) === 'ok') { clearText(); form.clear(); setAdded({ kind: form.when.kind, words: whenWords(form.when, Date.now(), id => others.find(o => o.id === id)?.title) }); refocus('[data-add]') } }
+  const go = () => { if (ops.add(project, form.msg, form.opts, form.when) === 'ok') { setUsed(false); clearText(); form.clear(); setAdded({ kind: form.when.kind, words: whenWords(form.when, Date.now(), id => others.find(o => o.id === id)?.title) }); refocus('[data-add]') } }
   const waits = !!added && added.kind !== 'queue' && added.kind !== 'next'
   const view = () => {
     window.dispatchEvent(new Event('switchboard:plan-add-queue'))
     if (waits) requestAnimationFrame(() => document.querySelector(`.pln[data-proj=${JSON.stringify(baseName(project))}] [data-sec="waiting"]`)?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }))
     setAdded(undefined)
   }
-  return <form className="tdx-add" onSubmit={e => { e.preventDefault(); if (form.ready) go(); else if (!form.msg) refocus('[data-add]') }}>
+  return <form className="tdx-add" data-small={(!used && !text) || undefined} onFocus={() => setUsed(true)} onSubmit={e => { e.preventDefault(); if (form.ready) go(); else if (!form.msg) refocus('[data-add]') }}>
     <PlanBox form={form} onSignIns={ops.onSignIns} text={<PlanText form={form} label="New to-do item" />} others={others} project={{ list: projects, value: project, onPick: p => { setProject(p); if (form.when.kind === 'after') form.setWhen(undefined) } }}
       acts={<button type="submit" className={`hub-btn sm${form.ready ? ' primary' : ''}`}>Add</button>} />
     {added && <span role="status" className="tdx-added">{waits ? `Added, ${added.words}` : added.kind === 'next' ? 'Added on top of the queue' : 'Added to Queue'} <button type="button" className="hub-link" onClick={view}>{waits ? 'View it' : 'View Queue'}</button></span>}
@@ -140,13 +144,13 @@ const olderOf = (l: TodoList | undefined, shown: Data['done']) => (l?.ticked ?? 
 function InboxView({ folders, ctx }: { folders: string[]; ctx: Ctx }) {
   const { ops, todos, data, many, fold } = ctx, force = useContext(ForceOpen)
   const per = folders.map(f => ({ f, d: data(f) })), decide = per.flatMap(({ f, d }) => splitA(d).decide.map((r: Row) => ({ f, r })))
-  // One that needs your OK is in Decide.
-  const onLine = (p: (typeof per)[number]) => p.d.open.some(r => r.wait?.why !== 'ok') || !!todos[p.f]?.keep?.entries.length
+  // One that waits for you is in Needs you.
+  const onLine = (p: (typeof per)[number]) => p.d.open.some(r => !decides(r)) || !!todos[p.f]?.keep?.entries.length
   return <>
     {/* Forced open (narrow Plan, header hidden): the saved fold stays untouched. */}
     {decide.length > 0 && <details data-sec="decide" className="tdx-block" open={force || fold.open} onToggle={e => { if (!force) fold.set(e.currentTarget.open) }}>
-      <summary className="tdx-h">Decide<span className="hub-todo-n">{decide.length}</span><span className="tdx-keys">Keys, after you pick a row: 1 Accept, 2 Decline, H Snooze</span></summary>
-      <ul role="list" aria-label="Decide" className="tdx-list">{decide.map(({ f, r }) => <ItemRow key={r.t.id} folder={f} row={r} ops={ops} project={many} keys />)}</ul>
+      <summary className="tdx-h">Needs you<span className="hub-todo-n">{decide.length}</span><span className="tdx-keys">Keys, after you pick a suggestion: 1 Accept, 2 Decline, H Snooze</span></summary>
+      <ul role="list" aria-label="Needs you" className="tdx-list">{decide.map(({ f, r }) => <ItemRow key={r.t.id} folder={f} row={r} ops={ops} project={many} keys />)}</ul>
     </details>}
     {per.filter(onLine).map(({ f }) => <PlanLine key={f} folder={f} list={todos[f]!} ops={ops} pilot={autopilot(todos[f]!, ctx.autoStart, ops.live)} />)}
     {/* Only older ones and nothing on the list: under Idle. */}

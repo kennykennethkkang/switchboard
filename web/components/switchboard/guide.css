@@ -42,7 +42,7 @@
 .gd-h-row > span:first-child { flex: 1; min-width: 0; color: var(--hub-mute); }
 .gd-tag { flex: none; padding: 2px 8px; border: 1px solid var(--hub-hair); border-radius: 999px; font-size: 11px; color: var(--hub-ash); white-space: nowrap; }
 
-@media (min-width: 761px) { :root[data-gd-dock] .hub-col { margin-right: 364px; } :root[data-gd-dock] .gd-note { left: calc(50% - 182px); } :root[data-gd-dock] .rl-toast-host { right: 384px; width: min(400px, calc(100vw - 416px)); } }
+@media (min-width: 761px) { :root[data-gd-dock] .hub-col { margin-right: 364px; } :root[data-gd-dock] .gd-note { left: calc(50% - 182px); } }
 /* a phone on its side has no room to dock it: it lies over the page, and Show me shrinks it as on an upright phone */
 @media (min-width: 761px) and (max-height: 520px) and (pointer: coarse) { :root[data-gd-dock] .hub-col { margin-right: 0; } :root[data-gd-dock] .gd-note { left: 50%; } }
 @media (max-width: 760px) {

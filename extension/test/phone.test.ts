@@ -1,4 +1,4 @@
-import { describe, it } from 'node:test'
+import { describe, it, mock } from 'node:test'
 import assert from 'node:assert/strict'
 import * as fs from 'node:fs'
 import * as os from 'node:os'
@@ -6,12 +6,13 @@ import * as path from 'node:path'
 import { HubService } from '../src/hub/hub-service'
 import { handleHub } from '../src/hub/routes'
 import { waitQuestion } from '../src/hub/questions'
-import { forgetRung, phoneChange, pickOf, pushText, ring, setDial, type Call } from '../src/hub/phone'
-import type { ChatProgress } from '../src/hub/types'
+import { forgetRung, phoneAsk, phoneChange, pickOf, pushText, ring, setDial, type Call } from '../src/hub/phone'
+import type { Ask, ChatProgress } from '../src/hub/types'
 
 const calls: Call[] = []
 let answer = 'So your decision is Blue'
-setDial(async c => { calls.push(c); await new Promise(r => setTimeout(r, 5)); return { code: 0, answer } })
+const dialed = async (c: Call) => { calls.push(c); await new Promise(r => setTimeout(r, 5)); return { code: 0, answer } }
+setDial(dialed)
 // Waits for n calls (a busy machine stretches the 5 ms dial far past 40 ms), then 40 ms more so an extra call still shows.
 const tick = async (n: number) => { for (const end = Date.now() + 5000; calls.length < n && Date.now() < end;) await new Promise(r => setTimeout(r, 20)); await new Promise(r => setTimeout(r, 40)) }
 
@@ -47,6 +48,33 @@ describe('phone line', () => {
     assert.equal(calls[0].say, true)
     assert.match(calls[1].text, /Shop is done/)
     assert.equal(calls[1].say, true)
+  })
+
+  it('gives a hub ask the outcome of the call it already has', async () => {
+    const ask = (id: string) => ({ id, kind: 'question', tool: 'ask', options: [], via: 'hub', questions: [{ question: `Which ${id}?`, options: ['Red', 'Blue'] }] }) as unknown as Ask
+    const p = (a: Ask) => ({ sessionId: a.id, cwd: '/w', state: 'needs-you', tasks: [], ask: a }) as unknown as ChatProgress
+    assert.equal(phoneChange(p(ask('own0')), 'Shop'), undefined)
+    setDial(async () => ({ code: 0, answer: 'red' }))
+    const good = phoneAsk(ask('own1'), 'Shop')
+    assert.deepEqual(await phoneChange(p(ask('own1')), 'Shop'), { code: 0 })
+    assert.deepEqual(await good, [0])
+    setDial(async () => ({ code: 1 }))
+    void phoneAsk(ask('own2'), 'Shop')
+    assert.deepEqual(await phoneChange(p(ask('own2')), 'Shop'), { code: 1 })
+    setDial(dialed)
+  })
+
+  it('waits as long as a call can last before a chat own call counts as failed', async () => {
+    mock.timers.enable({ apis: ['setTimeout'] })
+    let r: unknown
+    void phoneChange({ sessionId: 'own3', cwd: '/w', state: 'needs-you', tasks: [], ask: { id: 'o3', kind: 'question', tool: 'AskUserQuestion', options: [], questions: [{ question: 'Which?', options: [] }] } } as unknown as ChatProgress, 'Shop')!.then(x => { r = x })
+    mock.timers.tick(9 * 60_000)
+    await Promise.resolve()
+    assert.equal(r, undefined)
+    mock.timers.tick(60_000)
+    await Promise.resolve()
+    assert.deepEqual(r, { code: 1 })
+    mock.timers.reset()
   })
 
   it('leaves an AskUserQuestion to the chat own call, but rings the closing Approve once', async () => {
@@ -134,6 +162,22 @@ describe('phone mode in the hub', () => {
     assert.match(calls[0].text, /paused/i)
     assert.match(calls[1].text, /resum/i)
     assert.ok(calls.every(c => c.say))
+  })
+
+  it('quiet hours hold the pause call and the call for an ask', async () => {
+    calls.length = 0
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'phone-')), hour = new Date().getHours()
+    const h = new HubService()
+    h.keepRetries(path.join(dir, 'retries-x.json'))
+    phoneOn(h)
+    const c = h.get().controls
+    h.set({ controls: { ...c, switchboard: { ...c.switchboard, quietHours: `${hour}-${(hour + 2) % 24}` } } })
+    const now = Date.UTC(2026, 10, 9, 14)
+    holdPost(h, 'qh1', now + 3_600_000, now)
+    assert.ok(h.get().pause)
+    handleHub(h, 'POST', `/hub/question?token=${h.token}`, JSON.stringify({ id: 'e'.repeat(32), sessionId: 'qh1', questions: [{ question: 'Which?', options: [{ label: 'A' }, { label: 'B' }] }] }))
+    await tick(2).catch(() => {})
+    assert.equal(calls.length, 0)
   })
 
   const holdPost = (h: HubService, sessionId: string, resetsAt: number | null, now: number) =>

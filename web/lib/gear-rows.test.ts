@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { chatGroups, benchPrompt, modelsLine, blockHits, pauseEdit, pauseValue, gearRows, keywordHit, roleModels, sweepBadge, sweepTip, sweptNow } from './gear-rows'
+import { chatGroups, clockHour, benchPrompt, modelsLine, blockHits, pauseEdit, pauseValue, gearRows, keywordHit, roleModels, sweepBadge, sweepTip, sweptNow } from './gear-rows'
 import type { Connection, Installed, SweepRecord } from './hub-types'
 import { demoHub } from './hub-demo'
 
@@ -158,7 +158,7 @@ test('pauseValue: on brings back the last value, else 99; off is null', () => {
 })
 
 test('chatGroups: five headings, every label once, strays join Advanced', () => {
-  const labels = ['Continue at usage limit', 'Codex chat permissions', 'Chat notices', 'Phone mode', 'Show agent browsers', 'Fix stuck items', 'Advanced mode in X', 'Your name']
+  const labels = ['Continue at usage limit', 'Codex chat permissions', 'Notices on this computer', 'Phone mode', 'Show agent browsers', 'Fix stuck items', 'Advanced mode in X', 'Your name']
   const g = chatGroups(labels.map(label => ({ label })))
   assert.deepEqual(g.map(([h]) => h), ['Chats', 'Notices', 'Windows and phone', 'Advanced'])
   assert.deepEqual(g.flatMap(([, r]) => r.map(x => x.label)).sort(), [...labels].sort())
@@ -170,4 +170,8 @@ test('Update models hint lists the alias ids, the age and the last outcome', () 
   const line = modelsLine({ busy: false, at: 1, ids: { opus: 'claude-opus-5-5' }, note: 'No new model' }, 2 * 3_600_000)
   assert.match(line, /^Runs opus claude-opus-5-5, checked 2h ago\./)
   assert.match(line, /Last: No new model\.$/)
+})
+
+test('an hour reads as on a clock', () => {
+  assert.deepEqual(['0', '7', '12', '22'].map(clockHour), ['12 AM', '7 AM', '12 PM', '10 PM'])
 })

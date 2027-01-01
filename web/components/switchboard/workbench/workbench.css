@@ -57,6 +57,7 @@
 
 /* Suggestion card */
 .wb-stack { display: grid; gap: 8px; }
+.wb-stack:focus:not(:focus-visible), .wb-view:focus:not(:focus-visible) { outline: none; }
 .wb-card { position: relative; display: grid; gap: 8px; padding: 14px; border: 1px solid var(--hub-hair); border-radius: 12px; background: var(--hub-card); min-width: 0; transition: border-color 160ms ease; }
 .wb-card[data-sel] { border-color: var(--hub-hair-strong); box-shadow: inset 2px 0 0 var(--hub-ink); }
 .wb-card[data-state='applied'], .wb-card[data-state='undone'] { background: var(--hub-surface); }
@@ -106,6 +107,9 @@
 .wb-row[aria-current]::after { content: ''; position: absolute; left: -1px; top: 10px; bottom: 10px; width: 2px; border-radius: 2px; background: var(--hub-ink); }
 @media (hover: hover) and (pointer: fine) { .wb-row:hover:not([aria-current]) { background: var(--hub-elev); } }
 .wb-row-t { font: 500 14px/1.35 var(--hub-sans); color: var(--hub-ink); }
+.wb-row-d { font: 400 13px/1.4 var(--hub-sans); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.wb-gone { display: grid; gap: 10px; padding: 14px; border: 1px dashed var(--hub-hair-strong); border-radius: 12px; min-width: 0; }
+.wb-gone p { margin: 0; font: 400 14px/1.4 var(--hub-sans); color: var(--hub-body); overflow-wrap: anywhere; }
 .wb-view { padding: 16px; min-width: 0; display: grid; gap: 12px; align-content: start; }
 .wb-view .wb-card { border: 0; padding: 4px 0; background: none; }
 .wb-view .wb-card h3 { font-size: 18px; }

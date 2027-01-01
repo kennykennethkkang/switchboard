@@ -16,6 +16,8 @@ type St = Adjust & {
   skipped: Record<string, true>
   undoing: Record<string, number>
   sel?: string
+  /** Skipped just now, with its doubles: Undo stands in its place, and next is the change after it. */
+  gone?: { all: [report: string, key: string][]; title: string; index: number; next?: string }
   note?: string
 }
 const EMPTY: St = { device: '', changes: [], suggestions: [], ready: false, starting: {}, skipped: {}, undoing: {} }
@@ -50,9 +52,14 @@ export function feedWorkbench(adjust: Adjust | undefined, path?: string): void {
 }
 
 /** Inside the editor the bridge sends; in the browser app the hub's /hub/command takes it. */
-const command = (c: HubCommand) => { if (vscodeBridge?.isVSCode) vscodeBridge.sendHub(c); else void postCommand(c).then(why => { if (why) set({ note: `That did not work: ${why}` }) }) }
+const command = async (c: HubCommand) => { if (vscodeBridge?.isVSCode) vscodeBridge.sendHub(c); else await postCommand(c).then(why => { if (why) set({ note: `That did not work: ${why}` }) }) }
+// One after the other, or a quick Undo could reach the file before its Skip.
+let skips: Promise<unknown> = Promise.resolve()
+const sendSkips = (all: [string, string][], back?: true) => { for (const [report, key] of all) { const go = () => command({ type: 'hub-adjust-skip', report, key, ...(back ? { back } : {}) }); skips = skips.then(go, go) } }
 
-export const select = (id: string) => set({ sel: id })
+export const select = (id: string) => set({ sel: id, gone: undefined })
+export const dropGone = () => { if (st.gone) set({ gone: undefined }) }
+export const storeNow = () => st
 export const reset = () => { const now = Date.now(); set({ ...EMPTY, device: DEVICE_LINE, changes: seedChanges(now), suggestions: seedSuggestions(now), ready: true, sel: idOf('r4', 'cache-zsh-completions') }) }
 export const isSample = () => demo
 export const clearNote = () => set({ note: undefined })
@@ -91,9 +98,21 @@ export function apply(report: string, keys: string[]) {
   }
 }
 
+/** Leaves out a change and its doubles in other reports, or the older one would take its place. */
 export function skip(report: string, key: string) {
-  set({ skipped: { ...st.skipped, [idOf(report, key)]: true } })
-  if (!demo) command({ type: 'hub-adjust-skip', report, key })
+  const every = st.suggestions.flatMap(s => s.actions.map(a => ({ s, a }))), own = every.find(x => x.s.report === report && x.a.key === key)
+  if (!own) return
+  const all = [own, ...every.filter(x => x !== own && x.a.state === 'new' && sameAs(x.s, x.a) === sameAs(own.s, own.a))].map(x => [x.s.report, x.a.key] as [string, string])
+  const ids = offered(st).flatMap(g => g.actions.map(a => idOf(g.report, a.key))), i = ids.indexOf(idOf(report, key))
+  set({ skipped: { ...st.skipped, ...Object.fromEntries(all.map(x => [idOf(...x), true as const])) }, gone: { all, title: own.a.title, index: actionsOf(st, report).indexOf(own.a), next: ids[i + 1] ?? ids[i - 1] } })
+  if (!demo) sendSkips(all)
+}
+export function unskip() {
+  const { gone } = st
+  if (!gone) return
+  const ids = gone.all.map(x => idOf(...x))
+  set({ skipped: Object.fromEntries(Object.entries(st.skipped).filter(([id]) => !ids.includes(id))), gone: undefined, sel: ids[0] })
+  if (!demo) sendSkips(gone.all, true)
 }
 
 export function undo(id: string, force?: boolean) {
@@ -127,4 +146,14 @@ export function start(text: string) {
 
 /** Actions a report still offers (skipped ones left out). */
 export const actionsOf = (s: Pick<St, 'suggestions' | 'skipped'>, report: string) => s.suggestions.find(x => x.report === report)?.actions.filter(a => !s.skipped[idOf(report, a.key)]) ?? []
-export const pending = (s: Pick<St, 'suggestions' | 'skipped'>) => s.suggestions.flatMap(x => x.actions.filter(a => a.state === 'new' && !s.skipped[idOf(x.report, a.key)]).map(a => ({ s: x, a })))
+// A project's own change is another one in another project.
+const sameAs = (s: SuggestedChanges, a: SuggestedChanges['actions'][number]) => (a.area === 'project' ? `${s.project}#${a.key}` : a.key)
+/** What the page lists: each change once, under the newest report that suggests it. */
+export function offered(s: Pick<St, 'suggestions' | 'skipped'>): SuggestedChanges[] {
+  const seen = new Set<string>()
+  return [...s.suggestions].sort((a, b) => b.at - a.at).flatMap(g => {
+    const actions = actionsOf(s, g.report).filter(a => { const same = sameAs(g, a), had = seen.has(same); seen.add(same); return a.state !== 'new' || !had })
+    return actions.length ? [{ ...g, actions }] : []
+  })
+}
+export const pending = (s: Pick<St, 'suggestions' | 'skipped'>) => offered(s).flatMap(g => g.actions.filter(a => a.state === 'new').map(a => ({ s: g, a })))

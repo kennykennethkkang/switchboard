@@ -1,10 +1,17 @@
 /* To-do panel extras; base rows live in globals.css (.hub-todo*). */
 @media (pointer: coarse) { .hub-todo-edit { min-height: 44px; } }
 
-/* The add box, Decide, then the lines. */
+/* The add box, the smart bar, Needs you, then the lines. */
 .tdx { gap: 14px; container-type: inline-size; }
 .tdx-tally { margin: 0; font: 400 13px/1.3 var(--hub-sans); color: var(--hub-mute); }
 .tdx-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* On a phone the box is one line until it is used. */
+@media (max-width: 760px) {
+  .tdx-add[data-small] .plx { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .tdx-add[data-small] .plx-line { display: none; }
+  .tdx-add[data-small] .plx-foot { padding: 6px 8px 6px 0; }
+  .hub .tdx-add[data-small] .plx > .plf-text { min-height: 44px; }
+}
 .tdx-added { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font: 500 12px/1.4 var(--hub-sans); color: var(--hub-green); }
 .tdx-added > button { min-height: 32px; }
 .tdx-empty { margin: 0; font: 400 13px/1.5 var(--hub-sans); color: var(--hub-ash); }

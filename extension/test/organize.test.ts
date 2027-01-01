@@ -287,16 +287,18 @@ it('clears suggestions beside its limit for open items', async () => {
 
 it('drops a candidate that is no work for good, and keeps three additions waiting at most', async () => {
   write('changes/' + date() + '-page.md', '# Page\n## Left\n- Reload once after the release\n- Fix the login loop\n- Speed up the search\n- Add a dark icon\n- Trim the header')
-  const seen: string[] = []
+  const seen: string[] = [], asked = () => seen.filter(p => p.includes('verdict'))
   await run('1 | nottask | - | only informs the reader.\n2 | add | - | Users cannot sign in.\n3 | add | - | Search is slow today\n4 | add | - | Icon is missing at night\n5 | add | - | Header is too tall', seen)
   assert.equal(entries().length, 3)
   assert.equal(entries()[2].why, 'Users cannot sign in')
   await run('', seen)
-  assert.equal(seen.length, 2, 'the sort alone asks: three wait, so nothing is offered')
+  // Each press also puts what waits in order.
+  assert.deepEqual([asked().length, seen.length], [2, 4])
+  assert.doesNotMatch(asked()[1], /Trim the header/, 'three wait, so nothing is offered')
   await changeTodo(folder, d => setWhen(d, [entries()[0].id], null))
   await run('', seen)
-  assert.match(seen.at(-1)!, /Trim the header/)
-  assert.doesNotMatch(seen.at(-1)!, /Reload once/)
+  assert.match(asked().at(-1)!, /Trim the header/)
+  assert.doesNotMatch(asked().at(-1)!, /Reload once/)
 })
 
 it('says which to-dos a row names are closed and whether a merge is still open', async () => {

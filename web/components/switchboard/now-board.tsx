@@ -2,7 +2,7 @@
 // The Now page: the pass board, or the old lanes at ?layout=classic. It reads NowPage's own props, so counts and actions match it.
 import { useEffect, useId, useState, type ComponentProps, type ReactElement, type ReactNode } from 'react'
 import type { ArchivedChat, ChatProgress, HubState, TodoList } from '@/lib/hub-types'
-import { holdsItem } from '@/lib/todo-view'
+import { holdsItem, titleOf } from '@/lib/todo-view'
 import type { HubCommand } from '@/lib/vscode-bridge'
 import { chatRun, stageView } from '@/lib/stages-ui'
 import { chatShown } from '@/lib/chat-state'
@@ -165,11 +165,12 @@ function NextTicket({ row, n, held, hold, start, onPlan }: { row: NextRow; n?: n
   return (
     <li className="nb-ticket nb-next" data-you={you || undefined} data-kind={kind}>
       <span className="nb-tag" data-kind={kind}>{tag}</span>
-      <p className="nb-text">{t.short ?? t.text}</p>
+      <p className="nb-text">{titleOf(t)}</p>
+      {t.card?.about && <p className="nb-about">{t.card.about}</p>}
       {hold && <span className="nb-hold" data-kind={hold.kind}>{hold.text}</span>}
       <span className="nb-acts">
         {you ? <button type="button" className="hub-btn sm" onClick={onPlan}>Open Plan</button>
-          : start && <button type="button" className="hub-btn sm" onClick={start} aria-label={`${again}: ${t.text}`}>{again}</button>}
+          : start && <button type="button" className="hub-btn sm" onClick={start} aria-label={`${again}: ${titleOf(t)}`}>{again}</button>}
       </span>
     </li>
   )

@@ -6,6 +6,7 @@ import type { TaskTotals } from './progress'
 import { inProjects, liveChats, projectName } from './archive'
 import { busyLine } from './eta'
 import { chatShown, isBusy } from './chat-state'
+import { signedOut } from './notices'
 
 type Card = { chat: ChatRow; progress?: ChatProgress }
 export type Day = { done: number; total: number; working: number; approved: number; tokens?: number }
@@ -58,5 +59,5 @@ export function hubCounts(hub: HubState, projects: string[] = [], now = Date.now
   const { working, done } = nowLanes(cards, (hub.archive ?? []).filter(a => inProjects(a, projects)), now)
   const needs = cards.filter(c => c.progress?.state === 'needs-you' || c.progress?.state === 'done').length
   const loops = (hub.loopEnds ?? []).filter(e => !e.seen && e.you.length && inProjects({ cwd: e.cwd }, projects)).length
-  return { needs: needs + fails + loops + picked(hub.stuck ?? [], all, projects).length + (hub.learnReady?.length ?? 0) + (hub.researchOffers?.length ?? 0), working: working.length, done: done.length }
+  return { needs: needs + fails + loops + picked(hub.stuck ?? [], all, projects).length + (hub.learnReady?.length ?? 0) + (hub.researchOffers?.length ?? 0) + signedOut(hub).length, working: working.length, done: done.length }
 }

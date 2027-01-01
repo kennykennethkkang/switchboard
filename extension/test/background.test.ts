@@ -38,6 +38,7 @@ describe('noticeKind', () => {
     assert.equal(noticeKind({ toasts: true }), 'toast')
     assert.equal(noticeKind({ toasts: true, notices: 'status' }), 'status')
     assert.equal(noticeKind({ notices: 'system' }), 'system')
+    assert.equal(noticeKind({ notices: 'off' }), 'off')
   })
 })
 

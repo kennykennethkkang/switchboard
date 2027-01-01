@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { DroppedPrompt } from '@/lib/hub-types'
 import type { HubCommand } from '@/lib/vscode-bridge'
 import { readStore, writeStore } from '@/lib/store'
-import './refused-note.css'
+import { Cross } from './notes'
 
 const told = new WeakSet<HubCommand>()
 /** Marks a command whose refusal is told on whatever page is open by then. */
@@ -40,18 +40,18 @@ export function RefusedNotes({ problem, dropped, name, send, onCopy }: { problem
     setAll(a => a.filter(x => x !== p))
   }
   return (
-    <ul className="hub-refused" role="alert">
+    <ul className="nts-bad" role="alert">
       {all.map((p, i) => {
         const by = p.for!, note = by.type === 'hub-send' || by.type === 'hub-new-chat' ? by : undefined, text = note?.text ?? ''
         const what = by.type === 'hub-send' ? `Not sent to ${name(by.sessionId)}` : note ? 'New chat not started' : `Could not open ${by.type === 'hub-open-file' ? by.file : 'the file'}`
         return (
-          <li key={i}>
+          <li key={i} className="nts-note" data-tone="bad">
             <span>{what}: {p.text.replace(/^\S+ failed: /, '')}{note && <q title={text}>{gist(text)}</q>}</span>
             {note && <>
               <button type="button" className="hub-btn sm" onClick={once(() => { drop(p); send(note) })}>Send again</button>
               <button type="button" className="hub-btn sm" onClick={() => void onCopy(text).then(ok => setCopied({ of: p, ok }))}>{copied?.of !== p ? 'Copy note' : copied.ok ? 'Copied' : 'Could not copy'}</button>
             </>}
-            <button type="button" className="hub-btn icon sm" aria-label="Close" onClick={once(() => drop(p))}>×</button>
+            <button type="button" className="hub-btn icon sm" aria-label="Close" onClick={once(() => drop(p))}><Cross /></button>
           </li>
         )
       })}

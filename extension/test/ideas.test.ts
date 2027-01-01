@@ -3,8 +3,10 @@ import assert from 'node:assert/strict'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
-import { applyIdea, IDEA_MAX } from '../src/hub/ideas'
-import { readIdeas, writeIdeas } from '../src/hub/ideas-file'
+import { applyIdea, IDEA_MAX, ideaText } from '../src/hub/ideas'
+import { readIdeas, shownIdeas, writeIdeas } from '../src/hub/ideas-file'
+import { cardKey, saveCards } from '../src/hub/item-card'
+import { addAsked } from '../src/hub/todo'
 
 describe('applyIdea', () => {
   it('adds newest first with trimmed fields and drops empty ones', () => {
@@ -47,5 +49,26 @@ describe('ideas file', () => {
     fs.writeFileSync(file, '{oops')
     assert.deepEqual(readIdeas(file), [])
     fs.rmSync(dir, { recursive: true })
+  })
+
+  it('the page gets cards and folders, the file keeps neither', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ideas-')), file = path.join(dir, 'ideas.json'), cards = path.join(dir, 'cards.json')
+    const list = [{ id: 'a', title: 'A', note: 'n', project: 'Shop', status: 'new' as const, at: 1, updatedAt: 1, from: 'Cart' }, { id: 'b', title: 'B', project: 'nowhere', status: 'new' as const, at: 1, updatedAt: 1 }]
+    writeIdeas(list, file)
+    const card = { title: 'Add a thing', kind: 'feature' as const, size: 's' as const, worth: 2 as const }
+    saveCards({ [cardKey({ text: ideaText(list[0]) })]: card }, 1, cards)
+    const shop = path.resolve('/p/shop')
+    assert.deepEqual(shownIdeas([{ name: 'shop', path: shop }], file, cards), [{ ...list[0], project: shop, card }, list[1]])
+    assert.deepEqual(readIdeas(file), list)
+    fs.rmSync(dir, { recursive: true })
+  })
+
+  it('an idea keeps its card when it goes to the Plan', () => {
+    for (const i of [{ title: 'Show the total' }, { title: 'Show the total', note: 'under 640 px' }, { title: 'Show the total', note: 'one\ntwo', link: 'https://example.com/a' }]) {
+      const [row] = addAsked({ version: 1, todo: [], removed: {} }, { text: ideaText(i) }, 1).todo
+      assert.equal(cardKey(row), cardKey({ text: ideaText(i) }))
+    }
+    // One from a chat on a local model goes to no other AI there either.
+    assert.deepEqual([true, undefined].map(local => addAsked({ version: 1, todo: [], removed: {} }, { text: 'x', ...(local ? { local } : {}) }, 1).todo[0].local), [true, undefined])
   })
 })

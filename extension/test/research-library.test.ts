@@ -7,7 +7,7 @@ import * as path from 'node:path'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
 import { spawn } from 'node:child_process'
-import { ADDED } from '../src/hub/research-question'
+import { ADDED, reportTitle } from '../src/hub/research-question'
 import { researchReadReply } from '../src/hub/routes'
 import { CLAIM_MAX_AGE, LIST_MAX, addResearchAsk, archiveResearch, linkResearchPdfs, pdfStamps, pdfPaths, pdfsWritten, addToResearch, bindResearchAsk, cancelResearchAsk, deleteResearch, linkCheck, migrateResearchLibrary, privateHost, pruneClaims, listResearch, markSeen, readResearch, removeResearchAsk, saveResearch as rawSave, sourceCount, summaryOf } from '../src/hub/research-library'
 import { moveResearch } from '../src/hub/research-folders'
@@ -555,5 +555,29 @@ describe('pinned PDFs', () => {
     fs.rmSync(b)
     assert.deepEqual(listResearch(dir).find(r => r.id === item.id)?.pdfs, [a])
     assert.throws(() => linkResearchPdfs(dir, 'general/none.md', [a]))
+  })
+})
+
+describe('reportTitle', () => {
+  it('is the question without the request around it', () => {
+    assert.equal(reportTitle("Let's do a deep research on how to open a small bakery. Keep it short, two sources."), 'How to open a small bakery')
+    assert.equal(reportTitle('Can you please research about tide tables for sailors?'), 'Tide tables for sailors?')
+    assert.equal(reportTitle('/deep-research Which oven fits a small kitchen? Keep it short.'), 'Which oven fits a small kitchen?')
+    assert.equal(reportTitle('Time budget: 15 min (finish by 10:30). Which oven fits a small kitchen?'), 'Which oven fits a small kitchen?')
+  })
+  it('leaves a plain question alone', () => {
+    for (const q of ['Which oven fits a small kitchen, and what does it cost to run?', 'Can you run a kiln on solar power?', 'Research and compare two kilns', 'What does <details> do in Safari?', '/tmp What fills it on a Mac?', 'GPT vs. Claude for recipes'])
+      assert.equal(reportTitle(q), q)
+  })
+  it('names a report nobody asked for by what it found', () => {
+    const sent = '<cross-session-message from="uds:/tmp/a.sock" from-name="Menu"> From chat 1a2b: I am about to add'
+    assert.equal(reportTitle(sent, 'Small info buttons work best beside the label. Two sources agree.'), 'Small info buttons work best beside the label')
+    assert.equal(reportTitle('Stop hook feedback: round 4 of the run.', 'Tide tables come from one office.'), 'Tide tables come from one office')
+    assert.equal(reportTitle(sent), 'From chat 1a2b: I am about to add')
+    assert.equal(reportTitle('<cross-session-message from="uds:/tmp/a.sock" from-na'), '<cross-session-message from="uds:/tmp/a.sock" from-na')
+  })
+  it('cuts a long one at a word', () => {
+    const t = reportTitle('on top of this give me a list of the big company benefits so that I can see which company I want to go to and why')
+    assert.ok(t.length <= 90 && t.endsWith('...') && t.startsWith('On top of this give me'), t)
   })
 })

@@ -3,7 +3,7 @@
  * Only Kenneth's presses run these; chats never commit. Called from hub-panel.ts.
  */
 import { execFile, spawn, spawnSync } from 'child_process'
-import { randomBytes } from 'crypto'
+import { createHash, randomBytes } from 'crypto'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
@@ -15,6 +15,7 @@ import { AUTOPILOT_DIR } from './indefinite'
 import { FILES_MAX, insideCwd, parseChanges, parseGitStatus, safeFile, UNTRACKED_BYTES } from './local'
 import { cliCall } from './windows'
 import { dropPending, leftovers, pendingAt } from './progress'
+import { toLf } from './sync-core'
 import type { ChangedFile, GitOp, GitState, LaneCommit, RepoFile, RepoView } from './types'
 import { replaceFile, withLock } from '../fs-utils'
 
@@ -961,6 +962,66 @@ async function mainStillMatches(main: string, files: string[], copies?: Copies):
 const gitBuf = (args: string[]) => new Promise<{ code: number; out: Buffer }>(done => execFile('git', args, { encoding: 'buffer', timeout: SLOW, maxBuffer: 64 << 20, windowsHide: true, env: ENV },
   (err, out) => done({ code: err ? (typeof err.code === 'number' ? err.code : -1) : 0, out })))
 
+const CRLF = '\r\n'
+const fileAt = (p: string) => { try { return fs.lstatSync(p).isFile() ? fs.readFileSync(p) : undefined } catch { return undefined } }
+const toCrlf = (b: Buffer) => Buffer.from(b.toString('latin1').replace(/\n/g, CRLF), 'latin1')
+
+/** The files with CRLF that git keeps with LF (core.autocrlf, .gitattributes), so their CRLF is no change of anybody's. */
+async function storedLf(dir: string, files: Map<string, Buffer>): Promise<string[]> {
+  const some = [...files.keys()].filter(f => !/^"|\n/.test(f) && files.get(f)!.includes(CRLF))
+  if (!some.length) return []
+  const r = await git(dir, ['hash-object', '--stdin-paths'], SLOW, some.map(f => `${f}\n`).join(''))
+  const shas = r.ok ? r.out.trim().split('\n') : []
+  return some.filter((f, i) => {
+    const lf = toLf(files.get(f)!)
+    return shas[i] === createHash(shas[i]?.length === 64 ? 'sha256' : 'sha1').update(`blob ${lf.length}\0`).update(lf).digest('hex')
+  })
+}
+
+/** After a git apply on main: a file that had LF (like) and that core.autocrlf gave CRLF gets its LF back, unless the repo asks for CRLF there. */
+async function keepLf(main: string, like: Map<string, Buffer | undefined>): Promise<void> {
+  const now = new Map<string, Buffer>()
+  for (const [f, b] of like) { const n = b && !b.includes(CRLF) ? fileAt(path.join(main, f)) : undefined; if (n) now.set(f, n) }
+  const lf = await storedLf(main, now)
+  if (!lf.length) return
+  // -z answers path, attribute, value.
+  const eol = (await git(main, ['check-attr', '-z', '--stdin', 'eol'], SLOW, lf.map(f => `${f}\0`).join(''))).out.split('\0')
+  for (const f of lf) {
+    const p = path.join(main, f), n = now.get(f)!
+    // Read again: an edit saved in the meantime stays.
+    if (!eol.some((v, i) => i % 3 === 2 && v === 'crlf' && eol[i - 2] === f) && fileAt(p)?.equals(n)) try { fs.writeFileSync(p, toLf(n)) } catch { /* read only: git's line ends stay */ }
+  }
+}
+
+/** The patch on main and off it again, each file with the line ends it had. names: old and new name of each file in it. */
+function patchMain(main: string, wt: string, raw: Buffer, names: [string, string][], skip: string[]) {
+  const args = ['--binary', ...skip.map(f => `--exclude=${f}`)], at = (f: string) => fileAt(path.join(main, f))
+  const files = names.filter(([a, b]) => !skip.includes(a) && !skip.includes(b)), was = new Map<string, Buffer | undefined>(), left = new Map<string, Buffer | undefined>()
+  return {
+    put: async (): Promise<Ran> => {
+      for (const [a] of files) was.set(a, at(a))
+      const r = await git(main, ['apply', ...args], SLOW, raw)
+      if (!r.ok) return r
+      await keepLf(main, new Map(files.map(([a, b]) => [b, was.get(a) ?? fileAt(path.join(wt, b))])))
+      for (const [, b] of files) left.set(b, at(b))
+      return r
+    },
+    undo: async (): Promise<Ran> => {
+      const now = new Map(files.map(([, b]) => [b, at(b)]))
+      const r = await git(main, ['apply', '-R', ...args], SLOW, raw)
+      if (!r.ok) return r
+      // A file main changed while the checks ran keeps that change; the others go back byte for byte.
+      const edited = files.filter(([, b]) => { const n = now.get(b), l = left.get(b); return n && l ? !n.equals(l) : n !== l })
+      await keepLf(main, new Map(edited.map(([a, b]) => [a, now.get(b)])))
+      for (const [a] of files.filter(f => !edited.includes(f))) {
+        const w = was.get(a), n = at(a)
+        if (w && n && !n.equals(w) && toLf(n).equals(toLf(w))) try { fs.writeFileSync(path.join(main, a), w) } catch { /* read only: git's line ends stay */ }
+      }
+      return r
+    },
+  }
+}
+
 /**
  * For a patch that clashes with main: each file merged three-way from base with git merge-file, all or nothing. Renames, mode changes,
  * binaries and links are left to a person. Returns how to put main's copies back, or the files that conflict. dry: writes nothing.
@@ -983,25 +1044,31 @@ async function mergeThreeWay(main: string, wt: string, base: string, patch: stri
       if (mine === 'other' || theirs === 'other') { clash.push(f); continue }
       const b = await gitBuf(['-C', main, 'cat-file', 'blob', `${base}:${f}`])
       const was = b.code ? undefined : b.out
+      // Line ends git does not keep would make every line differ from base.
+      const plain = async (dir: string, buf: Buffer) => was && !was.includes(CRLF) && (await storedLf(dir, new Map([[f, buf]]))).length ? toLf(buf) : buf
+      const ours = mine && await plain(main, mine.buf)
       if (!theirs) {
         // Deleted in the worktree: only if main still has base's copy.
-        if (mine && was && mine.buf.equals(was)) plan.push({ f, was: mine })
+        if (mine && was && ours!.equals(was)) plan.push({ f, was: mine })
         else if (mine) clash.push(f)
         continue
       }
       if (!mine) { if (was) clash.push(f); else plan.push({ f, next: theirs }); continue }
       // Added on both sides: main's copy is its own work, even when empty.
       if (!was) { clash.push(f); continue }
-      if (mine.buf.equals(was)) { plan.push({ f, was: mine, next: { buf: theirs.buf, mode: mine.mode } }); continue }
+      const work = await plain(wt, theirs.buf)
+      if (mine.buf.equals(was)) { plan.push({ f, was: mine, next: { buf: work, mode: mine.mode } }); continue }
       const [o, a, t] = ['main', 'base', 'worktree'].map(n => path.join(tmp, n))
-      fs.writeFileSync(o, mine.buf); fs.writeFileSync(a, was); fs.writeFileSync(t, theirs.buf)
+      // Only a copy that is CRLF all through can go back to that after the merge, and only when the worktree's side has none left.
+      const crlf = ours !== mine.buf && !work.includes(CRLF) && toCrlf(ours!).equals(mine.buf)
+      fs.writeFileSync(o, crlf ? ours! : mine.buf); fs.writeFileSync(a, was); fs.writeFileSync(t, work)
       // Exit code = conflict count.
       let m = await gitBuf(['merge-file', '-p', o, a, t])
       // Every chat bumps the version and tops the changelog, so parallel chats always clash there: keep both entries and the higher version.
       if (m.code && /^changelog\.md$/i.test(path.basename(f))) m = await gitBuf(['merge-file', '-p', '--union', o, a, t])
       else if (m.code && /^(package|plugin)\.json$/.test(path.basename(f))) m = higherVersion(m.out)
       if (m.code) clash.push(f)
-      else plan.push({ f, was: mine, next: { buf: m.out, mode: mine.mode } })
+      else plan.push({ f, was: mine, next: { buf: crlf ? toCrlf(m.out) : m.out, mode: mine.mode } })
     }
   } finally { fs.rmSync(tmp, { recursive: true, force: true }) }
   if (clash.length || !plan.length) return { clash }
@@ -1055,7 +1122,7 @@ async function newGitlinks(main: string, patch: string): Promise<string[]> {
 }
 
 /** Patch files the main checkout already holds byte for byte (copied in by hand), so the apply skips them instead of clashing. all: it holds every one. */
-function sameInMain(main: string, wt: string, patch: string): { skip: string[]; all: boolean } {
+function sameInMain(main: string, wt: string, patch: string): { skip: string[]; all: boolean; names: [string, string][] } {
   // lstat, so a link is compared as a link and a dangling one is not "missing"; mode counts too.
   const sig = (f: string) => {
     let s: fs.Stats
@@ -1099,7 +1166,7 @@ function sameInMain(main: string, wt: string, patch: string): { skip: string[]; 
     out.push(...(ren ? [a, b] : [b]))
     same++
   }
-  return { skip: out, all: same > 0 && same === files.length }
+  return { skip: out, all: same > 0 && same === files.length, names: files.flatMap(({ a, b }) => a && b ? [[a, b] as [string, string]] : []) }
 }
 
 const mergeLock = (main: string) => path.join(main, '.git', 'switchboard-merge.lock')
@@ -1279,10 +1346,11 @@ export async function mergeWorktrees(root: string, live: (wt: string) => boolean
       if (gone * 2 > tracked) { kept.push(`${name}: its patch deletes ${gone} of ${tracked} tracked files, so it looks half removed; check it by hand`); stuck.push(name); continue }
       const nested = await newGitlinks(main, p.out)
       if (nested.length) { kept.push(`${name}: holds a nested git repo (${nested.join(', ')}) that would be lost`); continue }
-      const { skip, all: had } = sameInMain(main, wt, p.out)
+      const { skip, all: had, names } = sameInMain(main, wt, p.out)
       // Nothing to apply means nothing to test: a busy Mac must not fail checks on content main already holds.
       const work = !had && !!p.out.trim()
-      let rev = () => git(main, ['apply', '-R', '--binary', ...skip.map(f => `--exclude=${f}`)], SLOW, p.raw)
+      const patch = patchMain(main, wt, p.raw!, names, skip)
+      let rev = patch.undo
       const clashed = async (m: { clash: string[]; err?: string }, r: Ran) => {
         const text = `clashes with ${into} (${m.clash.length ? `both changed the same lines in ${m.clash.join(', ')}` : m.err ?? why(r)})`
         kept.push(`${name}: ${text}`)
@@ -1303,7 +1371,7 @@ export async function mergeWorktrees(root: string, live: (wt: string) => boolean
           mainOk = true
         }
         step(`Merging ${name} into ${into}`, i, name)
-        const a = await git(main, ['apply', '--binary', ...excl], SLOW, p.raw)
+        const a = await patch.put()
         if (!a.ok) {
           const m: Awaited<ReturnType<typeof mergeThreeWay>> = p.base ? await mergeThreeWay(main, wt, p.base, p.out, skip) : { clash: [] }
           if ('clash' in m) { await clashed(m, a); continue }

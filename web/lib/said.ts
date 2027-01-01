@@ -51,6 +51,9 @@ const SAY: Say = {
     const l = h.learnReady?.find(x => x.id === c.id)
     return { text: `${c.ok ? 'Applied' : 'Discarded'} the change${l ? ` to ${l.target}` : ''}` }
   },
+  'hub-news-read': c => c.unread ? { text: 'Unread again' } : { text: `Marked ${c.ids.length} as read`, undo: { ...c, unread: true } },
+  'hub-news-clear': (c, h) => c.back ? { text: 'Put back in Notifications' }
+    : { text: c.ids.length > 1 ? `Cleared ${c.ids.length} notifications` : `Cleared ${h.news?.find(n => n.id === c.ids[0])?.title ?? 'it'}`, undo: { ...c, back: true } },
   'hub-device': c => ({ text: c.allow ? 'That device may open Switchboard' : 'That device is kept out' }),
   'hub-devices-out': () => ({ text: 'Every phone and laptop is signed out' }),
   'hub-todo-add': c => ({ text: 'Added to Plan', detail: gist(c.text), page: 'plan' }),

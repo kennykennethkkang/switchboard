@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { HubState } from '@/lib/hub-types'
 import type { HubCommand } from '@/lib/vscode-bridge'
 import { arrived, startText, type Start } from '@/lib/started'
+import { Cross } from './notes'
 import './started-note.css'
 
 const DONE_MS = 15_000, WAIT_MS = 90_000
@@ -60,12 +61,10 @@ export function StartedNote({ start, fresh, problem, onShow, onClose }: { start:
   }, [start.at]) // eslint-disable-line react-hooks/exhaustive-deps
   const names = fresh.map(c => c.name || 'New chat')
   return (
-    <div ref={box} className="hub-started" role="group" aria-label="New chat" tabIndex={-1} data-ok={all || undefined}>
+    <div ref={box} className="nts-note" role="group" aria-label="New chat" tabIndex={-1} data-tone={all ? 'ok' : undefined}>
       <span role="status">{startText(start, names, now, why.current)}</span>
       {fresh[0] && <button type="button" className="hub-btn sm" onClick={() => onShow(fresh[0].sessionId)}>Show it</button>}
-      <button type="button" className="hub-btn icon sm" aria-label="Close" onClick={close}>
-        <svg aria-hidden width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M3 3l8 8M11 3l-8 8" /></svg>
-      </button>
+      <button type="button" className="hub-btn icon sm" aria-label="Close" onClick={close}><Cross /></button>
     </div>
   )
 }

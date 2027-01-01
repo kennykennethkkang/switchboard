@@ -17,7 +17,9 @@ import { chainVersion } from './projects'
 import { afterMark, BACK_MS, claimReopen, cutOff, KEEP_MS, readOpen, waitingFolders, type OpenChat } from './cut-off'
 import { endedOnLimit, limitReset, pauseDue, printRun, resumeOrder } from './limit-pause'
 import { pausePct } from './pause-at'
+import { pauseNews } from './news'
 import { phonePause } from './phone'
+import { inQuiet } from './tell'
 import { fixDue, snoozed, waitsOnUser, type OwnedStuck } from './stuck'
 import { FLAGGED } from './tools'
 import { createLogger } from '../logger'
@@ -264,6 +266,9 @@ export class HubService {
   private readonly tabAsked = new TypedEventEmitter<string>()
   /** A tab command another window posted; routes.ts let only isTabCommand ones through. */
   readonly onTab = this.tabAsked.event
+  private readonly noticeClicked = new TypedEventEmitter<string>()
+  /** A Mac notice was clicked: the id of its row in the list. */
+  readonly onNoticeClick = this.noticeClicked.event
   private readonly missedHook = new TypedEventEmitter<{ payload: Record<string, unknown>; mirror: boolean }>()
   /** A hook this window missed, made up by trueUp; claude-runtime.ts takes it as if it had come. */
   readonly onMissed = this.missedHook.event
@@ -511,9 +516,13 @@ export class HubService {
     this.ringPause(false)
   }
 
-  /** The phone notice for the pause, once per machine: every window runs the same pause. */
+  /** The pause's row in Notifications and its phone notice, once per machine: every window runs the same pause. */
   private ringPause(resumed: boolean, p = this.state.pause): void {
-    if (p && this.limitSwitches().phone) phonePause(p, resumed, this.limitsFile && path.dirname(this.limitsFile))
+    if (!p) return
+    const dir = this.limitsFile && path.dirname(this.limitsFile)
+    if (dir) try { pauseNews(p, resumed, dir) } catch (err) { log.warn('Pause not in Notifications:', err) }
+    const sb = this.limitSwitches()
+    if (sb.phone && !inQuiet(sb.quietHours, Date.now())) phonePause(p, resumed, dir)
   }
 
   /** Paused chats in resume order. */
@@ -1032,6 +1041,12 @@ export class HubService {
       case 'window-tab': {
         if (!isTabCommand(b.command)) return false
         this.tabAsked.fire(b.command)
+        return true
+      }
+      case 'notice-click': {
+        const id = str(b.id)
+        if (!id || id.length > 200) return false
+        this.noticeClicked.fire(id)
         return true
       }
       case 'stopped':

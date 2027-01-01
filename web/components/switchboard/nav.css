@@ -13,8 +13,7 @@
 .hub-page-sub { margin: 0; font: 400 13px/1.4 var(--hub-sans); color: var(--hub-mute); }
 .hub-top-acts { margin-left: auto; display: flex; gap: 8px; align-items: center; }
 .hub-col > .hub-top > .hub-note { margin-left: auto; align-self: center; }
-/* The inert note floats by the bottom bar, so it pushes nothing here. */
-.hub-col > .hub-top > .hub-note:not(.hub-inert-note) ~ .hub-note, .hub-col > .hub-top > .hub-note:not(.hub-inert-note) ~ .hub-top-acts { margin-left: 0; }
+.hub-col > .hub-top > .hub-note ~ .hub-note, .hub-col > .hub-top > .hub-note ~ .hub-top-acts { margin-left: 0; }
 .hub-top .hub-top-find { display: none; }
 .nav-brand { padding: 6px 10px 2px; }
 .nc-dialog { width: min(760px, calc(100vw - 32px - env(safe-area-inset-left) - env(safe-area-inset-right))); max-width: none; max-height: calc(100dvh - 32px); overflow: auto; margin: auto; padding: 0; border: 1px solid var(--hub-hair-strong); border-radius: 14px; background: var(--hub-surface); color: var(--hub-body); box-shadow: 0 20px 60px #0006; }

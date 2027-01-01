@@ -1,5 +1,6 @@
 // Sample Workbench data for the demo; workbench-store.ts plays Apply, Skip and Undo on it.
 import type { ActionState, Change, ReportAction, SuggestedChanges } from './workbench'
+import { reportTitle } from '../../extension/src/hub/research-question'
 
 const keyOf = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60)
 
@@ -12,7 +13,7 @@ const act = (title: string, area: ReportAction['area'], detail: string, undo?: s
 
 export function seedSuggestions(now: number): SuggestedChanges[] {
   const s = (report: string, question: string, project: string | undefined, ago: number, actions: ReportAction[]): SuggestedChanges =>
-    ({ report, question, project, at: now - ago, actions: actions.map(a => ({ ...a, state: 'new' as ActionState })) })
+    ({ report, question: reportTitle(question), project, at: now - ago, actions: actions.map(a => ({ ...a, state: 'new' as ActionState })) })
   return [
     s('r4', 'Why does the first shell prompt take 1.4 seconds?', undefined, 2 * H, [
       act('Cache zsh completions', 'dev', 'Adds a cached compinit to ~/.zshrc so completions rebuild once a day, not on every shell. The prompt drops from 1.4 s to about 0.3 s.', 'cp ~/.zshrc.bak-wb ~/.zshrc', false, [2, 3]),
@@ -30,13 +31,14 @@ export function seedSuggestions(now: number): SuggestedChanges[] {
       act('Install the Playwright WebKit browser', 'dev', 'Downloads about 90 MB to ~/Library/Caches/ms-playwright for the Safari checks.', 'npx playwright uninstall webkit', false, [3]),
       act('File the nested group bug with WebKit', 'other', 'Posts a reduced test case on bugs.webkit.org from your account.', undefined, true, [4]),
     ]),
-    s('r3', 'How should an agent fan-out be paced under a rolling 5 hour usage window?', undefined, 3 * DAY, [
+    s('r3', 'Can you do a deep research on how to pace an agent fan-out under a rolling 5 hour usage window? Keep it short, two sources.', undefined, 3 * DAY, [
       act('Cap live subagents at 6', 'kit', 'Edits ~/.claude/rules.md so no brief fans out past 6 workers at once.', 'cp ~/.claude/rules.md.bak-wb ~/.claude/rules.md', false, [2]),
       act('Stop App Nap for Terminal', 'mac', 'Sets NSAppSleepDisabled for Terminal so long runs keep their pace in the background.', 'defaults delete com.apple.Terminal NSAppSleepDisabled', false, [5]),
       act('Add a pacing alias to the dev shell', 'dev', 'Adds a wbpace alias that prints the used share of the window.', 'sed -i "" "/alias wbpace/d" ~/.zshrc', false, [6]),
     ]),
     s('r5', 'Which Mac settings keep long agent runs alive overnight?', undefined, 5 * DAY, [
       act('Prevent sleep with a launch agent', 'mac', 'Installs ~/Library/LaunchAgents/wb.keepawake.plist, which runs caffeinate while a Switchboard run is open.', 'launchctl bootout gui/$UID/wb.keepawake', false, [2]),
+      act('Stop App Nap for Terminal', 'mac', 'Sets NSAppSleepDisabled for Terminal, or a run slows down once its window is hidden.', 'defaults delete com.apple.Terminal NSAppSleepDisabled', false, [4]),
       act('Reserve a fixed address for the Mac mini', 'other', 'Sets a DHCP reservation on the router so the phone link keeps its address.', undefined, true, [3]),
     ]),
   ]

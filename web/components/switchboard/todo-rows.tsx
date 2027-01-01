@@ -4,12 +4,13 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type HTMLAttribute
 import type { ChatRow, TickedItem, TodoItem, TodoWhy } from '@/lib/hub-types'
 import { aiPath, canWaitFor, rowCues, type Cue } from '@/lib/todo'
 import { isLong, shippedOf, shortSha, titleOf } from '@/lib/todo-view'
-import { checksOf, metText, unproven, waitText, type Row } from '@/lib/todo-layout'
+import { checksOf, metText, unproven, waitText, yours, type Row } from '@/lib/todo-layout'
 import { ago } from '@/lib/look'
 import { baseName } from '@/lib/path'
 import { Check } from './chat-cards'
 import { formOf, optsLine, splitAttached } from '@/lib/plan-opts'
 import { QUEUE, whenOf, whenWords } from '@/lib/plan-when'
+import { aboutOf, dueOf, fromWords, kindWord, noteOf, sizeWord } from '@/lib/item-words'
 import { startPicks } from '@/lib/model-effort'
 import { PlanBox } from './plan-box'
 import { PlanText, optsKey, usePlanForm } from './plan-form'
@@ -72,10 +73,15 @@ const passOn = (from: HTMLElement) => {
   })
 }
 
-/** Who left it and when; never "a finished chat". */
-export const fromText = (t: TodoItem, folder: string, chats: ChatRow[]) => {
-  const name = t.name ?? chats.find(c => c.sessionId === t.from)?.name ?? `${baseName(folder)} chat, ${day(t.at)}`
-  return `${t.from ? `${t.why ? 'Left by' : 'Added by'} ${name}` : 'Added by you'}, ${when(t.at)}`
+/** One line on what kind of work it is, its last day and where it came from. */
+function Facts({ t, state, from }: { t: TodoItem; state?: string; from: string }) {
+  const due = dueOf(t, Date.now()), c = t.card
+  return <span className="tdx-facts">
+    {due && <span className="tdx-due" data-tone={due.tone}>{due.text}</span>}
+    {state && <span className="tdx-state">{state}</span>}
+    {c && <span title={sizeWord(c).tip}>{kindWord(c)}, {sizeWord(c).word.toLowerCase()}</span>}
+    <span className="tdx-src">{from}</span>
+  </span>
 }
 
 type RowProps = {
@@ -95,19 +101,25 @@ type RowProps = {
   drag?: { grip: ReactNode; moves?: ReactNode; li: HTMLAttributes<HTMLLIElement> }
 }
 
-/** Cues on a row: a waits-on link jumps to the prerequisite row, a running or from chat opens that chat when it is live. */
+/** Scrolls to an item's row and puts the focus on it. frames: how long to wait for it, on a page that just opened. */
+export function showRow(id: string, frames = 0, was?: HTMLElement | null): void {
+  const el = document.querySelector<HTMLElement>(`[data-item="${CSS.escape(id)}"]`)
+  // A phone draws the page twice as it opens: only a row that is still there a frame later counts.
+  if (!el?.offsetParent || (frames && el !== was)) { if (frames) requestAnimationFrame(() => showRow(id, frames - 1, el)); return }
+  el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  el.querySelector<HTMLElement>('.tdx-title')?.focus({ preventScroll: true })
+}
+
+/** Cues on a row: a waits-on link jumps to the prerequisite row, the other opens the chat the row came from. */
 function Cues({ cues, ops }: { cues: Cue[]; ops: Ops }) {
   const go = (c: Cue) => {
     if (c.k !== 'waits') return ops.jump(c.to!)
-    const el = document.querySelector<HTMLElement>(`[data-item="${CSS.escape(c.to!)}"]`)
-    el?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
-    el?.querySelector<HTMLElement>('.tdx-title')?.focus({ preventScroll: true })
+    showRow(c.to!)
   }
   return <span className="tdx-cues">
     {cues.map((c, i) => {
-      const link = c.to && (c.k === 'waits' || ops.live(c.to))
       return <span key={`${c.k}${i}`} className="tdx-cue" data-k={c.k}>
-        {link ? <button type="button" className="tdx-cue-go" onClick={() => go(c)}>{c.text}</button> : c.text}
+        {c.to ? <button type="button" className="tdx-cue-go" onClick={() => go(c)}>{c.k === 'from' ? 'Open the chat it came from' : c.text}</button> : c.text}
       </span>
     })}
   </span>
@@ -145,18 +157,20 @@ export function ItemRow({ folder, row, ops, project, next, note, keys, targets =
   // The waits set on Plan are the button's words. A block, an ended chat, an OK and your own step hold it whatever the start says, so those keep their reason.
   const settable = status === 'ready' || (status === 'waiting' && ['date', 'after', 'parked'].includes(row.wait!.why))
   const start = status === 'ready' ? QUEUE : whenOf(t, Date.now()), behind = start.kind === 'queue' ? wait?.on : undefined
-  const cues = rowCues(t, ops.todos[folder] ?? { todo: [] }, ops.chats).filter(c => c.k !== 'waits' || !behind || isOpen)
+  const cues = rowCues(t, ops.todos[folder] ?? { todo: [] }, ops.chats).filter(c => (c.k === 'from' ? ops.live(c.to) : isOpen || !behind))
   const [snoozing, setSnoozing] = useState(false)
   // A running row names its chat's own AI below; Start may have set other options.
   const how = status === 'running' ? '' : optsLine(t.opts)
-  const title = titleOf(t), wt = wait && waitText(wait, day), src = fromText(t, folder, ops.chats)
+  const title = titleOf(t), wt = wait && waitText(wait, day)
   const chat = status === 'running' ? ops.chats.find(c => c.sessionId === t.chat) : undefined
   const state = chat && ops.hub.progress.find(p => p.sessionId === chat.sessionId)?.state
   const ai = status === 'running' ? aiPath(t.chat, ops.chats, ops.archive) : undefined
-  const ok = wait?.why === 'ok'
+  const ok = wait?.why === 'ok', mineToDo = yours(row), about = isOpen && !t.card ? undefined : aboutOf(t), raw = noteOf(t), now = Date.now()
+  const elsewhere = t.card?.who === 'elsewhere' && status !== 'running'
   // Every held item can still be started by hand, except a step only you can do.
-  const startLabel = ok ? 'Approve and run' : wait?.why === 'stopped' ? 'Start again' : wait ? 'Start anyway' : 'Start'
-  const canStart = status === 'ready' || (status === 'waiting' && wait?.why !== 'you')
+  const startLabel = ok ? 'Approve and run' : wait?.why === 'stopped' ? 'Start again' : wait && wait.why !== 'parked' ? 'Start anyway' : elsewhere ? 'Start anyway' : 'Start'
+  const canStart = !mineToDo && (status === 'ready' || (status === 'waiting' && wait?.why !== 'you'))
+  const parked = !mineToDo && settable && start.kind === 'parked' && !start.at
 
   const key = (e: KeyboardEvent<HTMLLIElement>) => {
     if ((e.target as HTMLElement).closest('input, textarea, select') || e.metaKey || e.ctrlKey || e.altKey) return
@@ -179,9 +193,9 @@ export function ItemRow({ folder, row, ops, project, next, note, keys, targets =
   const lead = status === 'inbox' ? <span className="tdx-dot" aria-hidden />
     : <button type="button" className="hub-done tdx-check" aria-label={`Mark ${title} done`} onClick={e => { passOn(e.currentTarget); ops.finish(folder, t) }}><span><Check size={10} /></span></button>
 
-  const meta = status === 'inbox' ? [t.why ? WHY[t.why] : '', src].filter(Boolean).join(' · ')
+  const meta = status === 'inbox' ? (t.why && t.why !== 'later' ? WHY[t.why] : undefined)
     : status === 'running' ? `${state === 'idle' ? 'Stopped' : 'Running'} in "${chat?.name ?? 'a chat'}"${ai ? ` · ${ai}` : ''}`
-    : status === 'waiting' && !settable ? (wait!.why === 'stopped' && unproven(t)) || wt?.detail : src
+    : status === 'waiting' && !settable && !mineToDo ? (wait!.why === 'stopped' && unproven(t)) || wt?.detail : undefined
 
   if (editing) return <li className="tdx-row" data-status={status} data-item={t.id} data-proj={baseName(folder)}>
     <span className="tdx-dot" aria-hidden />
@@ -195,26 +209,29 @@ export function ItemRow({ folder, row, ops, project, next, note, keys, targets =
     <div className="tdx-body">
       <div className="tdx-line">
         {project && <span className="tdx-proj">{baseName(folder)}</span>}
-        {wt && !settable && wait!.why !== 'stopped' && <span className="tdx-tag" data-k={wait!.why}>{wt.label}</span>}
+        {mineToDo ? <span className="tdx-tag" data-k="you">Only you</span> : elsewhere ? <span className="tdx-tag">Other computer</span>
+          : wt && !settable && wait!.why !== 'stopped' && <span className="tdx-tag" data-k={wait!.why}>{wt.label}</span>}
         <button type="button" className="tdx-title" aria-expanded={isOpen} aria-controls={`${uid}-more`} title={t.text}
           onClick={() => ops.toggle(t.id)} onDoubleClick={() => ops.setEditing(t.id)}><span>{title}</span><Chevron /></button>
       </div>
-      {note && <span className="tdx-why">{note}</span>}
-      {(how || settable) && <span className="tdx-how">
-        {settable && <WhenButton value={start} title={title} hideNext={next} others={canWaitFor(t.id, open).map(x => ({ id: x.id, title: titleOf(x) }))} onPick={w => ops.setWhen(folder, t, w)}
+      {about && <p className="tdx-about">{about}</p>}
+      {mineToDo && t.card?.step && <p className="tdx-step"><b>You:</b> {t.card.step}</p>}
+      {note && (isOpen || !about) && <span className="tdx-why">{note}</span>}
+      {(how || (settable && !mineToDo && (isOpen || start.kind === 'time' || start.kind === 'after' || (start.kind === 'parked' && !!start.at) || !!behind))) && <span className="tdx-how">
+        {settable && !mineToDo && <WhenButton value={start} title={title} hideNext={next} others={canWaitFor(t.id, open).map(x => ({ id: x.id, title: titleOf(x) }))} onPick={w => ops.setWhen(folder, t, w)}
           label={behind ? `After ${titleOf(behind)}` : cap(whenWords(start, Date.now(), id => { const x = open.find(y => y.id === id); return x && titleOf(x) }))} />}
         {how && <span>{how}</span>}
       </span>}
       {cues.length > 0 && <Cues cues={cues} ops={ops} />}
-      {meta && <span className="tdx-meta">{busy ? 'Starting...' : meta}</span>}
+      <Facts t={t} state={busy ? 'Starting...' : meta || undefined} from={fromWords({ ...t, name: t.name ?? ops.chats.find(c => c.sessionId === t.from)?.name }, now)} />
       {half && <span className="tdx-meta">Your edit is not saved. <button type="button" className="hub-link" aria-label={`Go on with your edit: ${title}`} onClick={() => ops.setEditing(t.id)}>Go on</button></span>}
       {isOpen && <div id={`${uid}-more`} className="tdx-more">
-        {(title !== t.text || t.body) && <p className="tdx-full">{t.body ?? t.text}</p>}
+        {raw && <div>{t.card && <span className="tdx-meta">The note as it was written</span>}<p className="tdx-full">{raw}</p></div>}
         {t.opts?.doneWhen && <div><span className="tdx-meta">Checks before closing</span><Checks t={t} /></div>}
-        {meta !== src && status !== 'inbox' && <span className="tdx-meta">{src}</span>}
         <div className="tdx-tools">
           {status !== 'inbox' && <button type="button" className="hub-link" aria-label={`Edit ${title}`} onClick={() => ops.setEditing(t.id)}>Edit</button>}
           {onTop && <button type="button" className="hub-link" onClick={onTop}>Move to top</button>}
+          {mineToDo && <button type="button" className="hub-link" onClick={() => ops.run(folder, [t.id])}>A chat can do this, start one</button>}
           {canStart && targets.length > 0 && <span className="tdx-send">Or send to
             {targets.slice(0, 3).map(c => <button key={c.sessionId} type="button" className="hub-link" onClick={() => ops.run(folder, [t.id], { to: c.sessionId })}>{c.name ?? 'running chat'}</button>)}
           </span>}
@@ -236,7 +253,9 @@ export function ItemRow({ folder, row, ops, project, next, note, keys, targets =
       </>}
       {chat && <StopChat sm sessionId={chat.sessionId} name={title} state={state} held send={ops.send} />}
       {chat && t.chat && <button type="button" className="hub-btn sm" aria-label={`Open chat: ${title}`} onClick={() => ops.jump(t.chat!)}>Open chat</button>}
-      {canStart && !busy && <Start folder={folder} t={t} ctx={ops} label={startLabel} title={title} primary={next || ok}
+      {parked && !busy && <button type="button" className="hub-btn sm" aria-label={`Queue: ${title}`} title="It starts by itself when its turn comes" onClick={() => ops.setWhen(folder, t, QUEUE)}>Queue</button>}
+      {mineToDo && <button type="button" className="hub-btn sm" aria-label={`I did it: ${title}`} onClick={e => { passOn(e.currentTarget); ops.finish(folder, t) }}>I did it</button>}
+      {canStart && !busy && <Start folder={folder} t={t} ctx={ops} label={startLabel} title={title} primary={ok}
         onStart={picks => (ok ? ops.approve(folder, t, picks) : ops.run(folder, [t.id], { picks }))} />}
     </div>
   </li>

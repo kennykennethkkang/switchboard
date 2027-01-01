@@ -1,0 +1,43 @@
+/* The smart bar on Plan (psb-): three buttons, one line on what they would do, and a review under them. */
+.psb { display: grid; gap: 12px; min-width: 0; }
+.psb-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.psb-btns > .hub-btn { display: inline-flex; align-items: center; gap: 8px; }
+.psb-btns > [aria-expanded='true']:not(.primary) { background: var(--hub-elev); border-color: var(--hub-hair-strong); }
+.psb-n { font: 600 12px/1 var(--hub-sans); font-variant-numeric: tabular-nums; padding: 3px 6px; border-radius: 99px; background: color-mix(in srgb, currentColor 14%, transparent); }
+.psb-says { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; flex: 1 1 220px; min-width: 0; margin: 0 0 0 6px; font: 400 13px/1.45 var(--hub-sans); color: var(--hub-mute); }
+.psb-says .hub-link { margin-left: 8px; }
+
+.psb-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; padding: 14px; border: 1px solid var(--hub-hair-strong); border-radius: 10px; background: var(--hub-elev); }
+.psb-panel p { margin: 0; font: 400 13px/1.5 var(--hub-sans); color: var(--hub-body); }
+.psb-panel .psb-bad { color: var(--hub-red); }
+.psb-panel section { display: grid; gap: 4px; min-width: 0; }
+.psb-panel h4 { margin: 0; font: 600 13px/1.4 var(--hub-sans); color: var(--hub-ink); }
+.psb-panel ul { margin: 0; padding: 0; list-style: none; min-width: 0; }
+.psb-panel li + li { border-top: 1px solid var(--hub-hair); }
+.psb-row { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; min-width: 0; }
+label.psb-row { cursor: pointer; }
+.psb-row > input { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--hub-blue); cursor: pointer; }
+.psb-t { display: grid; gap: 1px; flex: 1 1 auto; min-width: 0; font: 400 12.5px/1.45 var(--hub-sans); color: var(--hub-mute); overflow-wrap: anywhere; }
+.psb-t > b { font: 500 13.5px/1.45 var(--hub-sans); color: var(--hub-ink); }
+.psb-t i { font-style: normal; color: var(--hub-body); }
+.psb-proof { color: var(--hub-ash); }
+.psb-row.psb-head { padding: 2px 0; }
+.psb-head > b { font: 600 13px/1.45 var(--hub-sans); color: var(--hub-ink); }
+.psb-row > .tdx-proj { flex: none; margin-top: 1px; }
+.psb-all { justify-self: start; }
+.psb-panel details > summary { width: fit-content; cursor: pointer; padding: 4px 0; font: 400 13px/1.4 var(--hub-sans); color: var(--hub-mute); }
+.psb-panel details > summary:focus-visible { outline: 2px solid var(--hub-blue); outline-offset: 2px; border-radius: 3px; }
+.psb-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.psb-acts + section, .psb-acts + ul { margin-top: -4px; }
+@media (pointer: coarse), (max-width: 760px) {
+  label.psb-row { min-height: 44px; box-sizing: border-box; padding: 11px 0; }
+  .psb-row.psb-head { padding: 11px 0; }
+  .psb-panel details > summary { min-height: 44px; box-sizing: border-box; padding: 13px 0; }
+}
+@media (max-width: 760px) {
+  .psb-btns > .hub-btn { flex: 1 1 auto; justify-content: center; min-width: 0; gap: 5px; padding-inline: 4px; white-space: nowrap; }
+  .psb-says { flex: 1 0 100%; margin: 0; }
+  .psb-row { flex-wrap: wrap; }
+  .psb-row > .psb-t { flex: 1 1 200px; }
+}
+@media (prefers-reduced-motion: no-preference) { .psb-panel { animation: psb-in 140ms var(--hub-ease-out); } @keyframes psb-in { from { opacity: 0; transform: translateY(-4px); } } }

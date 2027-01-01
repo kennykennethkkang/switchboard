@@ -4,6 +4,7 @@ import * as os from 'os'
 import * as path from 'path'
 import { LIBRARY, listResearch, readResearch } from './research-library'
 import { RESEARCH_ROOT } from './research'
+import { reportTitle } from './research-question'
 import { parseActions, splitActions } from './adjust-actions'
 import { redact } from './brain'
 import type { Change, HubState, ReportAction, SuggestedChanges } from './types'
@@ -90,7 +91,7 @@ export function listChanges(dir = ADJUSTMENTS, scrub: (s: string) => string = s 
   return changes.sort((a, b) => b.at - a.at).slice(0, CHANGE_MAX)
 }
 
-type Research = { id: string; question: string; project?: string; at: number }
+type Research = { id: string; question: string; summary?: string; project?: string; at: number }
 type Skipped = Set<string> | string[] | Record<string, string[]>
 const isSkipped = (skipped: Skipped, report: string, key: string) => {
   const id = `${report}:${key}`
@@ -110,7 +111,7 @@ export function listSuggestions(library = LIBRARY, changes: Change[] = [], skipp
       const state = !change ? 'new' : change.status === 'undo-failed' ? 'failed' : change.status
       return { ...action, state } as SuggestedChanges['actions'][number]
     })
-    return mapped.length ? [{ report: report.id, question: report.question, project: report.project, at: report.at, actions: mapped }] : []
+    return mapped.length ? [{ report: report.id, question: reportTitle(report.question, report.summary), project: report.project, at: report.at, actions: mapped }] : []
   })
 }
 
@@ -119,12 +120,12 @@ export function readSkipped(root = ADJUSTMENTS): Record<string, string[]> {
   try { return JSON.parse(fs.readFileSync(path.join(root, '.skipped.json'), 'utf8')) } catch { return {} }
 }
 
-/** Records a dismissed report action beside adjustment records. */
-export function skipAction(root: string, report: string, key: string): void {
+/** Records a dismissed report action beside adjustment records; back offers it again. */
+export function skipAction(root: string, report: string, key: string, back = false): void {
   fs.mkdirSync(root, { recursive: true, mode: 0o700 })
   const file = path.join(root, '.skipped.json')
   const skipped = readSkipped(root)
-  skipped[report] = [...new Set([...(skipped[report] ?? []), key])]
+  skipped[report] = [...(skipped[report] ?? []).filter(k => k !== key), ...(back ? [] : [key])]
   fs.writeFileSync(file, JSON.stringify(skipped), { mode: 0o600 })
 }
 

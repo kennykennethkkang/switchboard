@@ -46,7 +46,9 @@ export function ordered(todo: TodoItem[]): Array<{ t: TodoItem; depth: number }>
  * The one rule for Start by hand, on every page: an open item that is not a hand step and not running in a live chat.
  * A stopped item (its chat ended) qualifies, so does one that needs OK or waits for a date: those only hold auto-start (holdOf).
  */
-export const startable = (t: TodoItem, live: (chat?: string) => boolean) => t.why !== 'you' && !live(t.chat)
+export const startable = (t: TodoItem, live: (chat?: string) => boolean) => !isYours(t) && !live(t.chat)
+/** A step no chat can do: a finished chat left it as one, or its card says so. */
+export const isYours = (t: Pick<TodoItem, 'why' | 'card'>) => t.why === 'you' || t.card?.who === 'you'
 
 /** The queue's first that can start, else the first in list order that nobody keeps out of it. */
 export function upNext(list: TodoList, live: (chat?: string) => boolean, now = Date.now()): TodoItem | undefined {
@@ -55,7 +57,7 @@ export function upNext(list: TodoList, live: (chat?: string) => boolean, now = D
 }
 
 /** Items the to-do list shows: hand steps (why 'you') show under Finish up instead. */
-export const openCount = (l?: TodoList) => l?.todo.filter(t => t.why !== 'you').length ?? 0
+export const openCount = (l?: TodoList) => l?.todo.filter(t => !isYours(t)).length ?? 0
 
 /** Running chats in the project that the panel can send a message to. */
 export const runTargets = (chats: ChatRow[], folder: string) => chats.filter(c => c.live && c.takes && inside(folder, c.cwd))
@@ -75,7 +77,7 @@ export const runLanded = (todo: TodoItem[], ids: string[], was: Map<string, stri
   ids.every(id => { const t = todo.find(x => x.id === id); return !t || (to ? t.chat === to : !!t.chat && t.chat !== was.get(id)) })
 
 /** Finish up: Kenneth's own hand steps (why 'you'), from the tray, then accepted before. */
-export const finishUp = (list: TodoList) => [...list.suggested ?? [], ...list.todo].filter(t => t.why === 'you')
+export const finishUp = (list: TodoList) => [...(list.suggested ?? []).filter(t => t.why === 'you'), ...list.todo.filter(isYours)]
 
 /** Which AI ran a chat: "Codex", or "Claude to Codex" when its handoff chain changed AI. Unknown chat: undefined. */
 export function aiPath(id: string | undefined, chats: ChatRow[], archive: ArchivedChat[] = []): string | undefined {

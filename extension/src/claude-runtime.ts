@@ -31,6 +31,7 @@ import { createLogger } from './logger'
 import { hub } from './hub/hub-service'
 import { staysHere } from './hub/ais'
 import { archiveRow, readArchive, recordArchive } from './hub/chains'
+import { watchQuestions } from './hub/news'
 import { dailySummary, fillBoxes, notify, notifyResearchDone } from './hub/notify'
 import { onSwitchboard, pendingReload, readBuild, RECHECK_MS } from './hub/self-update'
 import { idle, watchActivity } from './hub/idle'
@@ -74,7 +75,7 @@ function keepResearch(c: Captured): void {
       catch (err) { log.warn('Research memory save failed:', err) }
     }
     if (item.id !== c.addsTo && listFolders(LIBRARY).auto && !staysHere(hub.get(), c.sessionId)) void autoFileResearch(LIBRARY, item, quickAsk).then(() => hub.set(researchState(LIBRARY))).catch(err => log.warn('Research organize failed:', err))
-    notifyResearchDone(item.question)
+    notifyResearchDone(item.question, item.id, c.sessionId, c.cwd, item.id === c.addsTo)
   } catch (err) { log.warn('Research save failed:', err) }
 }
 
@@ -172,6 +173,7 @@ export async function startClaudeRuntime(
 
   // Route hook events → panel, but filter out events the watcher already owns
   if (hookPort !== HOOK_SERVER_NOT_STARTED) {
+    context.subscriptions.push(watchQuestions(hub))
     context.subscriptions.push(hub.onEnded(p => {
       // An ended chat goes to the archive, so it can be resumed from there; never over a handoff row, nor one waiting out a usage limit.
       if (!p.limited && !hub.get().archive.some(a => a.sessionId === p.sessionId)) try { recordArchive(archiveRow(hub.get().chats.find(c => c.sessionId === p.sessionId) ?? p, p.startedAt, true)); hub.set({ archive: readArchive() }) } catch (err) { log.warn('Archive failed:', err) }

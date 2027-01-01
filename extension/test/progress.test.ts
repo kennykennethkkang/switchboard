@@ -1250,7 +1250,9 @@ test('newerVersion compares x.y.z numerically', () => {
 test('desktop notice: osascript on macOS, a PowerShell toast on Windows with the text only in env, none elsewhere', () => {
   const mac = desktopNotice('Chat "a"', 'Done', 'darwin')!
   assert.equal(mac.cmd, 'osascript')
-  assert.match(mac.args[1], /display notification "Done" with title "Switchboard" subtitle "Chat \\"a\\""/)
+  assert.equal(mac.args[1], 'display notification "Done" with title "Chat \\"a\\"" subtitle "Switchboard" sound name "Glass"')
+  assert.match(desktopNotice('Shop', 'Which style?', 'darwin', 'asks you', '')!.args[1], /subtitle "Switchboard: asks you"$/)
+  assert.match(desktopNotice('Shop', 'Which style?', 'darwin', 'asks you', 'Ping')!.args[1], /sound name "Ping"$/)
   const evil = 'x\'; Remove-Item C:\\ -Recurse #'
   const win = desktopNotice(evil, '$(calc)', 'win32')!
   assert.equal(win.cmd, 'powershell')

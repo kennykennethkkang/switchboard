@@ -18,6 +18,8 @@ h2.hf-what { margin: 0; font-weight: 400; }
 .hf-bad { font-size: 12px; color: var(--hub-red); }
 .hf-next { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: center; }
 .hf-next > .now-row:only-child { grid-column: 1 / -1; }
+.now-row:has(> .hf-about) > strong { white-space: normal; text-wrap: pretty; }
+.hf-about { font: 400 12px/1.45 var(--hub-sans); color: var(--hub-body); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .hf-more { justify-self: start; min-height: 32px; font-size: 12px; }
 .hf-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
 .hf-main > :empty { display: none; }

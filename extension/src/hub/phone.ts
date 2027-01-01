@@ -48,10 +48,17 @@ export function ring(c: Call): Promise<Placed | undefined> {
 const closingAsk = (a: Ask | undefined) => !!a?.questions?.some(q => q.question.includes(APPROVE_QUESTION))
 const chatCalls = (a: Ask | undefined) => a?.tool === 'AskUserQuestion' && !closingAsk(a)
 
-/** A chat turned done or needs-you (notify.ts dedupes repeats). A hub ask rings on its own through phoneAsk; a chat's own call covers its AskUserQuestion. */
-export function phoneChange(p: ChatProgress, title: string): void {
-  if (p.state === 'done') void ring({ key: `done\n${p.sessionId}\n${doneText(p)}`, text: `${title} is done. ${doneText(p)}`, say: true })
-  else if (p.state === 'needs-you' && p.ask?.via !== 'hub' && !chatCalls(p.ask)) void ring({ key: `need\n${p.sessionId}\n${p.question ?? ''}`, text: `${title} needs you: ${p.question ?? 'it is waiting on you'}`, say: true })
+// Hub asks this window rang about, by ask id.
+const asking = new Map<string, Promise<Placed>>()
+
+/** A chat turned done or needs-you (notify.ts dedupes repeats). The call about it, whoever places it, or undefined: phoneAsk rings
+ * a hub ask, and a chat calls about its own AskUserQuestion, which phone-mode takes off the screen at once. */
+export function phoneChange(p: ChatProgress, title: string): Promise<Placed | undefined> | undefined {
+  if (p.state === 'done') return ring({ key: `done\n${p.sessionId}\n${doneText(p)}`, text: `${title} is done. ${doneText(p)}`, say: true })
+  if (p.state !== 'needs-you') return undefined
+  if (p.ask?.via === 'hub') return asking.get(p.ask.id)
+  if (chatCalls(p.ask)) return new Promise(resolve => { setTimeout(() => resolve({ code: 1 }), CALL_MS).unref() })
+  return ring({ key: `need\n${p.sessionId}\n${p.question ?? ''}`, text: `${title} needs you: ${p.question ?? 'it is waiting on you'}`, say: true })
 }
 
 // Chats pushed at their closing question, and when: the Done after its Approve is not pushed again.
@@ -77,7 +84,12 @@ export function pickOf(q: AskQuestion, answer: string): Choice[number] {
 }
 
 /** One call per question; undefined when any went unanswered, so the question stays on screen. */
-export async function phoneAsk(ask: Ask, title: string): Promise<Choice | undefined> {
+export function phoneAsk(ask: Ask, title: string): Promise<Choice | undefined> {
+  const call = askAll(ask, title)
+  asking.set(ask.id, call.then(c => ({ code: c ? 0 : 1 })))
+  return call
+}
+async function askAll(ask: Ask, title: string): Promise<Choice | undefined> {
   const choice: Choice = []
   for (const q of ask.questions ?? []) {
     const r = await ring({ key: `ask\n${ask.id}\n${q.question}`, text: `${q.question}${q.options.length ? ` Options: ${q.options.join(', ')}.` : ''}`, context: `Asked by the chat ${title}.` })

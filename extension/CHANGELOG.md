@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.21.340
+
+- Windows: merging a worktree keeps the line ends each file has. With Git's Windows defaults a script with Unix line ends came into main with Windows ones, and an undone merge left them that way
+- Windows: two chats that change different lines of one file merge again. Every such file was reported as a clash
+
+## 0.21.339
+
+- Mac: a click on a notice opens its chat, in the window that holds it, or its row in Notifications when the chat has ended. It opened Script Editor before. Notices now carry Switchboard's name and icon, so macOS asks once if Switchboard may send them. Without that, no notice shows on the Mac; the bell still has them all
+
+## 0.21.338
+
+- A bell on every page opens one list of notifications, kept for 14 days. What needs you is first, and you answer it there
+- Each event is told once: on the page in front of you, on this computer, or on your phone when you are away
+- Settings, Notices has where notices show, when the phone gets them, and quiet hours
+- Notes in the page come up in one spot and never cover each other
+- Sign-ins that ran out show on Home. A phone alert opens the chat or the row it is about
+- You did, in Notifications, keeps your last 30 presses. Recent is gone
+
+## 0.21.337
+
+- Plan: every item has a plain title, a sentence on what it is, its kind and size, a due day when there is one, and where it came from
+- Plan: one bar over all projects. Smart start shows what starts now, what joins the queue and what stays out and why, then does it in one press, with three to-do chats at most over all projects. Smart remove finds what is done, doubled or out of date, shows the proof and takes off what you tick, with one Undo. Smart sort orders every project and looks at due days
+- Plan: the switches of a project sit behind one button, and empty headings are gone
+- Ideas: the same clear cards, Best first or Newest, and Smart remove, which moves what is built or doubled to Done
+- Ideas: Add to Plan keeps the title and shows you the item there, and Start a project opens New chat with an idea that has no project
+- Home shows the same titles as Plan
+- Research: a report's title is the question without the words around it. What was asked is one press away
+- Workbench: a change that several reports suggest is listed once, each row says what it does, and Skip has an Undo
+- An idea with a very long note reaches the Plan too: the note is cut, title and link stay. One from a chat on a local model keeps its mark there, so its text goes to no other AI
+- Smart sort waits up to three minutes on a long list, where it gave up after one
+
 ## 0.21.336
 
 - Stop on a working chat, first under its title and on its row in Plan. It ends the reply, its agents and its loop; the chat stays open and takes your next message. Also for Codex chats, where a command already running goes on until it is done or you stop it in Live

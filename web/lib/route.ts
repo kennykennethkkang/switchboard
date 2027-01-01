@@ -1,5 +1,5 @@
 /** The shell's page lives in the URL hash; the old ?board link still opens the Board. */
-export const PAGES = ['now', 'chats', 'plan', 'live', 'ship', 'map-board', 'map-flow', 'map-memory', 'settings', 'research', 'workbench', 'usage', 'lab', 'ideas', 'files'] as const
+export const PAGES = ['now', 'chats', 'plan', 'live', 'ship', 'map-board', 'map-flow', 'map-memory', 'settings', 'research', 'workbench', 'usage', 'lab', 'ideas', 'files', 'notices'] as const
 export type Page = typeof PAGES[number]
 
 /** Simple view leaves these out; a link to one shows Home instead. */
@@ -14,7 +14,7 @@ export function pageOf(hash: string, search = ''): Page {
 }
 
 /** The header word for a page; the three map modes share one. */
-export const pageTitle = (p: Page) => isMap(p) ? 'Map' : p[0].toUpperCase() + p.slice(1)
+export const pageTitle = (p: Page) => isMap(p) ? 'Map' : p === 'notices' ? 'Notifications' : p[0].toUpperCase() + p.slice(1)
 
 /** One line under the header title: what the page is for. */
 export const pageBlurb = (p: Page) => isMap(p) ? 'How chats, code and memory connect.' : ({
@@ -29,5 +29,6 @@ export const pageBlurb = (p: Page) => isMap(p) ? 'How chats, code and memory con
   research: 'Reports as they are written, and finished ones, newest first.',
   workbench: 'Research turned into changes on this Mac, with a log and Undo.',
   usage: 'What Claude and Codex used, what it would cost, and how much of each plan is left.',
+  notices: 'What needs you, and what is new.',
   lab: 'How each project is tested, the test to run for a change, and what past tests taught.',
 } as Record<string, string>)[p] ?? ''

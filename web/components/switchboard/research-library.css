@@ -1,6 +1,6 @@
-/* Research library: list, reader, toast, and the three placements. Hub tokens only. */
-.rl, .rl-toast{ --rl-spring: linear(0, 0.032 1.6%, 0.126 3.4%, 0.474 8.6%, 0.698 12.6%, 0.86 16.8%, 0.966 21.4%, 1.026 26.6%, 1.047 31.2%, 1.044 36.6%, 1.012 48.8%, 0.999 61%, 1); box-sizing: border-box; }
-.rl *, .rl-toast *{ box-sizing: border-box; }
+/* Research library: list, reader and the three placements. Hub tokens only. */
+.rl{ --rl-spring: linear(0, 0.032 1.6%, 0.126 3.4%, 0.474 8.6%, 0.698 12.6%, 0.86 16.8%, 0.966 21.4%, 1.026 26.6%, 1.047 31.2%, 1.044 36.6%, 1.012 48.8%, 0.999 61%, 1); box-sizing: border-box; }
+.rl *{ box-sizing: border-box; }
 
 .rl-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 8px;
@@ -11,7 +11,7 @@
 .rl-btn.is-primary { background: var(--hub-primary); color: var(--hub-on-primary); border-color: transparent; }
 .rl-btn.is-ghost { background: none; border-color: transparent; color: var(--hub-mute); width: 32px; padding: 0; }
 @media (hover: hover) and (pointer: fine) { .rl-btn:hover { border-color: var(--hub-hair-strong); } .rl-btn.is-ghost:hover { background: var(--hub-elev); color: var(--hub-ink); } }
-:is(.rl, .rl-toast, a):focus-visible { outline: 2px solid var(--hub-blue); outline-offset: 2px; }
+:is(.rl, a):focus-visible { outline: 2px solid var(--hub-blue); outline-offset: 2px; }
 
 .rl-chip {
   --h: 250; display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 7px; border-radius: 5px; white-space: nowrap;
@@ -101,49 +101,14 @@
 @media (min-width: 761px) and (max-height: 520px) and (pointer: coarse) { .hub-shell[data-page='research'] .hub-col { height: auto; } }
 .rl-page { flex: 1 1 0; height: auto; min-height: 480px; border-top: 1px solid var(--hub-hair); }
 
-/* Shared signal: the toast. */
-.rl-toast-host { position: fixed; right: max(20px, env(safe-area-inset-right)); bottom: 52px; z-index: 60; width: min(400px, calc(100vw - 32px)); pointer-events: none; }
-.rl-toast {
-  pointer-events: auto; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 14px;
-  border-radius: 12px; border: 1px solid var(--hub-hair-strong); background: var(--hub-card); box-shadow: var(--hub-shadow-pop, 0 16px 48px rgb(0 0 0 / 0.45));
-  animation: rl-toast-in 560ms var(--rl-spring) both, rl-fade 200ms var(--hub-ease-out) both;
-}
-@keyframes rl-toast-in { from { transform: translateY(16px) scale(0.98); } }
-.rl-toast-mark { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--hub-green-soft); color: var(--hub-green); }
-.rl-toast-text { display: grid; gap: 4px; min-width: 0; }
-.rl-toast-text strong { font: 600 13px/1.2 var(--hub-sans); color: var(--hub-ink); }
-.rl-toast-text > span { font: 400 13px/1.4 var(--hub-sans); color: var(--hub-body); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.rl-toast-text small { display: flex; align-items: center; gap: 8px; margin-top: 2px; font: 400 12px/1 var(--hub-sans); color: var(--hub-mute); }
-.rl-toast-acts { display: flex; gap: 2px; align-items: center; }
-
 @media (max-width: 760px) {
   .rl-page { height: auto; min-height: 0; border-top: 0; }
 }
-/* Phone: keep the notice below the header and above page content. */
 @media (max-width: 640px) {
-  /* Over the status strip for its few seconds, so no card button or the New chat button is covered. */
-  .rl-toast-host { top: auto; right: 8px; left: 8px; bottom: calc(var(--nav-h, 52px) + env(safe-area-inset-bottom)); width: auto; }
-  .rl-toast { grid-template-columns: 20px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 0 0 0 12px; border-radius: 12px; }
-  .rl-toast-mark { width: 20px; height: 20px; }
-  .rl-toast-text { display: block; min-width: 0; }
-  .rl-toast-text strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .rl-toast-text > span, .rl-toast-text small { display: none; }
-  .rl-toast-acts { gap: 0; }
-  .rl-toast-acts .rl-btn.is-primary { padding-inline: 8px; }
-  .rl-toast-acts .rl-btn.is-ghost { padding-inline: 0; width: 44px; }
-  .rl-toast-acts .rl-btn { min-height: 44px; }
   .rl-body { font-size: 16px; max-width: none; }
 }
-/* a phone on its side: a lower notice, without the question, leaves the page in view */
-@media (min-width: 641px) and (max-height: 520px) and (pointer: coarse) { .rl-toast-text > span { display: none; } }
-@media (min-width: 761px) and (max-height: 520px) and (pointer: coarse) { .rl-toast-host { bottom: max(12px, env(safe-area-inset-bottom)); } }
-/* tab bar on screen: sit above it, home bar included */
-@media (min-width: 641px) and (max-width: 760px) { .rl-toast-host { bottom: calc(var(--nav-h, 52px) + 8px + env(safe-area-inset-bottom)); } }
-/* 200% zoom on a phone: the title wraps and the buttons drop under it */
+/* 200% zoom on a phone: the question wraps */
 @media (max-width: 299px) {
-  .rl-toast { grid-template-columns: 20px minmax(0, 1fr); }
-  .rl-toast-text strong { white-space: normal; overflow: visible; }
-  .rl-toast-acts { grid-column: 1 / -1; justify-content: flex-end; }
   .rl-row-q { display: block; -webkit-line-clamp: none; }
 }
 @media (pointer: coarse) {
@@ -152,7 +117,7 @@
   .rl-row { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rl-report, .rl-toast{ animation: rl-fade 160ms ease both; }.rl-btn { transition: none; }
+  .rl-report{ animation: rl-fade 160ms ease both; }.rl-btn { transition: none; }
 }
 
 /* Panes: folder rail, report list, reader. */

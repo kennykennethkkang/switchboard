@@ -167,7 +167,7 @@ export type WebviewToExtensionMessage =
   /** Workbench: start a chat on these actions of a saved report, undo a logged change, or hide a suggested one. */
   | { type: 'hub-adjust-apply'; report: string; keys: string[] }
   | { type: 'hub-adjust-undo'; id: string; force?: boolean }
-  | { type: 'hub-adjust-skip'; report: string; key: string }
+  | { type: 'hub-adjust-skip'; report: string; key: string; back?: boolean }
   | { type: 'hub-web'; phone: boolean }
   | { type: 'hub-toggle'; kind: 'mod' | 'plugin' | 'skill'; name: string; enabled: boolean }
   | { type: 'hub-setting'; key: SettingKey; value: boolean | number | string | null }
@@ -184,6 +184,8 @@ export type WebviewToExtensionMessage =
   | { type: 'hub-split'; reqId: string; path: string; text: string }
   /** Ideas page edits (ideas.ts). */
   | ({ type: 'hub-idea' } & IdeaOp)
+  /** Finds ideas that are built, doubled or out of date: HubState.ideaOffers. */
+  | { type: 'hub-ideas-check' }
   /** Tidy a message box's text for Claude; answered by hub-tidy-result with the same reqId. */
   | { type: 'hub-tidy'; reqId: string; text: string }
   /** Teach Tidy what a word means; an empty meaning means never ask about it again. */
@@ -198,6 +200,9 @@ export type WebviewToExtensionMessage =
   | { type: 'hub-first-run'; dismissed: boolean }
   /** Takes an ended loop's card off Home. */
   | { type: 'hub-loop-seen'; id: string }
+  /** upTo: the newest at the page showed, so one that came in since stays as it is. unread, back: the way back. */
+  | { type: 'hub-news-read'; ids: string[]; upTo: number; unread?: true }
+  | { type: 'hub-news-clear'; ids: string[]; upTo: number; back?: true }
   | { type: 'hub-loop-review'; id: string; /** The item's place in the end's items. */ n: number; review: 'good' | 'change' }
   /** Looks good or Redo on one stage of an Advanced mode run (a folder under <path>/.switchboard/stages). */
   | { type: 'hub-stage'; path: string; run: string; n: number; status: 'done' | 'redo' }
@@ -233,7 +238,7 @@ export type WebviewToExtensionMessage =
   | { type: 'hub-unarchive'; sessionId: string }
   | { type: 'hub-approve'; sessionId: string }
   | { type: 'hub-open-note'; sessionId: string }
-  | { type: 'hub-focus-chat'; sessionId: string }
+  | { type: 'hub-focus-chat'; sessionId: string; /** Its window comes to the front too. */ raise?: boolean }
   | { type: 'hub-open-chat'; sessionId: string }
   | { type: 'hub-terminal'; id: number; act: 'show' | 'close' }
   | { type: 'hub-keep'; onFull?: 'compact' | 'fresh'; freshBranch?: boolean }
@@ -326,7 +331,7 @@ export type WebviewToExtensionMessage =
   | { type: 'hub-harden'; sessionId: string }
   /** One message for every uncommitted change in the chat's repo, into Source Control and RepoView.draft. */
   | { type: 'hub-draft-commit'; sessionId: string }
-  | { type: 'hub-todo-add'; path: string; /** As typed, line breaks and all. */ text: string; opts?: TodoOpts; when?: TodoStart; /** Goes on top of the queue. */ next?: true }
+  | { type: 'hub-todo-add'; path: string; /** As typed, line breaks and all. */ text: string; opts?: TodoOpts; when?: TodoStart; /** Goes on top of the queue. */ next?: true; /** From a chat on a local model. */ local?: true }
   | { type: 'hub-todo-edit'; path: string; id: string; text: string; /** null clears them; left out keeps them. */ opts?: TodoOpts | null }
   | { type: 'hub-todo-remove'; path: string; id: string }
   /** Puts back an item a chat ticked off. */
@@ -345,6 +350,12 @@ export type WebviewToExtensionMessage =
   | { type: 'hub-todo-organize'; path: string }
   /** Takes one of its changes back; id is the entry's. */
   | { type: 'hub-todo-organize-undo'; path: string; id: string }
+  /** Clean up: looks for finished, repeated and outdated rows and lists them as offers; changes nothing. */
+  | { type: 'hub-todo-check'; path: string }
+  /** Takes the offered rows off, each with an Undo in keep. */
+  | { type: 'hub-todo-clean'; path: string; ids: string[] }
+  /** Smart start: puts now and next in the queue in that order, then starts each of now in its own chat. */
+  | { type: 'hub-todo-go'; path: string; now: string[]; next: string[] }
   /** Replaces when the items start, whole; null: plain items of the queue again. */
   | { type: 'hub-todo-when'; path: string; ids: string[]; when: TodoStart | null }
   | { type: 'hub-todo-replace'; path: string; remote: string }

@@ -1,9 +1,9 @@
 // Pure parts of the Home queue: order, what is picked after an answer, keys.
-export type Kind = 'question' | 'stuck' | 'fail' | 'approve' | 'loop' | 'offer' | 'learn'
+export type Kind = 'question' | 'stuck' | 'fail' | 'approve' | 'loop' | 'signin' | 'offer' | 'learn'
 export type Answer = 'sent' | 'failed' | 'late'
 export type QueueItem = { key: string; kind: Kind; id: string; sessionId?: string; at?: number; sent?: boolean; answer?: Answer }
 
-const RANK: Record<Kind, number> = { question: 0, stuck: 1, fail: 1, approve: 2, loop: 3, offer: 4, learn: 5 }
+const RANK: Record<Kind, number> = { question: 0, stuck: 1, fail: 1, approve: 2, loop: 3, signin: 3, offer: 4, learn: 5 }
 /** Most urgent first; within a rank the longest wait first, unknown waits last. Already answered ones go to the end. */
 export const orderQueue = <T extends QueueItem>(items: T[]): T[] =>
   [...items].sort((a, b) => Number(!!a.sent) - Number(!!b.sent) || RANK[a.kind] - RANK[b.kind] || (a.at ?? Infinity) - (b.at ?? Infinity))

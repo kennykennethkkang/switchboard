@@ -8,7 +8,7 @@ import { vscodeBridge, type HubCommand } from '@/lib/vscode-bridge'
 export type ResearchItem = NonNullable<HubState['research']>[number]
 export type Folders = NonNullable<HubState['researchFolders']>
 
-export type St = { items: ResearchItem[]; folders?: Folders; sel?: string; seen: Record<string, true>; toast?: string; filter: string; ready: boolean; note?: string; drag?: string; /** The open folder: its name, UNFILED, or ALL. */ at: string; /** The live run open in the reader: a session id, null once a report was picked, undefined for the newest. */ live?: string | null }
+export type St = { items: ResearchItem[]; folders?: Folders; sel?: string; seen: Record<string, true>; filter: string; ready: boolean; /** Go to the picked report, also where one pane shows at a time. */ read?: boolean; note?: string; drag?: string; /** The open folder: its name, UNFILED, or ALL. */ at: string; /** The live run open in the reader: a session id, null once a report was picked, undefined for the newest. */ live?: string | null }
 export const ALL = '__all'
 export const UNFILED = '__unfiled'
 export const ARCHIVED = '__archived'
@@ -19,7 +19,7 @@ export const set = (p: Partial<St>) => { st = { ...st, ...p }; subs.forEach(f =>
 const sub = (f: () => void) => { subs.add(f); return () => { subs.delete(f) } }
 export const useLib = () => useSyncExternalStore(sub, () => st, () => EMPTY)
 
-/** A report is new again when Ask more adds to it, so seen and announced are keyed by id and the last add. */
+/** A report is new again when Ask more adds to it, so seen is keyed by id and the last add. */
 export const keyOf = (r: ResearchItem) => `${r.id}:${r.added?.at ?? 0}`
 export const unseen = (s: St, r: ResearchItem) => !r.seen && !s.seen[keyOf(r)]
 
@@ -32,8 +32,10 @@ export const loadBody = (id: string): Promise<string> => vscodeBridge?.researchR
 export const pick = (id: string) => {
   const r = st.items.find(x => x.id === id)
   if (r && unseen(st, r)) command({ type: 'hub-research-seen', id })
-  set({ sel: id, seen: r ? { ...st.seen, [keyOf(r)]: true } : st.seen, toast: st.toast === id ? undefined : st.toast })
+  set({ sel: id, seen: r ? { ...st.seen, [keyOf(r)]: true } : st.seen })
 }
+/** From outside the page: a notice or the bell. */
+export const openReport = (id: string) => { pick(id); set({ live: null, read: true }) }
 
 let noteTimer: ReturnType<typeof setTimeout> | undefined
 /** A short status line the pages announce; clears itself. */
@@ -114,5 +116,3 @@ export const addedLine = (a: NonNullable<ResearchItem['added']>) => `${a.n} foll
 /** The reports the project filter lets through. */
 export const filtered = (s: St) => s.items.filter(r => s.filter === 'all' || (s.filter === 'general' ? !r.project : r.project === s.filter))
 export const projectsOf = (s: St) => [...new Set(s.items.map(r => r.project).filter((p): p is string => !!p))]
-
-export const announced = new Set<string>()

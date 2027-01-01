@@ -936,12 +936,12 @@ const TOAST = [
   '[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier("{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe").Show([Windows.UI.Notifications.ToastNotification]::new($x))',
 ].join('; ')
 
-/** The OS notification as a command run with no shell; none on Linux. */
-export function desktopNotice(title: string, text: string, platform: NodeJS.Platform = process.platform): { cmd: string; args: string[]; env?: Record<string, string> } | undefined {
+/** The OS notification as a command run with no shell; none on Linux. what: "asks you", under the title. */
+export function desktopNotice(title: string, text: string, platform: NodeJS.Platform = process.platform, what = '', sound = 'Glass'): { cmd: string; args: string[]; env?: Record<string, string> } | undefined {
   if (platform === 'darwin') {
     const q = (s: string) => JSON.stringify(plainText(s))
-    return { cmd: 'osascript', args: ['-e', `display notification ${q(text)} with title ${q('Switchboard')} subtitle ${q(title)} sound name "Glass"`] }
+    return { cmd: 'osascript', args: ['-e', `display notification ${q(text)} with title ${q(title)} subtitle ${q(what ? `Switchboard: ${what}` : 'Switchboard')}${sound ? ` sound name ${q(sound)}` : ''}`] }
   }
-  if (platform === 'win32') return { cmd: 'powershell', args: ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', TOAST], env: { SWITCHBOARD_TITLE: plainText(`Switchboard: ${title}`), SWITCHBOARD_TEXT: plainText(text) } }
+  if (platform === 'win32') return { cmd: 'powershell', args: ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', TOAST], env: { SWITCHBOARD_TITLE: plainText(`Switchboard: ${title}${what ? ` ${what}` : ''}`), SWITCHBOARD_TEXT: plainText(text) } }
   return undefined
 }

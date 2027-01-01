@@ -13,7 +13,7 @@ export function KeptFold({ folder, list, ops, order }: { folder: string; list: T
   const undo = (e: KeepEntry, btn: HTMLElement) => {
     ops.unorganize(folder, e.id)
     // Its row goes; the next Undo must not get a second Enter.
-    const keep = entries.length > 1 || order ? btn.closest('details')?.querySelector('summary') : btn.closest('.pln')?.querySelector('.pln-smart')
+    const keep = entries.length > 1 || order ? btn.closest('details')?.querySelector('summary') : btn.closest('.pln')?.querySelector('.pln-set')
     ;(keep as HTMLElement | null | undefined)?.focus()
   }
   return <details className="pln-kept">

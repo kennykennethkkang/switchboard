@@ -285,7 +285,7 @@ test('runSync: a sync with no news starts few gits, and sends a remote that move
   assert.equal(ran.filter(c => c === 'config').length, 1, ran.join(' '))
   assert.equal(ran.filter(c => c === 'merge-base').length, 1, ran.join(' '))
   assert.ok(!ran.includes('fetch'), ran.join(' '))
-  const other = path.join(x, "it's \"new\".git"), url = () => execFileSync('git', ['config', '--get-all', 'remote.origin.url'], { cwd: path.join(a.h, 'repo'), encoding: 'utf8' }).trim()
+  const other = path.join(x, process.platform === 'win32' ? "it's new.git" : "it's \"new\".git"), url = () => execFileSync('git', ['config', '--get-all', 'remote.origin.url'], { cwd: path.join(a.h, 'repo'), encoding: 'utf8' }).trim()
   assert.equal(url(), bare)
   fs.renameSync(bare, other)
   const moved = machine(x, 'a', other, '/Users/a/proj')

@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { demoApply, demoChat, demoCode, DEMO_CODE_ROOT, demoFx, demoHub, demoRunDetails, demoSplit, demoTick, demoUpload } from './hub-demo'
 import { startAi } from './main-ai'
-import type { HubState } from './hub-types'
+import type { HubState, TodoItem } from './hub-types'
 
 test('a demo New chat puts a working chat on top, named from the goal', () => {
   const h = demoApply(demoHub(), { type: 'hub-new-chat', path: '/Users/k/Documents/GitHub/Armasu', text: 'fix the closet door animation on settings page', remote: false })
@@ -249,8 +249,10 @@ test('the demo puts the queue in order after about a second, says why and can go
   assert.deepEqual([busy, from], [undefined, was.todo.map(t => t.id)])
   assert.equal(list().todo.find(t => t.id === queued()[0])!.text, 'Fix the crash on checkout')
   assert.ok(queued().every(id => why[id] && why[id].length <= 80))
-  // Held and running items stay where they were.
-  for (const [i, t] of was.todo.entries()) if (!queued().includes(t.id)) assert.equal(ids()[i], t.id)
+  // What runs or waits for a date, an answer or another item stays; rows outside the queue are sorted too.
+  const outside = (t: TodoItem) => !!t.when?.parked && !t.notBefore
+  assert.ok(was.todo.filter(outside).every(t => why[t.id]))
+  for (const [i, t] of was.todo.entries()) if (!queued().includes(t.id) && !outside(t)) assert.equal(ids()[i], t.id)
   h = demoApply(h, { type: 'hub-todo-move', path: at, ids: from })
   assert.deepEqual([ids(), list().sort], [from, undefined])
 })
@@ -271,7 +273,7 @@ test('with fewer than two to start the demo sorts nothing and says so', () => {
   let h = demoApply(demoHub(), { type: 'hub-todo-sort', path: at })
   const was = h.todos![at].todo
   h = demoTick(h, Date.now() + 1200)
-  assert.deepEqual([h.todos![at].todo, h.todos![at].sort!.busy, h.todos![at].sort!.note], [was, undefined, 'Fewer than two items can start, so there is nothing to sort'])
+  assert.deepEqual([h.todos![at].todo, h.todos![at].sort!.busy, h.todos![at].sort!.note], [was, undefined, 'Fewer than two items, so there is nothing to sort'])
 })
 
 test('with every item waiting the demo says when the next one starts; a start time that came goes first', () => {
@@ -535,6 +537,17 @@ test('demo code project lists, reads and searches', () => {
     assert.equal(demoCode(h, DEMO_CODE_ROOT, 'file', { path: f.path }).file!.diff, f.status === 'untracked' ? undefined : f.diff)
     assert.deepEqual(rows.filter(r => r[0] !== '-').map(r => r.slice(1)), text.slice(from, from + rows.filter(r => r[0] !== '-').length))
   }
+})
+
+test('the demo puts what Smart remove took back where it was', () => {
+  const path = '/Users/k/GitHub/Armasu', h = demoHub(), list = h.todos![path], sug = { id: 's1', text: 'Release the new version', at: 5, from: 'd-gone', name: 'Release' }, row = list.todo.find(t => !t.chat)!
+  const start = { ...h, todos: { ...h.todos, [path]: { ...list, suggested: [sug], offers: { at: 1, rows: [{ id: 's1', in: 'suggested' as const, k: 'done' as const, why: 'x', sure: true as const }, { id: row.id, in: 'todo' as const, k: 'old' as const, why: 'y' }] } } } }
+  const off = demoApply(start, { type: 'hub-todo-clean', path, ids: ['s1', row.id] })
+  assert.deepEqual(off.todos![path].suggested, [])
+  assert.ok(!off.todos![path].todo.some(t => t.id === row.id))
+  const back = ['s1', row.id].reduce((x, id) => demoApply(x, { type: 'hub-todo-organize-undo', path, id }), off).todos![path]
+  assert.deepEqual(back.suggested, [sug])
+  assert.deepEqual(back.todo.find(t => t.id === row.id), row)
 })
 
 test('the demo takes back one Auto organize change at a time, and runs it again', () => {

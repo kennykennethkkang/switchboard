@@ -151,8 +151,6 @@
 .nc-branch > span { flex: 1 1 220px; min-width: 0; }
 @media (pointer: coarse) { .nc-own, .nc-branch > .hub-switch { min-height: 44px; } }
 .hub-stuck-diff[open] > summary { margin-bottom: 8px; }
-.hub-inert-note { position: fixed; left: 50%; bottom: calc(48px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 30; padding: 8px 12px; border-radius: 8px; background: var(--hub-elev); box-shadow: var(--hub-shadow-pop), inset 0 0 0 1px var(--hub-hair); color: var(--hub-yellow); font-size: 13px; white-space: nowrap; }
-@media (max-width: 760px) { .hub-inert-note { bottom: calc(var(--nav-h, 52px) + 48px + env(safe-area-inset-bottom)); } }
 @media (pointer: coarse) { .hub-jarvis-bar button.hub-btn { min-height: 44px; } }
 
 .nc-more > summary { cursor: pointer; color: var(--hub-mute); font-size: 13px; width: fit-content; padding: 4px 0; }
@@ -168,7 +166,6 @@
   .sb { position: static; height: 44px; margin-top: 8px; font-size: 12px; background: var(--hub-canvas); }
   .sb-btn { font-size: 12px; }
   .sb .sb-toggle { border-color: transparent; background: none; padding-inline: 8px; }
-  .hub-inert-note { bottom: calc(var(--nav-h, 52px) + 8px + env(safe-area-inset-bottom)); }
 }
 /* On its side too: fixed, it took a seventh of the screen and page text showed through. */
 @media (max-height: 520px) and (pointer: coarse) { .sb { position: static; } }

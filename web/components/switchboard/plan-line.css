@@ -8,9 +8,12 @@
 .pln .pln-max .pk-seg { display: inline-flex; width: auto; }
 .pln .pln-max .pk-seg > button { justify-content: center; min-width: 32px; padding: 4px 8px; font-variant-numeric: tabular-nums; }
 
+.pln-tally { font-weight: 400; color: var(--hub-mute); font-variant-numeric: tabular-nums; }
+.pln-set { display: inline-flex; align-items: center; gap: 6px; color: var(--hub-mute); }
+.pln-sets { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; box-sizing: border-box; min-width: 0; padding: 10px 14px; border: 1px solid var(--hub-hair); border-radius: 10px; }
+.pln-sec > h4 > .hub-btn { margin-left: auto; align-self: center; }
 .pln-hint, .pln-sorted { flex: 1 0 100%; order: 4; margin: 0; font: 400 12px/1.4 var(--hub-sans); color: var(--hub-mute); }
 .pln-sorted > .hub-btn { margin-left: 10px; }
-@media (max-width: 760px) { .pln-hint { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 .pln-head .hub-btn[aria-busy='true'] { cursor: progress; color: var(--hub-mute); }
 
 /* What Auto organize changed: one line, the rest in its fold. */
@@ -28,8 +31,6 @@
 .pln-kept li .hub-btn { flex: none; white-space: nowrap; }
 @media (pointer: coarse), (max-width: 760px) { .pln-kept > summary { min-height: 44px; } .pln-kept li { padding-left: 8px; } }
 @media (pointer: coarse), (max-width: 760px) {
-  /* The title's target is taller than its words; the line under it may sit in that room. */
-  .pln .tdx-line + :is(.tdx-why, .tdx-meta) { margin-top: -8px; pointer-events: none; }
   .pln .tdx-why + .tdx-how { margin-top: -8px; }
   .pln .tdx-check { translate: 0 5px; }
   .pln .tdx-row:not([data-kind='then']) > .pln-node { translate: 0 7px; }
@@ -45,7 +46,10 @@
 .pln-track > .pln-sec[data-zone='now']::before { top: 14px; }
 .pln-track > .pln-sec:last-child::before { bottom: 14px; }
 .pln-track > [data-zone='later']::before, .pln[data-off] .pln-track > [data-zone='next']::before { background: repeating-linear-gradient(var(--hub-hair-strong) 0 4px, transparent 4px 9px); }
-.pln-none { margin: 0; padding: 4px 8px 4px var(--pln-g); font: 400 13px/1.45 var(--hub-sans); color: var(--hub-mute); }
+/* Nothing queued: one line, no rail. */
+.pln-sec[data-empty] { padding-bottom: 4px; }
+.pln-track > .pln-sec[data-empty]::before { content: none; }
+.pln-track > .pln-sec[data-empty]:first-child > h4 { padding-left: 0; }
 
 /* Rows from todo-rows.tsx, without the box: the rail holds them together. */
 .pln .pln-list { border: 0; border-radius: 0; background: none; }
@@ -55,9 +59,7 @@
 .pln .tdx-row[data-mv] { cursor: grab; }
 .pln[data-dragging] .tdx-row[data-mv] { cursor: inherit; }
 /* The place on the line says the state, so the row does not repeat it. The rest shows when the row is open. */
-.pln .tdx-row:not([data-open]) .tdx-cue[data-k='from'], .pln .tdx-row[data-kind='pre'] + .tdx-row[data-kind='stop'] .tdx-cue[data-k='waits'] { display: none; }
-.pln .tdx-row:not([data-open]):is([data-status='ready'], [data-wait='date'], [data-wait='parked'], [data-wait='after']):not([aria-busy]) .tdx-body > .tdx-meta { display: none; }
-.pln .tdx-row:not([data-open]) .tdx-cues:not(:has(> [data-k='waits'])) { display: none; }
+.pln .tdx-row[data-kind='pre'] + .tdx-row[data-kind='stop'] .tdx-cue[data-k='waits'] { display: none; }
 /* One Start stands out: the next one. */
 .pln .tdx-start .hub-btn:not(.primary) { border-color: transparent; background: none; box-shadow: none; color: var(--hub-body); }
 @media (hover: hover) and (pointer: fine) {
@@ -94,8 +96,7 @@
 /* The tray: off the rail, in its own dashed box. */
 .pln-tray { min-width: 0; border: 1px dashed var(--hub-hair-strong); border-radius: 10px; transition: border-color 120ms ease, background-color 120ms ease; }
 .pln-tray > .pln-sec { padding: 8px 0 4px; }
-.pln-tray[data-empty] > .pln-sec { padding-bottom: 8px; }
-.pln-tray > .pln-sec > h4, .pln-tray > .pln-sec > .pln-none { padding-left: 14px; }
+.pln-tray > .pln-sec > h4 { padding-left: 14px; }
 .pln-tray[data-over] { border-color: var(--hub-blue); border-style: solid; background: var(--hub-blue-soft); }
 
 /* While dragging. */
@@ -109,8 +110,8 @@
 .pln-ghost > span { font-size: 13px; font-weight: 600; color: var(--hub-ink); overflow-wrap: anywhere; }
 .pln-ghost > [data-no] { font-weight: 400; color: var(--hub-mute); }
 
-/* Touch has no drag, so no empty tray. */
-@media not (pointer: fine) { .pln-fine, .pln-tray[data-empty] { display: none; } }
+/* Touch has no drag. */
+@media not (pointer: fine) { .pln-fine { display: none; } }
 @media (max-width: 760px) {
   .pln { --pln-g: 34px; --pln-x: 14px; }
   .pln-max { flex: 1 0 100%; order: 3; }

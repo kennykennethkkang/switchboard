@@ -21,7 +21,8 @@ export function useNextFocus() {
       const button = (e.target as Element | null)?.closest?.<HTMLElement>('button')
       const row = button?.closest<HTMLElement>(ROWS)
       const chat = !!button?.closest('.hub-chat-main')
-      if (!button || (!row && !chat)) { mark = undefined; return }
+      // An open dialog keeps the focus itself; moving it here would scroll the page behind.
+      if (!button || button.closest('dialog[open]') || (!row && !chat)) { mark = undefined; return }
       const rows = row ? [...document.querySelectorAll<HTMLElement>(ROWS)] : []
       mark = { button, rows, at: row ? rows.indexOf(row) : 0, chat, until: Date.now() + HOLD_MS }
     }

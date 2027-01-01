@@ -118,7 +118,7 @@ export function signInsPanel(d: { refreshAws: (force?: boolean) => Promise<void>
       const r = await probe(l)
       if ('skip' in r) { patchAgent(app, id, g => ({ ...g, note: `Not checked: ${r.skip}.` })); return }
       const row = patchAgent(app, id, g => afterCheck(g, r.got, Date.now()))
-      if (l.agent.status === 'signed-in' && row?.agent?.status === 'expired') notifyLoginExpired(a.name, l.label, () => { void agentSignIn(app, id) })
+      if (l.agent.status === 'signed-in' && row?.agent?.status === 'expired') notifyLoginExpired(app, id, a.name, l.label, () => { void agentSignIn(app, id) })
     } catch (err) {
       patchAgent(app, id, g => ({ ...g, note: `Not checked: ${(err as Error).message.slice(0, 120)}.` }))
     } finally {

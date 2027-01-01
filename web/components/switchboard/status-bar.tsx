@@ -12,10 +12,10 @@ const devText = (dev: { running: number; label: string }[]) => {
 }
 
 /** Bottom bar. narrow: one line of meters and the Awake and Calls chips; the rest hides (also under 760px). */
-export function StatusBar({ meters, dev, onDev, awake, onAwake, calls, onCalls, phone, ship, recent, narrow, simple }: {
+export function StatusBar({ meters, dev, onDev, awake, onAwake, calls, onCalls, phone, ship, narrow, simple }: {
   meters: ReturnType<typeof limitMeters>; dev: { running: number; label: string }[]; onDev: () => void
   awake?: boolean; onAwake: (on: boolean) => void; calls: boolean; onCalls: (on: boolean) => void
-  phone?: ReactNode; ship?: ReactNode; recent?: ReactNode; narrow?: boolean; simple?: boolean
+  phone?: ReactNode; ship?: ReactNode; narrow?: boolean; simple?: boolean
 }) {
   const on = dev.some(d => d.running > 0)
   return (
@@ -31,7 +31,6 @@ export function StatusBar({ meters, dev, onDev, awake, onAwake, calls, onCalls, 
         <i aria-hidden />{devText(dev)}
       </button>}
       <span className="sb-end">
-        {recent}
         {ship && <span className="sb-slot">{ship}</span>}
         {awake !== undefined && <button type="button" className="sb-btn sb-toggle" aria-pressed={awake} onClick={() => onAwake(!awake)}
           title="Keeps this Mac awake so Switchboard and dev servers answer from anywhere. With the lid closed, only while on power. Autopilot and goals do this by themselves while on power.">

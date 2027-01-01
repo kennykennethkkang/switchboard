@@ -25,7 +25,7 @@ const NOT_ON_WINDOWS = /[<>:"|?*\\\x00-\x1f]|[. ]$|^(con|prn|aux|nul|com\d|lpt\d
 /** False for a name Windows cannot hold: git there refuses the whole checkout over one. */
 export const portable = (rel: string) => !rel.split('/').some(s => NOT_ON_WINDOWS.test(s))
 // latin1 keeps the other bytes; a zero byte is UTF-16 or not text.
-const toLf = (b: Buffer) => (b.includes('\r\n') && !b.includes(0) ? Buffer.from(b.toString('latin1').replace(/\r\n/g, '\n'), 'latin1') : b)
+export const toLf = (b: Buffer) => (b.includes('\r\n') && !b.includes(0) ? Buffer.from(b.toString('latin1').replace(/\r\n/g, '\n'), 'latin1') : b)
 /** Text travels with LF: an editor on Windows may save CRLF, and a merge would then see every line as changed. */
 const lf = (rel: string, b: Buffer) => (/\.(md|json|jsonl|txt|csv|html|css|js|mjs|ts|py|sh|toml|ya?ml)$/i.test(rel) ? toLf(b) : b)
 /** Is this the content of that hash, whatever its line ends? Versions up to 0.21.316 kept hashes of CRLF copies on Windows. */

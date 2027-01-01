@@ -21,11 +21,12 @@ import { isAi, staysHere } from './ais'
 import { isLoopPick } from './loop'
 import { isLocal } from './nemotron'
 import { newer } from './sessions'
-import { applyOrganization, backlog, changeNote, organizes, organizePrompt, type Evidence, type Row, type Source } from './organize'
-import { readIdeas } from './ideas-file'
-import { type Move, type SavedEntry, type SavedKeep, finalOrder, itemKey, moveOf, movePair, parseSort, readSorts, saveSort, sortPrompt } from './todo-sort'
+import { applyOrganization, backlog, changeNote, checkPrompt, organizes, organizePrompt, parseCheck, type Evidence, type Found, type Row, type Source } from './organize'
+import { cardPrompt, cardRow, parseCards, readCards, saveCards, takeMissing, withCards } from './item-card'
+import { ideaText, shownIdeas } from './ideas-file'
+import { type Move, type SavedCheck, type SavedEntry, type SavedKeep, finalOrder, itemKey, moveOf, movePair, parseSort, readChecks, readSorts, saveCheck, saveSort, sortPrompt } from './todo-sort'
 import { bareLabel, todoTitle } from './todo-title'
-import type { ChatProgress, TickedItem, TodoDoc, TodoItem, TodoList, TodoOpts, TodoPilot, TodoProof, TodoStart, TodoSync, TodoWhen, TodoWhy } from './types'
+import type { ChatProgress, HubState, Idea, TickedItem, TodoDoc, TodoItem, TodoList, TodoOffer, TodoOpts, TodoPilot, TodoProof, TodoStart, TodoSync, TodoWhen, TodoWhy } from './types'
 
 export const TODO_REF = 'refs/switchboard/todo'
 const REMOTE_REF = 'refs/switchboard/todo-remote'
@@ -288,8 +289,8 @@ export function addTodo(d: TodoDoc, text: string, now = Date.now(), id = ID(), m
 }
 const startFields = (s: TodoStart | null) => ({ when: todoWhen(s), notBefore: s?.notBefore ?? 0 })
 /** hub-todo-add: the message with its picks; next puts it on top of the list. */
-export function addAsked(d: TodoDoc, m: { text: string; opts?: TodoOpts; when?: TodoStart; next?: true }, now = Date.now(), id = ID()): TodoDoc {
-  const out = addTodo(d, m.text, now, id, { opts: m.opts, ...(m.when ? startFields(m.when) : {}) })
+export function addAsked(d: TodoDoc, m: { text: string; opts?: TodoOpts; when?: TodoStart; next?: true; local?: true }, now = Date.now(), id = ID()): TodoDoc {
+  const out = addTodo(d, m.text, now, id, { opts: m.opts, ...(m.local ? { local: true } : {}), ...(m.when ? startFields(m.when) : {}) })
   return m.next && out !== d ? moveTodo(out, [id, ...d.todo.map(t => t.id)], now) : out
 }
 /** hub-todo-when: when the items start, replaced whole. at stays: a claim made elsewhere keeps the row. */
@@ -302,6 +303,14 @@ export function setWhen(d: TodoDoc, ids: string[], start: TodoStart | null, now 
     return { ...noWhen(t), whenAt, notBefore, ...(when ? { when } : {}) }
   })
   return { ...d, removed, todo }
+}
+/** hub-todo-go: these go on top in this order and may start; a wait for another item stays. */
+export function queueGo(d: TodoDoc, ids: string[], now = Date.now()): TodoDoc {
+  const out = ids.reduce((o, id) => {
+    const t = o.todo.find(x => x.id === id)
+    return t?.when?.parked || t?.notBefore ? setWhen(o, [id], t.when?.after ? { after: t.when.after } : null, now) : o
+  }, d)
+  return moveTodo(out, [...ids, ...out.todo.map(t => t.id).filter(id => !ids.includes(id))], now)
 }
 export function editTodo(d: TodoDoc, id: string, text: string, now = Date.now(), picks?: TodoOpts | null): TodoDoc {
   const fields = messageFields(text), short = shortOf(fields.text)
@@ -812,6 +821,7 @@ export const runningChats = (todo: TodoItem[], live: Set<string> | undefined, no
 
 const clock = (at: number) => { const d = new Date(at), h = d.getHours(); return `${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}` }
 const clockDay = (at: number, now: number) => { const d = new Date(at); return `${clock(at)}${d.toDateString() === new Date(now).toDateString() ? '' : ` on ${d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}`}` }
+const nameOf = (x: TodoItem) => x.short ?? x.text
 type Gate = Parameters<typeof nextAutoRun>[0] & { live?: Set<string>; pilot?: TodoPilot; limited?: boolean; resetAt?: number }
 /** When the first item starts once gone are off the list: now, a start time, or never while every slot stays taken. */
 function startsFrom(s: Gate, gone: TodoItem[] = []): number | undefined {
@@ -829,15 +839,15 @@ function startsWhen(s: Gate, held: Holds): TodoHold | undefined {
     const from = Math.max(at, (s.limited && s.resetAt) || 0)
     return { kind: 'waiting', text: `Next to-do starts when ${what}${from > s.now ? `, not before ${day(from)}` : ''}` }
   }
-  const name = (x: TodoItem) => x.short ?? x.text, chats = runningChats(s.todo, s.live, s.now), busy = s.todo.filter(x => x.chat && chats.has(x.chat))
+  const chats = runningChats(s.todo, s.live, s.now), busy = s.todo.filter(x => x.chat && chats.has(x.chat))
   const soonest = (xs: TodoItem[]) => xs.flatMap(x => { const at = startsFrom(s, [x]); return at === undefined ? [] : [{ x, at }] }).sort((a, b) => a.at - b.at)[0]
   const one = soonest(busy), all = one || !busy.length ? undefined : startsFrom(s, busy)
-  if (one) return once(`${name(one.x)} is done`, one.at)
+  if (one) return once(`${nameOf(one.x)} is done`, one.at)
   if (all !== undefined) return once(chatsEnd(chats.size), all)
   const roots = s.todo.filter(x => !busy.includes(x) && held.get(x.id) && held.get(x.id) !== 'after' && s.todo.some(y => y.when?.after === x.id || y.id === x.before))
   const ask = roots.find(x => held.get(x.id) === 'ok' && nextAutoRun({ ...s, trees: [], todo: s.todo.filter(y => y !== x) }))
   const root = soonest(roots.filter(x => held.get(x.id) !== 'ok'))
-  return root ? once(`${name(root.x)} is done`, root.at) : ask ? { kind: 'waiting', text: `Next to-do waits: ${name(ask)} needs your OK` } : undefined
+  return root ? once(`${nameOf(root.x)} is done`, root.at) : ask ? { kind: 'waiting', text: `Next to-do waits: ${nameOf(ask)} needs your OK` } : undefined
 }
 const limitHold = (resetAt?: number): TodoHold => ({ kind: 'limit', text: `Next to-do waits for the usage limit to reset${resetAt ? ` at ${clock(resetAt)}` : ''}` })
 
@@ -861,7 +871,7 @@ export function holdReason(s: { on: boolean; pilot?: TodoPilot; folder?: string;
     const one = busy.find(x => startsFrom(s, [x]) !== undefined), live = one ?? busy[0]
     // open: the chat a wait lands on now (after a handoff), undefined once it finished; none left open reads as running.
     const open = (s.links?.find(l => l.from === live.chat)?.to ?? []).flatMap(id => { const t = s.open ? s.open(id) : id; return t ? [s.label?.(t) ?? t] : [] })
-    return open.length ? { kind: 'waiting', text: `Next to-do waits: ${live.text} is waiting on ${open.join(', ')} to finish` } : { kind: 'running', text: `Next to-do starts when ${one ? `${one.text} finishes` : chatsEnd(new Set(busy.map(x => x.chat)).size)}` }
+    return open.length ? { kind: 'waiting', text: `Next to-do waits: ${nameOf(live)} is waiting on ${open.join(', ')} to finish` } : { kind: 'running', text: `Next to-do starts when ${one ? `${nameOf(one)} finishes` : chatsEnd(new Set(busy.map(x => x.chat)).size)}` }
   }
   // The same order as autoStartPlan: resumed, failed start, then the claim grace.
   if (s.resumed !== undefined && s.now - s.resumed <= START_GRACE_MS) return { kind: 'running', text: 'Next to-do waits for a chat that is just starting' }
@@ -1436,7 +1446,7 @@ export const filterAsk = (run: (prompt: string, ms: number, model: string) => Pr
 const askFilter = filterAsk(quickAsk)
 let filed = { key: '', ids: new Set<string>() }
 /** A chat on a local model. The hub's History is empty until a page reads it, so the file is asked too. */
-function isLocalChat(id: string): boolean {
+export function isLocalChat(id: string): boolean {
   if (staysHere(hub.get(), id)) return true
   const file = path.join(os.homedir(), '.claude', 'switchboard', 'archive.json'), key = file + clMtime([file])
   if (key !== filed.key) filed = { key, ids: new Set(readArchive(file).filter(a => isLocal(a.nemotron)).map(a => a.sessionId)) }
@@ -1533,13 +1543,28 @@ function sortShown(folder: string) {
       ...(busy ? { busy: true as const } : keep?.note ? { note: keep.note } : {}) } } : {}),
   }
 }
+const carded = <T extends Pick<TodoList, 'todo' | 'suggested' | 'ticked'>>(l: T | undefined): T | undefined =>
+  l && { ...l, todo: withCards(l.todo), ...(l.suggested ? { suggested: withCards(l.suggested) } : {}), ...(l.ticked ? { ticked: withCards(l.ticked) } : {}) }
+/** Folders this window is checking. */
+const checking = new Set<string>()
+type Rows = Pick<TodoDoc, 'todo' | 'suggested'>
+const rowOf = (l: Rows, f: SavedCheck['found'][number]) => (f.row.kind === 'item' ? l.todo : l.suggested)?.find(t => t.id === f.row.t.id && !t.chat && itemKey(t) === f.row.key)
+/** Not edited, started or taken off since, and a repeat still has the row it repeats. */
+const stillOffered = (l: Rows, f: SavedCheck['found'][number]) => !!rowOf(l, f) && (!f.repeatOf || [...l.todo, ...l.suggested ?? []].some(t => t.id === f.repeatOf && itemKey(t) === f.repeatKey))
+function offersShown(folder: string, l: Rows = { todo: [] }): Pick<TodoList, 'offers'> {
+  const c = readChecks().checks[folder], busy = checking.has(folder)
+  if (!c && !busy) return {}
+  const rows = (c?.found ?? []).filter(f => stillOffered(l, f)).map(({ row, k, why, proof, sure }): TodoOffer =>
+    ({ id: row.t.id, in: row.kind === 'item' ? 'todo' : 'suggested', k, why, ...(proof ? { proof } : {}), ...(sure ? { sure } : {}) }))
+  return { offers: { at: c?.at ?? 0, rows, ...(busy ? { busy: true } : c?.note ? { note: c.note } : {}) } }
+}
 // hold: undefined keeps the last one shown, null clears it (holdShown).
 const show = (folder: string, d?: TodoDoc, hold?: TodoHold | null) => {
   const was = hub.get().todos?.[folder]
   if (d) heldTray.set(folder, (d.suggested ?? []).filter(s => s.chat))
-  const src = d ? withSuggested(d, (d.suggested ?? []).filter(s => !s.chat)) : was
+  const src = carded(d ? withSuggested(d, (d.suggested ?? []).filter(s => !s.chat)) : was)
   const h = hold === undefined ? was?.plan?.hold : hold ?? undefined
-  hub.set({ todos: { ...hub.get().todos, [folder]: { todo: src?.todo ?? [], ticked: src?.ticked, suggested: src?.suggested, cleared: src?.cleared, pilot: src?.pilot, seq: src?.seq, streak: src?.streak, sync: syncState.get(folder), ...sortShown(folder),
+  hub.set({ todos: { ...hub.get().todos, [folder]: { todo: src?.todo ?? [], ticked: src?.ticked, suggested: src?.suggested, cleared: src?.cleared, pilot: src?.pilot, seq: src?.seq, streak: src?.streak, sync: syncState.get(folder), ...sortShown(folder), ...offersShown(folder, src),
     plan: { ...planOf(src), ...(h ? { hold: h } : {}) } } } })
 }
 /** The auto-start hold for a folder (holdReason), shown with its plan. */
@@ -1667,32 +1692,36 @@ export async function handMove(folder: string, ids: string[]): Promise<void> {
 }
 
 type Usage = () => { limited: boolean; resetAt?: number }
-const sortable = (l: Parameters<typeof queued>[0]) => queued(l).filter(t => !stays(t))
+/** What the plan starts, and what waits under Not queued: the page shows both in list order. */
+const movable = (l: Parameters<typeof queued>[0]) => { const next = new Set(queued(l)); return l.todo.filter(t => next.has(t) || (t.when?.parked && !t.chat && !t.notBefore)) }
+const sortable = (l: Parameters<typeof queued>[0]) => movable(l).filter(t => !stays(t))
+const limitNote = (usage: Usage, now = Date.now()) => { const u = usage(); return u.limited ? `Claude is at its limit${u.resetAt ? ` until ${clockDay(u.resetAt, now)}` : ''}` : undefined }
 /** Claude orders the queue once. With no usable answer the order stays and a note says why. usage: Claude's own limit. */
 async function sort(folder: string, usage: Usage, ask: Ask, auto: boolean): Promise<void> {
   if (sorting.has(folder)) return
   const note = (text: string) => { if (lastSort(folder).note !== text) saveSort(folder, () => ({ sort: { ...lastSort(folder), note: text } })) }
-  const limit = () => { const u = usage(); return u.limited ? `Claude is at its limit${u.resetAt ? ` until ${clockDay(u.resetAt, Date.now())}` : ''}` : undefined }
   sorting.add(folder)
   show(folder)
   try {
-    const full = limit()
+    const full = limitNote(usage)
     if (full) return note(full)
-    const d = await readDoc(await storeOf(folder)), items = sortable(d)
-    if (items.length < 2) return note('Fewer than two items can start, so there is nothing to sort')
+    const d = await readDoc(await storeOf(folder)), items = withCards(sortable(d))
+    if (items.length < 2) return note('Fewer than two items, so there is nothing to sort')
     // Kept before the answer: whatever comes back, these items alone ask for no sort by themselves.
     saveSort(folder, { keys: items.map(itemKey), askedAt: Date.now() })
     // Moves saved by an older version still hold a local item's title.
     const local = new Set([...d.todo, ...d.ticked ?? [], ...d.suggested ?? []].filter(stays).map(t => t.id))
-    const raw = await ask(sortPrompt(items, readSorts()[folder].moves.filter(m => !local.has(m.above.id) && !local.has(m.below.id))), 60_000).catch(() => undefined)
+    // Measured 2026-12-30: 120 items took 46 s, 200 took 68 s.
+    const wait = Math.min(180_000, Math.max(60_000, items.length * 800))
+    const raw = await ask(sortPrompt(items, readSorts()[folder].moves.filter(m => !local.has(m.above.id) && !local.has(m.below.id))), wait).catch(() => undefined)
     const got = raw === undefined ? undefined : parseSort(raw, items)
-    if (!got) return note(limit() ?? (raw === undefined ? 'Claude did not answer' : "The AI's answer could not be read"))
+    if (!got) return note(limitNote(usage) ?? (raw === undefined ? 'Claude did not answer' : "The AI's answer could not be read"))
     let from: string[] = [], off = false
     await changeTodo(folder, d => {
       off = auto && !organizes(d.pilot)
       if (off) return d
       from = d.todo.map(t => t.id)
-      const ids = finalOrder(d.todo, queued(d), got, readSorts()[folder].moves)
+      const ids = finalOrder(d.todo, movable(d), got, readSorts()[folder].moves)
       return ids.join() === from.join() ? d : moveTodo(d, ids)
     })
     if (!off) saveSort(folder, { sort: { at: Date.now(), why: got.why, from } })
@@ -1739,8 +1768,8 @@ async function localSources(root: string, now: number) {
     } catch { /* gone since readdir */ }
     return { text: '', at: 0 }
   }
-  const sources: Source[] = readIdeas(path.join(os.homedir(), '.claude', 'switchboard', 'ideas.json'))
-    .filter(i => i.project === root && i.status === 'soon').map(i => ({ source: 'Ideas board', text: [i.title, i.note].filter(Boolean).join(': '), value: 4 }))
+  const sources: Source[] = shownIdeas(hub.get().projects)
+    .filter(i => i.project === root && i.status === 'soon' && !i.local).map(i => ({ source: 'Ideas board', text: [i.title, i.note].filter(Boolean).join(': '), value: 4 }))
   const evidence: Evidence[] = []
   if (await directory(dir)) {
     if (await directory(pilot)) sources.push(...backlog((await read(path.join(pilot, 'backlog.md'))).text))
@@ -1819,8 +1848,11 @@ async function organizeRows(folder: string, d: TodoDoc, root: string | undefined
   return { rows, key, evidence, seen, nextPage: page + 1 < pages ? page + 1 : undefined }
 }
 
+// "Make the release after the merge": it names no version, so any release since may have been it.
+const RELEASE = /^(?:(?:make|do|cut|run|ship|publish) (?:the |a |another )?(?:new |next )?release(?=[.!,:;]|$| (?:after|once)\b)|(?:release|publish|ship) (?:the |a )?(?:new|next) version(?=[.!,:;]|$| (?:after|once)\b)|(?:the |a )?(?:new |next )?release(?: (?:after|once)\b|[.!]?$))/i
+const VERSION = /\b\d+\.\d+/, RELEASED = /^(?!.*\b(?:bump|pin|upgrade|update|downgrade)\b)(?:v?\d+\.\d+\.\d+\b|.*(?:\b(?:released?|version) v?\d+\.\d+\.\d+\b|\((?:v?\d+\.\d+\.\d+ to )?v?\d+\.\d+\.\d+\)$))/i
 async function addEvidence(root: string | undefined, d: TodoDoc, rows: Row[], evidence: Evidence[]) {
-  const src = root && await shippedSources(root)
+  const src = root ? await shippedSources(root) : undefined
   if (src) {
     const dates = new Map(evidence.map(e => [e.text, e.at]))
     for (const { sha, subject, at, body } of src.commits) {
@@ -1846,6 +1878,8 @@ async function addEvidence(root: string | undefined, d: TodoDoc, rows: Row[], ev
       if (row.typed && (score < 2 || score < 0.4 * Math.min(mine.length, words.size))) return []
       return score ? [{ e, score }] : []
     }).sort((a, b) => b.score - a.score || (b.e.at ?? 0) - (a.e.at ?? 0))
+    const newest = !row.typed && RELEASE.test(lead(row.t.text).t) && !VERSION.test(row.t.text) ? src?.commits.find(c => c.at > row.t.at && RELEASED.test(c.subject)) : undefined
+    if (newest) row.evidence.set(++n, { text: newest.subject, proof: `Released since, commit ${newest.sha}: ${newest.subject}`, at: newest.at, shipped: { sha: newest.sha, subject: clean(newest.subject) } })
     for (const { e } of matches.slice(0, 3)) row.evidence.set(++n, e)
   }
 }
@@ -1866,6 +1900,37 @@ function relink(d: TodoDoc, to: string, hit: (id: string, link: string, k: 'afte
   return { ...d, todo: d.todo.map(one), ...(d.suggested ? { suggested: d.suggested.map(one) } : {}) }
 }
 
+/** Makes one change and puts it on top of entries, with what Undo needs. */
+const changeOf = (d: TodoDoc, entries: SavedEntry[], now: number, max = TICKED_MAX): Parameters<typeof applyOrganization>[3]['apply'] => (o, { row, k, why, proof, shipped, repeatOf }) => {
+  const { t, kind, key } = row
+  const moved: string[] = []
+  let out = o, id = t.id, tick: TickedItem | undefined
+  if (k === 'off') {
+    if (entries.filter(e => e.k === 'off').length >= max) return o
+    // finishItem would dismiss related suggestions that got no verdict.
+    tick = { ...tickRow(t, shipped ? undefined : 'organize', now), ...(shipped ? { shipped } : {}) }
+    out = withTicked(kind === 'item' ? removeItem(o, id, now) : dismissSuggestion(o, id, now), [tick, ...o.ticked ?? []])
+    if (repeatOf && kind === 'item') out = relink(out, repeatOf, (x, link, k) => link === id && !!moved.push(k + ' ' + x), now)
+  } else if (kind === 'item') out = setWhen(o, [id], { parked: true }, now)
+  else {
+    if (kind === 'suggestion') id = okId(id + '-ok') ? id + '-ok' : ID()
+    if (Object.hasOwn(o.removed, id) || o.todo.some(x => x.id === id || sameWork(x.text, t.text))) return o
+    out = kind === 'suggestion' ? acceptSuggestion(o, t.id, now, id) : addTodo(o, t.text, now, id, { from: 'organize', name: row.source?.slice(0, 64) })
+    if (out.todo.length === o.todo.length) return o
+    out = { ...out, todo: out.todo.map(x => x.id === id ? { ...noWhen(x), when: { parked: true }, notBefore: 0 } : x) }
+  }
+  // A full Done has no room for the tick; the entry and its Undo do not need it there.
+  const changed = tick ?? out.todo.find(x => x.id === id)
+  if (!changed) return o
+  const over = (x: TodoDoc, max: number) => { const ids = ((kind === 'item' ? x.todo : x.suggested) ?? []).map(r => r.id); return ids.slice(0, Math.max(0, ids.indexOf(t.id))).slice(-max).reverse() }
+  // The last ones are for a long clean, where the nearest 20 went too.
+  const above = [...new Set([...over(d, 20), ...over(o, 3)])]
+  const undo = { key, kind, t, above, stamp: stamp(changed), ...(repeatOf ? { moved: { to: repeatOf, ids: moved } } : {}) }
+  // "None for this chat. X is on the list" gets X as its short title, which reads as if X went.
+  entries.unshift({ id, k, title: todoTitle(changed.text, k === 'off' && !shipped ? undefined : changed.short).slice(0, 80), why, ...(proof ? { proof } : {}), at: now, undo })
+  return out
+}
+
 function organizeChanges(d: TodoDoc, rows: Row[], answer: string, keep: SavedKeep, now: number) {
   const entries: SavedEntry[] = [], skipped: string[] = []
   const doc = applyOrganization(d, rows, answer, {
@@ -1876,34 +1941,7 @@ function organizeChanges(d: TodoDoc, rows: Row[], answer: string, keep: SavedKee
       const t = (row.kind === 'item' ? o.todo : o.suggested)?.find(x => x.id === row.t.id)
       return !!t && eligible(o, t, keep) && stamp(t) === stamp(row.t)
     },
-    apply(o, { row, k, why, proof, shipped, repeatOf }) {
-      const { t, kind, key } = row
-      const moved: string[] = []
-      let out = o, id = t.id, tick: TickedItem | undefined
-      if (k === 'off') {
-        if (entries.filter(e => e.k === 'off').length >= TICKED_MAX) return o
-        // finishItem would dismiss related suggestions that got no verdict.
-        tick = { ...tickRow(t, shipped ? undefined : 'organize', now), ...(shipped ? { shipped } : {}) }
-        out = withTicked(kind === 'item' ? removeItem(o, id, now) : dismissSuggestion(o, id, now), [tick, ...o.ticked ?? []])
-        if (repeatOf && kind === 'item') out = relink(out, repeatOf, (x, link, k) => link === id && !!moved.push(k + ' ' + x), now)
-      } else if (kind === 'item') out = setWhen(o, [id], { parked: true }, now)
-      else {
-        if (kind === 'suggestion') id = okId(id + '-ok') ? id + '-ok' : ID()
-        if (Object.hasOwn(o.removed, id) || o.todo.some(x => x.id === id || sameWork(x.text, t.text))) return o
-        out = kind === 'suggestion' ? acceptSuggestion(o, t.id, now, id) : addTodo(o, t.text, now, id, { from: 'organize', name: row.source?.slice(0, 64) })
-        if (out.todo.length === o.todo.length) return o
-        out = { ...out, todo: out.todo.map(x => x.id === id ? { ...noWhen(x), when: { parked: true }, notBefore: 0 } : x) }
-      }
-      // A full Done has no room for the tick; the entry and its Undo do not need it there.
-      const changed = tick ?? out.todo.find(x => x.id === id)
-      if (!changed) return o
-      const ids = ((kind === 'item' ? d.todo : d.suggested) ?? []).map(x => x.id)
-      const above = ids.slice(0, Math.max(0, ids.indexOf(t.id))).slice(-20).reverse()
-      const undo = { key, kind, t, above, stamp: stamp(changed), ...(repeatOf ? { moved: { to: repeatOf, ids: moved } } : {}) }
-      // "None for this chat. X is on the list" gets X as its short title, which reads as if X went.
-      entries.unshift({ id, k, title: todoTitle(changed.text, k === 'off' && !shipped ? undefined : changed.short).slice(0, 80), why, ...(proof ? { proof } : {}), at: now, undo })
-      return out
-    },
+    apply: changeOf(d, entries, now),
   })
   return { doc, entries, skipped }
 }
@@ -1966,11 +2004,10 @@ async function organize(folder: string, usage: Usage, ask: Ask, now: number, aut
   if (organizing.has(folder)) return
   organizing.add(folder)
   const note = (text: string) => saveKeep(folder, k => ({ ...k, note: text }))
-  const limit = () => { const u = usage(); return u.limited ? `Claude is at its limit${u.resetAt ? ` until ${clockDay(u.resetAt, now)}` : ''}` : undefined }
   let shown = !auto
   if (shown) show(folder)
   try {
-    const full = limit()
+    const full = limitNote(usage, now)
     if (full) return auto ? undefined : note(full)
     const store = await storeOf(folder), d = await readDoc(store)
     if (auto && !organizes(d.pilot)) return
@@ -1997,7 +2034,7 @@ async function organize(folder: string, usage: Usage, ask: Ask, now: number, aut
     if (!claimed) return
     const answer = await ask(organizePrompt(rows, system, now, planState(folder)), 60_000).catch(() => undefined)
     if (answer === undefined) return saveKeep(folder, k => k.key === key && k.askedAt === now
-      ? { ...k, key: undefined, page: undefined, note: limit() ?? 'Claude did not answer' } : k)
+      ? { ...k, key: undefined, page: undefined, note: limitNote(usage, now) ?? 'Claude did not answer' } : k)
     let entries: SavedEntry[] = [], skipped: string[] = [], disabled = false
     await changeTodo(folder, current => {
       disabled = auto && !organizes(current.pilot)
@@ -2023,7 +2060,113 @@ export async function organizeTodo(folder: string, usage: Usage, ask: Ask = askF
   if (organizing.has(folder)) return
   await organize(folder, usage, ask, Date.now(), false)
   const l = hub.get().todos?.[folder]
-  if (l && queued(l).length >= 2) await sortTodo(folder, usage, ask)
+  if (l && movable(l).length >= 2) await sortTodo(folder, usage, ask)
+}
+
+// shortcut: the oldest 60 items and 40 suggestions, one ask; page them like organizeRows if a list grows past that
+const checkRows = (d: TodoDoc, keep: SavedKeep): Row[] => ([['item', d.todo, 60], ['suggestion', d.suggested ?? [], 40]] as const).flatMap(([kind, all, max]) =>
+  all.filter(t => !t.chat && !t.kept && !stays(t) && !handStep(t) && !keep.no.includes(itemKey(t))).sort((a, b) => a.at - b.at).slice(0, max)
+    .map(t => ({ kind, t, key: itemKey(t), typed: !t.from || Object.hasOwn(d.removed, CLEARED(t.id, 'body')), asideOnly: !proven(t), refs: refsOf(d, t.text), evidence: new Map() })))
+
+/** hub-todo-check: offers rows to take off and changes nothing. */
+export async function checkTodo(folder: string, usage: Usage, ask: Ask = askFilter): Promise<void> {
+  if (checking.has(folder)) return
+  const end = (found: Found[], note?: string) => { checking.delete(folder); saveCheck(folder, () => ({ at: Date.now(), found, ...(note ? { note } : {}) })); show(folder) }
+  checking.add(folder)
+  show(folder)
+  try {
+    const full = limitNote(usage)
+    if (full) return end([], full)
+    const store = await storeOf(folder), d = await readDoc(store), now = Date.now(), rows = checkRows(d, readSorts()[folder]?.keep ?? emptyKeep())
+    if (!rows.length) return end([], 'Nothing to check')
+    const due = new Map(withCards(rows.map(r => r.t)).flatMap(t => (t.card?.due && t.card.due < now ? [[t.id, t.card.due] as const] : [])))
+    const late = rows.filter(r => due.has(r.t.id)).map((row): Found => ({ row, k: 'old', why: `Its last day was ${new Date(due.get(row.t.id)!).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` }))
+    const { evidence } = await localSources(store.root ?? folder, now)
+    await addEvidence(store.root, d, rows, evidence)
+    const answer = await ask(checkPrompt(rows, system, now, planState(folder)), 60_000).catch(() => undefined)
+    if (answer === undefined) return end(late, limitNote(usage) ?? 'Claude did not answer')
+    const found = parseCheck(d, rows, answer, { keys, sameWork, current: () => true })
+    const all = [...found, ...late.filter(l => !found.some(f => f.row === l.row || f.repeatOf === l.row.t.id))]
+    end(all, all.length ? undefined : 'Nothing to take off')
+  } catch (err) {
+    log.warn('The to-do check failed:', err)
+    end([], 'Could not check the list')
+  }
+}
+
+/** hub-todo-clean: takes these offers off, each with its Undo. false: none was still as offered. */
+export async function cleanTodo(folder: string, ids: string[]): Promise<boolean> {
+  const picked = (readChecks().checks[folder]?.found ?? []).filter(f => ids.includes(f.row.t.id))
+  let entries: SavedEntry[] = []
+  await changeTodo(folder, d => {
+    entries = []
+    const apply = changeOf(d, entries, Date.now(), CLEAN_MAX), order = [...d.todo, ...d.suggested ?? []].map(t => t.id)
+    // From the top down, so what is still over a row when it goes also stays (changeOf above).
+    return [...picked].sort((a, b) => order.indexOf(a.row.t.id) - order.indexOf(b.row.t.id))
+      .reduce((o, f) => (stillOffered(o, f) ? apply(o, { ...f, row: { ...f.row, t: rowOf(o, f)!, evidence: new Map() }, k: 'off', proof: f.proof ?? '' }) : o), d)
+  })
+  const at = entries[0]?.at
+  if (at) saveKeep(folder, k => ({ ...k, at, note: undefined, entries: [...entries, ...k.entries.filter(old => !entries.some(e => e.id === old.id))] }))
+  saveCheck(folder, c => c && { ...c, found: c.found.filter(f => !ids.includes(f.row.t.id)) })
+  show(folder)
+  return !!at
+}
+/** All that one check can offer (checkRows). */
+export const CLEAN_MAX = 100
+
+/** hub-ideas-check: offers open ideas to move to Done, a project at a time, and changes nothing. */
+export async function checkIdeas(usage: Usage, ask: Ask = askFilter): Promise<void> {
+  const was = hub.get().ideaOffers, rows: NonNullable<HubState['ideaOffers']>['rows'] = []
+  if (was?.busy) return
+  const end = (note?: string) => hub.set({ ideaOffers: { at: Date.now(), rows, ...(note ? { note } : {}) } })
+  hub.set({ ideaOffers: { at: was?.at ?? 0, rows: was?.rows ?? [], busy: true } })
+  try {
+    const full = limitNote(usage), groups = new Map<string, Idea[]>()
+    if (full) return end(full)
+    for (const i of shownIdeas(hub.get().projects)) if (i.status !== 'done' && !i.local) groups.set(i.project ?? '', [...groups.get(i.project ?? '') ?? [], i])
+    let silent = false
+    for (const [root, ideas] of groups) {
+      const now = Date.now(), here = path.isAbsolute(root) && fs.existsSync(root), d: TodoDoc = { version: 1, removed: {}, todo: ideas.sort((a, b) => a.at - b.at).slice(0, 60).map(i => ({ id: i.id, text: ideaText(i), at: i.at, ...(i.from ? { from: i.from } : {}) })) }
+      const list = d.todo.map((t): Row => ({ kind: 'item', t, key: itemKey(t), typed: !t.from, evidence: new Map() }))
+      if (here) await addEvidence(root, d, list, (await localSources(root, now)).evidence)
+      // One idea with nothing to hold it against has no answer.
+      if (list.length < 2 && !list[0].evidence.size) continue
+      const answer = await ask(checkPrompt(list, system, now), 60_000).catch(() => undefined)
+      if (answer === undefined) { silent = true; continue }
+      rows.push(...parseCheck(d, list, answer, { keys, sameWork, current: () => true }).map(f => ({ id: f.row.t.id, k: f.k, why: f.why, ...(f.proof ? { proof: f.proof } : {}), ...(f.sure ? { sure: f.sure } : {}) })))
+      hub.set({ ideaOffers: { at: was?.at ?? 0, rows: [...rows], busy: true } })
+    }
+    end(silent ? limitNote(usage) ?? 'Claude did not answer for every project' : undefined)
+  } catch (err) {
+    log.warn('The ideas check failed:', err)
+    end('Could not check the ideas')
+  }
+}
+
+const CARD_QUIET_MS = 10_000
+let cardsAsking = false, cardsSeen = '', cardsMissing = { key: '', at: 0 }
+/** Writes the missing item cards, one project at a time, where Auto organize is on; and shows what another window wrote. Any window does it for every project it lists. */
+export async function cardTick(usage: Usage, now = Date.now(), ask: Ask = askFilter): Promise<void> {
+  const lists = Object.entries(hub.get().todos ?? {}), ideas = hub.get().ideas ?? [], have = Object.keys(readCards().cards).sort().join() + readChecks().stamp
+  const showIdeas = () => hub.set({ ideas: shownIdeas(hub.get().projects) })
+  if (have !== cardsSeen) { cardsSeen = have; for (const [folder] of lists) show(folder); if (ideas.length) showIdeas() }
+  if (cardsAsking || usage().limited) return
+  const bare = ideas.filter(i => !i.card && !i.local && i.status !== 'done' && organizes(hub.get().todos?.[i.project ?? '']?.pilot))
+  const missing = [...lists.filter(([, l]) => organizes(l.pilot)).map(([folder, l]) => ({ name: path.basename(folder), done: () => show(folder), rows: [...l.todo, ...l.suggested ?? []].filter(t => !t.card && !stays(t)).map(cardRow) })),
+    ...[...new Set(bare.map(i => i.project ?? ''))].map(p => ({ name: p ? path.basename(p) : 'none yet, ideas for new ones', done: showIdeas, rows: bare.filter(i => (i.project ?? '') === p).map(i => cardRow({ id: i.id, text: ideaText(i), at: i.at })) }))].filter(x => x.rows.length)
+  const key = missing.flatMap(x => x.rows.map(r => r.key)).sort().join()
+  if (cardsMissing.key !== key) { cardsMissing = { key, at: now }; return }
+  if (!key || now - cardsMissing.at < CARD_QUIET_MS) return
+  cardsAsking = true
+  try {
+    for (const { name, done, rows } of missing) {
+      const due = takeMissing(rows, now)
+      if (!due.length) continue
+      const cards = parseCards(await ask(cardPrompt(due, name, system, now), 60_000).catch(() => ''), due, now)
+      if (Object.keys(cards).length) { saveCards(cards, now); done() }
+      return
+    }
+  } catch (err) { log.warn('Item cards failed:', err) } finally { cardsAsking = false }
 }
 
 export async function organizeTick(folder: string, usage: Usage, now = Date.now(), ask: Ask = askFilter): Promise<void> {

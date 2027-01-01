@@ -1,6 +1,6 @@
 /** The Now page's layout (the pass board, or the old lanes at ?layout=classic), the to-do rows and a chat's cost and time. */
 import type { ChatRow, ChatProgress, SessionLive, TodoItem, TodoList } from './hub-types'
-import { finishUp, ordered } from './todo'
+import { finishUp, isYours, ordered } from './todo'
 import { formatDuration } from './duration'
 
 export type NowLayout = 'line' | 'classic'
@@ -12,7 +12,7 @@ export function nextRows(list: TodoList | undefined, live: (chat?: string) => bo
   if (!list) return []
   const you = finishUp(list).map(t => ({ t, you: true, running: false }))
   const stopped = new Set(list.plan?.held.filter(h => h.why === 'stopped').map(h => h.id))
-  const open = ordered(list.todo.filter(t => t.why !== 'you' && !t.stopped && !stopped.has(t.id))).map(r => ({ t: r.t, you: false, running: live(r.t.chat) })).filter(r => !r.running)
+  const open = ordered(list.todo.filter(t => !isYours(t) && !t.stopped && !stopped.has(t.id))).map(r => ({ t: r.t, you: false, running: live(r.t.chat) })).filter(r => !r.running)
   return [...you, ...open]
 }
 

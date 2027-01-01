@@ -7,6 +7,7 @@ import type { HubCommand } from '@/lib/vscode-bridge'
 import type { Upload } from '@/lib/attach'
 import { saysItself } from '@/lib/said'
 import { runLanded } from '@/lib/todo'
+import type { Go } from '@/lib/plan-smart'
 import { liveSnoozes, snoozeTo, snoozed } from '@/lib/todo-layout'
 import { holdsItem, titleOf } from '@/lib/todo-view'
 import { QUEUE, startOf, whenWords, type When } from '@/lib/plan-when'
@@ -20,7 +21,7 @@ export const same = (a: string, b: string) => a.replace(/\s+/g, ' ').trim().toLo
 
 // sent: when it went out; the row stays hidden until the list drops it, so it never flickers back.
 type Pend = { key: string; ids: string[]; verb: 'done' | 'dismissed'; msg: string; cmd: HubCommand; sent?: number }
-type Wait = { path: string; msg: string; ids: string[]; ok: (l: TodoList) => boolean }
+type Wait = { msg: string; ids: string[]; ok: (all: Record<string, TodoList>) => boolean }
 /** What Start picks: the option fields hub-todo-run carries. */
 export type RunPicks = TodoOpts
 /** What the option controls need: the hub, where files go and the way to Sign-ins. */
@@ -42,7 +43,7 @@ export function useTodoOps({ todos, chats, archive = [], windows, starting, send
   const [snoozes, setSnoozes] = useState<Record<string, number>>({})
   useEffect(() => setSnoozes(readSnoozes()), [])
   // Rows the page waits on show as busy until the list reflects the change; never longer than 15 s.
-  useEffect(() => { const l = wait && todos[wait.path]; if (l && wait.ok(l)) { say(wait.msg); setWait(null) } }, [todos, wait])
+  useEffect(() => { if (wait?.ok(todos)) { say(wait.msg); setWait(null) } }, [todos, wait])
   useEffect(() => { if (!wait) return; const t = setTimeout(() => setWait(null), 15_000); return () => clearTimeout(t) }, [wait])
 
   // A new start moves the row to another section and drops focus; it goes along, unless you are somewhere else by then.
@@ -112,13 +113,32 @@ export function useTodoOps({ todos, chats, archive = [], windows, starting, send
   const run = (folder: string, ids: string[], opts: { to?: string; picks?: RunPicks } = {}) => {
     const list = todos[folder], was = new Map((list?.todo ?? []).map(t => [t.id, t.chat]))
     send({ type: 'hub-todo-run', path: folder, ids, ...(opts.to ? { to: opts.to } : {}), ...opts.picks })
-    setWait({ path: folder, ids, msg: opts.to ? 'Sent to the chat.' : 'Started a chat on it.', ok: l => runLanded(l.todo, ids, was, opts.to) })
+    setWait({ ids, msg: opts.to ? 'Sent to the chat.' : 'Started a chat on it.', ok: all => !!all[folder] && runLanded(all[folder].todo, ids, was, opts.to) })
   }
+  /** Smart start: each project's queue in its new order, and a chat for each of now. */
+  const start = (parts: Array<Omit<Go, 'adds'>>) => {
+    const now = parts.flatMap(p => p.now), was = new Map(parts.flatMap(p => (todos[p.folder]?.todo ?? []).map(t => [t.id, t.chat] as const)))
+    for (const p of parts) send(saysItself({ type: 'hub-todo-go', path: p.folder, now: p.now, next: p.next }))
+    if (now.length) setWait({ ids: now, msg: `${now.length === 1 ? 'Started a chat.' : `Started ${now.length} chats.`} Open ${now.length === 1 ? 'it' : 'them'} under Now.`, ok: all => parts.every(p => !!all[p.folder] && runLanded(all[p.folder].todo, p.now, was)) })
+    else say('In the queue.')
+  }
+  const check = (folders: string[]) => { for (const path of folders) send(saysItself({ type: 'hub-todo-check', path })) }
+  /** The rows stay hidden until the lists drop them. */
+  const clean = (rows: Array<{ folder: string; id: string }>) => {
+    const at = Date.now()
+    for (const path of new Set(rows.map(r => r.folder))) {
+      const ids = rows.filter(r => r.folder === path).map(r => r.id), cmd: HubCommand = { type: 'hub-todo-clean', path, ids }
+      pend.current = [...pend.current, { key: `${path}:${at}`, ids, verb: 'dismissed', msg: '', cmd, sent: at }]
+      send(saysItself(cmd))
+    }
+    bump()
+  }
+  const sort = (folders: string[]) => { for (const path of folders) send(saysItself({ type: 'hub-todo-sort', path })) }
   // Approving is Start for an item that needs OK; the store clears the gate when the run claims it (claimItems).
   const approve = (folder: string, t: TodoItem, picks?: RunPicks) => run(folder, [t.id], { picks })
   const accept = (folder: string, t: TodoItem) => {
     send({ type: 'hub-todo-accept', path: folder, id: t.id })
-    setWait({ path: folder, ids: [t.id], msg: 'Added to the list.', ok: l => !l.suggested?.some(x => x.id === t.id) })
+    setWait({ ids: [t.id], msg: 'Added to the list.', ok: all => !!all[folder] && !all[folder].suggested?.some(x => x.id === t.id) })
   }
   const decline = (folder: string, t: TodoItem) => later([t.id], 'dismissed', `Declined: ${t.short ?? t.text}`, { type: 'hub-todo-dismiss', path: folder, id: t.id })
   const finish = (folder: string, t: TodoItem) => later([t.id], 'done', `Done: ${t.short ?? t.text}`, { type: 'hub-todo-remove', path: folder, id: t.id })
@@ -179,6 +199,6 @@ export function useTodoOps({ todos, chats, archive = [], windows, starting, send
     say(w.kind === 'next' ? 'On top of the queue.' : w.kind === 'queue' ? 'Back in the queue.' : `${words[0].toUpperCase()}${words.slice(1)}.`)
   }
 
-  return { ...ctx, todos, chats, archive, windows, said, say, open, toggle, editing, setEditing, save, busy, hidden, toast, undoable, undoAll, live, run, approve, accept, decline, finish, snooze, wake, isSnoozed, snoozedCount: Object.keys(snoozes).length, restore, add, jump, setPilot, setMax, setWhen, ahead, order, unsort, organize, unorganize, send }
+  return { ...ctx, todos, chats, archive, windows, said, say, open, toggle, editing, setEditing, save, busy, hidden, toast, undoable, undoAll, live, run, approve, accept, decline, finish, snooze, wake, isSnoozed, snoozedCount: Object.keys(snoozes).length, restore, start, check, clean, sort, add, jump, setPilot, setMax, setWhen, ahead, order, unsort, organize, unorganize, send }
 }
 export type Ops = ReturnType<typeof useTodoOps>

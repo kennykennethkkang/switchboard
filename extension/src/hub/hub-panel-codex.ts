@@ -34,7 +34,7 @@ import { RESTARTED } from './cut-off'
 import { onCodex } from './nemotron'
 import { rememberChats } from './reap'
 import { codeTask } from './smart-pick'
-import { type RunLabel, nextAutoRun, autoStartPlan, changeTodo, claimTodo, holdReason, holdShown, START_GRACE_MS, clearGoneChats, loadTodos, moveTodoChat, runLabel, runMessage, runningChats, projectOf, organizeTick, startTodo } from './todo'
+import { type RunLabel, nextAutoRun, autoStartPlan, changeTodo, claimTodo, holdReason, holdShown, START_GRACE_MS, clearGoneChats, loadTodos, moveTodoChat, runLabel, runMessage, runningChats, projectOf, cardTick, organizeTick, startTodo } from './todo'
 import { follow, outcomeIn } from '../../ask/chats.mjs'
 import { randomUUID } from 'crypto'
 import { notifyIndefiniteDone, notifyMerged } from './notify'
@@ -439,6 +439,7 @@ export function codexPanel(d: {
     if (folder === os.homedir() || folder === path.parse(folder).root || !s.projects.some(p => p.path === folder)) return
     // Not awaited: the next start never waits for a sort.
     void organizeTick(folder, claudeUsage).catch(err => log.warn('Auto organize failed:', err))
+    void cardTick(claudeUsage)
     autoBusy = true
     try {
       if (!s.todos?.[folder]) await loadTodos([folder])

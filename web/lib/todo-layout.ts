@@ -1,6 +1,6 @@
 // Pure parts of the to-do panel; statusOf in todo-view.ts says where an item stands.
 import type { TickedItem, TodoItem, TodoList, TodoProof } from './hub-types'
-import { inside, ordered } from './todo'
+import { inside, isYours, ordered } from './todo'
 import { recentDone, statusOf, titleOf, waitOf, type Status, type Wait } from './todo-view'
 
 export const DAY = 86_400_000
@@ -15,17 +15,22 @@ export function rowsOf(list: TodoList, live: (chat?: string) => boolean, now: nu
   const done: TickedItem[] = recentDone(list, now, days)
   return { open, inbox, done }
 }
-type Rows = ReturnType<typeof rowsOf>
+export type Rows = ReturnType<typeof rowsOf>
 
-/** A: Decide (approvals, then suggestions), Running, Queue, Stopped, Waiting. */
+/** A step only the user can do; one a chat works on is not. */
+export const yours = (r: Row) => isYours(r.t) && r.status !== 'running' && r.status !== 'inbox'
+/** Rows that wait for the user: they are under Needs you, not on a project's line. */
+export const decides = (r: Row) => yours(r) || r.wait?.why === 'ok'
+/** A: Needs you (your steps by their last day, approvals, then suggestions), Running, Queue, Stopped, Waiting. */
 export function splitA({ open, inbox }: Rows) {
-  const w = (r: Row, why: Wait['why']) => r.status === 'waiting' && r.wait?.why === why
+  const w = (r: Row, why: Wait['why']) => r.status === 'waiting' && r.wait?.why === why, rest = open.filter(r => !yours(r))
+  const due = (r: Row) => r.t.card?.due ?? Infinity
   return {
-    decide: [...open.filter(r => w(r, 'ok')), ...inbox],
-    running: open.filter(r => r.status === 'running'),
-    queue: open.filter(r => r.status === 'ready'),
-    stopped: open.filter(r => w(r, 'stopped')),
-    waiting: open.filter(r => r.status === 'waiting' && !w(r, 'ok') && !w(r, 'stopped')),
+    decide: [...open.filter(yours).sort((a, b) => (due(a) === due(b) ? 0 : due(a) - due(b))), ...rest.filter(r => w(r, 'ok')), ...inbox],
+    running: rest.filter(r => r.status === 'running'),
+    queue: rest.filter(r => r.status === 'ready'),
+    stopped: rest.filter(r => w(r, 'stopped')),
+    waiting: rest.filter(r => r.status === 'waiting' && !w(r, 'ok') && !w(r, 'stopped')),
   }
 }
 

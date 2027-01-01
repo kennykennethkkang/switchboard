@@ -406,12 +406,25 @@ describe('hub state and command routes', () => {
     assert.deepEqual(ran, ['hub-aws-check', 'hub-open-url', 'hub-aws-check'])
   })
 
+  it('validates notification ids, cutoff and undo flags', () => {
+    for (const [type, flag] of [['hub-news-read', 'unread'], ['hub-news-clear', 'back']]) {
+      const cmd = { type, ids: Array(200).fill('chat:s'), upTo: 123 }
+      assert.equal(commandProblem(cmd), undefined)
+      assert.equal(commandProblem({ ...cmd, [flag]: true }), undefined)
+      for (const bad of [{ ids: 's' }, { ids: [1] }, { ids: Array(201).fill('s') }, { upTo: '123' }, { upTo: undefined }, { [flag]: false }]) {
+        assert.ok(commandProblem({ ...cmd, ...bad }))
+      }
+    }
+  })
+
   it('requires the panel secret for user decisions and account actions', () => {
     const h = new HubService()
     h.panelSecret = () => 'p'.repeat(64)
     const ran: unknown[] = []
     h.runner = c => { ran.push(c); return true }
     const commands = [
+      { type: 'hub-news-read', ids: ['chat:s'], upTo: 123 },
+      { type: 'hub-news-clear', ids: ['chat:s'], upTo: 123 },
       { type: 'hub-answer', sessionId: 's', askId: 'q', choice: [0] },
       { type: 'hub-budget', sessionId: 's', gate: 'pnpm test' },
       { type: 'hub-learn', id: 'rule', ok: true },

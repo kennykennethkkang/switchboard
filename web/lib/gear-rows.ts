@@ -111,15 +111,18 @@ export function pauseEdit(key: 'pauseAt' | 'pauseAtFiveHour', pct: number, saved
   return key === 'pauseAt' && five !== null && pausePct('five_hour', { ...saved, pauseAt: pct }) !== five ? [['pauseAtFiveHour', five], [key, pct]] : [[key, pct]]
 }
 
+/** 0 as 12 AM, 22 as 10 PM. */
+export const clockHour = (h: string) => `${Number(h) % 12 || 12} ${Number(h) < 12 ? 'AM' : 'PM'}`
+
 // The Chats pane's headings and the rows under each; a row in no list (Advanced mode for one project) joins Advanced.
 const CHAT_GROUPS: Array<[string, string[]]> = [
   ['Chats', ['Continue at usage limit', 'Auto resume after usage limit', 'Pause near the limit', 'Auto-start chats', 'Claude chat permissions', 'Codex chat permissions', 'Main AI', 'Nemotron model', 'Your name', 'Hide done chats', 'Fresh branch for new chats', 'Brief for new chats']],
-  ['Notices', ['Chat notices', 'Where pop-ups show', 'Push to your phone', 'Notify when a chat needs input']],
+  ['Notices', ['Notices on this computer', 'Notices on your phone', 'Quiet hours', 'Where pop-ups show', 'Push to your phone', 'Notify when a chat needs input']],
   ['Windows and phone', ['Phone mode', 'Phone alerts', 'Keep phone access in Apple Notes', 'Show agent browsers', 'One window', 'Keep Switchboard app running']],
   ['Advanced', ['Fix stuck items', 'Learn automatically', 'Stop dev servers and close tabs when a chat ends', 'Test anti-copy hardening (experimental)', 'Old Switchboard versions']],
 ]
 /** Simple view shows these rows only. */
-export const SIMPLE_ROWS = ['Your name', 'Main AI', 'Nemotron model', 'Continue at usage limit', 'Auto resume after usage limit', 'Pause near the limit', 'Phone mode', 'Phone alerts', 'Updates']
+export const SIMPLE_ROWS = ['Your name', 'Main AI', 'Nemotron model', 'Continue at usage limit', 'Auto resume after usage limit', 'Pause near the limit', 'Notices on this computer', 'Notices on your phone', 'Quiet hours', 'Phone mode', 'Phone alerts', 'Updates']
 /** The settings Find offers by name; Settings' own search has them all. */
 export const SETTING_NAMES = [...CHAT_GROUPS.flatMap(([, rows]) => rows), 'Updates']
 export function chatGroups<T extends { label: string }>(rows: T[]) {

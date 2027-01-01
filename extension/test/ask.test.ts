@@ -174,7 +174,7 @@ describe('ask-server', () => {
     s.send({ id: 1, method: 'tools/call', params: { name: 'idea_add', arguments: idea } })
     assert.equal((await s.next(m => m.id === 1)).result.isError, undefined)
     assert.equal(seen[0].url, '/hub/idea?token=tok')
-    assert.deepEqual(JSON.parse(seen[0].body), { ...idea, cwd: home })
+    assert.deepEqual(JSON.parse(seen[0].body), { ...idea, cwd: home, session: 'sess1' })
     fs.writeFileSync(path.join(home, '.claude', 'switchboard', 'indefinite.json'), JSON.stringify({ sess1: { onAt: 1, autopilot: true } }))
     s.send({ id: 2, method: 'tools/call', params: { name: 'ask', arguments: { questions: [color] } } })
     assert.match((await s.next(m => m.id === 2)).result.content[0].text, /Autopilot is on/)

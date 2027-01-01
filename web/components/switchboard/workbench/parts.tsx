@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { HubState } from '@/lib/hub-types'
 import { AREA_WORD, isStale, STATUS_WORD, undoPlan, whenWord, type ActionState, type Area, type Change, type ChangeStatus, type ReportAction } from '@/lib/workbench'
-import { actionsOf, apply, clearNote, feedWorkbench, idOf, isSample, reset, select, skip, start, undo, useWorkbench } from '@/lib/workbench-store'
+import { actionsOf, apply, clearNote, dropGone, feedWorkbench, idOf, isSample, reset, select, skip, start, undo, unskip, useWorkbench } from '@/lib/workbench-store'
 import './workbench.css'
 
 export type Act = ReportAction & { state: ActionState }
@@ -76,6 +76,23 @@ export function UndoButton({ c, compact }: { c: Change; compact?: boolean }) {
           <button ref={keep} type="button" className="wb-btn" onClick={() => setAsk(false)}>Keep it</button>
         </div>
       </div>}
+    </div>
+  )
+}
+
+/** Stands where a skipped change stood, so the one after it does not slide under the same finger. */
+export function Gone({ next }: { next?: boolean }) {
+  const { gone } = useWorkbench(), at = useRef<HTMLDivElement>(null)
+  if (!gone) return null
+  // The pressed button goes away: what holds the changes takes the focus.
+  const leave = (go: () => void) => { const host = at.current?.parentElement; go(); host?.focus() }
+  return (
+    <div className="wb-gone" ref={at}>
+      <p>Skipped "{gone.title}".</p>
+      <div className="wb-acts">
+        <button type="button" className="wb-btn" autoFocus aria-label={`Undo: bring back ${gone.title}`} onClick={() => leave(unskip)}>Undo</button>
+        {next && gone.next && <button type="button" className="wb-btn" onClick={() => leave(() => select(gone.next!))}>Next change</button>}
+      </div>
     </div>
   )
 }
@@ -156,9 +173,12 @@ export function ChangeDetail({ c, onChat }: { c: Change; onChat?: (id: string) =
 export function ReportActions({ report }: { report: string }) {
   const s = useWorkbench()
   const list = actionsOf(s, report)
-  const sg = s.suggestions.find(x => x.report === report)
-  if (!sg || !list.length) return null
-  const src = { report, question: sg.question }
+  const sg = s.suggestions.find(x => x.report === report), gone = s.gone?.all[0][0] === report ? s.gone : undefined
+  useEffect(() => dropGone, [])
+  if (!gone && !list.length) return null
+  const src = { report, question: sg?.question ?? '' }
+  const cards = list.map(a => <ActionCard key={a.key} src={src} a={a} showFrom={false} selected={s.sel === idOf(report, a.key)} onSelect={() => select(idOf(report, a.key))} />)
+  if (gone) cards.splice(gone.index, 0, <Gone key="gone" />)
   return (
     <section className="wb-actions" aria-labelledby={`wb-act-${report}`}>
       <header>
@@ -166,7 +186,7 @@ export function ReportActions({ report }: { report: string }) {
         <ApplyAll report={report} list={list} />
       </header>
       <p className="wb-hint">Changes this report suggests. Each one is logged in Workbench.</p>
-      <div className="wb-stack">{list.map(a => <ActionCard key={a.key} src={src} a={a} showFrom={false} selected={s.sel === idOf(report, a.key)} onSelect={() => select(idOf(report, a.key))} />)}</div>
+      <div className="wb-stack" tabIndex={-1}>{cards}</div>
     </section>
   )
 }

@@ -1,6 +1,6 @@
 // One project's items as a line in time: what runs, what starts next, what waits, and where a dragged row lands.
 import type { KeepEntry, TodoItem, TodoList } from './hub-types'
-import type { Row } from './todo-layout'
+import { decides, type Row } from './todo-layout'
 import { ago } from './look'
 import { canWaitFor, holdOf } from './todo'
 import { titleOf } from './todo-view'
@@ -26,9 +26,9 @@ const zoneOf = (r: Row): Zone => {
   return why === 'date' || why === 'after' ? 'later' : why === 'parked' ? 'tray' : 'held'
 }
 
-/** rows: the project's open rows (rowsOf). One that needs an OK is in Decide, not here. */
+/** rows: the project's open rows (rowsOf). One that waits for the user is under Needs you, not here. */
 export function lineOf(list: TodoList, rows: Row[], now: number): Line {
-  const on = new Map(rows.filter(r => r.wait?.why !== 'ok').map(r => [r.t.id, r]))
+  const on = new Map(rows.filter(r => !decides(r)).map(r => [r.t.id, r]))
   const up = (r: Row) => { const id = r.wait?.why === 'after' ? r.wait.on?.id : undefined; return id && on.has(id) ? id : undefined }
   const seen = new Set<string>(), line: Line = { now: [], next: [], later: [], held: [], tray: [] }
   const stop = (r: Row, pre: Row[] = []): Stop => {

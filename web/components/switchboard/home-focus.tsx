@@ -2,6 +2,7 @@
 // Home: a queue, one thing that needs you at a time.
 import { useEffect, useRef, useState, type ComponentProps, type FocusEvent, type ReactNode, type SyntheticEvent } from 'react'
 import { answerState, FREE, guardFor, guardKey, heldClick, keyAction, LATE, markFailed, orderQueue, pickKey, questionKey, sentKey, type Answer, type Guard, type Kind, type QueueItem, type Sent } from '@/lib/home-focus'
+import { signedOut } from '@/lib/notices'
 import type { ArchivedChat, HubState, TodoList } from '@/lib/hub-types'
 import type { HubCommand } from '@/lib/vscode-bridge'
 import { ago } from '@/lib/look'
@@ -13,11 +14,13 @@ import { busyLine } from '@/lib/eta'
 import { chatShown } from '@/lib/chat-state'
 import { chatRun } from '@/lib/stages-ui'
 import { track } from '@/lib/stations'
-import { holdsItem } from '@/lib/todo-view'
+import { holdsItem, titleOf } from '@/lib/todo-view'
+import { dueOf } from '@/lib/item-words'
 import { LoopRow, type Card } from './chat-cards'
 import { LoopEnds } from './loop-end'
 import { DidList } from './now-page'
 import { ResearchOffers } from './research-offer'
+import { SignedOut } from './signed-out'
 import { AskBox } from './simple-home'
 import type { Tidy } from './tidy-button'
 import { StuckStrip } from './stuck-strip'
@@ -53,21 +56,22 @@ export type HomeFocusProps = {
   todo?: { folder: string; list?: TodoList }
   onPlan: () => void
   onLive: () => void
+  onSignIn: () => void
   now?: number
 }
 
 const WORD: Record<Kind, [coder: string, simple: string]> = {
   question: ['Question', 'Question'], approve: ['Approve', 'Check and approve'], stuck: ['Stuck', 'Seems stuck'],
-  fail: ['Failed', 'Tests failed'], loop: ['Loop ended', 'Steps for you'], offer: ['Research', 'Looks like research'], learn: ['Learning', 'Learned something'],
+  fail: ['Failed', 'Tests failed'], loop: ['Loop ended', 'Steps for you'], offer: ['Research', 'Looks like research'], learn: ['Learning', 'Learned something'], signin: ['Signed out', 'Signed out'],
 }
 const SAID: Record<Answer, string> = { sent: 'sent', failed: 'not sent', late: 'not picked up' }
 const TYPING = 'input, textarea, select, [contenteditable], [role="dialog"], dialog, [role="menu"], [role="listbox"]'
 
-export function HomeFocus({ coder, strip, hub, send, tidy, onProject, asking, jarvis, filter, working, done, fresh, onOpen, onDone, tint, loops, setup, guided, problem, todo, onPlan, onLive, now = Date.now() }: HomeFocusProps) {
+export function HomeFocus({ coder, strip, hub, send, tidy, onProject, asking, jarvis, filter, working, done, fresh, onOpen, onDone, tint, loops, setup, guided, problem, todo, onPlan, onLive, onSignIn, now = Date.now() }: HomeFocusProps) {
   const [sent, setSent] = useState<Record<string, Sent>>({})
   useEffect(() => setSent(all => markFailed(all, problem)), [problem])
   const { needs = [], approvals = [], learning = [], fails = [], stuck = [] } = strip
-  const offers = hub.researchOffers ?? []
+  const offers = hub.researchOffers ?? [], outs = signedOut(hub)
   const items = orderQueue<QueueItem>([
     ...needs.map(n => {
       const answer = answerState(sent[sentKey(n)], now)
@@ -77,6 +81,7 @@ export function HomeFocus({ coder, strip, hub, send, tidy, onProject, asking, ja
     ...stuck.map(s => ({ key: `stuck:${s.id}`, kind: 'stuck' as const, id: s.id, sessionId: s.sessionId, at: s.since })),
     ...fails.map(f => ({ key: `fail:${f.what}`, kind: 'fail' as const, id: f.what, sessionId: f.sessionId })),
     ...loops.ends.filter(e => e.you.length).map(e => ({ key: `loop:${e.id}`, kind: 'loop' as const, id: e.id, sessionId: e.sessionId, at: e.endedAt })),
+    ...outs.map(n => ({ key: `out:${n.id}`, kind: 'signin' as const, id: n.id, at: n.at })),
     ...offers.map(o => ({ key: `offer:${o.sessionId}`, kind: 'offer' as const, id: o.sessionId, sessionId: o.sessionId, at: o.at })),
     ...learning.map(l => ({ key: `learn:${l.id}`, kind: 'learn' as const, id: l.id })),
   ])
@@ -163,7 +168,7 @@ export function HomeFocus({ coder, strip, hub, send, tidy, onProject, asking, ja
     return () => window.removeEventListener('keydown', on)
   }, [])
 
-  const nameOf = (i: QueueItem) => i.kind === 'learn' ? learning.find(l => l.id === i.id)!.target : i.kind === 'loop' ? loops.ends.find(e => e.id === i.id)!.name : strip.name(i.sessionId!)
+  const nameOf = (i: QueueItem) => i.kind === 'learn' ? learning.find(l => l.id === i.id)!.target : i.kind === 'loop' ? loops.ends.find(e => e.id === i.id)!.name : i.kind === 'signin' ? outs.find(n => n.id === i.id)!.title : strip.name(i.sessionId!)
   const tintOf = (i: QueueItem) => (i.sessionId && strip.tint?.(i.sessionId)) || 'var(--hub-mute)'
   const waited = (t?: number) => { if (!t) return ''; const w = ago(t, now); return w === 'now' ? 'just now' : w }
   const word = (k: Kind) => WORD[k][coder ? 0 : 1]
@@ -171,6 +176,7 @@ export function HomeFocus({ coder, strip, hub, send, tidy, onProject, asking, ja
   const one = () => {
     if (!item) return null
     if (item.kind === 'offer') return <ResearchOffers hub={{ ...hub, researchOffers: offers.filter(o => o.sessionId === item.id) }} send={send} />
+    if (item.kind === 'signin') return <SignedOut outs={outs.filter(n => n.id === item.id)} onSignIn={onSignIn} />
     if (item.kind === 'loop') return <LoopEnds {...loops} ends={loops.ends.filter(e => e.id === item.id)} />
     return <StuckStrip {...strip} review={[]}
       send={c => { if (c.type === 'hub-send') answered(c.sessionId); strip.send(c) }}
@@ -280,11 +286,12 @@ export function HomeFocus({ coder, strip, hub, send, tidy, onProject, asking, ja
             const { tag, kind } = nextTag(r, runs.get(r.t.id), why.get(r.t.id))
             return (
               <li key={r.t.id} className="hf-next">
-                <button type="button" className="now-row" onClick={onPlan} title={`Open Plan: ${r.t.text}`}>
-                  <strong>{r.t.short || r.t.text}</strong>
-                  <span className="now-meta">{tag}</span>
+                <button type="button" className="now-row" onClick={onPlan} title={`Open Plan: ${titleOf(r.t)}`}>
+                  <strong>{titleOf(r.t)}</strong>
+                  {r.t.card?.about && <span className="hf-about">{r.t.card.about}</span>}
+                  <span className="now-meta">{[tag, dueOf(r.t, now)?.text].filter(Boolean).join(' · ')}</span>
                 </button>
-                {!r.you && todo && <button type="button" className="hub-btn sm" aria-label={`${kind === 'stopped' ? 'Start again' : 'Start'}: ${r.t.text}`} onClick={() => start(r.t.id)}>Start</button>}
+                {!r.you && todo && <button type="button" className="hub-btn sm" aria-label={`${kind === 'stopped' ? 'Start again' : 'Start'}: ${titleOf(r.t)}`} onClick={() => start(r.t.id)}>Start</button>}
               </li>) })}</ul> : <p className="now-empty">Nothing queued.</p>}
           {rows.length > 4 && <button type="button" className="hub-link hf-more" onClick={onPlan}>All {rows.length} in Plan</button>}
         </section>

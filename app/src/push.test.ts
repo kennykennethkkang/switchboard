@@ -45,12 +45,15 @@ describe('pushRoute', () => {
     } finally { s.close() }
     const fire = async (k: string, e: object) => { let p; on[k]({ ...e, waitUntil: (x: unknown) => { p = x } }); await p }
     const tap = (chat?: string) => fire('notificationclick', { notification: { close() {}, data: chat ? { chat } : null } })
+    const tapNews = (notice: string) => fire('notificationclick', { notification: { close() {}, data: { notice } } })
     await fire('push', { data: { json: () => ({ title: 'T', chat: 'a' }) } })
     await tap('a&b')
     await tap()
-    open = [{ postMessage: (m: { chat: string }) => did.push(`post ${m.chat}`), focus: () => did.push('focus') }]
+    await tapNews('aws:a&b')
+    open = [{ postMessage: (m: { chat?: string; notice?: string }) => did.push(`post ${m.chat ?? m.notice}`), focus: () => did.push('focus') }]
     await tap('a')
-    assert.deepEqual(did, ['a', '/?chat=a%26b', '/', 'post a', 'focus'])
+    await tapNews('day')
+    assert.deepEqual(did, ['a', '/?chat=a%26b', '/', '/?notice=aws%3Aa%26b', 'post a', 'focus', 'post day', 'focus'])
   })
   it('stores a subscription once per endpoint and caps the body', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'push-'))

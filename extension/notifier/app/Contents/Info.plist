@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleIdentifier</key><string>com.kennykennethkkang.switchboard.notifier</string>
+  <key>CFBundleName</key><string>Switchboard</string>
+  <key>CFBundleExecutable</key><string>Switchboard</string>
+  <key>CFBundleIconFile</key><string>icon</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>1.0</string>
+  <key>LSMinimumSystemVersion</key><string>11.0</string>
+  <key>LSUIElement</key><true/>
+  <key>SwitchboardSource</key><string>ca6927670593be34c1447ec7d445b22f74fc9bbff3a8b64d730f3269b6a04d0d</string>
+</dict></plist>

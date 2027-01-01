@@ -24,8 +24,8 @@ export function applyAgentBrowsers(show: boolean | undefined, file = SETTINGS): 
   return undefined
 }
 
-/** Agent and timer notices: the Mac or Windows notification center unless Kenneth picks a VS Code pop-up or the status bar. An old toasts: true reads as a pop-up. */
-export const NOTICE_KINDS = ['system', 'toast', 'status'] as const
+/** Agent and timer notices: the Mac or Windows notification center unless Kenneth picks a VS Code pop-up, the status bar or nothing. An old toasts: true reads as a pop-up. */
+export const NOTICE_KINDS = ['system', 'toast', 'status', 'off'] as const
 export type NoticeKind = (typeof NOTICE_KINDS)[number]
 export const noticeKind = (sb: { toasts?: boolean; notices?: NoticeKind }): NoticeKind => sb.notices ?? (sb.toasts === true ? 'toast' : 'system')
 

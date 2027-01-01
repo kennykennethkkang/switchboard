@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
-import { applyStarts, hideSecrets, hasKey, sharedRecord, skillKey, applyPrompt, ensureWorkbench, listChanges, listSuggestions, skipAction, undoChange, WORKBENCH_NOTE } from '../src/hub/adjustments'
+import { applyStarts, hideSecrets, hasKey, sharedRecord, skillKey, applyPrompt, ensureWorkbench, listChanges, listSuggestions, readSkipped, skipAction, undoChange, WORKBENCH_NOTE } from '../src/hub/adjustments'
 import type { Change, ReportAction } from '../src/hub/types'
 
 const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'sb-adjust-test-'))
@@ -57,6 +57,16 @@ describe('adjustment disk helpers', () => {
     skipAction(root, 'general/report.md', 'set-scale')
     skipAction(root, 'general/report.md', 'other')
     assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root, '.skipped.json'), 'utf8')), { 'general/report.md': ['set-scale', 'other'] })
+    skipAction(root, 'general/report.md', 'set-scale', true)
+    skipAction(root, 'general/none.md', 'x', true)
+    assert.deepEqual(readSkipped(root)['general/report.md'], ['other'])
+  })
+
+  it('titles suggestions by the report in plain words', () => {
+    const root = temp(); roots.push(root)
+    fs.mkdirSync(path.join(root, 'general'))
+    fs.writeFileSync(path.join(root, 'general', 'a.md'), '---\nquestion: "Please do a deep research on small ovens. Keep it short."\nchat: "c"\nsessionId: "s"\nproject: none\ndate: 2026-11-24\nat: 10\nsources: 0\n---\n\n## Actions\n- [mac] **Set scale**: Set display scale.\n')
+    assert.equal(listSuggestions(root)[0].question, 'Small ovens')
   })
 })
 

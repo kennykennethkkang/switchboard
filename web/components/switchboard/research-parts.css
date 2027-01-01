@@ -99,6 +99,10 @@ span.rl-spin { border: 0; width: auto; height: auto; animation: none; }
 .rl-jump button:not(:first-of-type) { border-color: color-mix(in oklch, var(--hub-violet) 45%, var(--hub-hair)); }
 @media (hover: hover) and (pointer: fine) { .rl-jump button:hover { background: var(--hub-elev); } }
 .rl-report h2 { scroll-margin-top: 190px; }
+.rl-asked { font: 400 13px/1.5 var(--hub-sans); color: var(--hub-mute); }
+.rl-asked summary { width: fit-content; padding: 4px 0; cursor: pointer; }
+.rl-asked p { margin: 4px 0 0; max-width: 68ch; color: var(--hub-body); overflow-wrap: anywhere; }
+@media (pointer: coarse) { .rl-asked summary { padding: 13px 0; } }
 .rl-added {
   display: grid; gap: 10px; padding: 16px 18px 18px; scroll-margin-top: 190px; border-radius: 12px; border: 1px solid color-mix(in oklch, var(--hub-violet) 30%, var(--hub-hair));
   border-left: 3px solid var(--hub-violet); background: color-mix(in oklch, var(--hub-violet) 7%, var(--hub-card));

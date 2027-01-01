@@ -5,7 +5,7 @@ import { readSettingsFile } from '../hook-entries'
 // A window style of this Mac, a model this computer may not have, and what a chat may do without asking.
 const LOCAL = new Set(['hooks', 'oneWindow', 'nemotronModel', 'askClaude', 'askCodex', 'claudeMode', 'codexMode'])
 // Unset means a default for these: written as null, so clearing one travels too.
-const CLEARABLE = { mainAi: null, codexModel: null, codexEffort: null }
+const CLEARABLE = { mainAi: null, codexModel: null, codexEffort: null, quietHours: null }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 

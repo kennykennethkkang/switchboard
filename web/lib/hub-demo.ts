@@ -9,9 +9,9 @@ import { clock } from './plan-when'
 import { projectName, splitVersion } from './archive'
 import { capHours, type LoopPick } from './loop'
 import { looksMulti } from './split-plan'
-import type { AiStatus, Ask, ChangedFile, ChatLink, ChatProfile, ChatProgress, HubState, RepoView, TodoItem, TodoList, TodoStart, ToolCall, ShipRepo, ShipTree, TestAgreement, TestApp, TestLab, TestPlan, TestProfile, Deploy } from './hub-types'
+import type { AiStatus, Ask, ChangedFile, ChatLink, ChatProfile, ChatProgress, HubState, News, RepoView, TodoItem, TodoList, TodoStart, ToolCall, ShipRepo, ShipTree, TestAgreement, TestApp, TestLab, TestPlan, TestProfile, Deploy } from './hub-types'
 import { applySmartSet } from '../../extension/src/hub/smart-tune'
-import { applyIdea } from '../../extension/src/hub/ideas'
+import { applyIdea, ideaText } from '../../extension/src/hub/ideas'
 import { KINDS as LAB_KINDS, lessons as labLessons, plan as labPlan, preset as labPreset } from '../../extension/src/hub/test-plan'
 import { isShipId, shipOf } from './ship-list'
 import { nemotronPick } from './main-ai'
@@ -25,6 +25,7 @@ import { demoSourceChecks } from './source-check-demo'
 import { demoStations } from './stations-demo'
 import type { SmartPickRow, SmartState, SmartVerdict } from './smart'
 import { demoMacLoad } from './mac-load-demo'
+import { demoCarded, demoIdeaOffers, demoIdeas, demoOffers, demoPlanHub } from './demo-plan'
 // Test Lab demo: three saved styles, plans from the real rules, and a few past runs with Kenneth's picks.
 const LAB_AGREE: TestAgreement[] = [
   { tool: 'jev', kind: 'layout', agreed: 4, total: 5 }, { tool: 'panel', kind: 'layout', agreed: 5, total: 5 },
@@ -137,26 +138,40 @@ function demoPlan(l: TodoList, live: Set<string>, ctx: { autoStart: boolean; lin
   return { runs, held: todo.filter(t => !taken.has(t.id)).map(t => ({ id: t.id, why: why(t) })), ...(hold ? { hold } : {}) }
 }
 // The demo's smart order: what a word in the text says about it, and why it sits there.
-const RANK: Array<[RegExp, string]> = [[/\b(fix|bugs?|broken|crash|security)\b/i, 'Broken for users now'], [/\b(add|make|build)\b/i, 'Other work builds on it'], [/\b(check|review|test)\b/i, 'Quick, and it finds what is broken'], [/\b(release|publish|notes?)\b/i, 'Ships what is done before it']]
+const RANK: Array<[RegExp, string]> = [[/\b(before|open next month)\b/i, 'Its last day is near'], [/\b(fix|bugs?|broken|crash|security)\b/i, 'Broken for users now'], [/\b(add|make|build)\b/i, 'Other work builds on it'], [/\b(check|review|test)\b/i, 'Quick, and it finds what is broken'], [/\b(release|publish|notes?)\b/i, 'Ships what is done before it']]
 const rankOf = (t: TodoItem) => { const i = RANK.findIndex(([re]) => re.test(t.short ?? t.text)); return i < 0 ? RANK.length : i }
-let sortAt = 0
+let sortAt = 0, checkAt = 0, ideasAt = 0
 // Organize now finds the same changes again; only the stamp moves.
 let keepAt = 0
+/** What Smart remove took, as it stood, for its Undo. */
+const demoGone = new Map<string, { t: TodoItem; in: 'todo' | 'suggested' }>()
 function demoUnkeep(l: TodoList, id: string, now: number): TodoList {
   const e = l.keep?.entries.find(x => x.id === id)
   if (!l.keep || !e) return l
   const keep = { ...l.keep, entries: l.keep.entries.filter(x => x !== e) }
   if (e.k === 'add') return { ...l, keep, todo: l.todo.filter(t => t.id !== id) }
   if (e.k === 'aside') return { ...l, keep, todo: l.todo.map(({ when, ...t }) => (t.id === id ? { ...t, at: now } : { ...t, ...(when ? { when } : {}) })) }
+  const was = demoGone.get(id)
+  if (was) return { ...l, keep, ticked: l.ticked?.filter(t => t.id !== id), [was.in]: [...l[was.in] ?? [], was.t] }
   const back = l.ticked?.find(t => t.id === id)
   return back ? { ...l, keep, ticked: l.ticked!.filter(t => t !== back), todo: [...l.todo, { id, text: back.text, at: now }] } : l
 }
 
-/** Only what can start moves, in the places it holds now; a prerequisite goes with its item. */
+/** Takes the offered rows off, each with its Undo. */
+function demoClean(l: TodoList, ids: string[], now: number): TodoList {
+  const rows = l.offers?.rows.filter(o => ids.includes(o.id)) ?? [], gone = new Set(rows.map(o => o.id)), was = [...l.todo, ...l.suggested ?? []]
+  const off = rows.flatMap(o => { const t = was.find(x => x.id === o.id); return t ? [{ o, t }] : [] })
+  for (const { t } of off) demoGone.set(t.id, { t, in: l.todo.includes(t) ? 'todo' : 'suggested' })
+  return { ...l, todo: l.todo.filter(t => !gone.has(t.id)), suggested: l.suggested?.filter(t => !gone.has(t.id)), offers: l.offers && { ...l.offers, rows: l.offers.rows.filter(o => !gone.has(o.id)) },
+    ticked: [...off.map(({ t: { chat: _c, ...t } }) => ({ ...t, at: now, by: 'organize' })), ...l.ticked ?? []].slice(0, 10),
+    keep: { at: now, entries: [...off.map(({ o, t }) => ({ id: o.id, k: 'off' as const, title: t.short ?? t.text, why: o.why, ...(o.proof ? { proof: o.proof } : {}), at: now })), ...l.keep?.entries ?? []] } }
+}
+
+/** Only what can start or waits outside the queue moves, in the places it holds now; a prerequisite goes with its item. */
 function demoSort(l: TodoList, now: number): TodoList {
   const { busy: _b, note: _n, ...was } = l.sort ?? { at: 0, why: {}, from: [] }, byId = new Map(l.todo.map(t => [t.id, t]))
-  const runs = (l.plan?.runs ?? []).map(r => ({ ids: r.ids, rank: rankOf(byId.get(r.ids.at(-1)!)!) })), queued = new Set(runs.flatMap(r => r.ids))
-  if (queued.size < 2) return { ...l, sort: { ...was, note: 'Fewer than two items can start, so there is nothing to sort' } }
+  const runs = [...l.plan?.runs ?? [], ...l.todo.filter(t => t.when?.parked && !t.notBefore && !t.chat).map(t => ({ ids: [t.id] }))].map(r => ({ ids: r.ids, rank: rankOf(byId.get(r.ids.at(-1)!)!) })), queued = new Set(runs.flatMap(r => r.ids))
+  if (queued.size < 2) return { ...l, sort: { ...was, note: 'Fewer than two items, so there is nothing to sort' } }
   const order = runs.sort((a, b) => a.rank - b.rank).flatMap(r => r.ids), why = Object.fromEntries(runs.flatMap(r => r.ids.map(id => [id, RANK[r.rank]?.[1] ?? 'Can wait for the rest'])))
   return { ...l, todo: l.todo.map(t => (queued.has(t.id) ? byId.get(order.shift()!)! : t)), sort: { at: now, why, from: l.todo.map(t => t.id) } }
 }
@@ -360,6 +375,22 @@ const DEMO_META: Record<string, Record<string, unknown>> = {
 }
 
 /** Saved research runs for the demo; their markdown comes from demoResearchBody. */
+function demoNews(now: number): News[] {
+  const min = 60e3, armasu = '/Users/k/GitHub/Armasu', sb = '/Users/k/GitHub/switchboard'
+  return [
+    { id: 'research:r1', kind: 'research', research: 'r1', title: 'Local vector store for the extension', text: 'The report is ready, with 9 sources.', at: now - 4 * min, cwd: sb, told: 'page' },
+    { id: 'aws:yo', kind: 'signin', aws: 'yo', title: 'AWS sandbox', text: 'The sign-in ran out, so chats cannot reach it.', at: now - 11 * min },
+    { id: 'chat:d-idle', kind: 'done', chat: 'd-idle', title: 'Kit cleanup', text: 'Finished: the old presets are gone and all checks pass.', at: now - 14 * min, cwd: '/Users/k/GitHub/claude-mods', n: 4,
+      was: [{ text: 'Asked which presets to keep. You said the last two.', at: now - 38 * min }, { text: 'Finished a first pass, 12 presets removed.', at: now - 52 * min }, { text: 'Stopped for a while, then carried on by itself.', at: now - 75 * min }] },
+    { id: 'chat:d-tree', kind: 'loop', chat: 'd-tree', title: 'Fix login (worktree)', text: 'Autopilot kept one change and took one back. It is still running.', at: now - 26 * min, cwd: armasu },
+    { id: `merge:${armasu}`, kind: 'merge', title: 'Armasu', text: 'Two finished branches were merged and the tests passed.', at: now - 48 * min, cwd: armasu, n: 2, was: [{ text: 'One finished branch was merged.', at: now - 190 * min }] },
+    { id: 'pause:Claude', kind: 'pause', title: 'Claude usage', text: 'The pause is over. Paused chats go on.', at: now - 62 * min, n: 2, was: [{ text: 'Close to the limit, so chats wait until 9:20 AM.', at: now - 160 * min }] },
+    { id: 'chat:d-research', kind: 'stuck', chat: 'd-research', title: 'Sync to-do across Macs', text: 'Made no progress for 14 minutes, then carried on by itself.', at: now - 70 * min, cwd: '/Users/k/Documents/Research', read: true },
+    { id: 'chat:d-fix-v3', kind: 'ask', chat: 'd-fix-v3', title: 'Fix login redirect v3', text: 'Asked where to land after login. You said the page they came from.', at: now - 5 * 60 * min, cwd: armasu, read: true },
+    { id: 'day', kind: 'day', title: 'Yesterday', text: '11 chats ran, 9 were approved and 1 was sent back.', at: now - 9 * 60 * min, read: true },
+  ]
+}
+
 export function demoResearch(now = Date.now()): DemoResearch[] {
   const MIN = 60_000, DAY = 86_400_000
   const t0 = now
@@ -376,7 +407,7 @@ export function demoResearch(now = Date.now()): DemoResearch[] {
     summary: 'Both ship same-origin cross-document transitions now. Safari still drops view-transition-class on nested groups and ignores types set from pageswap, so keep the fallback fade for Safari.',
   },
   {
-    id: 'r3', question: 'How should an agent fan-out be paced under a rolling 5 hour usage window?',
+    id: 'r3', question: 'Can you do a deep research on how to pace an agent fan-out under a rolling 5 hour usage window? Keep it short, two sources.',
     chat: 'Research space', sessionId: 'demo-research-3', at: t0 - 3 * DAY, sources: 11, seen: true,
     summary: 'Cap live workers by tokens per minute, not by count. A token bucket refilled from the window size, with a hard stop at 85% used, kept every tested setup inside the window with no 429 storms.',
     added: { at: t0 - 5 * MIN, n: 2 },
@@ -406,8 +437,9 @@ export const demoResearchBody = (id: string): string | undefined => {
 }
 
 export const demoHub = (now = Date.now()): HubState => {
-  let h = { ...demoStations(withPlans(baseHub(now), now), now), smart: demoSmart(now) } as HubState
   const on = typeof location === 'undefined' ? [] : (new URLSearchParams(location.search).get('demo') ?? '').split(',')
+  const base = baseHub(now), lists = on.includes('plan') ? demoPlanHub(base, now) : { ...base, todos: demoCarded(base.todos ?? {}), ideas: demoIdeas(base.ideas) }
+  let h = { ...demoStations(withPlans(lists, now), now), smart: demoSmart(now) } as HubState
   if (on.includes('sync-left')) h = { ...h, ais: h.ais.map(a => a.id === 'codex' ? { ...a, signedIn: false } : a), signIns: { ...h.signIns, keys: h.signIns.keys?.map(k => ({ name: k.name, saved: false })) } }
   if (!on.includes('stalled')) return h
   return { ...h, mirofish: h.mirofish && { ...h.mirofish, stalled: true }, crowdAb: h.crowdAb && { ...h.crowdAb, lastAt: now - 8 * 60e3, stopped: true } }
@@ -752,6 +784,7 @@ function baseHub(now: number): HubState {
         digest: { lastPrompt: 'add codex to the hub', resume: 'claude --resume d1b7e00d-d8c7-429e-a4b3-4420e8b32e67', updatedAt: now - 3600_000 } },
     ],
     // The working chat's three earlier chats, each closed when it filled up, and one older chain.
+    news: demoNews(now),
     archive: [...[1, 2, 3].map(v => ({
       sessionId: `d-fix-v${v}`, ai: 'claude' as const, name: v === 1 ? 'Fix login redirect' : `Fix login redirect v${v}`, origin: 'Fix login redirect', version: v,
       cwd: '/Users/k/GitHub/Armasu', project: 'Armasu', note: `/Users/k/.claude/handoffs/Armasu/fix-login-redirect-v${v}.md`,
@@ -945,6 +978,8 @@ export function demoTick(h: HubState, now: number): HubState {
   if (shipMerge) h = demoMergeStep(h, now)
   if (h.pause?.resumeAt && now >= h.pause.resumeAt) h = { ...h, pause: undefined }
   if (now - sortAt >= 1000 && Object.values(h.todos ?? {}).some(l => l.sort?.busy)) h = withPlans({ ...h, todos: Object.fromEntries(Object.entries(h.todos!).map(([f, l]) => [f, l.sort?.busy ? demoSort(l, now) : l])) }, now)
+  if (now - ideasAt >= 1400 && h.ideaOffers?.busy) h = { ...h, ideaOffers: { at: now, rows: demoIdeaOffers(h.ideas) } }
+  if (now - checkAt >= 1400 && Object.values(h.todos ?? {}).some(l => l.offers?.busy)) h = { ...h, todos: Object.fromEntries(Object.entries(h.todos!).map(([f, l]) => { const rows = l.offers?.busy ? demoOffers(l) : []; return [f, l.offers?.busy ? { ...l, offers: { at: now, rows, ...(rows.length ? {} : { note: 'Nothing to take off' }) } } : l] })) }
   if (now - keepAt >= 1000 && Object.values(h.todos ?? {}).some(l => l.keep?.busy)) h = { ...h, todos: Object.fromEntries(Object.entries(h.todos!).map(([f, l]) => [f, l.keep?.busy ? { ...l, keep: { at: l.keep.at, entries: l.keep.entries, note: 'Nothing to change' } } : l])) }
   if (bringAt && h.sync?.bringing && h.sync.missing) {
     const { repos } = h.sync.missing, n = Math.floor((now - bringAt) / 700)
@@ -1108,6 +1143,7 @@ const demoMerge = (now: number): Pick<RepoView, 'pr' | 'merge' | 'ci'> => {
 
 /** The browser demo has no extension behind it, so the Hub's own settings apply here. */
 let demoSeq = 0
+let clearedNews: News[] = []
 export function demoApply(h: HubState, c: HubCommand): HubState {
   switch (c.type) {
     case 'hub-unarchive': return { ...h, archive: h.archive?.filter(a => a.sessionId !== c.sessionId) }
@@ -1156,7 +1192,9 @@ export function demoApply(h: HubState, c: HubCommand): HubState {
       const bridgeId = `session_01${c.sessionId}`
       return { ...h, chats: h.chats.map(x => (x.sessionId !== c.sessionId ? x : c.on ? { ...x, bridgeId, link: `https://claude.ai/code/${bridgeId}`, why: [] } : { ...x, bridgeId: undefined, link: 'https://claude.ai/code', why: ['not connected'] })) }
     }
-    case 'hub-idea': return { ...h, ideas: applyIdea(h.ideas ?? [], c) }
+    // The words changed, so the card no longer fits; the real one is written again.
+    case 'hub-idea': return { ...h, ideas: applyIdea(h.ideas ?? [], c).map(i => (i.id === c.id && (c.title ?? i.title) + (c.note ?? i.note ?? '') !== (h.ideas?.find(x => x.id === i.id)?.title ?? '') + (h.ideas?.find(x => x.id === i.id)?.note ?? '') ? { ...i, card: undefined } : i)) }
+    case 'hub-ideas-check': ideasAt = Date.now(); return { ...h, ideaOffers: { at: 0, rows: [], ...h.ideaOffers, busy: true } }
     case 'hub-star': {
       if (!c.on) return { ...h, starred: h.starred.filter(s => s.sessionId !== c.sessionId) }
       const chat = h.chats.find(x => x.sessionId === c.sessionId), row = h.sessions.find(x => x.sessionId === c.sessionId)
@@ -1293,6 +1331,13 @@ export function demoApply(h: HubState, c: HubCommand): HubState {
       const { [w]: _was, ...rest } = h.signIns.projects
       return { ...h, signIns: { ...h.signIns, projects: c.profile === null ? rest : { ...rest, [w]: c.profile } } }
     }
+    case 'hub-news-read': return h.news?.some(n => c.ids.includes(n.id) && !!n.read === !!c.unread) ? { ...h, news: h.news.map(n => c.ids.includes(n.id) && n.at <= c.upTo ? { ...n, read: c.unread ? undefined : true } : n) } : h
+    case 'hub-news-clear': {
+      if (c.back) return { ...h, news: [...h.news ?? [], ...clearedNews.filter(n => c.ids.includes(n.id) && !h.news?.some(x => x.id === n.id))].sort((a, b) => b.at - a.at) }
+      const gone = h.news?.filter(n => c.ids.includes(n.id) && n.at <= c.upTo) ?? []
+      clearedNews = [...gone, ...clearedNews.filter(n => !gone.some(g => g.id === n.id))]
+      return gone.length ? { ...h, news: h.news!.filter(n => !gone.includes(n)) } : h
+    }
     case 'hub-coder-view': return { ...h, controls: { ...h.controls, switchboard: { ...h.controls.switchboard, coderView: c.on } } }
     case 'hub-research-dismiss': return { ...h, researchOffers: h.researchOffers?.filter(o => o.sessionId !== c.sessionId) }
     case 'hub-research-seen': return { ...h, research: h.research?.map(r => (r.id === c.id ? { ...r, seen: true } : r)) }
@@ -1422,6 +1467,9 @@ export function demoApply(h: HubState, c: HubCommand): HubState {
     case 'hub-todo-sort':
     case 'hub-todo-organize':
     case 'hub-todo-organize-undo':
+    case 'hub-todo-check':
+    case 'hub-todo-clean':
+    case 'hub-todo-go':
     case 'hub-todo-run': {
       // Like the extension, the first item for a project with no list starts one.
       const list = h.todos?.[c.path] ?? (c.type === 'hub-todo-add' ? { todo: [] } : undefined)
@@ -1433,10 +1481,17 @@ export function demoApply(h: HubState, c: HubCommand): HubState {
       if (c.type === 'hub-todo-sort') { sortAt = now; return set({ ...list, sort: { at: 0, why: {}, from: [], ...list.sort, busy: true } }) }
       if (c.type === 'hub-todo-organize') { keepAt = now; return set({ ...list, keep: { at: 0, entries: [], ...list.keep, busy: true } }) }
       if (c.type === 'hub-todo-organize-undo') return set(demoUnkeep(list, c.id, now))
+      if (c.type === 'hub-todo-check') { checkAt = now; return set({ ...list, offers: { at: 0, rows: [], ...list.offers, note: undefined, busy: true } }) }
+      if (c.type === 'hub-todo-clean') return set(demoClean(list, c.ids, now))
+      if (c.type === 'hub-todo-go') {
+        const ids = [...c.now, ...c.next], first = ids.flatMap(id => list.todo.filter(t => t.id === id)).map(({ when, notBefore: _n, ...t }) => ({ ...t, ...(when?.after ? { when: { after: when.after } } : {}) }))
+        return c.now.reduce((o, id) => demoApply(o, { type: 'hub-todo-run', path: c.path, ids: [id] }), set({ ...list, todo: [...first, ...list.todo.filter(t => !ids.includes(t.id))] }))
+      }
       const starts = ({ notBefore = 0, ...when }: TodoStart) => ({ notBefore, ...(when.parked || when.after ? { when } : {}) })
       if (c.type === 'hub-todo-add') {
         if (!c.text.trim()) return h
-        const t = { id, ...said(c.text), ...(c.opts ? { opts: c.opts } : {}), ...(c.when ? starts(c.when) : {}), at: now }
+        const card = h.ideas?.find(i => ideaText(i) === c.text)?.card
+        const t = { id, ...said(c.text), ...(card ? { card, short: card.title } : {}), ...(c.opts ? { opts: c.opts } : {}), ...(c.when ? starts(c.when) : {}), at: now }
         return set({ ...list, todo: c.next ? [t, ...list.todo] : [...list.todo, t] })
       }
       if (c.type === 'hub-todo-when') return set({ ...list, todo: list.todo.map(({ when, ...t }) => (c.ids.includes(t.id) ? { ...t, ...starts(c.when ?? {}), at: now } : { ...t, ...(when ? { when } : {}) })) })
@@ -1452,7 +1507,7 @@ export function demoApply(h: HubState, c: HubCommand): HubState {
       }
       if (c.type === 'hub-todo-edit') return set({ ...list, todo: list.todo.map(t => {
         if (t.id !== c.id) return t
-        const { body: _b, short, opts, ...rest } = t, now1 = said(c.text.trim() || (t.body ?? t.text)), keep = c.opts === undefined ? opts : c.opts
+        const { body: _b, card: _k, short, opts, ...rest } = t, now1 = said(c.text.trim() || (t.body ?? t.text)), keep = c.opts === undefined ? opts : c.opts
         return { ...rest, ...now1, ...(short && now1.text === t.text ? { short } : {}), ...(keep ? { opts: keep } : {}), at: now }
       }) })
       if (c.type === 'hub-todo-remove') {

@@ -2,7 +2,7 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import type { TodoItem, TodoList } from './hub-types'
 import { titleOf } from './todo-view'
-import { rowsOf, splitA, closedOf, toggled, waitText, snoozeTo, snoozed, liveSnoozes, splitKnown, checksOf, metText, unproven, DAY } from './todo-layout'
+import { rowsOf, splitA, decides, closedOf, toggled, waitText, snoozeTo, snoozed, liveSnoozes, splitKnown, checksOf, metText, unproven, DAY } from './todo-layout'
 
 const now = 100 * DAY, no = () => false
 const item = (id: string, more: Partial<TodoItem> = {}): TodoItem => ({ id, text: `do ${id}`, at: 1, ...more })
@@ -36,13 +36,19 @@ describe('layouts', () => {
     suggested: [item('s1')],
   }
   const rows = rowsOf(list, c => c === 'live', now, no)
-  it('A: approvals and suggestions come first; stopped items have their own section', () => {
+  it('A: your steps, approvals and suggestions come first; stopped items have their own section', () => {
     const a = splitA(rows)
-    assert.deepEqual(ids(a.decide), ['ok', 's1'])
+    assert.deepEqual(ids(a.decide), ['y', 'ok', 's1'])
     assert.deepEqual(ids(a.queue), ['r'])
     assert.deepEqual(ids(a.stopped), ['s'])
     assert.deepEqual(ids(a.running), ['run'])
-    assert.deepEqual(ids(a.waiting), ['d', 'y'])
+    assert.deepEqual(ids(a.waiting), ['d'])
+  })
+  it('a step the card gives to you is in Needs you, the one due first on top, unless a chat works on it', () => {
+    const card = (who: 'you' | 'elsewhere', due?: number) => ({ title: 'T', kind: 'fix' as const, size: 's' as const, worth: 2 as const, who, due })
+    const r = rowsOf({ todo: [item('a', { card: card('you') }), item('b', { card: card('you', now + DAY), when: { parked: true } }), item('c', { card: card('elsewhere') }), item('run', { chat: 'live', card: card('you') })] }, c => c === 'live', now, no), a = splitA(r)
+    assert.deepEqual([ids(a.decide), ids(a.queue), ids(a.running)], [['b', 'a'], ['c'], ['run']])
+    assert.deepEqual(r.open.filter(decides).map(x => x.t.id), ['a', 'b'])
   })
 })
 

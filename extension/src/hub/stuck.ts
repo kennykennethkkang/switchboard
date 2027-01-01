@@ -23,6 +23,11 @@ export const STUCK = {
 export const SERVER = /\b(next|vite|nuxt|astro|remix|webpack(-dev-server)?|nodemon|uvicorn|gunicorn|flask)((?<=node_modules\S+)\.m?js)? (dev|run|serve|start|--|-p|--port|app|\S+:\S+)|\b(npm|pnpm|yarn|bun)( run)? (dev|start|serve|backend|frontend|watch)\b|\bhttp\.server\b|\b(dev|preview) server\b|\bphp -S \S+:\d|\b(node|tsx|deno|bun|python3?|ruby)\b(?![^|;&\n]*(\btest|pytest|playwright|e2e|smoke))[^|;&\n]*\s(-p|--port)[ =]\d{4,5}\b/i
 const isServer = (j: BgJob) => SERVER.test(`${j.command ?? ''} ${j.label ?? ''}`)
 
+// A bare keep-awake timer. One that wraps a command ends with that command, so it is a job like any other.
+const TIMER = /^(?:\/usr\/bin\/)?caffeinate(?: +-[dimsu]+)* +-[dimsu]*t *(\d+)(?: +-[dimsu]+)*$/
+/** When a keep-awake timer runs out; 0 for any other job. */
+const timerEnd = (j: BgJob) => { const s = TIMER.exec(j.command?.trim() ?? '')?.[1]; return s ? j.startedAt + Number(s) * 1000 : 0 }
+
 /** One ps row. rss in bytes, start in ms since the epoch. */
 export type Proc = { pid: number; ppid: number; cpu: number; rss: number; start: number; command: string }
 
@@ -166,7 +171,7 @@ export function detect(input: Input, w: Watch, now: number): StuckItem[] {
     for (const j of [...(p?.jobs ?? []), ...(p?.subJobs ?? [])]) {
       if (input.finished.has(j.id) || isServer(j)) continue
       const out = input.outAt.get(j.id)
-      const since = out ?? j.startedAt
+      const since = Math.max(out ?? j.startedAt, timerEnd(j))
       if (now - j.startedAt < STUCK.jobQuietMs || now - since < (out === undefined ? STUCK.jobAgeMs : STUCK.jobQuietMs)) continue
       const shell = shellOf(j, mine)
       const sub = shell ? [shell, ...under(mine, shell.pid)] : []

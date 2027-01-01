@@ -1,10 +1,9 @@
 'use client'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { HubState } from '@/lib/hub-types'
-import type { Page } from '@/lib/route'
 import type { HubCommand } from '@/lib/vscode-bridge'
-import { Chip, FolderActions, Ico, NewFolder, Note, OrganizeBar, Report, Row, useArrows, useDrop } from './research-parts'
-import { ALL, ARCHIVED, announced, baseName, filtered, folderOf, keyOf, names, pick, projectsOf, set, setSender, st, UNFILED, unseen, useLib, type St } from './research-state'
+import { FolderActions, Ico, NewFolder, Note, OrganizeBar, Report, Row, useArrows, useDrop } from './research-parts'
+import { ALL, ARCHIVED, baseName, filtered, folderOf, names, pick, projectsOf, set, setSender, st, UNFILED, unseen, useLib, type St } from './research-state'
 import { liveDrafts } from '@/lib/research-draft'
 import { DraftReader, DraftRow } from './research-live'
 import { budgetOf } from '@/lib/research-budget'
@@ -13,67 +12,18 @@ import './research-parts.css'
 
 export type { ResearchItem } from './research-state'
 
-// Reports newer than this page load toast; older unseen ones only wait in the list.
-const LOADED = Date.now()
-const TOAST_MS = 6000
-const isAdded = (r: NonNullable<HubState['research']>[number]) => !!r.added && r.added.at > r.at
-
 export const useResearchUnseen = () => { const s = useLib(); return s.items.filter(r => !r.archived && unseen(s, r)).length }
 
-/** Feeds the store and shows the toast for a new report, or for one that Ask more added to. Mount once in the shell. */
-export function ResearchSignal({ items, folders, send, demo, go, page }: { items: HubState['research']; folders: HubState['researchFolders']; send?: (c: HubCommand) => void; demo?: boolean; go: (p: Page) => void; page: Page }) {
-  const s = useLib()
-  const [hovered, setHovered] = useState(false), [focused, setFocused] = useState(false)
-  const timer = useRef<{ id?: string; remaining: number }>({ remaining: TOAST_MS })
+/** Feeds the store. Mount once in the shell. */
+export function ResearchSignal({ items, folders, send }: { items: HubState['research']; folders: HubState['researchFolders']; send?: (c: HubCommand) => void }) {
   setSender(send)
   useEffect(() => {
     const list = items ?? []
-    const fresh = list.find(r => !r.seen && !announced.has(keyOf(r)) && (demo || Math.max(r.at, r.added?.at ?? 0) > LOADED))
-    if (fresh) announced.add(keyOf(fresh))
     // A report moved to another folder comes back under a new id.
     const was = st.items.find(r => r.id === st.sel), moved = was && list.find(r => r.sessionId === was.sessionId && r.at === was.at)?.id
-    set({ items: list, folders, sel: st.sel && list.some(r => r.id === st.sel) ? st.sel : moved ?? (st.items.length ? undefined : list.find(r => !r.archived)?.id), ready: true, toast: fresh ? fresh.id : st.toast })
-  }, [items, folders, demo])
-  const toast = s.toast
-  useEffect(() => {
-    // a closed toast unmounts its buttons without blur or mouseleave, so the next one starts unpaused
-    if (!toast) { timer.current = { remaining: TOAST_MS }; setHovered(false); setFocused(false); return }
-    if (timer.current.id !== toast) timer.current = { id: toast, remaining: TOAST_MS }
-    if (hovered || focused) return
-    const started = Date.now()
-    const t = setTimeout(() => set({ toast: undefined }), timer.current.remaining)
-    return () => {
-      clearTimeout(t)
-      if (timer.current.id === toast) timer.current.remaining = Math.max(0, timer.current.remaining - (Date.now() - started))
-    }
-  }, [toast, hovered, focused])
-  // opening Research counts as seeing it, so the toast does not come back on the next page
-  useEffect(() => { if (page === 'research' && toast) set({ toast: undefined }) }, [page, toast])
-  const r = s.items.find(x => x.id === s.toast)
-  const view = () => {
-    if (!r) return
-    pick(r.id)
-    set({ toast: undefined })
-    go('research')
-  }
-  return (
-    <div className="rl-toast-host" role="status" aria-live="polite" onPointerEnter={e => { if (e.pointerType === 'mouse') setHovered(true) }} onPointerLeave={() => setHovered(false)} onFocusCapture={() => setFocused(true)} onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false) }}>
-      {r && page !== 'research' && <div className="rl-toast" key={keyOf(r)}>
-        <span className="rl-toast-mark" aria-hidden><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 8.5 6.5 12 13 4.5" /></svg></span>
-        <div className="rl-toast-text">
-          <strong>{isAdded(r) ? 'Added to your report' : 'Research finished'}</strong>
-          <span>{r.question}</span>
-          <small><Chip project={r.project} />{r.sources} sources</small>
-        </div>
-        <div className="rl-toast-acts">
-          <button type="button" className="rl-btn is-primary" onClick={view}>View</button>
-          <button type="button" className="rl-btn is-ghost" aria-label="Dismiss" onClick={() => set({ toast: undefined })}>
-            <svg aria-hidden width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M4 4l8 8M12 4l-8 8" /></svg>
-          </button>
-        </div>
-      </div>}
-    </div>
-  )
+    set({ items: list, folders, sel: st.sel && list.some(r => r.id === st.sel) ? st.sel : moved ?? (st.items.length ? undefined : list.find(r => !r.archived)?.id), ready: true })
+  }, [items, folders])
+  return null
 }
 
 function RailItem({ id, name, count, fresh, on, onPick, real, s }: { id: string; name: string; count: number; fresh: number; on: boolean; onPick: () => void; real: boolean; s: St }) {
@@ -117,6 +67,7 @@ export function ResearchLibrary({ onChat, hub }: { onChat?: (sessionId: string) 
     main.current?.scrollTo(0, 0)
     window.scrollTo(0, step === 'list' ? listY.current : 0)
   }, [step, s.sel])
+  useEffect(() => { if (s.read) { setStep('reader'); set({ read: undefined }) } }, [s.read])
   if (!s.ready) return null
   const flat = !s.folders
   const kept = filtered(s)

@@ -29,7 +29,7 @@ const repo = () => {
 }
 
 beforeEach(() => {
-  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'code-')))
+  tmp = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'code-')))
   root = path.join(tmp, 'p')
   fs.mkdirSync(root)
 })
@@ -199,7 +199,7 @@ describe('security review', () => {
     for (const viaInclude of [false, true]) {
       fs.rmSync(root, { recursive: true }); fs.mkdirSync(root); repo()
       put('.git/info/attributes', '* filter=x\n')
-      if (viaInclude) { put('.git/extra', `[filter "x"]\n\tclean = ${hook()}\n`); git('config', 'include.path', 'extra') }
+      if (viaInclude) { put('.git/extra', `[filter "x"]\n\tclean = ${JSON.stringify(hook())}\n`); git('config', 'include.path', 'extra') }
       else git('config', 'filter.x.clean', hook())
       const l = await codeList(root)
       assert.equal(fs.existsSync(marker()), false)

@@ -945,7 +945,7 @@ button.hub-done:active > span { transform: scale(0.9); }
   .hub-top .hub-btn:not(.primary) { padding: 0; width: 44px; justify-content: center; display: inline-flex; align-items: center; }
   .hub-top .hub-limits { order: 9; width: 100%; margin-left: 0; }
   /* New chat as a thumb pill 12px above the 48px usage strip */
-  .hub-top .hub-new { position: fixed; right: 16px; bottom: calc(var(--nav-h, 52px) + 60px + env(safe-area-inset-bottom)); z-index: 7; min-height: 48px; padding-inline: 18px; border-radius: 99px; box-shadow: var(--hub-shadow-pop); }
+  .hub-top .hub-new { position: fixed; right: 16px; bottom: calc(var(--nav-h, 52px) + 60px + var(--notes-h, 0px) + env(safe-area-inset-bottom)); z-index: 7; min-height: 48px; padding-inline: 18px; border-radius: 99px; box-shadow: var(--hub-shadow-pop); }
   .hub-stuck { padding: 8px 12px; }
   .hub-stuck-acts, .hub-stuck .hub-approve { flex-basis: 100%; }
   .hub-stuck .hub-approve > span:last-child { margin-left: 0 !important; }

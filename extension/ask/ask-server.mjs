@@ -357,7 +357,7 @@ async function ideaAdd(msg) {
   if (typeof title !== 'string' || !title.trim()) return reply(msg.id, 'Not added: title is empty.', true)
   const win = findWindow()
   if (!win) return reply(msg.id, 'Switchboard is not running here, so the idea was not added.', true)
-  const body = { title, note, link, project, cwd: cwdOf() }
+  const body = { title, note, link, project, cwd: cwdOf(), session: sessionId(msg) || undefined }
   const r = await fetch(hubUrl(win, '/idea'), { method: 'POST', body: JSON.stringify(body), signal: AbortSignal.timeout(5000) })
   return reply(msg.id, await r.text() || `status ${r.status}`, !r.ok)
 }

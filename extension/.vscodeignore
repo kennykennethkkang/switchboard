@@ -1,6 +1,8 @@
 .vscode/**
 node_modules/**
 src/**
+notifier/main.swift
+notifier/build.sh
 scripts/**
 # Run by VS Code on uninstall (package.json "vscode:uninstall")
 !scripts/uninstall.js
