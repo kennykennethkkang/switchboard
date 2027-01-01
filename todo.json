@@ -64,16 +64,6 @@
    "notBefore": 0
   },
   {
-   "id": "76d4505e",
-   "text": "Learn proposal for kit/skills/aar/SKILL.md, not applied (not better: 75% -> 68%). Diff: /Users/kennykennethkkang/.claude/self-improve/runs/2026-12-31T21-19-19-809Z/candidate.diff",
-   "at": 1798752538968,
-   "chat": "b9adfca8-550d-414e-b681-9e52f76edba6",
-   "host": "62903adf5e340f87",
-   "short": "Learn proposal for kit/skills/aar/SKILL.md, not applied...",
-   "run": 476,
-   "auto": true
-  },
-  {
    "id": "0fd7a6b7",
    "text": "Memory consolidation: 4 proposed rewrites or merges in /Users/kennykennethkkang/.claude/switchboard/consolidate/2026-12-31-8c20211f.md. Review, then apply the ones you want with the memory-fix skill (gold check before and after).",
    "at": 1798752545438,
@@ -1144,7 +1134,8 @@
   "48f6899b": 1798736124197,
   "1e8eea78": 1798743431324,
   "b8b567c1": 1798743431324,
-  "881ed263": 1798752531258
+  "881ed263": 1798752531258,
+  "76d4505e": 1798775547489
  },
  "order": {
   "ids": [
@@ -1169,7 +1160,27 @@
  },
  "seq": 476,
  "streak": 130,
+ "suggested": [
+  {
+   "id": "347b56cf",
+   "text": "Release the keep-awake timer fix after Ship merges this worktree. Changelog line: \"A keep-awake timer (`caffeinate -t`) a chat starts in the background runs to its end. It was stopped after 30 minutes as a silent job\".",
+   "at": 1798775521097,
+   "from": "54519396-1ad5-465e-a754-0f6526eea780",
+   "name": "To-do 475: The silent-job watch stops a chat's keep-awake timer.",
+   "why": "later",
+   "short": "Release the keep-awake timer fix after Ship merges worktree"
+  }
+ ],
  "ticked": [
+  {
+   "id": "76d4505e",
+   "text": "Learn proposal for kit/skills/aar/SKILL.md, not applied (not better: 75% -> 68%). Diff: /Users/kennykennethkkang/.claude/self-improve/runs/2026-12-31T21-19-19-809Z/candidate.diff",
+   "short": "Learn proposal for kit/skills/aar/SKILL.md, not applied...",
+   "run": 476,
+   "auto": true,
+   "at": 1798775547489,
+   "by": "b9adfca8-550d-414e-b681-9e52f76edba6"
+  },
   {
    "id": "881ed263",
    "text": "The silent-job watch stops a chat's keep-awake timer. `detect` in extension/src/hub/stuck.ts treats a background job with no new output as stuck, and only SERVER commands are exempt, so `caffeinate -i -s -t 7200` was stopped in chat 84b4ede6 (2026-12-30 00:56 UTC) and `caffeinate -is -t 13504` in chat c995d569 (2026-12-30 14:12 UTC). Both were Autopilot runs, and a timer never prints. Fix: exempt a bare `caffeinate` job with `-t N` until N seconds after its start, then let the normal rule apply. A caffeinate that wraps a command (`caffeinate -s pnpm test`) must still count as before. Tests go in extension/test/stuck.test.ts. Found by the 2026-12-31 improve-system run; read in the code and in both transcripts, not reproduced in a test.",
@@ -1270,29 +1281,6 @@
    "short": "usage-meter:",
    "run": 469,
    "auto": true
-  },
-  {
-   "id": "61a35c5c",
-   "text": "Release the Codex job tab fix (To-do 464) once Ship has merged worktree to-do-464-live-check-of-codex-s-own-scre-d69e. Gate: the worktree is gone from Ship's trees in /hub/state?fields=ship. CHANGELOG line: \"Codex: a job tab opens in the window that holds the lead chat's terminal. It could open in another project's window\". Bump, package, install as usual. After the windows reload, run the fake-model job tab check (vault raw/codex-live-test/job-tab, recipe in memory codex-live-test-fake-model) three times from the chat's folder and three times from /tmp/sb464/job: every tab must open in the lead's window.",
-   "at": 1798611520077,
-   "by": "77aa4d53-157d-403c-a9bb-5914a0924adc",
-   "from": "edc1b176-9834-4522-942c-0bfee4dd16bc",
-   "name": "To-do 464: Live check of Codex's own screen for role jobs (chat.",
-   "short": "Release the Codex job tab fix (To-do 464) once Ship has...",
-   "run": 467,
-   "auto": true,
-   "stopped": true
-  }
- ],
- "suggested": [
-  {
-   "id": "347b56cf",
-   "text": "Release the keep-awake timer fix after Ship merges this worktree. Changelog line: \"A keep-awake timer (`caffeinate -t`) a chat starts in the background runs to its end. It was stopped after 30 minutes as a silent job\".",
-   "at": 1798775521097,
-   "from": "54519396-1ad5-465e-a754-0f6526eea780",
-   "name": "To-do 475: The silent-job watch stops a chat's keep-awake timer.",
-   "why": "later",
-   "short": "Release the keep-awake timer fix after Ship merges worktree"
   }
  ]
 }
