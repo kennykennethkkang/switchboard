@@ -5,7 +5,7 @@ import type { AiId, ArchivedChat, CacheKeep, ChatSummary, ChatProfile, ChatProgr
 import type { HubCommand } from '@/lib/vscode-bridge'
 import { stuckTone } from '@/lib/stuck'
 import { chatShown, isBusy } from '@/lib/chat-state'
-import { summaryView } from '@/lib/summary'
+import { hasSummary, summaryView } from '@/lib/summary'
 import { cacheChip } from '@/lib/cache'
 import { byWindow } from '@/lib/windows'
 import { busyLine, projectLeft, sayLeft, timeLeft } from '@/lib/eta'
@@ -306,7 +306,7 @@ function CardList({ fresh, simple, loops, endLoop, cards, label, stripe, grouped
               {/* One link chip per card: Waiting on wins over waits on this. */}
               {!outs.length && chips.filter(c => c.dir === 'in').slice(0, 1).map(c => <span key={c.id} className="hub-chip hub-wait" data-dir="in" title={chipText(c)}><i aria-hidden /><span>{chipText(c)}</span></span>)}
               {progress?.state === 'needs-you' && progress.question && <span style={{ color: 'var(--hub-red)', fontSize: 13 }}>{progress.question}</span>}
-              {/* The Waiting on chips hold a button, so they sit over the card, outside it; these keep their room and their words. */}
+              {/* Reserve space for the desktop overlay and keep its text in the card name. */}
               {outs.map(c => <span key={c.id} className="hub-wait-gap"><span className="sr-only">{chipText(c)}</span></span>)}
             </button>
             {outs.length > 0 && <span className="hub-wait-at" style={stripe ? { left: 15 } : undefined}>
@@ -326,7 +326,7 @@ function CardList({ fresh, simple, loops, endLoop, cards, label, stripe, grouped
             {menu && <span className="hub-more-at">{menu(chat)}</span>}
             {top?.({ chat, progress })}
             {!simple && <WorktreeMark cwd={chat.cwd} />}
-            {onSummary && <SummaryFold id={chat.sessionId} name={origin || projectName(chat)} summary={summaries?.[chat.sessionId]} onAsk={refresh => onSummary(chat.sessionId, refresh)} onCopy={onCopy} />}
+            {onSummary && hasSummary(chat) && <SummaryFold id={chat.sessionId} name={origin || projectName(chat)} summary={summaries?.[chat.sessionId]} onAsk={refresh => onSummary(chat.sessionId, refresh)} onCopy={onCopy} />}
             {extra?.({ chat, progress })}
           </li>
         )
@@ -372,7 +372,7 @@ function Snippet({ text, q }: { text: string; q: string }) {
  * reveal: the switcher's pick, which opens History at that chain. onRead: opens a version in the chat view.
  */
 export function History({ archive, chats, search, reveal, running = [], onSearch, onNote, onResume, onBack, onRead }: {
-  archive: ArchivedChat[]; chats: ChatRow[]; search: NoteSearch | null; reveal?: { chain: string; at: number }
+  archive: ArchivedChat[]; chats: ChatRow[]; search: NoteSearch | null; reveal?: { chain?: string; at: number }
   onSearch: (q: string) => void; onNote: (sessionId: string) => void; onResume: (sessionId: string, ai: AiId) => void
   onRead?: (sessionId: string, name: string) => void
   /** Archived chats still running get Bring back instead of Resume; a handed-off one keeps Resume and its warning. */ running?: string[]; onBack?: (sessionId: string) => void
@@ -383,11 +383,16 @@ export function History({ archive, chats, search, reveal, running = [], onSearch
   const [warn, setWarn] = useState<string>()
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   // The switcher's pick: open History at that chain, then focus its row once a render has put it in the page.
+  const fold = useRef<HTMLButtonElement>(null)
   const focusChain = useRef<string>(undefined)
   useEffect(() => {
     if (!reveal) return
     setOpen(true); setChain(reveal.chain); setQ('')
     focusChain.current = reveal.chain
+    if (!reveal.chain) requestAnimationFrame(() => {
+      fold.current?.focus()
+      fold.current?.scrollIntoView({ block: 'start' })
+    })
   }, [reveal])
   useEffect(() => {
     if (!focusChain.current) return
@@ -410,8 +415,8 @@ export function History({ archive, chats, search, reveal, running = [], onSearch
   }
   return (
     <section aria-label="History" style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid var(--hub-hair)', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 6, minWidth: 0 }}>
-      <button type="button" className="hub-link hub-fold" aria-expanded={open} onClick={() => setOpen(!open)} style={{ ...caps, alignItems: 'center', width: '100%', padding: '8px 4px' }}>
-        <span style={ellipsis}>Archive · {historyCount(all)}</span>
+      <button ref={fold} type="button" className="hub-link hub-fold" aria-expanded={open} onClick={() => setOpen(!open)} style={{ ...caps, alignItems: 'center', width: '100%', padding: '8px 4px' }}>
+        <span style={ellipsis}>History · {historyCount(all)}</span>
         <b aria-hidden>›</b>
       </button>
       <input type="search" className="hub-search" aria-label="Search History by name or handoff note" placeholder="Search names and notes" value={q}

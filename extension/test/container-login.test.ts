@@ -67,6 +67,16 @@ describe('container sign-in', () => {
     assert.deepEqual(containerAccount(d), { signedIn: false })
   })
 
+  it('never writes through a link planted at the temporary login file', () => {
+    const d = tmp(), f = fakeRun(), other = path.join(d, 'other')
+    fs.writeFileSync(other, 'keep')
+    fs.symlinkSync(other, path.join(d, '.claude.json.' + process.pid + '.tmp'))
+    startContainerLogin(() => {}, () => {}, { run: f.run, data: d })
+    fs.writeFileSync(path.join(d, '.claude.json'), '{"oauthAccount":{}}')
+    f.kids[0].emit('close', 0)
+    assert.equal(fs.readFileSync(other, 'utf8'), 'keep')
+  })
+
   it('opens the URL, passes the code to claude and ends signed in', async () => {
     const d = tmp(), f = fakeRun(), states: ContainerLogin[] = [], opened: string[] = []
     startContainerLogin(s => states.push(s), u => opened.push(u), { run: f.run, data: d, bin: 'docker' })

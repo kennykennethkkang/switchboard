@@ -88,3 +88,15 @@ export function sortedWords(todos: Lists, folders: string[], now: number): { tex
   const back = last.flatMap(x => (x.l.back ? [{ folder: x.folder, ids: x.l.back }] : []))
   return { text: back.length ? last[0].l.text : `${last[0].l.text}, the order was right`, back }
 }
+
+export function sortedMoves(todos: Lists, back: Array<{ folder: string; ids: string[] }>) {
+  return back.flatMap(({ folder, ids }) => {
+    const { todo, sort } = todos[folder]
+    const saved = new Set(sort?.from), left = new Set(todo.map(t => t.id))
+    const before = ids.filter(id => saved.has(id) && left.has(id))
+    return todo.filter(t => saved.has(t.id)).flatMap((t, i) => {
+      const from = before.indexOf(t.id)
+      return from === i ? [] : [{ folder, t, from: from + 1, to: i + 1, why: sort?.why[t.id] }]
+    })
+  })
+}

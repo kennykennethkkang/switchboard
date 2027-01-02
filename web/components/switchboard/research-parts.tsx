@@ -209,20 +209,6 @@ export function Row({ r, s, onPick, showFolder, current }: { r: ResearchItem; s:
   )
 }
 
-export function RunningAsks({ r, onChat }: { r: ResearchItem; onChat?: (sessionId: string) => void }) {
-  if (!r.asks?.length) return null
-  return (
-    <ul className="rl-asks" aria-label="Follow ups in progress">
-      {r.asks.map((a, i) => <li key={`${a.at}-${i}`}>
-        <i className="rl-spin" aria-hidden />
-        <span className="rl-ask-q">{a.question}</span>
-        <span className="rl-ask-state">Researching ...</span>
-        {a.sessionId && onChat && <button type="button" className="rl-btn" onClick={() => onChat(a.sessionId!)}>Open chat</button>}
-      </li>)}
-    </ul>
-  )
-}
-
 // Unsent questions, kept while other reports are read.
 const drafts = new Map<string, string>()
 // The hub refuses a longer one.
@@ -230,7 +216,7 @@ const ASK_MAX = 2000
 const CHIPS = ['What are the risks?', 'Compare the costs', 'Add what changed lately', 'Find counterexamples']
 
 /** Ask more: a question that a research chat digs into, then adds to this same report. */
-export function AskBar({ r, onChat }: { r: ResearchItem; onChat?: (sessionId: string) => void }) {
+export function AskBar({ r }: { r: ResearchItem }) {
   const [text, write] = useState(drafts.get(r.id) ?? '')
   const setText = (t: string) => { drafts.set(r.id, t); write(t) }
   const area = useRef<HTMLTextAreaElement>(null)
@@ -304,17 +290,18 @@ function Cite({ n, src, anchor }: { n: number; src: Src; anchor: string }) {
   )
 }
 
-/** Report markdown as headings, list items and paragraphs with cited links. Saved reports and live drafts share it. */
-export function Prose({ blocks, cites, srcs, anchor }: { blocks: ReturnType<typeof answerBlocks>; cites: Record<number, string>; srcs?: Record<number, Src>; anchor?: string }) {
+/** Report markdown as headings, list items and paragraphs with cited links. Saved reports and live drafts share it; a plan has no cites. */
+export function Prose({ blocks, cites, srcs, anchor }: { blocks: ReturnType<typeof answerBlocks>; cites?: Record<number, string>; srcs?: Record<number, Src>; anchor?: string }) {
   const line = (s: string) => inline(s).map((p, i) =>
     p.t === 'b' ? <strong key={i}>{p.s}</strong>
       : p.t === 'code' ? <code key={i}>{p.s}</code>
         : p.t === 'link' ? <a key={i} href={p.href} target="_blank" rel="noreferrer">{p.s}</a>
-          : p.t === 'cite' ? (srcs?.[p.n] && anchor ? <Cite key={i} n={p.n} src={srcs[p.n]} anchor={anchor} /> : cites[p.n] ? <a key={i} className="rl-cite" href={cites[p.n]} target="_blank" rel="noreferrer" aria-label={`Source ${p.n}`}>{p.n}</a> : <sup key={i}>{p.n}</sup>)
+          : p.t === 'cite' ? (!cites ? <span key={i}>[{p.n}]</span> : srcs?.[p.n] && anchor ? <Cite key={i} n={p.n} src={srcs[p.n]} anchor={anchor} /> : cites[p.n] ? <a key={i} className="rl-cite" href={cites[p.n]} target="_blank" rel="noreferrer" aria-label={`Source ${p.n}`}>{p.n}</a> : <sup key={i}>{p.n}</sup>)
             : <span key={i}>{p.s}</span>)
   return <>{blocks.filter(b => !(b.type === 'h' && /^answer$/i.test(b.text))).map((b, i) => b.type === 'h'
     ? <h3 key={i}>{line(b.text)}</h3>
-    : b.type === 'li' ? <p key={i} className="rl-li" data-n={b.n || undefined}><span aria-hidden>{b.n ? `${b.n}` : ''}</span><span>{line(b.text)}</span></p>
+    : b.type === 'pre' ? <pre key={i}>{b.text}</pre>
+    : b.type === 'li' ? <p key={i} className="rl-li" data-n={b.n || undefined} style={b.in ? { marginLeft: Math.min(b.in, 3) * 18 } : undefined}><span aria-hidden>{b.n ? `${b.n}` : ''}</span><span>{line(b.text)}</span></p>
       : <p key={i}>{line(b.text)}</p>)}</>
 }
 
@@ -380,7 +367,7 @@ export function Report({ r, onBack, onChat, backLabel, siblings }: { r: Research
       <Note s={st} />
       <header className="rl-report-head">
         <p className="rl-kicker"><Chip project={r.project} /><span>{when(r.at)}</span>{!!r.minutes && <span>{r.minutes} min budget</span>}<span>{r.sources} sources</span><span className="rl-kicker-chat">{r.chat}</span>{folderOf(st, r) && <span className="rl-kicker-folder">{Ico.folder}{folderOf(st, r)}</span>}</p>
-        <h2 id={`rl-q-${r.id}`}>{title}</h2>
+        <h2 tabIndex={-1} id={`rl-q-${r.id}`}>{title}</h2>
         {title !== r.question && <details className="rl-asked"><summary>What was asked</summary><p>{r.question}</p></details>}
         <div className="rl-stats">
           {r.added && <span className="rl-stat rl-stat-added">{addedLine(r.added)}</span>}
@@ -426,7 +413,7 @@ export function Report({ r, onBack, onChat, backLabel, siblings }: { r: Research
             <span className="rl-src-n">{s.n}</span>
           </a></li>) })}</ol>
       </section>}
-      <AskBar r={r} onChat={onChat} />
+      <AskBar r={r} />
     </article>
   )
 }

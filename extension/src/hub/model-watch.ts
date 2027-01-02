@@ -7,6 +7,7 @@ import { execFile } from 'child_process'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
+import { sendOut } from './sent'
 import { claudeBinary } from './setup'
 import { cliCall } from './windows'
 
@@ -100,7 +101,7 @@ function defaults(): WatchDeps {
   return {
     version: async () => /(\d+\.\d+\.\d+)/.exec(await call(['--version'], 15_000))?.[1],
     // No user settings, hooks or MCP: a tiny headless call that never shows as a chat.
-    probe: async a => idFrom(await call(['-p', 'Reply OK', '--model', a, '--output-format', 'json', '--setting-sources', 'project', '--strict-mcp-config', '--no-session-persistence'], 90_000), a),
+    probe: async a => idFrom(await sendOut({ kind: 'models', to: 'claude', text: 'Reply OK' }, text => call(['-p', text, '--model', a, '--output-format', 'json', '--setting-sources', 'project', '--strict-mcp-config', '--no-session-persistence'], 90_000).then(out => (idFrom(out, a) ? out : ''))).catch(() => ''), a),
     families: async () => { try { return await scanFamilies(fs.realpathSync(claudeBinary())) } catch { return [] } },
     read: () => readSeen(),
     write: s => { fs.mkdirSync(path.dirname(WATCH_FILE), { recursive: true }); fs.writeFileSync(WATCH_FILE, JSON.stringify(s, null, 2)) },

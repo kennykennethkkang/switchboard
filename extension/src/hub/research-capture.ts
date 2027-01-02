@@ -8,17 +8,24 @@ import * as path from 'path'
 import { askedText, RUN_PROMPT, stripWrapped } from './progress'
 import { isResearch, researchProject, RESEARCH_ROOT } from './research'
 import { readDraft } from './research-drafts'
-import { addToResearch, researchAskTarget, saveResearch, type ResearchItem } from './research-library'
+import { checkReport, sourcesOf } from './research-check'
+import { addToResearch, researchAskTarget, saveResearch } from './research-library'
 import { minutesIn, researchTarget, stripResearchInstructions } from './research-question'
 
 type Payload = Record<string, unknown>
-export type Captured = { sessionId: string; question: string; answer: string; cwd?: string; addsTo?: string; minutes?: number }
+export type Captured = { sessionId: string; question: string; answer: string; cwd?: string; addsTo?: string; minutes?: number; again?: true }
 // The turn's state: real once its own research starts, titled by its own prompt.
-type Run = { real: boolean; prompt?: string; args?: string; addsTo?: string; minutes?: number }
+type Run = { real: boolean; prompt?: string; args?: string; addsTo?: string; minutes?: number; kept?: { whole: boolean; length: number; findings: number; sources: number } }
 
 // Same rule as web/lib/research.ts (ANSWER_DONE and looksLikeAnswer): keep them in step.
 const ANSWER_DONE = /\*\*Answer:?\*\*|^#+\s*Sources\b/im
 export const looksLikeAnswer = (text: string) => ANSWER_DONE.test(text) || /^#+\s*(Findings|Answer)\b/im.test(text)
+const NOT_YET = /^[^\p{L}\p{N}]*(?:(?:still )?(?:to come|tbd|tba|to be (?:done|decided|added|written)|pending|in progress|coming(?: soon)?|wip|todo|nothing(?: yet)?)[^\p{L}\p{N}]*(?:\(.*\)[^\p{L}\p{N}]*)?)?$/iu
+/** A finished report: its answer is written and its Sources list holds a link. A live draft starts as bare headings. */
+export const wholeReport = (text: string) => {
+  const answer = /(?:\*\*Answer:?\*\*:?|^#{1,6}[ \t]+Answer:?[ \t]*$)\s*(?!\s|#{1,6}\s|\*\*Confidence)(\S.*)/im.exec(text)?.[1]
+  return !!answer && !NOT_YET.test(answer) && sourcesOf(text).length > 0
+}
 
 // The research note's closing question (actions.ts): the report is done once it is asked, though the turn waits on Kenneth.
 export const RESEARCH_DONE = 'Research is done. Ask more, or Approve this chat as finished?'
@@ -105,14 +112,38 @@ export class ResearchCapture {
       if (!run.real) return undefined
       let last = typeof p.last_assistant_message === 'string' ? p.last_assistant_message : reply(p.transcript_path)
       // A Code Mode chat can write the report only into its live draft, never as reply text.
-      if (!looksLikeAnswer(last)) { const d = draft(id); if (looksLikeAnswer(d)) last = d }
-      if (!looksLikeAnswer(last)) { this.runs.set(id, run); return undefined }
-      // After the closing question the run goes on: Send back can bring a follow-up report. saveResearch skips a report it already holds.
-      if (event === 'Stop') this.runs.delete(id); else this.runs.set(id, run)
-      return { sessionId: id, question: run.args ?? run.prompt ?? 'Research run', answer: last, cwd: typeof p.cwd === 'string' ? p.cwd : undefined, ...(run.addsTo ? { addsTo: run.addsTo } : {}), ...(run.minutes ? { minutes: run.minutes } : {}) }
+      if (!wholeReport(last)) { const d = draft(id); if (wholeReport(d)) last = d }
+      // The run goes on until the next prompt: a turn can end before the last researcher is back, and Send back can bring a follow-up report.
+      // A later report replaces this one (saveResearch, addToResearch), unless it holds less.
+      this.runs.set(id, run)
+      const now = { whole: wholeReport(last), length: last.length, findings: checkReport(last).findings, sources: sourcesOf(last).length }, was = run.kept
+      const less = was && (was.whole ? !now.whole || (now.findings < was.findings && now.length < was.length * 1.5) || now.sources < was.sources || now.length < was.length / 2 : !now.whole && now.length <= was.length)
+      if (!looksLikeAnswer(last) || less) return undefined
+      run.kept = now
+      return { sessionId: id, question: run.args ?? run.prompt ?? 'Research run', answer: last, cwd: typeof p.cwd === 'string' ? p.cwd : undefined, ...(run.addsTo ? { addsTo: run.addsTo } : {}), ...(run.minutes ? { minutes: run.minutes } : {}), ...(was ? { again: true as const } : {}) }
     }
     this.runs.set(id, run)
     return undefined
+  }
+}
+
+/** The notice, the filing and the memory note of a run wait for its finished report, or for the chat's end, and run once. */
+export class HalfReports {
+  private halves = new Map<string, Captured>()
+
+  /** True when they run now. created: this window saved the run first. */
+  ready(c: Captured, created: boolean): boolean {
+    const key = `${c.sessionId}\n${c.question}`
+    if (wholeReport(c.answer)) return this.halves.delete(key) || created
+    if (created) this.halves.set(key, c)
+    return false
+  }
+
+  /** The half reports an ended chat leaves. */
+  ended(sessionId: string): Captured[] {
+    const left = [...this.halves].filter(([, c]) => c.sessionId === sessionId)
+    for (const [key] of left) this.halves.delete(key)
+    return left.map(([, c]) => c)
   }
 }
 
@@ -124,7 +155,7 @@ export function captureSaved(c: Captured, d: CaptureDeps): ReturnType<typeof sav
   // en-CA prints the local day as YYYY-MM-DD
   const date = new Date(d.now ?? Date.now()).toLocaleDateString('en-CA')
   const project = c.cwd ? researchProject(c.cwd, d.projects, RESEARCH_ROOT) : undefined
-  const run = { question: c.question, answer: c.answer, chat: d.chat, sessionId: c.sessionId, project, date, at: d.now ?? Date.now(), minutes: c.minutes }
+  const run = { question: c.question, answer: c.answer, chat: d.chat, sessionId: c.sessionId, project, date, at: d.now ?? Date.now(), minutes: c.minutes, again: c.again }
   if (c.addsTo) {
     try { return addToResearch(d.root, c.addsTo, run, scrub) } catch {
       // Moved to another folder meanwhile: the bound ask has its new id. Trashed: keep it as a new report.

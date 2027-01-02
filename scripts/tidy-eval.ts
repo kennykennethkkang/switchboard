@@ -9,10 +9,11 @@
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
-import { quickAsk } from '../extension/src/hub/brain'
+import { quickAsk as quickAskFor } from '../extension/src/hub/brain'
 import { tidyMessage, tidyText } from '../extension/src/hub/tidy'
 import { SEED, readVocab, usesWord, type Vocab } from '../extension/src/hub/vocab'
 
+const quickAsk = quickAskFor({ kind: 'tidy' })
 const AUTO = /^(Switchboard to-do|Continue from|You are |Use the |In a single REPL|Bug reports|Implement |Review )|\(id [0-9a-f]{8}\)|Do prerequisites first|next merge goes through|<command-|system-reminder|ANSWER END|Answer with only/
 
 /** Kenneth's own typed prompts: interactive CLI turns from the last 60 days, minus Switchboard's generated ones. */

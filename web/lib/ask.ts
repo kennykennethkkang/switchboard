@@ -1,4 +1,9 @@
-import type { AskQuestion, Choice } from './hub-types'
+import type { AskQuestion, ChatProgress, Choice } from './hub-types'
+
+/** The plan an answer approves. A subagent's prompt can stand before it. */
+export const planShown = (p?: ChatProgress) => (p?.state === 'needs-you' && (!p.ask || p.ask.kind === 'select') ? p.planText : undefined)
+/** Too long to open by itself above the answers. */
+export const longPlan = (text: string) => text.length > 900 || text.split('\n').length > 18
 
 /** The ask card's answer: picks per question, others the typed Other per question (a key means its field is open).
  * Undefined until every question has a pick or Other text. The hub cleans and cuts the text before it is typed. */

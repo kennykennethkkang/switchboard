@@ -10,7 +10,7 @@ import { createHash } from 'crypto'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
-import type { AgentAccess, AgentStatus, WebApp, WebLogin } from './types'
+import type { AgentAccess, WebApp, WebLogin } from './types'
 import { runCli } from './cli-logins'
 
 export const PROFILES = path.join(os.homedir(), '.claude', 'switchboard', 'agent-profiles')

@@ -9,7 +9,7 @@ import { copyText } from '@/lib/copy'
 import { langOf, loadFile, loadFiles, noteForLines, quickOpen, searchCode, treeOf, type CodeList, type CodeOpts, type CodeSearch, type CodeText } from '@/lib/code-view'
 import { tokens, type SyntaxState } from '@/lib/syntax'
 import { isTypingTarget } from '@/lib/shortcuts'
-import { changeMarks, changeStarts, chatsFor, codeRoots, diffRows, fileLines, foldersOf, groupHits, hitRange, inView, keptTabs, lineNow, parseFind, rowOffsets, sizeText, treeRows, type Row } from '@/lib/files-page'
+import { changeMarks, changeStarts, chatsFor, codeRoots, diffRows, fileLines, foldersOf, groupHits, hitRange, inView, keptTabs, lineNow, parseFind, rowOffsets, sizeText, treeRows } from '@/lib/files-page'
 import { Seg } from './page-kit'
 import { tellRefusal } from './refused-note'
 import { saysItself } from '@/lib/said'
@@ -31,7 +31,7 @@ const nameOf = (path: string) => path.slice(path.lastIndexOf('/') + 1)
 /** Brings a box into view as it opens; notes above the page can push it under the bars. */
 const inSight = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'nearest' })
 const covered = () => !!document.querySelector('[aria-modal="true"], dialog[open]')
-const MARK: Record<string, string> = { modified: 'M', added: 'A', untracked: 'U', deleted: 'D', renamed: 'R', conflict: '!' }
+const MARK: Record<string, string> = { modified: 'Edited', added: 'New', untracked: 'New', deleted: 'Deleted', renamed: 'Renamed', conflict: 'Conflict' }
 
 const Lock = () => <svg className="fs-lock" viewBox="0 0 16 16" width="12" height="12" aria-label="secret" role="img"><path fill="currentColor" d="M5 7V5a3 3 0 0 1 6 0v2h.5A1.5 1.5 0 0 1 13 8.5v4a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 12.5v-4A1.5 1.5 0 0 1 4.5 7H5Zm1.5 0h3V5a1.5 1.5 0 0 0-3 0v2Z" /></svg>
 
@@ -216,7 +216,7 @@ export function FilesPage({ hub, send, problem, demo, onPhone, onChat, here }: F
   const fileRow = (path: string, key: string, label: ReactNode, depth = 0) => (
     <button key={key} type="button" data-row className="fs-row" style={{ paddingLeft: 10 + depth * 12 }} aria-current={jump?.path === path || undefined} title={path} onClick={() => show(path)}>
       {label}{secrets.has(path) && <Lock />}
-      {changes.has(path) && <i className="fs-mark" data-status={changes.get(path)} title={changes.get(path)}>{MARK[changes.get(path)!] ?? 'M'}</i>}
+      {changes.has(path) && <i className="fs-mark" data-status={changes.get(path)} title={changes.get(path)}>{MARK[changes.get(path)!] ?? 'Edited'}</i>}
     </button>
   )
 
@@ -227,7 +227,7 @@ export function FilesPage({ hub, send, problem, demo, onPhone, onChat, here }: F
     <div className="fs-page" data-pane={jump ? 'reader' : 'list'} ref={page}>
       <div className="fs-rail">
         <div className="fs-project">
-          <select aria-label="Project or worktree" value={rootPath} onChange={e => pickRoot(e.target.value)}>
+          <select aria-label="Project or separate copy" value={rootPath} onChange={e => pickRoot(e.target.value)}>
             {roots.map(r => <option key={r.path} value={r.path}>{r.group ? `\u00a0\u00a0${r.group} / ${r.name}` : r.name}</option>)}
           </select>
           <button type="button" className="hub-btn sm" aria-label="Read the files again" title="Read again" onClick={() => setAgain(a => a + 1)}>↻</button>

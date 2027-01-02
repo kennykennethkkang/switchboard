@@ -179,7 +179,7 @@ function baseDemo(): MemoryGraph {
     { id: 'rule:global', kind: 'rule', label: '~/.claude/CLAUDE.md', text: '# Working style\n\nYou are the lead of this chat.' },
     { id: 'wiki:switchboard-design.md', kind: 'wiki', label: 'switchboard-design', description: 'How the hub page is laid out', text: 'Dark canvas from [[raycast-notes]]. Keeps to [[switchboard-vision]].' },
     { id: 'raw:raycast-notes.md', kind: 'raw', label: 'raycast-notes', text: 'Clipped notes on the Raycast site: near-black canvas, hairline borders, one white button.' },
-    { id: 'm:recall', kind: 'memory', type: 'project', label: 'hub-recall', aliases: ['recall-tool'], origin: 'b', modified: '2026-11-01T10:00:00Z', description: 'Chats search memory before researching', text: 'hub_recall walks the graph from the best notes.' },
+    { id: 'm:recall', kind: 'memory', type: 'project', label: 'hub-recall', aliases: ['recall-tool'], origin: 'b', modified: new Date(Date.now() - 41 * 864e5).toISOString(), description: 'Chats search memory before researching', text: 'hub_recall walks the graph from the best notes.' },
     { id: 'm:askall', kind: 'memory', type: 'project', label: 'ask-for-everything', superseded: true, description: 'Every lookup was a paid hub_ask', text: 'Asked the brain for every lookup.' },
     { id: 'm:nograph', kind: 'memory', type: 'feedback', label: 'no-graph-view', description: 'Memory as a flat list only', text: 'A graph view is noise; list the notes.' },
   ]

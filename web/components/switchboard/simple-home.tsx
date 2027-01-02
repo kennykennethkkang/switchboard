@@ -105,10 +105,12 @@ export function AskBox({ hub, send, onProject, tidy }: { hub: HubState; send: (c
     send({ type: 'hub-new-chat', path: atNow.current, text: auto.mode === 'proactive' ? scheduleText(t) : t, remote: false, ...(ai !== 'claude' ? { ai } : {}), ...(loop ? { loop } : {}), smartLoop: { task, pick: auto.mode, why: auto.why } })
     setText('')
   }
+  // On a key and never on a press: a page that moves under the mouse selects the wrong text.
+  const show = (el: HTMLTextAreaElement) => requestAnimationFrame(() => { if (matchMedia('(pointer: fine)').matches) el.form?.scrollIntoView({ block: 'nearest' }) })
   return (
     <form className="sh-ask" onSubmit={e => { e.preventDefault(); start() }}>
       <label htmlFor="sh-ask">What should we work on?</label>
-      <textarea id="sh-ask" rows={3} value={text} readOnly={td.busy} onChange={e => setText(e.target.value)} placeholder="Describe the task in a sentence, like: the login page breaks on phones"
+      <textarea id="sh-ask" rows={3} value={text} readOnly={td.busy} onChange={e => { setText(e.target.value); show(e.currentTarget) }} placeholder="Describe the task in a sentence, like: the login page breaks on phones"
         onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void start() } }} />
       {td.line}
       {goal && (auto.mode !== 'turn' || auto.about) && <p role="status" className="sh-hint">Auto: <b>{MODES.find(([m]) => m === auto.mode)?.[1]}{loopText(pickOf(auto, goal))}</b>, {auto.why}. {auto.mode === 'turn' ? 'Write "run on autopilot" to start it.' : 'Write "turn mode" to get one answer instead.'}</p>}

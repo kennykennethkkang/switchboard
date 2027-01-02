@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { aiPath, autopilot, busiestTodo, upNext, pilotLanes, planFolder, stepLabel, canWaitFor, finishUp, inside, openCount, ordered, runIds, runLanded, runTargets, startable, holdOf, HELD, withHome, rowCues, todoChips } from './todo'
+import { aiPath, autopilot, busiestTodo, upNext, planFolder, stepLabel, canWaitFor, finishUp, inside, openCount, ordered, runIds, runLanded, runTargets, startable, holdOf, HELD, withHome, rowCues, todoChips } from './todo'
 import { demoHub } from './hub-demo'
 import type { ChatRow, TodoItem, TodoList } from './hub-types'
 
@@ -178,9 +178,6 @@ describe('autopilot', () => {
   })
   it('the running note says the next starts when this one is done', () => {
     assert.match(autopilot(list(), false, live).note, /starts by itself when this one is done/)
-  })
-  it('lanes skip projects with nothing in them', () => {
-    assert.deepEqual(pilotLanes({ '/a': list(), '/b': { todo: [] }, '/c': { todo: [{ id: 'y', text: 'k', at: 1, why: 'you' }] } }, true, live).map(l => l.folder), ['/a'])
   })
 })
 

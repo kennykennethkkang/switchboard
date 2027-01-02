@@ -6,6 +6,7 @@ import type { TaskTotals } from './progress'
 import { inProjects, liveChats, projectName } from './archive'
 import { busyLine } from './eta'
 import { chatShown, isBusy } from './chat-state'
+import { withoutLater } from '../../extension/src/hub/later'
 import { signedOut } from './notices'
 
 type Card = { chat: ChatRow; progress?: ChatProgress }
@@ -48,16 +49,19 @@ export function laneRow({ chat, progress: p }: Card): LaneRow {
 
 /**
  * The one count of needs you, working and done today: Now, the nav, the Agents header, the council panel and Plan all read it.
- * Needs you is a question, a finished chat waiting on Approve, a failed CI run, a stuck item, an ended loop with steps for you, a learn proposal or a research offer; done is approved today.
+ * Needs you is a question, a finished chat waiting on Approve, a failed CI run, a stuck item, an ended loop with steps for you, a learn proposal or a research offer, none of them put off; done is approved today.
  */
 export function hubCounts(hub: HubState, projects: string[] = [], now = Date.now()): { needs: number; working: number; done: number } {
   const all = liveChats(hub.chats, hub.archive ?? []).map(chat => ({ chat, progress: hub.progress.find(p => p.sessionId === chat.sessionId) }))
+  // A chat whose row is put off goes on working.
+  hub = withoutLater(hub, now)
+  const due = new Set(hub.progress.map(p => p.sessionId))
   const cards = all.filter(c => inProjects(c.chat, projects))
   const ci = hub.repo?.ci
   // A repo picked on Ship belongs to no chat, so it asks nothing here.
   const fails = ci?.conclusion === 'failure' && hub.repo && !isShipId(hub.repo.sessionId) ? picked([{ sessionId: hub.repo.sessionId }], all, projects).length : 0
   const { working, done } = nowLanes(cards, (hub.archive ?? []).filter(a => inProjects(a, projects)), now)
-  const needs = cards.filter(c => c.progress?.state === 'needs-you' || c.progress?.state === 'done').length
+  const needs = cards.filter(c => due.has(c.chat.sessionId) && (c.progress?.state === 'needs-you' || c.progress?.state === 'done')).length
   const loops = (hub.loopEnds ?? []).filter(e => !e.seen && e.you.length && inProjects({ cwd: e.cwd }, projects)).length
   return { needs: needs + fails + loops + picked(hub.stuck ?? [], all, projects).length + (hub.learnReady?.length ?? 0) + (hub.researchOffers?.length ?? 0) + signedOut(hub).length, working: working.length, done: done.length }
 }

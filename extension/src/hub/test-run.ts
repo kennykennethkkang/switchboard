@@ -1,7 +1,10 @@
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
+import { redact } from './redact'
 import { alive, runStatus, spawnRun } from './run-files'
+import { noteSent } from './sent'
+import type { SentTo } from './sent-kinds'
 export { tailOf } from './run-files'
 import type { TestLiveRun } from './types'
 
@@ -39,6 +42,16 @@ export function startRun(ask: RunAsk, env: Record<string, string> = {}, root = L
   const { cmd, args } = runArgs(ask, dir, files)
   fs.writeFileSync(path.join(dir, 'run.json'), JSON.stringify({ id, tool: ask.tool, project: ask.project, goal: ask.goal, labels: ask.options.map(o => o.label), at: now }))
   spawnRun(dir, dir, cmd, args, env)
+  return id
+}
+
+/** Starts a run he asked for, keys cut out, and notes it for each place its texts go. local: Local models only is on; a crowd's panel asks Claude either way. */
+export function sendRun(ask: RunAsk, local: boolean, env: Record<string, string> = {}, root = LIVE): string {
+  const cut = { ...ask, goal: redact(ask.goal), options: ask.options.map(o => ({ label: redact(o.label), text: redact(o.text) })) }, id = startRun(cut, env, root)
+  const text = [cut.goal, ...cut.options.map(o => `${o.label}:\n${o.text}`)].join('\n\n'), project = ask.project === '*' ? undefined : path.basename(ask.project)
+  const to: SentTo[] = ask.tool === 'crowd' ? ['claude'] : []
+  if (!local) to.push(ask.tool === 'crowd' ? 'jev' : 'router')
+  for (const t of to) noteSent({ kind: 'lab', to: t, project, text })
   return id
 }
 

@@ -12,7 +12,7 @@ import { editor, shortEditor } from '../editor'
 import { usageHistory } from './history'
 import { readSpend, setSpend } from './spend'
 import { applyPatch, codeModeOn, controlPatch, readControls } from './controls'
-import type { ChatRow, DeviceAsk, GitOp, JarvisReply, RepoView, SwitchboardControls, SwitchboardKey, WindowColor } from './types'
+import type { ChatRow, DeviceAsk, GitOp, JarvisReply, RepoView, SwitchboardControls, SwitchboardKey, TodoItem, WindowColor } from './types'
 import { SHADES, titleBar, titleBarColors, windowColors } from './colors'
 import { FLAGGED, PROFILES, cleanName, onlyKept, readProfiles, savedProfile, savedProfiles, syncIndefinite } from './tools'
 import { globalOff, readPrecedence, readSmart, setPrecedence, watchTools } from './smart-tools'
@@ -38,7 +38,7 @@ import { AIS, chatTerminal, closeChatTerminal } from './ais'
 import { readCodexAccount } from './codex-account'
 import { touch } from './idle'
 import { archiveRow, goneRow, readArchive, readChains, recordArchive, removeArchive, searchNotes } from './chains'
-import { clearNews, markNews, readNews } from './news'
+import { clearNews, markNews, putOff, readLater, readNews } from './news'
 import { clickedChat } from './notifier'
 import { PHONE_WHEN, quietSpan, stampWatching } from './tell'
 import { liveRuns, readLoopEnds, reviewItem, runsAtWork, updateLoopEnd } from './loop-ends'
@@ -53,7 +53,7 @@ import { ask, crossNote, mergeProjects, projectName, repoPlan, repoTop, type Rep
 import { RESEARCH_ROOT, dismissOffer, isResearch } from './research'
 import { listDrafts, pruneDrafts } from './research-drafts'
 import { LIBRARY, addResearchAsk, archiveResearch, cancelResearchAsk, deleteResearch, listResearch, locateResearch, markSeen } from './research-library'
-import { addFolder, beginOrganizeResearch, deleteFolder, FAILED_ORGANIZE, finishOrganizeResearch, moveResearch, organizePrompt, organizeResearch, parseOrganizeReply, researchState, renameFolder, setAutoResearch, undoOrganize } from './research-folders'
+import { addFolder, beginOrganizeResearch, deleteFolder, FAILED_ORGANIZE, finishOrganizeResearch, moveResearch, organizePrompt, organizeResearch, parseOrganizeReply, researchState, renameFolder, setAutoResearch, toOrganize, undoOrganize } from './research-folders'
 import { ADJUSTMENTS, applyStarts, readAdjust, runUndo, skipAction } from './adjustments'
 import { AWS_SESSION_MS, awsProfiles, browserEnv, cacheTimes, chromeChoice, OPEN_CHROME, openChromeScript, browserFor, dueHeadsUps, parseAwsConfig, readAwsConfig, readChrome, readPrefs, readSessions, trackSessions, validProfileName, writeOpenChrome, writeSessions } from './aws'
 import { execFile } from 'child_process'
@@ -78,18 +78,18 @@ import { keptSecret, newSecret, PANEL_SECRET } from './lan'
 import { forgetAccessNote, syncAccessNote } from './access-note'
 import { Posters, tickWork } from './posters'
 import { fieldsJson } from './state-json'
-import { deleteProfile, readLab, recordPick, saveLocalOnly, saveProfile, screenProjects } from './test-lab'
+import { deleteProfile, localOnly, readLab, recordPick, saveLocalOnly, saveProfile, screenProjects } from './test-lab'
 import { checkDeploys, deployCommand, readDeploys } from './deploy'
-import { readRuns, runMissing, startRun, stopRun } from './test-run'
+import { readRuns, runMissing, sendRun, stopRun } from './test-run'
 import { holdForLoad } from './load'
 import { kitHash, rulesState, syncRules, type SyncResult } from './rules'
-import { applyAgentBrowsers, NOTICE_KINDS, NOTICE_SPOTS, noticeSpot, type NoticeSpot } from './background'
+import { applyAgentBrowsers, NOTICE_KINDS, NOTICE_SPOTS, noticeSpot } from './background'
 import { CLI_APPS, mergeTenants, readTenants } from './cli-logins'
 import { LOGINS, pruneLinks, readLinks, readLogins, writeLogins } from './logins'
 import { CODEX_EFFORTS, CODEX_MODELS, setRoleCodex, setRoleModel } from './roles'
 import { installGuard } from './git-guard'
 import { keyEnv, keyStatus, keyStore, reconcileKeys } from './keys'
-import { autoMergeOn, chatProject, ghPath, git, gitOp, gitState, inWorktree, mainOf, mergeBusy, mergeOnEnd, FILTERS, OWN_GIT, readChanges, readRepo, realOf, repoKeys, repoReadKey, repoRoot, setAutoMerge, worktreeFolder } from './git'
+import { autoMergeOn, chatProject, ghPath, git, gitOp, gitState, inWorktree, mainOf, mergeBusy, mergeOnEnd, FILTERS, OWN_GIT, readChanges, readRepo, realOf, repoKeys, repoReadKey, repoRoot, setAutoMerge, worktreeFolder, worktreeSince } from './git'
 import { readShip, shipFolder } from './ship'
 import { idleChats, idleOffer } from './idle-chats'
 import { startedServer } from './reap'
@@ -102,7 +102,7 @@ import { draftCommit } from './commit-draft'
 import { jarvis } from './jarvis'
 import { installVoice, macVoice, voiceBox } from './voice'
 import { installKeeper, keepApp } from './keeper'
-import { acceptSuggestion, chatApproved, changeTodo, checkIdeas, checkTodo, cleanTodo, queueGo, START_GRACE_MS, dismissSuggestion, editTodo, finishItem, handAdd, handMove, handStart, loadLocalTodos, loadTodos, extraTodoFolders, replaceRemoteTodo, restoreTicked, runMessage, runOrder, projectOf, setPilot, setRunning, setTodoSync, setWhen, sortTodo, organizeTodo, putBack, undoOrganize as undoTodoOrganize, todoFolders, todoOpts } from './todo'
+import { acceptSuggestion, cameFrom, canAnswer, chatApproved, changeTodo, checkIdeas, checkTodo, cleanTodo, isLocalChat, queueGo, START_GRACE_MS, dismissSuggestion, editTodo, finishItem, handAdd, handMove, handStart, loadLocalTodos, loadTodos, extraTodoFolders, replaceRemoteTodo, restoreTicked, runMessage, runOrder, projectOf, setAnswer, setOnlyMe, setPilot, setRunning, setTodoSync, setWhen, unapproved, sortTodo, organizeTodo, putBack, undoOrganize as undoTodoOrganize, todoFolders, todoOpts } from './todo'
 import { dailyTrend, fillDraft, notifyIndefiniteDone, notifyAwsExpiry, notifyPaused, notifyStuck } from './notify'
 import { startAsked } from './smart-start'
 import { listSnapshots, restoreSnapshot } from './snapshots'
@@ -119,6 +119,8 @@ import { containerAccount } from './container-login'
 import { applyIdea } from './ideas'
 import { readIdeas, shownIdeas, writeIdeas } from './ideas-file'
 import { tidyMessage } from './tidy'
+import { allowed, answerSent, bindSent } from './sent'
+import { SENT_OFF, withSwitch } from './sent-kinds'
 import { learnWord } from './vocab'
 import { oldVersions } from './old-versions'
 import { devRows, holdForRuns, knownDev, needsWindow, NEW_CHAT_MS, postLocal, postWindow, readDev, readFocused, readOwnedStuck, readWindows, sendHome, serve, setAwake, writeFocused } from './dev'
@@ -431,7 +433,7 @@ export function startHub(context: vscode.ExtensionContext): void {
     const [plan, git, servers, notes, web] = await Promise.all([
       newestPlan(ws), gitState(ws), listServers(), newestNotes(stars.map(s => s.sessionId)), webDue ? webUrl() : hub.get().webUrl, refreshChats(),
     ])
-    hub.set({ plan, git, servers, rcServers: rcServers(), archive: readArchive(), news: readNews(), webUrl: web, phoneUrls: await phoneUrls(web) })
+    hub.set({ plan, git, servers, rcServers: rcServers(), archive: readArchive(), news: readNews(), later: readLater(), webUrl: web, phoneUrls: await phoneUrls(web) })
     keepAccessNote()
     await refreshDev(servers)
     hub.set({ starred: starredRows(stars, hub.get(), notes, readChains()), ideas: shownIdeas(hub.get().projects), loopEnds: readLoopEnds(), runs: liveRuns(hub.get().chats, savedProfile) })
@@ -766,7 +768,7 @@ async function refreshShip(): Promise<void> {
   hub.set({ ship: list.map(r => ({ ...r, trees: r.trees.map(t => (queued.has(realOf(t.id)) ? { ...t, queued: true } : t)) })) })
 }
 
-/** The watched chat's uncommitted changes, read again with each near refresh (onTick); an idle chat's (or repo's) at most once a minute. */
+/** The watched chat's changes, read again with each near refresh (onTick); an idle chat's (or repo's) at most once a minute. */
 async function refreshChanges(onTick = false): Promise<void> {
   const id = watched
   const chat = id ? hub.get().chats.find(c => c.sessionId === id) : undefined
@@ -787,13 +789,16 @@ async function refreshChanges(onTick = false): Promise<void> {
     problem = `Changes were not read: ${OWN_GIT}`
     return undefined
   }) : undefined
+  // The key holds the HEAD and branches of both the copy and its main checkout, so a moved base misses too.
   const key = root ? repoReadKey(root) : undefined
   const fileCache = changesByCwd.get(cwd)
-  let files = key && fileCache?.key === key ? fileCache.files : undefined
+  const hit = key && fileCache?.key === key ? fileCache : undefined
+  let files = hit?.files, since = hit?.since
   if (!files) {
     try {
-      files = await readChanges(cwd)
-      if (key) { changesByCwd.delete(cwd); changesByCwd.set(cwd, { key, files }); if (changesByCwd.size > 3) changesByCwd.delete([...changesByCwd.keys()][0]) }
+      since = repo?.worktree ? await worktreeSince(cwd).catch(() => undefined) : undefined
+      files = await readChanges(cwd, since?.base)
+      if (key) { changesByCwd.delete(cwd); changesByCwd.set(cwd, { key, files, since }); if (changesByCwd.size > 3) changesByCwd.delete([...changesByCwd.keys()][0]) }
     } catch (err) {
       problem = `Git could not read the changes: ${err instanceof Error ? err.message : String(err)}`
       files = []
@@ -807,10 +812,10 @@ async function refreshChanges(onTick = false): Promise<void> {
   // A commit made anywhere since the draft took its changes.
   if (root && repo && drafts.has(root) && !drafts.get(root)!.busy && draftHead.get(root) !== (repo.log[0]?.hash ?? '')) drafts.delete(root)
   const draft = root ? drafts.get(root) : undefined
-  hub.set({ changes: { sessionId: id, cwd, files, at: Date.now(), ...(problem ? { problem } : {}) }, repo: repo ? { ...repo, sessionId: id, ...keep, ...(draft ? { draft } : {}) } : null })
+  hub.set({ changes: { sessionId: id, cwd, files, at: Date.now(), ...(since ? { since } : {}), ...(problem ? { problem } : {}) }, repo: repo ? { ...repo, sessionId: id, ...keep, ...(draft ? { draft } : {}) } : null })
 }
 
-const changesByCwd = new Map<string, { key: string; files: Awaited<ReturnType<typeof readChanges>> }>()
+const changesByCwd = new Map<string, { key: string; files: Awaited<ReturnType<typeof readChanges>>; since: Awaited<ReturnType<typeof worktreeSince>> }>()
 
 // One git op per repo at a time.
 const gitBusy = new Set<string>()
@@ -930,7 +935,7 @@ async function goTodo(folder: string, now: string[], next: string[]): Promise<vo
   for (const id of first) {
     // Held back or taken off the queue while the one before it started.
     if (rows().find(t => t.id === id)?.when?.parked || !may({ now: [id], next: [] }).now.length) continue
-    const items = runOrder(rows(), [id]), sent = items.length ? await runInNewChat(folder, items, true) : true
+    const items = runOrder(rows(), [id]), look = unapproved(items, first), sent = look ? lookFirst(look) : items.length ? await runInNewChat(folder, items, true) : true
     // false: a chat took it meanwhile, by auto-run or another window.
     if (typeof sent === 'string') failed.push(`${items.at(-1)!.short ?? items.at(-1)!.text}: ${sent}`)
   }
@@ -938,8 +943,12 @@ async function goTodo(folder: string, now: string[], next: string[]): Promise<vo
 }
 
 const LISTED = 'that is on the list already'
+/** The last answer being saved: a start right after it waits, so the chat gets it. */
+let answering: Promise<unknown> = Promise.resolve()
+const lookFirst = (t: TodoItem) => `"${t.short ?? t.text}" has to run first and came from ${cameFrom(t)}. Look at it and approve it, then start this one`
 /** A to-do change, only for a project the panel lists; run starts a chat on the items or sends them to one. */
 async function todoCommand(m: Extract<WebviewToExtensionMessage, { type: `hub-todo-${string}` }>): Promise<boolean | string> {
+  if (m.type === 'hub-todo-run' || m.type === 'hub-todo-go') await answering
   const sent = ((m.type === 'hub-todo-run' && !m.to) || (m.type === 'hub-todo-go' && m.now.length > 0)) && await inHome(m.path, m)
   if (sent) return sent
   const list = hub.get().todos?.[m.path]
@@ -954,6 +963,13 @@ async function todoCommand(m: Extract<WebviewToExtensionMessage, { type: `hub-to
       let on = false
       await changeTodo(m.path, d => { on = d.todo.some(t => t.id === m.id); return editTodo(d, m.id, m.text, undefined, m.opts) })
       if (!on) return refuse('that item is no longer on the list')
+    }
+    else if (m.type === 'hub-todo-answer') {
+      let on = false
+      const saved = changeTodo(m.path, d => { on = canAnswer(d, m.id, m.q); return on ? setAnswer(d, m.id, m.q, m.a) : d })
+      answering = saved.catch(() => {})
+      await saved
+      if (!on) return refuse('that question is no longer open on the item')
     }
     else if (m.type === 'hub-todo-remove') await changeTodo(m.path, d => finishItem(d, m.id))
     else if (m.type === 'hub-todo-restore') await changeTodo(m.path, d => restoreTicked(d, m.id))
@@ -970,6 +986,7 @@ async function todoCommand(m: Extract<WebviewToExtensionMessage, { type: `hub-to
       if (why) return refuse(why)
     }
     else if (m.type === 'hub-todo-sync') await setTodoSync(m.path, m.on)
+    else if (m.type === 'hub-todo-only') await setOnlyMe(m.path, m.on)
     else if (m.type === 'hub-todo-pilot') await changeTodo(m.path, d => setPilot(d, m))
     else if (m.type === 'hub-todo-when') await changeTodo(m.path, d => setWhen(d, m.ids, m.when))
     else if (m.type === 'hub-todo-replace') {
@@ -979,6 +996,8 @@ async function todoCommand(m: Extract<WebviewToExtensionMessage, { type: `hub-to
     else {
       const items = runOrder(list.todo, m.ids)
       if (!items.length) return refuse('those to-do items are gone')
+      const first = unapproved(items, m.ids)
+      if (first) return refuse(lookFirst(first))
       const text = runMessage(items)
       if (m.to) {
         if (text.length > 4000) return refuse(`${items.length > 1 ? 'too many items' : 'that item is too long'} for one message; start it in a new chat`)
@@ -1066,6 +1085,7 @@ export function bindSwitches(globalState: vscode.Memento): () => void {
   const defaults = emptyHub().controls.switchboard
   readSwitches = () => ({ ...defaults, ...syncedSwitches.read(), hooks: hub.get().controls.switchboard.hooks })
   hub.limitSwitches = readSwitches
+  bindSent(readSwitches)
   hub.set({ controls: { ...hub.get().controls, switchboard: readSwitches() } })
   return () => applySwitches(readSwitches())
 }
@@ -1126,7 +1146,7 @@ async function setSwitchboard(key: SwitchboardKey, value: boolean | number | str
   }
   if (key === 'name') value = cleanName(value)
   const valid = key === 'mainAi' || key === 'nemotronModel' ? validAiSetting(key, value)
-    : key === 'idleMinutes' ? value === null || [5, 15, 30, 60].includes(value as number) : key === 'pauseAt' || key === 'pauseAtFiveHour' ? (value === null && key === 'pauseAt') || (typeof value === 'number' && Number.isInteger(value) && value >= 50 && value <= 100) : key === 'codexModel' ? value === null || (CODEX_MODELS as readonly unknown[]).includes(value) : key === 'codexEffort' ? value === null || (CODEX_EFFORTS as readonly unknown[]).includes(value) : key === 'notices' ? (NOTICE_KINDS as readonly unknown[]).includes(value) : key === 'noticeSpot' ? (NOTICE_SPOTS as readonly unknown[]).includes(value) : key === 'phoneWhen' ? (PHONE_WHEN as readonly unknown[]).includes(value) : key === 'quietHours' ? value === null || !!quietSpan(value) : key === 'claudeMode' || key === 'codexMode' ? value === 'bypass' || value === 'ask' || value === 'auto' : key === 'name' || typeof value === 'boolean'
+    : key === 'idleMinutes' ? value === null || [5, 15, 30, 60].includes(value as number) : key === 'pauseAt' || key === 'pauseAtFiveHour' ? (value === null && key === 'pauseAt') || (typeof value === 'number' && Number.isInteger(value) && value >= 50 && value <= 100) : key === 'codexModel' ? value === null || (CODEX_MODELS as readonly unknown[]).includes(value) : key === 'codexEffort' ? value === null || (CODEX_EFFORTS as readonly unknown[]).includes(value) : key === 'notices' ? (NOTICE_KINDS as readonly unknown[]).includes(value) : key === 'noticeSpot' ? (NOTICE_SPOTS as readonly unknown[]).includes(value) : key === 'phoneWhen' ? (PHONE_WHEN as readonly unknown[]).includes(value) : key === 'quietHours' ? value === null || !!quietSpan(value) : key === 'sentOff' ? typeof value === 'string' && /^[a-z,-]{0,400}$/.test(value) : key === 'claudeMode' || key === 'codexMode' ? value === 'bypass' || value === 'ask' || value === 'auto' : key === 'name' || typeof value === 'boolean'
   if (!valid) return `Switchboard cannot use that value for ${key}`
   if ((key === 'codexModel' || key === 'codexEffort' || key === 'mainAi' || key === 'nemotronModel' || key === 'quietHours') && value === null) value = undefined
   if (key === 'oneWindow') {
@@ -1358,7 +1378,7 @@ async function updateModels(force: boolean, folder?: string): Promise<void> {
   hub.set({ models: { ...was, busy: true } })
   try {
     const r = await watchModels(force)
-    let note = r.run ? undefined : r.seen ? 'No new model' : 'Could not reach Claude; tries again after the next Claude Code update'
+    let note = r.run ? undefined : !allowed('models') ? SENT_OFF : r.seen ? 'No new model' : 'Could not reach Claude; tries again after the next Claude Code update'
     if (r.run) {
       hub.set({ health: { busy: true, results: hub.get().health?.results ?? [] } })
       void checkHealth(healthDeps(hub.get())).then(results => hub.set({ health: { busy: false, at: Date.now(), results } })).catch(() => hub.set({ health: { busy: false, results: [] } }))
@@ -1515,7 +1535,7 @@ function dispatch(m: WebviewToExtensionMessage): HubReply {
       {
         const missing = runMissing(m.tool)
         if (missing) return refuse(missing)
-        const start = () => { startRun(m, keyEnv(keyStore(), process.env)); hub.set({ testRuns: readRuns() }) }
+        const start = () => { sendRun(m, localOnly(), keyEnv(keyStore(), process.env)); hub.set({ testRuns: readRuns() }) }
         try { if (!holdForLoad('Test run', () => { try { start() } catch (err) { log.warn('Held test run failed:', err) } })) start(); return true } catch (err) { return refuse((err as Error).message) }
       }
     case 'hub-test-stop':
@@ -1558,13 +1578,13 @@ function dispatch(m: WebviewToExtensionMessage): HubReply {
       hub.set(researchState(LIBRARY))
       void (async () => {
         try {
-          const state = researchState(LIBRARY), rows = state.research.filter(x => m.op === 'all' || !x.folder)
+          const state = researchState(LIBRARY), rows = toOrganize(state, m.op === 'all', isLocalChat)
           if (!rows.length) {
             finishOrganizeResearch(LIBRARY)
             hub.set(researchState(LIBRARY))
             return
           }
-          const raw = await quickAsk(organizePrompt(state, rows), 60_000)
+          const raw = await quickAsk({ kind: 'research' })(organizePrompt(state, rows), 60_000)
           const { assignments, created } = parseOrganizeReply(raw, rows, state.researchFolders.names)
           if (!Object.keys(assignments).length) {
             finishOrganizeResearch(LIBRARY, FAILED_ORGANIZE)
@@ -1626,6 +1646,12 @@ function dispatch(m: WebviewToExtensionMessage): HubReply {
       return writeSetting(m.key, m.value)
     case 'hub-switchboard':
       return setSwitchboard(m.key, m.value).then(reply)
+    case 'hub-sent-switch':
+      return setSwitchboard('sentOff', withSwitch(readSwitches().sentOff, m.kind, m.on)).then(reply)
+    case 'hub-sent-list':
+    case 'hub-sent-text':
+    case 'hub-sent-clear':
+      return answerSent(m).then(r => { posters.send({ type: 'hub-sent-result', reqId: m.reqId, ...r }); return true })
     case 'hub-advanced':
       return setAdvanced(m.path, m.on).then(reply)
     case 'hub-coder-view':
@@ -1638,6 +1664,12 @@ function dispatch(m: WebviewToExtensionMessage): HubReply {
       else clearNews(m.ids, m.upTo, m.back)
       hub.set({ news: readNews() })
       return true
+    case 'hub-news-later': {
+      const problem = putOff(hub.get(), m.id, m.until)
+      if (problem) return refuse(problem)
+      hub.set({ news: readNews(), later: readLater() })
+      return true
+    }
     case 'hub-loop-seen':
       updateLoopEnd({ id: m.id, seen: true })
       hub.set({ loopEnds: readLoopEnds() })
@@ -1692,12 +1724,12 @@ function dispatch(m: WebviewToExtensionMessage): HubReply {
       void checkIdeas(claudeUsage)
       return true
     case 'hub-tidy':
-      return tidyMessage(m.text, quickAsk, hub.get().projects.map(p => p.name)).then(r => { posters.send({ type: 'hub-tidy-result', reqId: m.reqId, ...r }); return true })
+      return tidyMessage(m.text, quickAsk({ kind: 'tidy' }), hub.get().projects.map(p => p.name)).then(r => { posters.send({ type: 'hub-tidy-result', reqId: m.reqId, ...r }); return true })
     case 'hub-vocab':
       learnWord(m.word, m.means)
       return true
     case 'hub-split':
-      return splitAsks(m.text, quickAsk).then(asks => { posters.send({ type: 'hub-split-result', reqId: m.reqId, asks }); return true })
+      return splitAsks(m.text, quickAsk({ kind: 'split', project: projectName(m.path) })).then(asks => { posters.send({ type: 'hub-split-result', reqId: m.reqId, asks }); return true })
     case 'hub-pick-tools': {
       if (m.path && !hub.get().projects.some(p => p.path === m.path)) return refuse(`${m.path} is not in the project list`)
       // The set no longer depends on the goal, so an empty one is fine.
@@ -1942,6 +1974,7 @@ function dispatch(m: WebviewToExtensionMessage): HubReply {
       return true
     case 'hub-todo-add':
     case 'hub-todo-edit':
+    case 'hub-todo-answer':
     case 'hub-todo-remove':
     case 'hub-todo-restore':
     case 'hub-todo-accept':
@@ -1949,6 +1982,7 @@ function dispatch(m: WebviewToExtensionMessage): HubReply {
     case 'hub-todo-move':
     case 'hub-todo-run':
     case 'hub-todo-sync':
+    case 'hub-todo-only':
     case 'hub-todo-pilot':
     case 'hub-todo-when':
     case 'hub-todo-sort':
@@ -2083,7 +2117,7 @@ export async function smartSwitch(payload: Record<string, unknown>): Promise<voi
   const terms = await Promise.all(rows.map(c => chatTerminal(c.pid, vscode.window.terminals)))
   if (terms.some(t => !t)) return
   const prompt = promptText(String(payload.prompt ?? ''))
-  const to = await routeProject(prompt, cwd, hub.get().projects, quickAsk)
+  const to = await routeProject(prompt, cwd, hub.get().projects, quickAsk({ kind: 'route', chat: id, project: projectName(cwd) }))
   if (!to) return
   // Close the wrong chat first so it stops working in the wrong folder. Another window can take the move and still
   // fail to start it, so the prompt goes on the clipboard first and is never lost.

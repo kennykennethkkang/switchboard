@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { chatGroups, clockHour, benchPrompt, modelsLine, blockHits, pauseEdit, pauseValue, gearRows, keywordHit, roleModels, sweepBadge, sweepTip, sweptNow } from './gear-rows'
+import { ROW_WORDS, rowHit, SETTING_NAMES, chatGroups, clockHour, benchPrompt, modelsLine, blockHits, pauseEdit, pauseValue, gearRows, keywordHit, roleModels, SENT_NAMES, sweepBadge, sweepTip, sweptNow } from './gear-rows'
 import type { Connection, Installed, SweepRecord } from './hub-types'
 import { demoHub } from './hub-demo'
 
@@ -140,6 +140,26 @@ test('settings blocks that are not rows are found by their words', () => {
   for (const q of ['loop', 'autopilot', 'goal', 'timer']) assert.deepEqual(labels(q), ['Loops and Autopilot'])
   assert.deepEqual(blockHits('zzz'), [])
   assert.deepEqual(blockHits(''), [])
+})
+
+test('a settings search finds a row by the plain word for it', () => {
+  const labels = (q: string) => SETTING_NAMES.filter(label => rowHit({ label, section: 'Chats' }, q))
+  for (const q of ['notification', 'notifications', 'alert', 'alerts', 'sound'])
+    for (const l of ['Notices on this computer', 'Notices on your phone', 'Quiet hours', 'Notify when a chat needs input']) assert.ok(labels(q).includes(l), `${q}: ${l}`)
+  assert.ok(rowHit({ label: 'Lead model', hint: 'The main chat.', section: 'Models' }, 'main chat'))
+  assert.deepEqual(labels('otification'), [])
+  // A renamed row takes its words along.
+  assert.deepEqual(Object.keys(ROW_WORDS).filter(l => !SETTING_NAMES.includes(l)), [])
+  const blocks = (q: string) => blockHits(q).map(b => b.label)
+  for (const q of ['dark', 'light', 'theme']) assert.deepEqual(blocks(q), ['Light and dark'])
+  assert.ok(blocks('cost').includes('Spend limits'))
+  for (const q of ['backup', 'back up']) assert.ok(blocks(q).includes('Sync'), q)
+})
+
+test('each kind Switchboard sends is found by its name and other words for it', () => {
+  const hit = (q: string) => SENT_NAMES.filter(k => keywordHit(k.words, q)).map(k => k.kind)
+  for (const k of SENT_NAMES) assert.ok(hit(k.label.toLowerCase()).includes(k.kind), k.kind)
+  assert.deepEqual([hit('phone notices'), hit('tidy'), hit('zzqx')], [['push'], ['tidy'], []])
 })
 
 test('pauseEdit: a new weekly % keeps the 5-hour one, sent along only when it would move', () => {

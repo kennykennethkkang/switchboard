@@ -57,6 +57,7 @@ export function ModelEffort({ ai, value, onChange, compact, usage, task, watch, 
         </>}
       {/* Auto never picks an advisor, so it shows in both modes; a model change drops one ranked below it. */}
       {ai === 'claude' && select('Advisor', advisors, advisors.some(([a]) => a === value.advisor) ? value.advisor : undefined, advisor => set({ advisor }))}
+      {compact && ai === 'claude' && <span style={hint}>Advisor lets Claude ask a stronger model for help.{!value.auto && ' Ultracode uses a team of agents for the first message.'}</span>}
     </div>
   )
 }

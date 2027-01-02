@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.21.341
+
+- Home: While you were away says what stopped and why, what finished and how many things need you. Got it clears it, with Undo
+- Home: a chat that asks to approve a plan shows the plan above the answers, and Send back takes a reason
+- Home: Start chat comes into view when you type in the box for a new chat
+- Plan: Smart start asks every question first, with a suggested answer. What you leave open the chat decides
+- Plan: Smart sort says what moved and why, a failed start gives its reason in the row, and the add box keeps its picks over a reload
+- Notifications: Later puts a row off, Ask again tells an open question once more after 10 minutes, and Cleared shows what you cleared. Ending a usage pause adds a line
+- Notes in the page have a card and a free place, so they cover no button
+- Ship and Chats: Review opens a chat's changed files full screen, with line numbers, colors, side by side, ticks for what you read, and notes that go out in one message
+- Ship: a separate copy shows all its work, committed or not. It said 0 files once the chat had committed
+- Chats on a phone: the message box stays at the foot and the question at the top
+- Chats: a link to History at the top
+- Settings, Privacy: every text Switchboard sent to an AI in the last 7 days, word for word, with a switch per kind. What looks like a key is cut out first
+- What a chat on a local model writes stays on this computer, its older ideas too
+- Security: git settings, hooks and links that a chat in a container can plant no longer run on this computer, and such a repo merges only when you press Merge
+- Security: on a shared repo, a to-do that someone else pushed waits for your OK. What was on your list before this version stays yours
+- Security: the phone app refuses pages from other sites
+- Ship: a merge no longer depends on your own git settings. With an outside diff tool set in git it could say Merged and lose the work, and apply.whitespace could change your text or refuse the merge
+- A worktree whose submodule has work of its own is kept after a merge. It was removed before. When only the submodule's commit changed, the result says so, since git does not bring that over
+- Tidy, Split, Summary, Jarvis, Discuss and research reports: wrong or half answers no longer go out as yours
+- Plain words in more places, such as Cloud routine, Save lessons and Separate copy. Settings search finds them
+- Keyboard focus stays in view, page shortcuts rest while a dialog is open, and Usage fits 200% zoom
+
 ## 0.21.340
 
 - Windows: merging a worktree keeps the line ends each file has. With Git's Windows defaults a script with Unix line ends came into main with Windows ones, and an undone merge left them that way

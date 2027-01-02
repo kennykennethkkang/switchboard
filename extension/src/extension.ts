@@ -24,6 +24,7 @@ import { researchState } from './hub/research-folders'
 import { ADJUSTMENTS, readAdjust } from './hub/adjustments'
 import { SliceUploads, chatLabel } from './hub/uploads'
 import { readGraph } from './hub/graph'
+import { readCleared } from './hub/news'
 import { readRuns } from './hub/runs'
 import { usageHistory } from './hub/history'
 import { buildFlowMap, flowChatDirs, flowLabels, flowRoots, withLimits } from './hub/flowmap'
@@ -391,6 +392,10 @@ function wirePanel(panel: VisualizerPanel): void {
         void readRuns(sessionId, role).then(runs => panel.postMessage({ type: 'runs', id, runs }), err => panel.postMessage({ type: 'runs', id, problem: (err as Error).message }))
         break
       }
+
+      case 'cleared-get':
+        panel.postMessage({ type: 'cleared', id: message.id, cleared: readCleared() })
+        break
 
       case 'usage-get': {
         const { id } = message

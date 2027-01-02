@@ -70,6 +70,15 @@ describe('probeMemory', () => {
     fs.rmSync(home, { recursive: true, force: true })
   })
 
+  it('cuts keys out of the notes Jev gets', async () => {
+    const home = setup(), key = `AIza${'b2'.repeat(18)}`
+    fs.appendFileSync(path.join(home, '.claude', 'projects', A, 'memory', 'tabs-open.md'), `The key is ${key}.\n`)
+    let got = ''
+    await probeMemory(emptyHub(), async (_preset, input) => { got = fs.readFileSync(input, 'utf8'); return '' }, home)
+    assert.ok(got.includes('The key is [removed].') && !got.includes(key), got)
+    fs.rmSync(home, { recursive: true, force: true })
+  })
+
   it('keeps one verdict per pair when notes share the same text', async () => {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), 'probe-'))
     const d = path.join(home, '.claude', 'projects', A, 'memory')

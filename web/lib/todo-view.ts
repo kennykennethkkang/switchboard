@@ -50,7 +50,7 @@ export const shortSha = (s: Shipped) => (/^[0-9a-f]{7,40}$/i.test(s.sha) ? s.sha
 /** inbox: a suggestion; ready: auto-start would run it; running: in a live chat; waiting: see waitOf; done: finished. */
 export type Status = 'inbox' | 'ready' | 'running' | 'waiting' | 'done'
 /** Why an item waits: its own hold, or after the first open prerequisite that is itself held. until: the date, for 'date'. */
-export type Wait = { why: Held | 'after'; on?: TodoItem; until?: number }
+export type Wait = { why: Held | 'after'; fromOrigin?: TodoItem['fromOrigin']; /** Its repo is not on GitHub, so nobody can say who can push there. */ noCheck?: true; on?: TodoItem; until?: number }
 
 /**
  * The open item's wait, none when it is ready or running. list gives the prerequisites (items with before = this id);
@@ -59,7 +59,7 @@ export type Wait = { why: Held | 'after'; on?: TodoItem; until?: number }
 export function waitOf(t: TodoItem, live: (chat?: string) => boolean, now: number, list?: TodoList): Wait | undefined {
   if (live(t.chat)) return undefined
   const own = holdOf(t, now, list?.todo)
-  if (own) return { why: own, ...(own === 'date' ? { until: t.notBefore } : own === 'after' ? { on: waitsFor(t, list?.todo ?? []) } : {}) }
+  if (own) return { why: own, ...(t.fromOrigin ? { fromOrigin: t.fromOrigin, ...(list?.sync?.only === false ? { noCheck: true } : {}) } : {}), ...(own === 'date' ? { until: t.notBefore } : own === 'after' ? { on: waitsFor(t, list?.todo ?? []) } : {}) }
   const seen = new Set([t.id])
   const behind = (x: TodoItem): TodoItem | undefined => {
     for (const p of list?.todo.filter(y => y.before === x.id && !seen.has(y.id)) ?? []) {

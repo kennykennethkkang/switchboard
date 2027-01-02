@@ -22,11 +22,11 @@ export type RunLoop = { at: number; by: 'qa' | 'lead'; text: string }
 export type RunTokens = { input: number; output: number; cacheRead: number; cacheWrite: number }
 /** An Agent call the run made: the role it went to and the brief. */
 export type RunDispatch = { at: number; role: string; title?: string; brief: string }
-/** file: the transcript, for VS Code to open. calls: the newest 200, oldest first; callCount: all of them. */
+/** unpriced: a model in it has no list price, so costUsd leaves it out. file: the transcript, for VS Code to open. calls: the newest 200, oldest first; callCount: all of them. */
 export type RunDetail = {
   id: string; role: string; title?: string; model?: string; startedAt: number; endedAt: number; finished: boolean
   brief: string; report?: RunReport; reportText?: string; files: RunFile[]; calls: RunCall[]; callCount: number
-  loops: RunLoop[]; tokens: RunTokens; costUsd?: number; file: string; dispatches?: RunDispatch[]
+  loops: RunLoop[]; tokens: RunTokens; costUsd?: number; unpriced?: true; file: string; dispatches?: RunDispatch[]
 }
 type Meta = { agentType?: unknown; description?: unknown; model?: unknown; finished?: unknown }
 
@@ -191,13 +191,14 @@ function summary(a: Acc, meta: Meta, id: string, file: string, root?: string): R
   const { model, last } = a
   const base = root ?? commonDir([...a.cwds])
   const tokens: RunTokens = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
-  let cost = 0, priced = false
+  let cost = 0, priced = false, unpriced = false
   for (const { u, model: m } of a.usage.values()) {
     const n = (k: string) => (typeof u[k] === 'number' ? u[k] as number : 0)
     const x = { input: n('input_tokens'), output: n('output_tokens'), cacheRead: n('cache_read_input_tokens'), cacheWrite: n('cache_creation_input_tokens') }
     tokens.input += x.input; tokens.output += x.output; tokens.cacheRead += x.cacheRead; tokens.cacheWrite += x.cacheWrite
     const usd = costOf(m || model || '', { ...x, thinking: 0 })
     if (usd !== undefined) { priced = true; cost += usd }
+    else if (Object.values(x).some(Boolean)) unpriced = true
   }
   return {
     id, role: typeof meta.agentType === 'string' ? meta.agentType : '',
@@ -206,7 +207,7 @@ function summary(a: Acc, meta: Meta, id: string, file: string, root?: string): R
     startedAt: a.start, endedAt: a.end, finished: meta.finished === true,
     brief: clean(a.brief, BRIEF_MAX),
     ...(last ? { report: parseReport(redact(last)), reportText: clean(last, REPORT_MAX) } : {}),
-    files: [...a.files.values()].map(f => ({ ...f, path: relTo(base, f.path) })), calls: [...a.calls], callCount: a.callCount, loops: [...a.loops], tokens, ...(priced ? { costUsd: cost } : {}), file,
+    files: [...a.files.values()].map(f => ({ ...f, path: relTo(base, f.path) })), calls: [...a.calls], callCount: a.callCount, loops: [...a.loops], tokens, ...(priced ? { costUsd: cost } : {}), ...(unpriced ? { unpriced } : {}), file,
     ...(a.dispatches.length ? { dispatches: [...a.dispatches] } : {}),
   }
 }

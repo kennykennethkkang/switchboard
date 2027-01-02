@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { useFlash } from '@/hooks/use-flash'
 import { teamOf } from '@/lib/orbit-views'
 import { sayLeft, type Left } from '@/lib/eta'
-import { clockDur, count, loadRuns, roleLeft, runState, statusTone, type RunDetail } from '@/lib/runs'
+import { clockDur, costText, count, loadRuns, roleLeft, runState, statusTone, type RunDetail } from '@/lib/runs'
 import { storyOf } from '@/lib/run-story'
 import { demoRunDetails } from '@/lib/hub-demo'
 import { onScreen, vscodeBridge } from '@/lib/vscode-bridge'
@@ -67,7 +67,7 @@ function Details({ run }: { run: RunDetail }) {
   const [all, setAll] = useState(false)
   const input = run.tokens.input + run.tokens.cacheRead + run.tokens.cacheWrite
   const calls = [...run.calls].reverse(), shown = all ? calls : calls.slice(0, CALLS_SHOWN)
-  const bits = [input > 0 && `${count(input)} tokens read`, run.tokens.output > 0 && `${count(run.tokens.output)} written`, run.costUsd !== undefined && `about $${run.costUsd.toFixed(2)}`].filter(Boolean)
+  const bits = [input > 0 && `${count(input)} tokens read`, run.tokens.output > 0 && `${count(run.tokens.output)} written`, costText(run)].filter(Boolean)
   if (!bits.length && !calls.length) return null
   return (
     <details className="ovs-fold">

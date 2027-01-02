@@ -219,7 +219,7 @@ async function discuss(msg) {
   if (typeof a.question !== 'string' || !a.question.trim()) return reply(msg.id, 'Not asked: give a question.', true)
   const win = findWindow()
   if (!win) return reply(msg.id, 'Switchboard is not running here, so the other AI cannot be reached.', true)
-  const body = { question: a.question, cwd: cwdOf(), from: SELF, with: a.with, rounds: a.rounds, context: a.context }
+  const body = { question: a.question, cwd: cwdOf(), from: SELF, session: sessionId(msg) || undefined, with: a.with, rounds: a.rounds, context: a.context }
   const r = await fetch(hubUrl(win, '/discuss'), { method: 'POST', body: JSON.stringify(body), signal: AbortSignal.timeout(27 * 60_000) })
   const text = await r.text()
   if (!r.ok) return reply(msg.id, `Not discussed: ${text || `status ${r.status}`}`, true)

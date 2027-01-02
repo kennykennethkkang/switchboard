@@ -4,6 +4,7 @@ import type { ChatRow, DroppedPrompt } from '@/lib/hub-types'
 import type { HubCommand } from '@/lib/vscode-bridge'
 import { boxNote, dropOf, newestDrop, effortCommand, EFFORTS, OPTS_KEY, readOpts, sendFailure, sendKeywords, withKeywords, writeOpts, type ChatOpts, type Effort, type Keywords } from '@/lib/message-box'
 import { MAX_MESSAGE as MAX, withAttached, type Upload } from '@/lib/attach'
+import { WAITS } from '@/lib/dock'
 import { saysItself } from '@/lib/said'
 import { readStore, writeStore } from '@/lib/store'
 import { AttachButton, AttachChips, dropStyle, useAttach, type Attached } from './attach'
@@ -15,12 +16,13 @@ import { loopText, namedPick } from '@/lib/loop'
 import { MODES } from './chat-loop'
 import { chatAi } from '@/lib/main-ai'
 import { isLocal } from '@/lib/nemotron'
+import './dock.css'
 
 const OFF: Keywords = { ultrathink: false, ultracode: false }
 // Both only append the word to this one send; withKeywords in lib/message-box.
 const KW = {
   ultrathink: { label: 'Ultrathink', hint: 'Adds ultrathink to this message, so Claude thinks longer before answering' },
-  ultracode: { label: 'Ultracode', hint: 'Adds ultracode to this message, so Claude runs it as a multi-agent workflow' },
+  ultracode: { label: 'Ultracode', hint: 'Claude uses a team of agents for this message' },
 } as const
 
 /** The chat's own effort and sticky Ultracode, on the message row. */
@@ -38,7 +40,7 @@ function ChatPicks({ opts, onEffort, onUltracode }: { opts: ChatOpts; onEffort: 
       <button type="button" role="switch" className="hub-switch" aria-checked={!!opts.ultracode} aria-describedby="cp-uc-hint" onClick={() => onUltracode(!opts.ultracode)}>
         <span aria-hidden />Ultracode
       </button>
-      <span id="cp-uc-hint" className="sr-only">Adds ultracode to every message in this chat until turned off</span>
+      <span id="cp-uc-hint" className="cp-hint">Claude uses a team of agents for every message.</span>
     </span>
   )
 }
@@ -72,8 +74,8 @@ function ToolsPop({ kw, setKw, codex, children }: { kw: Keywords; setKw: (k: Key
 }
 
 /** Types a message into the shown chat as if typed there. Keyed by chat, so each chat keeps its own unsent text. */
-/** tools: the chat's Tools popover body, from ChatPicture. */
-export function MessageBox({ chat, dropped, send, upload, problem, tools, tidy }: { chat: ChatRow; dropped?: DroppedPrompt[]; send: (c: HubCommand) => void; upload: Upload; problem: { text: string; at: number; for?: HubCommand } | null; tools?: ReactNode; tidy?: Tidy }) {
+/** tools: the chat's Tools popover body, from ChatPicture. dock: on a phone, one line until pressed, with these words (lib/dock.ts). */
+export function MessageBox({ chat, dropped, send, upload, problem, tools, tidy, dock }: { chat: ChatRow; dock?: { line: string; more?: string }; dropped?: DroppedPrompt[]; send: (c: HubCommand) => void; upload: Upload; problem: { text: string; at: number; for?: HubCommand } | null; tools?: ReactNode; tidy?: Tidy }) {
   // Saved as typed, so a refresh, switch or reload keeps it; dropped on send, put back from memory if it fails.
   const [text, setText, clearText, restoredDraft] = useDraft(`msg:${chat.sessionId}`)
   const [kept, setKept] = useState(false)
@@ -127,6 +129,15 @@ export function MessageBox({ chat, dropped, send, upload, problem, tools, tidy }
   const active = chat.budget?.autopilot ? 'autopilot' : chat.checkBack ? 'timer' : undefined
   const named = namedPick(text, active)
   const loopNote = named && (named.stop ? 'Also stops Autopilot once its item is finished' : `Also ${active === named.mode ? 'sets' : 'switches'} this chat to ${MODES.find(([m]) => m === named.mode)?.[1]}${loopText(named)}`)
+  const [open, setOpen] = useState(false), form = useRef<HTMLFormElement>(null), docked = !!dock
+  useEffect(() => {
+    if (!docked || !open) return
+    // pointerup, not pointerdown: a scroll to reread the question keeps the box open.
+    const out = (e: Event) => { if (!e.composedPath().includes(form.current!)) setOpen(false) }
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && !form.current?.querySelector('#cp-pop')) setOpen(false) }
+    document.addEventListener('pointerup', out); document.addEventListener('focusin', out); document.addEventListener('keydown', esc)
+    return () => { document.removeEventListener('pointerup', out); document.removeEventListener('focusin', out); document.removeEventListener('keydown', esc) }
+  }, [docked, open])
   const go = async () => {
     if (!msg || note || files.busy || over > 0 || td.busy) return
     const tidied = await td.final(text)
@@ -140,10 +151,13 @@ export function MessageBox({ chat, dropped, send, upload, problem, tools, tidy }
     setKept(false)
     setKw(OFF)
     files.clear()
+    setOpen(false)
   }
   const hint = over > 0 ? `${over} characters over the ${MAX} limit with the file paths` : files.busy ? 'Uploading, Send waits for it' : undefined
   return (
-    <form onSubmit={e => { e.preventDefault(); go() }} {...(note ? {} : files.drop)} className="cp-msg" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 8, padding: '0 20px 16px', ...dropStyle(files.over) }}>
+    <form ref={form} onSubmit={e => { e.preventDefault(); go() }} {...(note ? {} : files.drop)} {...(dock
+      ? { className: 'cdk', 'aria-label': 'Message this chat', 'data-open': open || undefined, 'data-told': !!(failed || turnedDown || effortErr || sent || effortSent) || undefined, style: dropStyle(files.over) }
+      : { className: 'cp-msg', style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 8, padding: '0 20px 16px', ...dropStyle(files.over) } })}>
       <label htmlFor="say" className="sr-only">Message this chat</label>
       {note
         ? <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
@@ -151,23 +165,24 @@ export function MessageBox({ chat, dropped, send, upload, problem, tools, tidy }
             <ToolsPop kw={kw} setKw={setKw} codex>{tools}</ToolsPop>
           </div>
         : <>
-            <textarea id="say" aria-label={`Message to ${chatAi(chat)}`} rows={2} maxLength={MAX} value={text} readOnly={td.busy} onChange={e => setText(e.target.value)} onPaste={files.onPaste} placeholder={`Message this chat. Sent to ${chatAi(chat)} as if you typed it`}
+            <textarea id="say" aria-label={`Message to ${chatAi(chat)}${dock?.more ? `. ${dock.line}` : ''}`} rows={dock ? 1 : 2} maxLength={MAX} value={text} readOnly={td.busy} onChange={e => { setText(e.target.value); setOpen(true) }} onFocus={() => setOpen(true)} onClick={() => setOpen(true)} onPaste={files.onPaste}
+              placeholder={dock && (!open || dock.more) ? dock.line : `Message this chat. Sent to ${chatAi(chat)} as if you typed it`}
               onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); go() } }}
               className="cp-say" />
             <AttachChips items={files.items} onRemove={files.remove} />
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 10px', alignItems: 'center' }}>
-              <span role="status" className="hub-say-hint" title={td.say} style={{ minWidth: 0, flex: td.act ? '0 1 auto' : '1 1 150px', fontSize: 13, color: failed || turnedDown || effortErr || over > 0 ? 'var(--hub-red)' : 'var(--hub-ash)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: loopNote || turnedDown ? 'normal' : 'nowrap' }}>
+            <div className={dock && 'cdk-row'} style={dock ? undefined : { display: 'flex', flexWrap: 'wrap', gap: '6px 10px', alignItems: 'center' }}>
+              <span role="status" className="hub-say-hint" title={td.say} style={{ minWidth: 0, flex: td.act ? '0 1 auto' : '1 1 150px', fontSize: 13, color: failed || turnedDown || effortErr || over > 0 ? 'var(--hub-red)' : 'var(--hub-ash)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: loopNote || turnedDown || dock?.more ? 'normal' : 'nowrap' }}>
                 {(failed ? (kept ? `Not sent, your text is kept: ${failed}` : failed) : undefined) ?? (turnedDown ? `Not sent: ${turnedDown}` : undefined) ?? (effortErr ? `Effort not changed: ${effortErr}` : undefined) ?? hint ?? loopNote ?? td.say
                   ?? (effortNewest ? `Queued ${effortSent.cmd.text}, also the default for new chats` : undefined)
-                  ?? (restoredDraft ? 'Draft restored' : undefined) ?? (sent ? `${codex ? 'Typed into its terminal' : 'Queued, picked up within seconds'}: ${sent.text}` : touch ? '' : 'Shift+Enter for a new line')}
+                  ?? (restoredDraft && !dock?.more ? 'Draft restored' : undefined) ?? (sent ? `${codex ? 'Typed into its terminal' : dock?.line === WAITS ? 'Queued until you answer' : 'Queued, picked up within seconds'}: ${sent.text}` : dock?.more ?? (touch ? '' : 'Shift+Enter for a new line'))}
               </span>
               {td.say && !failed && !effortErr && !hint && !loopNote && td.act}
               {!codex && <ChatPicks opts={opts} onEffort={pickEffort} onUltracode={on => keep({ effort: opts.effort, ultracode: on })} />}
               {/* one group, so on a narrow box the buttons drop below the hint together */}
-              <span style={{ display: 'flex', gap: 10, alignItems: 'center', marginLeft: 'auto' }}>
+              <span className="cdk-acts" style={{ display: 'flex', gap: 10, alignItems: 'center', marginLeft: 'auto' }}>
                 <ToolsPop kw={kw} setKw={setKw} codex={codex}>{tools}</ToolsPop>
                 <AttachButton onFiles={files.add} />
-                <button type="submit" className="hub-btn primary" disabled={!msg || files.busy || over > 0 || td.busy}>{td.busy ? 'Tidying…' : 'Send ⏎'}</button>
+                <button type="submit" className="hub-btn primary" disabled={!msg || files.busy || over > 0 || td.busy}>{td.busy ? 'Tidying…' : dock ? 'Send' : 'Send ⏎'}</button>
               </span>
             </div>
             {td.ask}

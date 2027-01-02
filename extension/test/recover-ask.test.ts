@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { recoverAsk, screenAsk, stillShown } from '../src/hub/recover-ask'
+import { codexPlan, openPlan, recoverAsk, screenAsk, stillShown } from '../src/hub/recover-ask'
 
 const row = (type: string, content: unknown, extra: Record<string, unknown> = {}) => JSON.stringify({ type, message: { content }, ...extra })
 const tool = (name: string, id: string, input: unknown) => ({ type: 'tool_use', id, name, input })
@@ -60,6 +60,22 @@ test('waiting permission recovery uses the latest unanswered tool call', () => {
 test('leaves ExitPlanMode to the screen, whose choices change with the mode', () => {
   const tail = transcript(row('assistant', [tool('ExitPlanMode', 'plan1', {})]))
   assert.equal(recoverAsk(tail), undefined)
+})
+
+test('openPlan reads the plan of the ExitPlanMode call still open', () => {
+  const call = row('assistant', [tool('ExitPlanMode', 'plan1', { plan: '# Do it' })])
+  assert.equal(openPlan(call), '# Do it')
+  assert.equal(openPlan(transcript(call, row('user', [result('plan1')]))), undefined)
+  assert.equal(openPlan(transcript(call, row('user', [result('plan1')]), row('assistant', [tool('Bash', 'b1', {})]))), undefined)
+  assert.equal(openPlan(row('assistant', [tool('ExitPlanMode', 'plan1', {})])), undefined)
+})
+
+// Recorded from codex-cli 0.180 in plan mode: the Stop hook has no word of the plan, the rollout has it as an item.
+test('codexPlan reads the plan item of the turn that ended', () => {
+  const item = (turn_id: string, text: string) => JSON.stringify({ type: 'event_msg', payload: { type: 'item_completed', turn_id, item: { type: 'Plan', id: 'x', text } } })
+  const tail = transcript('{"cut line', item('t1', '# Old\n'), item('t2', '# First\n'), item('t2', '# Add a button\n'), JSON.stringify({ type: 'event_msg', payload: null }))
+  assert.equal(codexPlan(tail, 't2'), '# Add a button\n')
+  assert.equal(codexPlan(tail, 't3'), undefined)
 })
 
 test('screenAsk reads a numbered select dialog and ignores numbered prose', () => {

@@ -10,13 +10,14 @@ import * as path from 'path'
 import { cliPath } from './ais'
 import { excludeSwitchboard, excludeWorktrees } from './advanced'
 import { cleanInvisible } from './clean-text'
+import { boxRan, boxWrites, gitDirs, gitProblem, ONLINE } from './git-dir'
 import { hold } from './idle'
 import { AUTOPILOT_DIR } from './indefinite'
 import { FILES_MAX, insideCwd, parseChanges, parseGitStatus, safeFile, UNTRACKED_BYTES } from './local'
 import { cliCall } from './windows'
 import { dropPending, leftovers, pendingAt } from './progress'
 import { toLf } from './sync-core'
-import type { ChangedFile, GitOp, GitState, LaneCommit, RepoFile, RepoView } from './types'
+import type { ChangedFile, Changes, GitOp, GitState, LaneCommit, RepoFile, RepoView } from './types'
 import { replaceFile, withLock } from '../fs-utils'
 
 const QUICK = 15_000
@@ -32,7 +33,7 @@ const ENV = gitEnv(process.env)
 const LIT = '--literal-pathspecs'
 const FORCE = /^(--force(-with-lease|-if-includes)?(=.*)?|-[a-zA-Z]*f[a-zA-Z]*|\+.*)$/
 
-type Ran = { ok: boolean; out: string; err: string; timedOut?: boolean }
+type Ran = { ok: boolean; out: string; err: string; timedOut?: boolean; /** gitProblem: git did not run. */ refused?: true }
 type Runner = typeof execFile
 let runner: Runner = execFile
 export const setGitRunner = (next?: Runner) => { runner = next ?? execFile }
@@ -43,6 +44,9 @@ type Status = { branch?: string; upstream?: string; ahead: number; behind: numbe
 
 /** input: written to stdin (hash-object --stdin, mktree). */
 function exec(file: string, args: string[], timeoutMs: number, cwd?: string, input?: string | Buffer, env = ENV): Promise<Ran> {
+  // gh runs git in its folder.
+  const bad = cwd && gitProblem(cwd)
+  if (bad) return Promise.resolve({ ok: false, out: '', err: bad, refused: true })
   const call = cliCall(file, args)
   return new Promise(resolve => {
     const c = runner(call.cmd, call.args, { windowsVerbatimArguments: call.windowsVerbatimArguments, cwd, timeout: timeoutMs, maxBuffer: 8 << 20, windowsHide: true, env }, (err, out, e) =>
@@ -57,7 +61,10 @@ const todoLease = (args: string[]) => args.filter(a => FORCE.test(a)).every(a =>
   && args.filter(a => !a.startsWith('-')).join(' ') === 'push origin refs/switchboard/todo:refs/switchboard/todo'
 
 export function git(root: string, args: string[], timeoutMs = QUICK, input?: string | Buffer): Promise<Ran> {
+  const bad = gitProblem(root)
+  if (bad) return Promise.resolve({ ok: false, out: '', err: bad, refused: true })
   if (verb(args)[0] === 'push' && args.some(a => FORCE.test(a)) && !todoLease(args)) return Promise.resolve({ ok: false, out: '', err: 'Switchboard never force pushes' })
+  if (opens(args) && boxRan(root)) return boxedGit(root, args, timeoutMs, input)
   return opens(args) ? exec('git', ['-C', root, ...args], timeoutMs, undefined, input) : exec('git', ['-C', root, ...SAFE, ...args], timeoutMs, undefined, input, SAFE_ENV)
 }
 
@@ -75,6 +82,46 @@ const opens = (args: string[]) => { const [v, next] = verb(args); return OPENS.h
 const SAFE = ['-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=/dev/null']
 // No protocol: git fetches an object a partial clone lacks through a command the repo can name.
 const SAFE_ENV = { ...ENV, GIT_ALLOW_PROTOCOL: 'none' }
+/** git's own calls outside git(): no hook and no watcher where a container chat ran. */
+const boxSafe = (root: string) => boxRan(root) ? SAFE : []
+
+// These look inside a folder that counts as a repo of its own, which a container chat can make of any.
+const LOOKS_INSIDE = new Set(['stash', 'switch', 'pull', 'add', 'rm', 'restore'])
+/** Why one of those must not run: such a folder of the index, or of a commit the command names, is one git may not run in. only: just these paths. */
+async function insideProblem(root: string, commits: string[] = [], only?: string[]): Promise<string | undefined> {
+  const lists = await Promise.all([['ls-files', '-s', '-z'], ...commits.map(c => ['ls-tree', '-r', '-z', '--full-tree', c])].map(a => gitBuf(['-C', root, ...a])))
+  const links = new Set(lists.flatMap(l => l.out.toString().split('\0')).filter(l => l.startsWith('160000 ')).map(l => l.slice(l.indexOf('\t') + 1)))
+  for (const l of links) {
+    const dir = path.join(root, l)
+    if ((only && !only.some(p => p === '.' || l === p || l.startsWith(p.replace(/\/$/, '') + '/'))) || !fs.lstatSync(path.join(dir, '.git'), { throwIfNoEntry: false })) continue
+    if (gitProblem(dir)) return `The folder ${l} counts as a repo of its own, and a chat in a container may have changed its .git, so nothing was done. Look at ${path.join(dir, '.git')}: put it back, or delete it if you do not know it, then try again`
+    const deeper = await insideProblem(dir)
+    if (deeper) return deeper
+  }
+  return undefined
+}
+
+/** The repo's hooks folder, when a container chat can write it: one named by core.hooksPath among the files, as husky does. */
+async function looseHooks(root: string): Promise<string | undefined> {
+  if (!boxRan(root)) return undefined
+  const named = (await exec('git', ['-C', root, 'config', '--type=path', '--get', 'core.hooksPath'], QUICK)).out.trim(), dir = path.resolve(root, named)
+  return named && dir !== path.join(gitDirs(root).common, 'hooks') && (dir.startsWith(root + path.sep) || boxWrites(dir)) ? dir : undefined
+}
+
+/** git where a container chat ran: none of the files it can write makes git run a program. */
+async function boxedGit(root: string, args: string[], timeoutMs: number, input?: string | Buffer): Promise<Ran> {
+  const [v, ...rest] = verb(args), pop = v === 'stash' && rest[0] === 'pop', cut = rest.indexOf('--')
+  if (LOOKS_INSIDE.has(v)) {
+    const named = (cut < 0 ? rest : rest.slice(0, cut)).filter(a => !a.startsWith('-'))
+    const bad = await insideProblem(root, [...named, ...(v === 'pull' ? ['@{u}'] : pop ? ['stash@{0}'] : [])], cut < 0 ? undefined : rest.slice(cut + 1))
+    if (bad) return { ok: false, out: '', err: bad, refused: true }
+  }
+  const head = args.slice(0, args.length - rest.length - 1)
+  // Quiet: else these two end with a look at every submodule.
+  const call = ['fetch', 'pull', 'push'].includes(v) ? [v, '--recurse-submodules=no', ...rest] : v === 'switch' ? [v, '-q', ...rest] : pop ? [v, 'pop', '-q', ...rest.slice(1)] : [v, ...rest]
+  return exec('git', ['-C', root, ...head, '-c', 'submodule.recurse=false', ...(await looseHooks(root) ? ['-c', 'core.hooksPath=/dev/null'] : []), ...call], timeoutMs, undefined, input)
+}
+
 /** A read with no write to the index either. */
 export const safeGit = (root: string, args: string[], timeoutMs?: number) => git(root, ['-c', 'diff.autoRefreshIndex=false', '-c', 'submodule.recurse=false', ...args], timeoutMs)
 
@@ -82,9 +129,13 @@ const LFS = new Set(['filter.lfs.clean\ngit-lfs clean -- %f', 'filter.lfs.smudge
 
 /** The keys like this that the repo's own config sets; undefined when it cannot be read. The user's global config is theirs. */
 export async function repoKeys(root: string, like: string): Promise<string[] | undefined> {
+  const keys = await configKeys(root, like)
+  return Array.isArray(keys) ? keys : undefined
+}
+async function configKeys(root: string, like: string): Promise<string[] | Ran> {
   const r = await safeGit(root, ['config', '--includes', '--show-scope', '-z', '--get-regexp', like])
   // Exit 1 is no such key.
-  if (!r.ok && !r.err.startsWith('Command failed')) return undefined
+  if (!r.ok && !r.err.startsWith('Command failed')) return r
   // scope, then key and value, each ended by a NUL.
   const f = r.out.split('\0')
   return f.flatMap((scope, i) => i % 2 === 0 && (scope === 'local' || scope === 'worktree') && !LFS.has(f[i + 1]) ? [f[i + 1].split('\n')[0]] : [])
@@ -95,14 +146,19 @@ export const FILTERS = '(filter|lfs)\\..*\\.(clean|smudge|process)'
 
 /** A read nobody pressed: the filters and merge drivers the repo itself names are off, so a file they change shows as git stores it. */
 export async function readGit(root: string, args: string[], timeoutMs?: number): Promise<Ran> {
-  const keys = await repoKeys(root, `^(${FILTERS}|merge\\..*\\.driver)$`)
+  const keys = await configKeys(root, `^(${FILTERS}|merge\\..*\\.driver)$`)
   // -c ends the key at the first =, and git-lfs does not read -c.
-  if (!keys || keys.some(k => k.includes('=') || k.startsWith('lfs.'))) return { ok: false, out: '', err: OWN_GIT }
+  if (!Array.isArray(keys) && keys.refused) return keys
+  if (!Array.isArray(keys) || keys.some(k => k.includes('=') || k.startsWith('lfs.'))) return { ok: false, out: '', err: OWN_GIT }
   const off = keys.flatMap(k => k.startsWith('merge.') ? [`${k}=git merge-file -q %A %O %B`] : ['clean', 'smudge', 'process'].map(p => `${k.replace(/[^.]+$/, p)}=`).concat(k.replace(/[^.]+$/, 'required=false')))
   return safeGit(root, [...new Set(off)].flatMap(k => ['-c', k]).concat(args), timeoutMs)
 }
 /** For a diff: no program of the repo, and a submodule only when its commit moved, since looking inside runs git on its config. */
 export const PLAIN_DIFF = ['--no-ext-diff', '--no-textconv', '--ignore-submodules=dirty', '--submodule=short']
+/** A patch that git apply reads whatever his own git config says about diffs. */
+const PATCH = [...PLAIN_DIFF, '--binary', '-M', '--no-color', '--src-prefix=a/', '--dst-prefix=b/', '-U3']
+/** And put on main as it is: apply.whitespace can change his text or refuse it. */
+const APPLY = ['apply', '--binary', '--whitespace=nowarn']
 export const STATUS = ['status', '--porcelain=v2', '--branch', '-z', '-uall', '--ignore-submodules=dirty']
 
 /** The first line of stderr worth showing. */
@@ -190,8 +246,14 @@ async function pushTarget(root: string, s: Status): Promise<{ remote: string; na
 }
 
 // HEAD:refs/heads/<name> so a branch name can never read as a flag or a +force refspec.
-const push = (root: string, t: { remote: string; name: string; publish: boolean }) =>
-  git(root, ['push', ...(t.publish ? ['-u'] : []), t.remote, `HEAD:refs/heads/${t.name}`], SLOW)
+const push = async (root: string, t: { remote: string; name: string; publish: boolean }) =>
+  await noRemote(root, t.remote) ?? git(root, ['push', ...(t.publish ? ['-u'] : []), t.remote, `HEAD:refs/heads/${t.name}`], SLOW)
+
+/** Where a container chat ran: git also takes a folder for the remote, or an address from an old file in .git, and a push runs the hooks there. */
+async function noRemote(root: string, remote: string): Promise<Ran | undefined> {
+  if (!boxRan(root) || ONLINE.test(remote) || await config(root, `remote.${remote}.url`)) return undefined
+  return { ok: false, out: '', err: `This repo has no remote named ${remote}, so there is nowhere to push to. Add it first: git remote add ${remote} <address>` }
+}
 
 let ghAt: string | undefined
 /** VS Code's PATH often lacks Homebrew's bin. A miss is not cached, so installing gh later works. */
@@ -466,21 +528,22 @@ export async function gitState(workspace: string | undefined): Promise<GitState 
   return ok && out ? parseGitStatus(out) : null
 }
 
-/** The uncommitted changes in a chat's folder, tracked and untracked, only below that folder. */
-export async function readChanges(cwd: string): Promise<ChangedFile[]> {
+/** Changes below the chat folder, including untracked files. */
+export async function readChanges(cwd: string, base = 'HEAD'): Promise<ChangedFile[]> {
   const read = async (...args: string[]) => (await readGit(cwd, ['-c', 'core.quotePath=false', ...args], 10_000)).out
   const [numstat, diff, others] = await Promise.all([
-    read('diff', 'HEAD', ...PLAIN_DIFF, '--relative', '--no-renames', '--numstat'),
-    read('diff', 'HEAD', ...PLAIN_DIFF, '--relative', '--no-renames', '--no-color'),
+    read('diff', base, ...PLAIN_DIFF, '--relative', '--no-renames', '--numstat'),
+    read('diff', base, ...PLAIN_DIFF, '--relative', '--no-renames', '--no-color'),
     read('ls-files', '--others', '--exclude-standard'),
   ])
   const untracked = await Promise.all(others.split('\n').filter(f => f && insideCwd(cwd, f)).slice(0, FILES_MAX).map(async f => {
     try {
       const full = await safeFile(cwd, f)
       if (!full) return { path: f, link: true }
-      if ((await fs.promises.stat(full)).size > UNTRACKED_BYTES) return { path: f }
+      const { size, mtimeMs } = await fs.promises.stat(full), rev = `${size}:${mtimeMs}`
+      if (size > UNTRACKED_BYTES) return { path: f, rev }
       const buf = await fs.promises.readFile(full)
-      return buf.includes(0) ? { path: f, binary: true } : { path: f, text: buf.toString('utf8') }
+      return buf.includes(0) ? { path: f, rev, binary: true } : { path: f, rev, text: buf.toString('utf8') }
     } catch { return { path: f } }
   }))
   return parseChanges(numstat, diff, untracked)
@@ -922,6 +985,21 @@ async function startTree(wt: string, fork: string, tree: string, inIdx: (args: s
   return r.ok ? r.out.trim() : fork
 }
 
+/** Where a worktree's work starts and its commits since; undefined in a plain checkout and for a copy with none. */
+export async function worktreeSince(cwd: string): Promise<Changes['since']> {
+  const w = await worktreeOf(cwd)
+  if (!w) return undefined
+  const head = (await git(w.wt, ['rev-parse', '--verify', 'HEAD'])).out.trim()
+  if (!head) return undefined
+  const common = await git(w.main, ['merge-base', 'HEAD', head])
+  if (!common.ok || common.out.trim() === head) return undefined
+  const base = await otherFork(w.main, w.wt) ?? common.out.trim()
+  if (base === head || !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(base)) return undefined
+  const count = await git(w.wt, ['rev-list', '--count', `${base}..${head}`])
+  const commits = Number(count.out)
+  return count.ok && commits > 0 ? { base, commits } : undefined
+}
+
 /** The worktree's work as one binary patch against where it forked from main's HEAD (or started, see otherFork and startTree): its commits plus every uncommitted and new file. */
 async function worktreePatch(main: string, wt: string): Promise<Ran & { raw?: Buffer; base?: string; unconfirmed?: Copies }> {
   const head = (await git(wt, ['rev-parse', 'HEAD'])).out.trim()
@@ -931,18 +1009,24 @@ async function worktreePatch(main: string, wt: string): Promise<Ran & { raw?: Bu
   const idx = path.join(os.tmpdir(), `sb-merge-${process.pid}-${Date.now()}`)
   // raw: the patch as git wrote it; out is for reading only, since a string drops the bytes of a file that is not UTF-8.
   const inIdx = (args: string[], input?: string) => new Promise<Ran & { raw: Buffer }>(done => {
-    const c = execFile('git', ['-C', wt, ...args], { encoding: 'buffer', timeout: SLOW, maxBuffer: 512 << 20, windowsHide: true, env: { ...ENV, GIT_INDEX_FILE: idx } },
+    const bad = gitProblem(wt)
+    if (bad) return done({ ok: false, out: '', raw: Buffer.alloc(0), err: bad })
+    const c = execFile('git', ['-C', wt, ...boxSafe(wt), ...args], { encoding: 'buffer', timeout: SLOW, maxBuffer: 512 << 20, windowsHide: true, env: { ...ENV, GIT_INDEX_FILE: idx } },
       (err, raw, e) => done({ ok: !err, out: String(raw), raw, err: String(e) || err?.message || '' }))
     if (input !== undefined) { c.stdin?.on('error', () => {}); c.stdin?.end(input) }
   })
   try {
-    for (const args of [['read-tree', 'HEAD'], ['add', '-A']]) { const r = await inIdx(args); if (!r.ok) return r }
+    const read = await inIdx(['read-tree', 'HEAD']), list = read.ok ? await inIdx(['ls-files', '-s', '-z']) : read
+    if (!list.ok) return list
+    // add -A runs git status in every repo inside, and that runs what its config names; update-index only reads which commit it is on.
+    const inner = list.out.split('\0').filter(l => l.startsWith('160000 ')).map(l => l.slice(l.indexOf('\t') + 1))
+    for (const args of [['add', '-A', '--', '.', ...inner.map(f => `:(exclude,literal)${f}`)], ...(inner.length ? [['update-index', '--add', '--remove', '--', ...inner]] : [])]) { const r = await inIdx(args); if (!r.ok) return r }
     const tree = await inIdx(['write-tree'])
     if (!tree.ok) return tree
     const unconfirmed: Copies = new Map()
     const from = await startTree(wt, base, tree.out.trim(), inIdx, unconfirmed)
     // inIdx, not git(): a big patch overflows git()'s 8 MB buffer.
-    return { ...await inIdx(['diff', '--binary', from, tree.out.trim()]), base: from, unconfirmed }
+    return { ...await inIdx(['diff', ...PATCH, from, tree.out.trim()]), base: from, unconfirmed }
   } finally { fs.rmSync(idx, { force: true }) }
 }
 
@@ -959,7 +1043,7 @@ async function mainStillMatches(main: string, files: string[], copies?: Copies):
 }
 
 // Buffers, not git(): its utf8 string would mangle any file that is not utf8.
-const gitBuf = (args: string[]) => new Promise<{ code: number; out: Buffer }>(done => execFile('git', args, { encoding: 'buffer', timeout: SLOW, maxBuffer: 64 << 20, windowsHide: true, env: ENV },
+const gitBuf = (args: string[]) => new Promise<{ code: number; out: Buffer }>(done => args[0] === '-C' && gitProblem(args[1]) ? done({ code: -1, out: Buffer.alloc(0) }) : execFile('git', args[0] === '-C' ? ['-C', args[1], ...boxSafe(args[1]), ...args.slice(2)] : args, { encoding: 'buffer', timeout: SLOW, maxBuffer: 64 << 20, windowsHide: true, env: ENV },
   (err, out) => done({ code: err ? (typeof err.code === 'number' ? err.code : -1) : 0, out })))
 
 const CRLF = '\r\n'
@@ -995,12 +1079,12 @@ async function keepLf(main: string, like: Map<string, Buffer | undefined>): Prom
 
 /** The patch on main and off it again, each file with the line ends it had. names: old and new name of each file in it. */
 function patchMain(main: string, wt: string, raw: Buffer, names: [string, string][], skip: string[]) {
-  const args = ['--binary', ...skip.map(f => `--exclude=${f}`)], at = (f: string) => fileAt(path.join(main, f))
+  const args = skip.map(f => `--exclude=${f}`), at = (f: string) => fileAt(path.join(main, f))
   const files = names.filter(([a, b]) => !skip.includes(a) && !skip.includes(b)), was = new Map<string, Buffer | undefined>(), left = new Map<string, Buffer | undefined>()
   return {
     put: async (): Promise<Ran> => {
       for (const [a] of files) was.set(a, at(a))
-      const r = await git(main, ['apply', ...args], SLOW, raw)
+      const r = await git(main, [...APPLY, ...args], SLOW, raw)
       if (!r.ok) return r
       await keepLf(main, new Map(files.map(([a, b]) => [b, was.get(a) ?? fileAt(path.join(wt, b))])))
       for (const [, b] of files) left.set(b, at(b))
@@ -1008,7 +1092,7 @@ function patchMain(main: string, wt: string, raw: Buffer, names: [string, string
     },
     undo: async (): Promise<Ran> => {
       const now = new Map(files.map(([, b]) => [b, at(b)]))
-      const r = await git(main, ['apply', '-R', ...args], SLOW, raw)
+      const r = await git(main, [...APPLY, '-R', ...args], SLOW, raw)
       if (!r.ok) return r
       // A file main changed while the checks ran keeps that change; the others go back byte for byte.
       const edited = files.filter(([, b]) => { const n = now.get(b), l = left.get(b); return n && l ? !n.equals(l) : n !== l })
@@ -1028,7 +1112,7 @@ function patchMain(main: string, wt: string, raw: Buffer, names: [string, string
  */
 async function mergeThreeWay(main: string, wt: string, base: string, patch: string, skip: string[], dry = false): Promise<{ undo: () => Promise<Ran> } | { clash: string[]; err?: string }> {
   if (/^(rename from|copy from|old mode|new mode|GIT binary patch)/m.test(patch)) return { clash: [] }
-  const list = await git(main, ['apply', '--numstat', '-z', ...skip.map(f => `--exclude=${f}`)], SLOW, patch)
+  const list = await git(main, [...APPLY, '--numstat', '-z', ...skip.map(f => `--exclude=${f}`)], SLOW, patch)
   if (!list.ok) return { clash: [] }
   const files = list.out.split('\0').filter(Boolean).map(r => r.split('\t').slice(2).join('\t'))
   const read = (p: string) => {
@@ -1183,11 +1267,35 @@ const touchLock = (main: string) => { try { const t = new Date(); fs.utimesSync(
 function dropLock(main: string, token: string): void {
   try { if (fs.readFileSync(mergeLock(main), 'utf8') === token) fs.rmSync(mergeLock(main), { force: true }) } catch { /* gone */ }
 }
+/** Why removing this worktree would lose work in a repo inside it: its files are not in the patch, and its commits may be nowhere else. */
+async function insideWork(wt: string): Promise<string | undefined> {
+  const lists = await Promise.all([['ls-files', '-s', '-z'], ['ls-tree', '-r', '-z', 'HEAD']].map(a => gitBuf(['-C', wt, ...a])))
+  if (lists.some(l => l.code)) return 'its files could not be listed'
+  const links = new Map(lists.flatMap(l => l.out.toString().split('\0')).filter(l => l.startsWith('160000 ')).map(l => [l.slice(l.indexOf('\t') + 1), /[0-9a-f]{40,64}/.exec(l)![0]] as const))
+  for (const [f, commit] of links) {
+    const dir = path.join(wt, f), s = fs.lstatSync(dir, { throwIfNoEntry: false })
+    if (!s) continue
+    if (!s.isDirectory() || !fs.existsSync(path.join(dir, '.git'))) {
+      if (s.isDirectory() && !fs.readdirSync(dir).length) continue
+      return `${f} was a repo of its own and holds plain files now, which a merge would lose: commit them in the worktree, then merge again`
+    }
+    const st = await readGit(dir, ['status', '--porcelain', '--ignore-submodules=dirty']), own = await readGit(dir, ['rev-list', '-n', '1', 'HEAD', '--branches', '--glob=refs/stas[h]', '--not', '--remotes', commit])
+    if (!st.ok || !own.ok) return `${f} is a repo of its own and could not be read (${why(st.ok ? own : st)}), so look at it before you merge`
+    if (st.out.trim()) return `${f} is a repo of its own with changes that are not committed, which a merge would lose: commit and push them there, then merge again`
+    if (own.out.trim()) return `${f} is a repo of its own with commits that are only there, which a merge would lose: push them from there, then merge again`
+    const deeper = await insideWork(dir)
+    if (deeper) return `${f}/${deeper}`
+  }
+  return undefined
+}
+
 /** True while any window merges a worktree into this repo. */
 export const mergeBusy = (main: string) => { try { return Date.now() - fs.statSync(mergeLock(main)).mtimeMs < LOCK_STALE_MS && pidAlive(parseInt(fs.readFileSync(mergeLock(main), 'utf8'), 10)) } catch { return false } }
 const autoOff = (main: string) => path.join(main, '.git', 'switchboard-no-auto-merge')
+/** Whether a container chat ran in this checkout or one of its worktrees. The checks run the repo's own scripts, so nothing merges there without a press. */
+export const boxedRepo = (main: string) => boxRan(main) || worktreeDirs([], [main]).some(boxRan)
 /** Worktrees of this repo merge on their own unless turned off on Ship; a file in .git, so every window reads the same. */
-export const autoMergeOn = (main: string) => !fs.existsSync(autoOff(main))
+export const autoMergeOn = (main: string) => !fs.existsSync(autoOff(main)) && !boxedRepo(main)
 export function setAutoMerge(main: string, on: boolean): void {
   if (on) fs.rmSync(autoOff(main), { force: true })
   else fs.writeFileSync(autoOff(main), '')
@@ -1245,7 +1353,7 @@ async function mergedBefore(main: string, wt: string): Promise<string | undefine
   if (!copy) return undefined
   // Its patch would carry the merged work again, so new files there are named for a hand fold, never removed.
   // Deletions cannot be dated and a cut-off removal makes them too, so they never count as new work.
-  const st = await readGit(wt, ['status', '--porcelain', '-z', '-uall'])
+  const st = await readGit(wt, ['status', '--porcelain', '-z', '-uall', '--ignore-submodules=dirty'])
   if (!st.ok) return `already merged (.git/switchboard-merged/${copy}), its changes were not read: look before you remove its folder by hand`
   const newer = st.out.split('\0').filter(Boolean).filter(e => { try { return fs.statSync(path.join(wt, e.slice(3))).mtimeMs > at(copy!) } catch { return false } }).length
   return `already merged (.git/switchboard-merged/${copy}), ${newer ? `${plural(newer, 'file')} changed since: fold ${newer === 1 ? 'it' : 'them'} into main by hand` : 'remove its folder by hand'}`
@@ -1267,11 +1375,11 @@ export async function removeTree(main: string, wt: string, force = false, read: 
   if (!force) {
     // What git remove without --force refuses, since the move skips its checks: changed files, and submodules whose commits may live only in there.
     // gitBuf: a big index passes git()'s 8 MB cap.
-    const [dir, stage, st] = await Promise.all([git(wt, ['rev-parse', '--absolute-git-dir']), gitBuf(['-C', wt, 'ls-files', '-s', '-z']), read(wt, ['status', '--porcelain', '--ignore-submodules=none'])])
+    const [dir, stage, st] = await Promise.all([git(wt, ['rev-parse', '--absolute-git-dir']), gitBuf(['-C', wt, 'ls-files', '-s', '-z']), read(wt, ['status', '--porcelain', '--ignore-submodules=dirty'])])
     const bad = [dir, st].find(r => !r.ok)
     if (bad) return bad
     if (stage.code) return { ok: false, out: '', err: 'could not list its files' }
-    // Like git: only a checked-out submodule counts.
+    // Like git: only a checked-out submodule counts. Status looks into none, since that runs what its config names.
     const sub = stage.out.toString().split('\0').some(l => l.startsWith('160000 ') && fs.existsSync(path.join(wt, l.slice(l.indexOf('\t') + 1), '.git')))
     if (fs.existsSync(path.join(dir.out.trim(), 'modules')) || sub) return { ok: false, out: '', err: 'working trees containing submodules cannot be moved or removed' }
     if (st.out.trim()) return { ok: false, out: '', err: `${path.basename(wt)} has modified or untracked files` }
@@ -1346,6 +1454,8 @@ export async function mergeWorktrees(root: string, live: (wt: string) => boolean
       if (gone * 2 > tracked) { kept.push(`${name}: its patch deletes ${gone} of ${tracked} tracked files, so it looks half removed; check it by hand`); stuck.push(name); continue }
       const nested = await newGitlinks(main, p.out)
       if (nested.length) { kept.push(`${name}: holds a nested git repo (${nested.join(', ')}) that would be lost`); continue }
+      const inside = await insideWork(wt)
+      if (inside) { kept.push(`${name}: ${inside}`); continue }
       const { skip, all: had, names } = sameInMain(main, wt, p.out)
       // Nothing to apply means nothing to test: a busy Mac must not fail checks on content main already holds.
       const work = !had && !!p.out.trim()
@@ -1360,7 +1470,7 @@ export async function mergeWorktrees(root: string, live: (wt: string) => boolean
       }
       if (work) {
         const excl = skip.map(f => `--exclude=${f}`)
-        const fits = await git(main, ['apply', '--check', '--binary', ...excl], SLOW, p.raw)
+        const fits = await git(main, [...APPLY, '--check', ...excl], SLOW, p.raw)
         const dry: Awaited<ReturnType<typeof mergeThreeWay>> | undefined = fits.ok ? undefined : p.base ? await mergeThreeWay(main, wt, p.base, p.out, skip, true) : { clash: [] }
         if (dry && 'clash' in dry) { await clashed(dry, fits); continue }
         if (!first) {
@@ -1385,7 +1495,7 @@ export async function mergeWorktrees(root: string, live: (wt: string) => boolean
       }
       // Anything written there while the checks ran would go with the folder.
       const again = await worktreePatch(main, wt)
-      if (live(wt) || !again.ok || !again.raw!.equals(p.raw!)) {
+      if (live(wt) || !again.ok || !again.raw!.equals(p.raw!) || await insideWork(wt)) {
         const reason = live(wt) ? 'a chat started in it' : 'it changed while merging'
         if (work) await undo(name, rev, reason); else kept.push(`${name}: ${reason}`)
         continue
@@ -1403,7 +1513,9 @@ export async function mergeWorktrees(root: string, live: (wt: string) => boolean
       // Forced: its work is in main and its ignored files are copied. The branch goes only if git sees it merged, so unmerged commits keep a ref.
       const rm = await removeTree(main, wt, true)
       if (rm.ok && branch && branch !== 'HEAD') await git(main, ['branch', '-d', branch])
-      merged.push(rm.ok ? had ? `${name} (main already had it)` : name : `${name} (folder stayed: ${why(rm)})`)
+      // git apply passes over a submodule.
+      const subs = [...p.out.matchAll(/^diff --git a\/(.+) b\/\1\n(?:(?:new|deleted) file mode 160000\nindex \S+|index \S+ 160000)$/gm)].map(m => m[1])
+      merged.push(rm.ok ? had ? `${name} (main already had it)` : subs.length ? `${name} (without the change to the submodule ${subs.join(', ')}: check it here yourself)` : name : `${name} (folder stayed: ${why(rm)})`)
     }
     const text = [merged.length ? `Merged ${merged.join(', ')} into ${into} as uncommitted changes${first ? `; ${first.text}` : ''}` : 'Nothing merged',
       kept.length ? `Kept ${kept.join('; ')}` : '', busy ? `${plural(busy, 'worktree')} with a running chat left alone` : '',
@@ -1554,7 +1666,10 @@ async function unparkFiles(moved: Parked[]): Promise<void> {
 /** live: which worktrees a running chat holds, for merge-all and an uncommitted merge-back. */
 export async function gitOp(root: string, c: GitCmd, gh?: string, inUse = false, live: (wt: string) => boolean = () => true): Promise<GitResult> {
   const release = hold()
-  try { return await runOp(root, c, gh, inUse, live) } finally { repoCache.delete(root); release() }
+  try {
+    const r = await runOp(root, c, gh, inUse, live), hooks = /^(Committed|Published|Pushed) /.test(r.text) ? await looseHooks(root) : undefined
+    return hooks ? { ...r, text: `${r.text}. The hooks in ${hooks.replace(root + path.sep, '')} did not run, because a chat in a container can change them` } : r
+  } finally { repoCache.delete(root); release() }
 }
 
 async function runOp(root: string, c: GitCmd, gh: string | undefined, inUse: boolean, live: (wt: string) => boolean): Promise<GitResult> {
@@ -1619,7 +1734,7 @@ async function runOp(root: string, c: GitCmd, gh: string | undefined, inUse: boo
       if (m?.files) return no(`Merge ${m.base} first: ${plural(m.files, 'file')} would conflict`)
       if (!take.length && !s.ahead && !t.publish) return no(kept.length ? `Only agent files changed (${kept.map(shown).join(', ')}), so nothing was committed` : 'Nothing to commit or push')
       // Reach the remote before committing, and catch a push made since the last fetch.
-      if (!(await git(root, ['remote', 'get-url', t.remote])).ok) return no(`There is no remote named ${t.remote}, so nothing was committed`)
+      if (!(await git(root, ['remote', 'get-url', t.remote])).ok || await noRemote(root, t.remote)) return no(`There is no remote named ${t.remote}, so nothing was committed`)
       const ls = await git(root, ['ls-remote', t.remote, `refs/heads/${t.name}`])
       if (!ls.ok) return no(`Can't reach ${t.remote} (${why(ls)}), so nothing was committed`)
       const tip = ls.out.split('\t')[0].trim()
@@ -1719,6 +1834,9 @@ async function runOp(root: string, c: GitCmd, gh: string | undefined, inUse: boo
       if (branchProblem(b)) return no(`Switchboard won't switch to ${b}`)
       if (!(await branches(root)).includes(b)) return no(`There is no local branch named ${b}`)
       if (b === s.branch) return no(`Already on ${b}`)
+      // Before the stash, so a refusal leaves the changes where they are.
+      const bad = boxRan(root) ? await insideProblem(root, [b]) : undefined
+      if (bad) return no(bad)
       if (s.files.length) {
         if (!c.stash) return no('Commit or stash the changes first')
         const st = await git(root, ['stash', 'push', '-u', '-m', `Switchboard: before switching to ${b}`])
@@ -1812,6 +1930,9 @@ async function runOp(root: string, c: GitCmd, gh: string | undefined, inUse: boo
       const compare = `${repo}/compare/${t.name.split('/').map(encodeURIComponent).join('/')}?expand=1`
       if (!gh) return { ok: true, text: 'Opened the compare page (gh is not installed)', open: compare }
       if (!(await exec(gh, ['auth', 'status'], QUICK, root)).ok) return { ok: true, text: 'gh is not signed in (run gh auth login), so the compare page opened', open: compare }
+      // gh asks git for the changes here, and that looks inside too.
+      const bad = boxRan(root) ? await insideProblem(root) : undefined
+      if (bad) return no(bad)
       // --repo pins the base to this branch's remote, never another one gh might pick.
       const r = await exec(gh, ['pr', 'create', '--repo', repo.replace('https://github.com/', ''), '--head', t.name, '--fill', '--web'], SLOW, root)
       return r.ok ? { ok: true, text: 'Opened the new pull request in your browser' } : { ok: true, text: `gh said: ${why(r)}; the compare page opened`, open: compare }

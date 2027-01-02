@@ -1,8 +1,7 @@
 import { spawn, type ChildProcess } from 'child_process'
 import * as fs from 'fs'
 import * as path from 'path'
-import { DATA, DEFAULT_CONFIG, dockerBin } from './devcontainer'
-import { replaceFile } from '../fs-utils'
+import { DATA, DEFAULT_CONFIG, dockerBin, readContainerJson, writeContainerJson } from './devcontainer'
 import { locked } from './trust'
 import type { ContainerLogin } from './types'
 
@@ -23,8 +22,7 @@ export const okCode = (c: string) => /^[A-Za-z0-9_\-#.~]{8,512}$/.test(c)
 const readConfig = (data: string): Record<string, unknown> | undefined => {
   try {
     const f = path.join(data, '.claude.json')
-    if (!fs.lstatSync(f).isFile()) return undefined
-    const j = JSON.parse(fs.readFileSync(f, 'utf8'))
+    const j = readContainerJson(f) as Record<string, unknown>
     return j && typeof j === 'object' && !Array.isArray(j) ? j : undefined
   } catch { return undefined }
 }
@@ -42,9 +40,7 @@ function skipFirstRun(data: string): void {
   locked(file, () => {
     const j = readConfig(data)
     if (!j || j.hasCompletedOnboarding) return
-    const tmp = path.join(data, `.claude.json.${process.pid}.tmp`)
-    fs.writeFileSync(tmp, JSON.stringify({ theme: 'dark', ...j, hasCompletedOnboarding: true }, null, 2), { mode: 0o600 })
-    replaceFile(tmp, file)
+    writeContainerJson(file, { theme: 'dark', ...j, hasCompletedOnboarding: true })
   })
 }
 

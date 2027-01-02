@@ -492,7 +492,7 @@ export class SessionWatcher implements AgentSessionWatcher {
     // Emit catch-up messages for content that was already in the file when we detected
     // the session (e.g. the first user message). These were pre-scanned for dedup/tokens
     // but never emitted as events. Emit them now so the webview shows the full history.
-    if (!prior) this.parser.emitCatchUpEntries(catchUpEntries, session, sessionId)
+    if (!prior) this.parser.emitCatchUpEntries(catchUpEntries, sessionId)
 
     // Watch for new content; the poll below covers it if the watch fails
     try {

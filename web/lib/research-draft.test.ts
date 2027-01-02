@@ -1,13 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { liveDrafts, sectionsOf, startsAsResearch, TIMES, withDepth, withTime, withoutDepth } from './research-draft'
+import { liveDrafts, sectionsOf, startsAsResearch, TIMES, withTime, withoutDepth } from './research-draft'
 import type { HubState } from './hub-types'
 
-test('withDepth prefixes all but Auto, withoutDepth undoes it', () => {
-  assert.equal(withDepth('Why?', 'auto'), 'Why?')
-  assert.equal(withDepth('Why?', 'quick'), 'Quick level: Why?')
-  assert.equal(withDepth('Why?', 'standard'), 'Standard level: Why?')
-  assert.equal(withDepth('Why?', 'deep'), 'Deep level: Why?')
+test('withoutDepth drops the level', () => {
   assert.equal(withoutDepth('Deep level: Why?'), 'Why?')
 })
 

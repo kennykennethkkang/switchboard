@@ -16,7 +16,11 @@ export function looksMulti(text: string): boolean {
 
 /** Told to each chat from a split, so it does only its own ask and knows who took the rest. */
 export function splitNote(asks: string[], i: number): string {
-  const others = asks.flatMap((a, j) => j === i ? [] : [`${j + 1}) ${a.length > 80 ? a.slice(0, 79).trimEnd() + '…' : a}`])
+  // The opening every ask shares (splitAsks) tells nobody who does what.
+  let same = 0
+  while (asks[0]?.[same] && asks.every(a => a[same] === asks[0][same])) same++
+  const opening = asks[0].slice(0, same).match(/^[\s\S]*(?:[.!?:]\s+|\n)/)?.[0].length ?? 0
+  const others = asks.flatMap((ask, j) => { const a = ask.slice(opening); return j === i ? [] : [`${j + 1}) ${a.length > 80 ? a.slice(0, 79).trimEnd() + '…' : a}`] })
   return `(Ask ${i + 1} of ${asks.length}, split from one message. Other chats take: ${others.join('; ')}. Do only this ask.)`
 }
 

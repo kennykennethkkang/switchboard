@@ -38,6 +38,7 @@ it('serves assets gzipped with an ETag, answers 304 on a match, plain when gzip 
     assert.deepEqual([same.status, same.body.length], [304, 0])
     const page = await get(port, '/')
     assert.equal(page.headers['x-frame-options'], 'DENY')
+    assert.equal(page.headers['cross-origin-opener-policy'], 'same-origin')
     assert.equal((await get(port, '/missing.js')).status, 404)
     assert.equal((await get(port, '/x.exe')).status, 404)
   } finally { app.close() }

@@ -22,9 +22,3 @@ export function pixCanvas(rows: string[], pal: Pal, scale = 1, ink = INK) {
   return cv
 }
 
-export function pixSvg(rows: string[], pal: Pal, scale = 1, ink = INK) {
-  const grid = pixGrid(rows, pal, ink), w = grid[0].length, h = grid.length
-  const px = grid.flatMap((r, y) => r.map((col, x) => col ? `<rect x="${x}" y="${y}" width="1" height="1" fill="${col}"/>` : '')).join('')
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w * scale}" height="${h * scale}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges">${px}</svg>`
-}
-

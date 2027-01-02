@@ -1,5 +1,5 @@
 /** Approve: a done chat waits for Kenneth's OK before it closes and moves to History. */
-import type { AskQuestion, ChatProgress, DoneCheck } from './hub-types'
+import type { AskQuestion, ChatProgress, Choice, DoneCheck } from './hub-types'
 
 /** The done-check verdict beside the button; undefined when the mod wrote none. */
 export const checkLine = (c?: DoneCheck) => !c ? undefined : c.verified ? 'Verified' : `Unverified${c.missing?.length ? `: ${c.missing.join(', ')}` : ''}`
@@ -14,8 +14,17 @@ export const plainBlock = (b: string) => b === 'the chat is still working' ? 'it
   : b.startsWith('subagents still running') ? 'its helpers are still running'
   : b.replace(/^(\d+) open tasks?$/, (_, n) => `${n} ${n === '1' ? 'task is' : 'tasks are'} not finished`)
 
-/** The prompt Send back gives the chat. */
-export const sendBackText = (c?: DoneCheck) => c?.missing?.length
+const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim()
+// The answer to a question is cut at 200 characters (OTHER_MAX in extension/src/hub/progress.ts), "Send back: " counted in.
+export const REASON_MAX = 180
+/** The prompt Send back gives the chat. why: his own line, if he wrote one. */
+export function sendBackText(c?: DoneCheck, why = ''): string {
+  const said = oneLine(why), missing = c?.missing?.length ? ` Still missing: ${c.missing.join('; ')}.` : ''
+  return said ? `Not approved yet: ${said}${/[.!?]$/.test(said) ? '' : '.'}${missing} Fix ${missing ? 'these, check them' : 'this, check it'}, then ask for approval again.` : plainSendBack(c)
+}
+/** Send back as the answer to the chat's own closing question; the hub counts both forms (closingPick in extension/src/hub/approve.ts). */
+export const sendBackChoice = (why: string): Choice => oneLine(why) ? [{ other: `Send back: ${oneLine(why)}` }] : [1]
+const plainSendBack = (c?: DoneCheck) => c?.missing?.length
   ? `Not approved yet. Still missing: ${c.missing.join('; ')}. Fix these, check them, then ask for approval again.`
   : 'Not approved yet. Check your work against what I asked, fix what is missing, then ask for approval again.'
 

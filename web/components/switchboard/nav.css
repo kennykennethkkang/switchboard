@@ -141,6 +141,10 @@
   .hub-col > .hub-top > .hub-note { flex: none; font-size: 12px; }
   .hub-page-head { flex: 1 1 0; }
   .hub-chats { grid-template-columns: minmax(0, 1fr); }
+  /* Home has answers and its put off line where the New chat pill floats: a round + in the header, as on a touch phone */
+  .hub-shell[data-page='now'] .hub-col > .hub-top .hub-new.hub-new { position: static; transform: none; opacity: 1; pointer-events: auto; width: 44px; height: 44px; min-height: 44px; padding: 0; justify-content: center; border-radius: 50%; font-size: 0; }
+  .hub-shell[data-page='now'] .hub-col > .hub-top > .hub-page-head { flex: 1 1 0; min-width: 0; }
+  .hub-shell[data-page='now'] .hub-page-sub { display: none; }
 }
 /* project chips: one row that scrolls sideways, on a phone held either way */
 @media (max-width: 760px), (max-height: 520px) and (pointer: coarse) {
@@ -180,8 +184,6 @@
   :root .nav .nav-item[aria-current='page'] { background: none; box-shadow: none; }
   /* badge sits on the icon's top right corner, clear of the glyph */
   .nav-n, .nav-n[data-hot] { top: 3px; left: calc(50% + 8px); box-shadow: 0 0 0 2px var(--hub-canvas); }
-  /* room for the wait chip and its 44px buttons, so it no longer covers the card's question */
-  .hub-card .hub-wait-gap { height: 56px; }
   .hub-shell .hub-col > .hub-top { flex-wrap: nowrap; padding-top: max(10px, env(safe-area-inset-top)); align-items: center; }
   .hub-shell .hub-col > .hub-top > .hub-page-head { flex: 1 1 0; min-width: 0; }
   .hub-page-sub { display: none; }
@@ -204,12 +206,15 @@
   .nav-item > span:not(.nav-n):not(.nav-more-icon) { overflow: visible; }
   .hub-shell .hub-col > .hub-top, .hub-top-acts { flex-wrap: wrap; }
   .hub-shell .hub-chip { white-space: normal; max-width: 100%; }
-  /* Chats: names and the group status wrap in full, the Waiting on chip moves under its card instead of over it */
+  /* Chats: names and the group status wrap in full */
   .hub-rail .hub-card-name { display: block; -webkit-line-clamp: none; }
   .hub-rail h3[title] > span[style*='hub-blue'] { flex-basis: 100% !important; white-space: normal; text-align: left; }
   .hub-rail .hub-fold > span { white-space: normal !important; }
-  .hub-card .hub-wait-gap { height: 0; }
-  .hub-wait-at { position: static; }
+}
+
+@media (max-width: 760px), (pointer: coarse) {
+  .hub-card .hub-wait-gap { position: absolute; height: 0; }
+  .hub-card-li .hub-wait-at { position: static; }
   .hub-wait-at > .hub-wait { flex-wrap: wrap; }
   .hub-wait-at > .hub-wait > i { display: none; }
 }

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import type { HubState } from '@/lib/hub-types'
 import type { Meter } from '@/lib/limits'
-import { byDay, cacheHitRate, groupBy, inRange, loadUsage, priorTotals, tokens, topChats, totals, usageChange, usd, type Range, type UsageReport } from '@/lib/usage'
+import { byDay, cacheHitRate, costChange, groupBy, inRange, loadUsage, priceText, priorTotals, tokens, topChats, totals, usd, worthText, type Range, type UsageReport } from '@/lib/usage'
 import { demoUsage } from '@/lib/usage-demo'
 import { trendText } from '@/lib/budget-ui'
 import { formatDuration } from '@/lib/duration'
@@ -97,14 +97,15 @@ function Days({ points, label }: { points: Point[]; label: string }) {
 
 type Unit = 'cost' | 'tokens'
 function DayChart({ report, range, ai, unit }: { report: UsageReport; range: Range; ai: 'claude' | 'codex'; unit: Unit }) {
-  const fmt = unit === 'cost' ? usd : tokens
   // Today alone makes one bar, so the chart keeps a week around it.
   const points: Point[] = byDay(report, range === 'today' ? '7d' : range, ai).map(d => {
+    const fmt = (n: number) => unit === 'tokens' ? tokens(n) : priceText(d.total, n)
     const parts = KINDS.map(([key, name]) => { const value = unit === 'cost' ? d.total.split[key] : d.total[key]; return { key, name, value, label: fmt(value) } })
     const sum = parts.reduce((a, x) => a + x.value, 0)
-    return { day: d.day, parts, sum, label: fmt(sum) }
+    return { day: d.day, parts, sum, label: fmt(sum) || 'no list price' }
   })
-  return <div className="us-days"><h3>{unit === 'cost' ? 'Cost per day' : 'Tokens per day'}</h3><Days points={points} label={`${ai === 'claude' ? 'Claude' : 'Codex'} ${unit} per day`} /></div>
+  const unlisted = unit === 'cost' && !priceText(totals(inRange(report, range, ai)))
+  return <div className="us-days"><h3>{unit === 'cost' ? 'Cost per day' : 'Tokens per day'}</h3>{unlisted ? <p className="us-fine">These models have no list price. Pick Tokens to see each day.</p> : <Days points={points} label={`${ai === 'claude' ? 'Claude' : 'Codex'} ${unit} per day`} />}</div>
 }
 
 type Group = 'model' | 'project' | 'role' | 'ai'
@@ -118,7 +119,7 @@ function Breakdown({ report, range }: { report: UsageReport; range: Range }) {
         <thead><tr><th scope="col">{by === 'model' ? 'Model' : by === 'project' ? 'Project' : 'Role'}</th><th scope="col">In</th><th scope="col">Out</th><th scope="col" title="Cache read tokens">Cache read</th><th scope="col">Share</th><th scope="col">Cost</th></tr></thead>
         <tbody>{rows.slice(0, 12).map(r => <tr key={r.key}>
           <th scope="row"><span>{by === 'model' ? modelName(r.key) : by === 'role' ? roleName(r.key) : r.key}{r.unpriced && <small>no list price</small>}</span><i className="us-share" aria-hidden><b style={{ transform: `scaleX(${top ? r.costUsd / top : 0})` }} /></i></th>
-          <td>{tokens(r.input + r.cacheWrite)}</td><td>{tokens(r.output)}</td><td>{tokens(r.cacheRead)}</td><td>{pct(r.share)}</td><td>{usd(r.costUsd)}</td>
+          <td>{tokens(r.input + r.cacheWrite)}</td><td>{tokens(r.output)}</td><td>{tokens(r.cacheRead)}</td><td>{pct(r.share)}</td><td>{priceText(r)}</td>
         </tr>)}</tbody>
       </table></div> : <p className="us-fine">Nothing used {PLAIN[range]}.</p>}
     </Sec>
@@ -171,6 +172,7 @@ export function UsagePage({ hub, isDemo, meters, send, onOpen, live }: { hub: Hu
   const [range, setRange] = useState<Range>('7d'), [unit, setUnit] = useState<Unit>('cost')
   if (!report) return <p className="us-fine" role="status">{problem ? `Could not read usage: ${problem}` : 'Reading the last 30 days of chats. The first read takes about half a minute.'}</p>
   const c = totals(inRange(report, range, 'claude')), x = totals(inRange(report, range, 'codex'))
+  const worth = worthText(c, x, PLAIN[range])
   const week = (kind: string) => meters.find(m => m.kind === kind)?.percent
   const cw = week('seven_day'), xw = week('codex_seven_day'), y = hub.trend
   return (
@@ -182,23 +184,23 @@ export function UsagePage({ hub, isDemo, meters, send, onOpen, live }: { hub: Hu
       </div>
       {problem && <p className="us-fine" role="status">Not updated since {ago(report.at)}: {problem}</p>}
       <p className="us-say">
-        {c.costUsd + x.costUsd > 0 && <>Claude's work is worth {usd(c.costUsd)} {PLAIN[range]}, Codex's {usd(x.costUsd)}. </>}
+        {worth && `${worth} `}
         {cw !== undefined && xw !== undefined && <>Claude has used {cw}% of its week, Codex {xw}%.{cw - xw > 25 && ' What Codex does not use is lost when its week resets.'}</>}
         {c.cacheWrite > 0 && <> Claude read {Math.round(c.cacheRead / c.cacheWrite).toLocaleString('en-US')} cache tokens for each one it wrote. That is normal: each reply rereads the chat cheaply and writes only the new part.</>}
       </p>
       <div className="us-two">
         {([['claude', 'Claude', c], ['codex', 'Codex', x]] as const).map(([k, name, u]) => {
-          const than = usageChange(u.costUsd, priorTotals(report, range, k)?.costUsd, BEFORE[range])
+          const than = costChange(u, priorTotals(report, range, k), BEFORE[range])
           return (
             <section key={k} className="us-ai" aria-labelledby={`us-${k}`}>
-              <header><h2 id={`us-${k}`}>{name}</h2><span className="us-cost"><strong>{usd(u.costUsd)}</strong>{than && <small>{than}</small>}</span></header>
+              <header><h2 id={`us-${k}`}>{name}</h2><span className="us-cost"><strong>{priceText(u) || 'No list price'}</strong>{than && <small>{than}</small>}</span></header>
               <Limits meters={meters} only={k} resets={hub.codexResets} />
               {k === 'codex' && <CodexTotal hub={hub} report={report} range={range} />}
               <dl className="us-nums">
-                {KINDS.map(([kind, word, why]) => <div key={kind} title={why}><dt><i data-c={kind} aria-hidden />{word}</dt><dd>{kind === 'output' && u.thinking > 0 ? `${tokens(u.output + u.thinking)} (incl. ${tokens(u.thinking)} thinking)` : tokens(u[kind])}</dd><dd>{usd(u.split[kind])}</dd></div>)}
-                {u.searches > 0 && <div><dt>Web searches</dt><dd>{u.searches.toLocaleString('en-US')}</dd><dd>{usd(u.split.search)}</dd></div>}
-                <div className="us-sum"><dt>Replies</dt><dd>{u.calls.toLocaleString('en-US')}</dd><dd>{u.calls > 0 && `${usd(u.costUsd / u.calls)} each`}</dd></div>
-                <div title="Share of input reread from cache, and what it saved against fresh input"><dt>Saved by cache</dt><dd>{pct(cacheHitRate(u))}</dd><dd>{usd(u.savedUsd)}</dd></div>
+                {KINDS.map(([kind, word, why]) => <div key={kind} title={why}><dt><i data-c={kind} aria-hidden />{word}</dt><dd>{kind === 'output' && u.thinking > 0 ? `${tokens(u.output + u.thinking)} (incl. ${tokens(u.thinking)} thinking)` : tokens(u[kind])}</dd><dd>{priceText(u, u.split[kind])}</dd></div>)}
+                {u.searches > 0 && <div><dt>Web searches</dt><dd>{u.searches.toLocaleString('en-US')}</dd><dd>{priceText(u, u.split.search)}</dd></div>}
+                <div className="us-sum"><dt>Replies</dt><dd>{u.calls.toLocaleString('en-US')}</dd><dd>{u.calls > 0 && priceText(u) && `${usd(u.costUsd / u.calls)} each`}</dd></div>
+                <div title="Share of input reread from cache, and what it saved against fresh input"><dt>Saved by cache</dt><dd>{pct(cacheHitRate(u))}</dd><dd>{priceText(u, u.savedUsd)}</dd></div>
               </dl>
               <DayChart report={report} range={range} ai={k} unit={unit} />
             </section>

@@ -11,8 +11,6 @@ export const DEPTHS = [
 export type Depth = (typeof DEPTHS)[number][0]
 export const TIMES = [5, 15, 30, 60] as const
 export type Minutes = (typeof TIMES)[number]
-/** Quick, Standard and Deep lead the message with their level; Auto leaves it as typed. */
-export const withDepth = (text: string, depth: Depth) => (depth === 'auto' ? text : `${depth[0].toUpperCase()}${depth.slice(1)} level: ${text}`)
 export const withTime = (text: string, minutes: Minutes, now = new Date()) => {
   const finish = new Date(now)
   finish.setMinutes(finish.getMinutes() + minutes)

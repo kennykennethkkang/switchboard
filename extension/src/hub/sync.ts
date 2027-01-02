@@ -12,13 +12,15 @@ import { runSetup, startSetup } from './actions'
 import { fitHere } from './ais'
 import { modelRoom } from '../../kit/model-room.mjs'
 import { excludeSwitchboard } from './advanced'
+import { gitProblem } from './git-dir'
 import { appsOn, cloneRepos, cloneWhy, missingHere, missingKeys, parseDevice, readDevices, reposOn, thisDevice } from './devices'
 import { WRONG, dropKeys, fileProblem, fresh, gather, headOf, lock, newCode, pushKeys, put, readCode, unlock, waitingKeys, type RepoApi } from './key-move'
 import { keyStatus, keyStore } from './keys'
 import { deviceModels, localSetup, wanted, type DeviceModels } from './local-models'
-import { appInstall, modelSteps, setupRuns, setupState, type SetupKit } from './setup'
+import { appInstall, modelSteps, setupPlan, setupRuns, setupState, type SetupKit } from './setup'
 import { authEnv, buildMapping, noGit, runSync, syncNote } from './sync-core'
 import { RESEARCH_ROOT } from './research'
+import { noteSent, sendOut } from './sent'
 import { ADJUSTMENTS, ELSEWHERE, hasKey, sharedRecord, skillKey } from './adjustments'
 import { isRecord, readJsonOr, tryLock, withLock, writeJsonAtomic } from '../fs-utils'
 import { broughtIn, changedSwitches, claudeTurn, refusedOf, switchesFile, type Refused } from './sync-switches'
@@ -31,7 +33,7 @@ const REPO = 'switchboard-sync'
 const EVERY_MS = 15 * 60_000
 const DIR = path.join(os.homedir(), '.claude', 'switchboard', 'sync')
 const STATE = path.join(DIR, 'state.json')
-const MODEL_PLAN = path.join(os.tmpdir(), 'switchboard-models.json')
+const MODEL_PLAN = setupPlan('models')
 const LOCK = path.join(os.homedir(), '.claude', 'switchboard', 'sync.lock')
 const BRING_LOCK = path.join(DIR, 'bring.lock')
 const KEYS_LOCK = path.join(DIR, 'keys.lock')
@@ -59,6 +61,7 @@ const api = async (token: string, method: string, url: string, body?: unknown) =
 const scrub = (e: unknown, token: string) => (token ? String((e as Error)?.message ?? e).split(token).join('***') : String((e as Error)?.message ?? e)).replace(/Basic [A-Za-z0-9+/=]+/g, 'Basic ***').split('\n')[0]
 
 async function remoteOf(folder: string): Promise<string | undefined> {
+  if (gitProblem(folder)) return undefined
   try { return (await run('git', ['config', '--get', 'remote.origin.url'], { cwd: folder, windowsHide: true })).stdout.trim() } catch { return undefined }
 }
 
@@ -119,6 +122,7 @@ export function syncPanel() {
     if (!setup?.missing.length || !ext) return refuse('No local models to download')
     const problem = modelRoom(setup.missing.reduce((sum, m) => sum + m.bytes, 0))
     if (problem && !downloading()) return refuse(problem)
+    fs.mkdirSync(path.dirname(MODEL_PLAN), { recursive: true, mode: 0o700 })
     const release = tryLock(MODEL_PLAN + '.lock')
     const mine = release && !downloading()
     // Empty until the runner puts its pid there, so no other window starts too.
@@ -181,6 +185,7 @@ export function syncPanel() {
         authEnv: authEnv(token),
         map: buildMapping({ projects, claudeProjects: path.join(home, '.claude', 'projects'), vault: path.join(home, 'Documents', 'vault'), sbDir: path.join(home, '.claude', 'switchboard'), jev: path.join(home, '.claude', 'jev-presets'), research: RESEARCH_ROOT, adjustments: { dir: ADJUSTMENTS, elsewhere: ELSEWHERE, send: sharedRecord }, devices: { dir: DEVICES, id: mine.id }, skills, notes: (t, f) => !skillKey(t, f), keyless: t => !hasKey(JSON.parse(t)), defaults: { ...emptyHub().controls.switchboard } }),
         stateFile: path.join(DIR, 'files.json'), backupDir: path.join(home, '.claude', 'switchboard', 'backups', 'sync'), host: os.hostname(),
+        sending: files => noteSent({ kind: 'sync', to: 'notes', text: files }),
         apply: {
           'prefs/claude-settings.json': putClaude,
           'prefs/controls.json': async text => {
@@ -278,7 +283,7 @@ export function syncPanel() {
     if (!readSaved().on) return 'Sync was turned off, so nothing was sent'
     await ready()
     const code = newCode(), head = { from: (await computerName()).slice(0, 80), at: Date.now(), keys: names.length }
-    patchSaved({ sent: await pushKeys(repo, await lock(keys, code, head)), keys: { ...head, mine: true } })
+    patchSaved({ sent: await sendOut({ kind: 'sync', to: 'notes', text: `${list(names)}, locked with a code` }, async () => pushKeys(repo, await lock(keys, code, head))), keys: { ...head, mine: true } })
     show()
     const copy = await vscode.window.showInformationMessage(code, { modal: true, detail: 'Type this on the other computer within 24 hours. It is shown once.' }, 'Copy')
     if (copy) await vscode.env.clipboard.writeText(code)

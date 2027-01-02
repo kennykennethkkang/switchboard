@@ -179,11 +179,13 @@ const capped = (lines: string[]): Pick<ChangedFile, 'diff' | 'note'> => {
     : { diff: text }
 }
 
+const withRev = (shown: Pick<ChangedFile, 'diff' | 'note'>, rev?: string) => (shown.diff === undefined && rev ? { ...shown, rev } : shown)
+
 /**
  * Each changed file from `git diff HEAD --numstat` and `git diff HEAD` (run with --relative in the
  * chat's folder), then the untracked files; diffs start at the first hunk and are capped.
  */
-export function parseChanges(numstat: string, diff: string, untracked: { path: string; text?: string; binary?: boolean; link?: boolean }[]): ChangedFile[] {
+export function parseChanges(numstat: string, diff: string, untracked: { path: string; text?: string; binary?: boolean; link?: boolean; rev?: string }[]): ChangedFile[] {
   // Keyed by the whole header: with --no-renames it is `a/<path> b/<path>`, looked up by numstat's path, so " b/" in a name cannot split it.
   const parts = new Map<string, { head: string[]; body: string[] }>()
   let cur: { head: string[]; body: string[] } | undefined
@@ -202,13 +204,13 @@ export function parseChanges(numstat: string, diff: string, untracked: { path: s
     const binary = m[1] === '-' || head.some(h => h.startsWith('Binary files'))
     const body = part?.body ?? []
     while (body.length && body[body.length - 1] === '') body.pop()
-    files.push({ path: file, added: Number(m[1]) || 0, removed: Number(m[2]) || 0, status, ...(binary ? { note: 'Binary file: no text diff.' } : capped(body)) })
+    files.push({ path: file, added: Number(m[1]) || 0, removed: Number(m[2]) || 0, status, ...withRev(binary ? { note: 'Binary file: no text diff.' } : capped(body), head.find(h => h.startsWith('index '))) })
   }
   for (const u of untracked) {
     if (u.link) { files.push({ path: u.path, added: 0, removed: 0, status: 'untracked', note: 'Symlink, or a path that leads outside this folder: not shown.' }); continue }
-    if (u.binary || u.text === undefined) { files.push({ path: u.path, added: 0, removed: 0, status: 'untracked', note: u.binary ? 'Binary file: no text diff.' : `This file is too big to show here. Open it in ${editor.name}.` }); continue }
+    if (u.binary || u.text === undefined) { files.push({ path: u.path, added: 0, removed: 0, status: 'untracked', ...withRev({ note: u.binary ? 'Binary file: no text diff.' : `This file is too big to show here. Open it in ${editor.name}.` }, u.rev) }); continue }
     const lines = u.text.replace(/\n$/, '').split('\n')
-    files.push({ path: u.path, added: lines.length, removed: 0, status: 'untracked', ...capped(lines.map(l => `+${l}`)) })
+    files.push({ path: u.path, added: lines.length, removed: 0, status: 'untracked', ...withRev(capped(lines.map(l => `+${l}`)), u.rev) })
   }
   return files.filter(f => insideCwd('/c', f.path)).slice(0, FILES_MAX)
 }

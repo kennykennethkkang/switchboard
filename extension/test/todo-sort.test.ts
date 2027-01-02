@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
+import { bindSent } from '../src/hub/sent'
 import { changeTodo, dropped, emptyDoc, handAdd, handMove, mergeDocs, parseDoc, setPilot, sortTick, sortTodo } from '../src/hub/todo'
 import { finalOrder, itemKey, moveOf, parseSort, readSorts, saveSort, sortPrompt, type Move } from '../src/hub/todo-sort'
 import { commandProblem } from '../src/hub/routes'
@@ -250,6 +251,8 @@ describe('sorting a list', () => {
     assert.equal(await note(never, () => ({ limited: true })), 'Claude is at its limit')
     assert.equal(await note(async () => 'no idea'), "The AI's answer could not be read")
     assert.equal(await note(async () => { throw new Error('Command failed: do a') }), 'Claude did not answer')
+    bindSent(() => ({ sentOff: 'plan' }))
+    try { assert.equal(await note(async () => assert.fail('asked')), 'Off in What leaves this computer') } finally { bindSent(() => ({})) }
     await fill([item('a'), item('b', { needsOk: true })])
     await sortTodo(folder, free, never)
     assert.match(list().sort!.note!, /nothing to sort/)

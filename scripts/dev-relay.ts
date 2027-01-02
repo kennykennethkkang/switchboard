@@ -16,6 +16,8 @@ async function main() {
   const relay = await createRelay({ workspace, verbose: true })
 
   const server = http.createServer((req, res) => {
+    // DNS rebinding: a rebound name reaches loopback with its own Host.
+    if (!/^(127\.0\.0\.1|localhost):\d+$/.test(req.headers.host ?? '')) { res.writeHead(403).end(); return }
     // Echo back the request Origin if it matches a localhost pattern, so
     // CORS survives Next.js picking a fallback port when 3000 is busy.
     const origin = req.headers.origin

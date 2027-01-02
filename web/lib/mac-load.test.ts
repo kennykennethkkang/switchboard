@@ -15,7 +15,7 @@ test('every part of the load belongs to one series', () => {
 })
 
 test('headline says how hard, what and who', () => {
-  assert.deepEqual(headline(load()), { word: 'Flat out', tone: 'hot', line: 'Tests use 3.7 of 8 cores. The chat Alpha uses the most, 3.9.' })
+  assert.deepEqual(headline(load()), { word: 'Very busy', tone: 'hot', line: 'Tests use 3.7 of 8 cores. The chat Alpha uses the most, 3.9.' })
   assert.deepEqual(headline(load({ busy: 1.2 })), { word: 'Calm', tone: 'ok', line: '1.2 of 8 cores in use. Nothing big runs.' })
   // Several chats share it: nobody is named.
   assert.equal(headline(load({ busy: 5, chats: { a: 1, b: 1 }, by: { editor: 2 } })).line, 'VS Code uses 2 of 8 cores.')
@@ -83,7 +83,7 @@ test('lanesOf: one lane per chat, runs at the same time on their own rows, old e
 
 test('hotLine: Home speaks only when it stays full or macOS says hot, and the look is fresh', () => {
   const hour = (busy: number[]) => busy.map((b, i) => point(T - (busy.length - i) * 30e3, b))
-  assert.equal(hotLine(load({ hour: hour([1, 7.5, 7.3, 8, 7.6]) }), T), 'This computer is flat out. Tests use 3.7 of 8 cores. The chat Alpha uses the most, 3.9.')
+  assert.equal(hotLine(load({ hour: hour([1, 7.5, 7.3, 8, 7.6]) }), T), 'This computer is very busy. Tests use 3.7 of 8 cores. The chat Alpha uses the most, 3.9.')
   assert.equal(hotLine(load({ hour: hour([8, 8, 8]) }), T), undefined)
   assert.equal(hotLine(load({ hour: hour([8, 8, 2, 8]) }), T), undefined)
   // Three points from before a sleep say nothing about now.

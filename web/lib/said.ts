@@ -4,6 +4,8 @@ import type { Page } from './route'
 import { projectName } from './archive'
 import { editorName } from './editor'
 import { isClosing } from './approve'
+import { clock } from './plan-when'
+import { needNotices } from './notices'
 
 /** What a press did, shown once Switchboard has taken it. chat, page or item: where to see it. */
 export type Said = { text: string; detail?: string; chat?: string; page?: Page; item?: string; undo?: HubCommand }
@@ -31,6 +33,8 @@ const SAY: Say = {
   'hub-answer': (c, h, name) => {
     const ask = h.progress.find(p => p.sessionId === c.sessionId)?.ask, said = ask?.id === c.askId ? picked(ask, c.choice) : ''
     if ((said === 'Approve' || said === 'Send back') && ask?.questions?.some(isClosing)) return { text: `${said === 'Approve' ? 'Approved' : 'Sent back'} ${name(c.sessionId)}`, chat: c.sessionId }
+    const why = said.match(/^Send back: (.+)/)?.[1]
+    if (why && ask?.questions?.some(isClosing)) return { text: `Sent back ${name(c.sessionId)}`, detail: gist(why), chat: c.sessionId }
     return { text: `Answered ${name(c.sessionId)}`, ...(said ? { detail: gist(said) } : {}), chat: c.sessionId }
   },
   'hub-send': (c, _, name) => ({ text: `Sent to ${name(c.sessionId)}`, detail: gist(c.text), chat: c.sessionId }),
@@ -54,6 +58,10 @@ const SAY: Say = {
   'hub-news-read': c => c.unread ? { text: 'Unread again' } : { text: `Marked ${c.ids.length} as read`, undo: { ...c, unread: true } },
   'hub-news-clear': (c, h) => c.back ? { text: 'Put back in Notifications' }
     : { text: c.ids.length > 1 ? `Cleared ${c.ids.length} notifications` : `Cleared ${h.news?.find(n => n.id === c.ids[0])?.title ?? 'it'}`, undo: { ...c, back: true } },
+  'hub-news-later': (c, h) => {
+    const row = needNotices({ ...h, later: [] }).find(r => r.id === c.id), title = row?.title ?? 'It', more = row?.also
+    return c.until ? { text: `${title} ${more ? `and ${more} more ${more === 1 ? 'thing' : 'things'} come` : 'comes'} back ${clock(c.until, Date.now())}`, undo: { type: 'hub-news-later', id: c.id } } : { text: `${title} is back under Needs you` }
+  },
   'hub-device': c => ({ text: c.allow ? 'That device may open Switchboard' : 'That device is kept out' }),
   'hub-devices-out': () => ({ text: 'Every phone and laptop is signed out' }),
   'hub-todo-add': c => ({ text: 'Added to Plan', detail: gist(c.text), page: 'plan' }),

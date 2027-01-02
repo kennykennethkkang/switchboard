@@ -150,3 +150,18 @@ test('an edit says so when its item went off the list meanwhile', async () => {
   assert.equal(hub.get().todos![list].todo[0].text, 'Paint the fence blue')
   assert.match(String(await edit('b')), /no longer on the list/)
 })
+
+test('an answer is kept for a question the item has, and refused for any other', async () => {
+  const { changeTodo } = require('../src/hub/todo') as typeof import('../src/hub/todo')
+  const { cardKey, saveCards } = require('../src/hub/item-card') as typeof import('../src/hub/item-card')
+  const list = path.join(os.homedir(), 'asks'), t = { id: 'a', text: 'Paint the fence', at: 1 }
+  fs.mkdirSync(list)
+  saveCards({ [cardKey(t)]: { title: 'Paint the fence', kind: 'feature', size: 's', worth: 2, asks: [{ q: 'Which color?', options: ['Blue', 'Red'], best: 'Blue' }] } }, 1)
+  await changeTodo(list, d => ({ ...d, todo: [t] }))
+  const answer = (q: string, a: string | null, id = 'a') => handleHubMessage({ type: 'hub-todo-answer', path: list, id, q, a } as never)
+  assert.equal(await answer('Which color?', 'Red'), true)
+  assert.equal(hub.get().todos![list].todo[0].answers![0].a, 'Red')
+  for (const gone of [answer('Which fence?', 'Red'), answer('Which color?', 'Red', 'b')]) assert.match(String(await gone), /no longer/)
+  assert.equal(await answer('Which color?', null), true)
+  assert.equal(hub.get().todos![list].todo[0].answers, undefined)
+})

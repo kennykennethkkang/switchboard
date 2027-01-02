@@ -141,7 +141,7 @@ function ProjectSelect({ projects, value, onChange }: { projects: Proj[]; value:
 /** refocus: the card to focus once the list updates, since a status change remounts it in another column. */
 type CardCtx = { projects: Proj[]; nameOf: (p?: string) => string; send: Send; say: (s: string, undo?: () => void, planned?: Idea) => void; order: Order; onStart: (text: string) => void; onShow: (item: string) => void; /** A project Plan can take work for. */ listed: (path?: string) => boolean; /** Its item on the Plan. */ planned: (i: Idea) => string | undefined; addRef: React.RefObject<HTMLInputElement | null>; refocus: (id: string) => void }
 
-const HINT: Partial<Record<IdeaStatus, string>> = { soon: 'Auto organize can put these on Plan' }
+const HINT: Partial<Record<IdeaStatus, string>> = { soon: 'Auto organize can put these on Plan. Turn it on there, in the Starts menu beside the project.' }
 
 function Board({ ideas, ctx }: { ideas: Idea[]; ctx: CardCtx }) {
   const narrow = useNarrow()

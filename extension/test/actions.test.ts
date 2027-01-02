@@ -47,6 +47,26 @@ describe('AWS login process', () => {
 })
 
 describe('temp files', () => {
+  it('startSetup writes the plan where only he can change it', { skip: process.platform === 'win32' }, () => {
+    const fs = require('node:fs') as typeof import('node:fs'), os = require('node:os') as typeof import('node:os'), path = require('node:path') as typeof import('node:path')
+    const Module = require('module') as { _load: (...args: any[]) => any }
+    const original = Module._load, sent: string[] = []
+    const terminal = { name: 'x', show() {}, sendText: (t: string) => sent.push(t) }
+    Module._load = function (request, ...args) { return request === 'vscode' ? { window: { terminals: [], createTerminal: () => terminal } } : original.call(this, request, ...args) }
+    const top = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-plan-'))
+    try {
+      delete require.cache[require.resolve('../src/hub/actions')]
+      const { startSetup } = require('../src/hub/actions') as typeof import('../src/hub/actions')
+      const plan = path.join(top, 'setup', 'setup.json')
+      startSetup('/ext', plan, [], 'x')
+      assert.equal(fs.statSync(plan).mode & 0o777, 0o600)
+      assert.equal(fs.statSync(path.dirname(plan)).mode & 0o777, 0o700)
+      assert.match(sent[0], /setup-run\.mjs" ".*setup\.json"$/)
+    } finally {
+      Module._load = original
+      fs.rmSync(top, { recursive: true, force: true })
+    }
+  })
   it('sweepTemp removes only its own launch files older than a day', () => {
     const fs = require('fs') as typeof import('fs'), os = require('os') as typeof import('os'), path = require('path') as typeof import('path')
     const Module = require('module') as { _load: (...args: any[]) => any }

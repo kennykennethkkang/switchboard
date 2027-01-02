@@ -23,3 +23,14 @@ it('keeps the cost split equal to the total with searches and fast mode', () => 
     assert.ok(Math.abs(sum - costOf(model, tokens, opts)!) <= 1e-9, model)
   }
 })
+
+it('prices every listed Claude version, and leaves one it does not know unpriced', () => {
+  const t = { input: 1_000_000, output: 0, cacheRead: 0, cacheWrite: 0, thinking: 0 }
+  const input: Record<string, number> = {
+    'claude-fable-5-2': 8, 'claude-fable-5-1': 10, 'claude-fable-5': 10, 'claude-mythos-5': 10,
+    'claude-opus-5-6': 4, 'claude-opus-5-5': 4, 'claude-opus-5': 5, 'claude-opus-4-8': 5, 'claude-opus-4-7': 5, 'claude-opus-4-6': 5, 'claude-opus-4-5-20251101': 5, 'claude-opus-4-1-20250805': 15, 'claude-opus-4-20250514': 15, 'claude-opus-4-0': 15,
+    'claude-sonnet-5-6': 2, 'claude-sonnet-5-5': 2, 'claude-sonnet-5': 2, 'claude-sonnet-4-6': 3, 'claude-sonnet-4-5-20250929': 3, 'claude-sonnet-4-20250514': 3, 'claude-haiku-4-5-20251001': 1, 'opus-5-6': 4, 'claude-opus-5-5[1m]': 4,
+  }
+  for (const [model, usd] of Object.entries(input)) assert.equal(costOf(model, t), usd, model)
+  for (const model of ['claude-opus-6', 'claude-opus-5-7', 'claude-opus-5-55', 'claude-sonnet-5-7', 'claude-sonnet-6', 'claude-haiku-5-6', 'claude-haiku-6', 'claude-fable-5-3', 'claude-mythos-6', 'opus']) assert.equal(costOf(model, t), undefined, model)
+})

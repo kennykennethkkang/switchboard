@@ -1,0 +1,60 @@
+/* The one at a time look of the Plan questions (paq-). */
+.paq-deck { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; scroll-margin: 12px 0; }
+/* Every card shares one cell, so the buttons under it never move. */
+.paq-stack { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.paq-card { grid-area: 1 / 1; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 10px; min-width: 0; padding: 14px; border: 1px solid var(--hub-hair-strong); border-radius: 10px; background: var(--hub-surface); visibility: hidden; }
+.paq-card[data-on] { visibility: visible; }
+/* A card with less to say gives the room to its options. */
+.paq-card:not(.paq-end) { grid-template-rows: auto auto 1fr auto; align-content: stretch; }
+.paq-card:focus { outline: none; }
+.paq-card:focus-visible { border-color: var(--hub-blue); }
+.psb-panel .paq-top { display: flex; justify-content: space-between; gap: 12px; font: 400 12px/1.4 var(--hub-sans); color: var(--hub-mute); overflow-wrap: anywhere; }
+.paq-top span:last-child { flex: none; font-variant-numeric: tabular-nums; }
+.psb-panel .paq-ask { font: 600 17px/1.35 var(--hub-sans); color: var(--hub-ink); text-wrap: balance; overflow-wrap: anywhere; }
+.paq-opts { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; gap: 6px; }
+.paq-opt { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 48px; box-sizing: border-box; margin: 0; padding: 8px 12px; border: 1px solid var(--hub-hair-strong); border-radius: 8px; background: var(--hub-elev); color: var(--hub-ink); font: 500 14px/1.35 var(--hub-sans); text-align: left; cursor: pointer; }
+.paq-opt[data-best] { border-color: color-mix(in srgb, var(--hub-blue) 60%, transparent); }
+.paq-opt[aria-pressed='true'] { border-color: var(--hub-blue); background: color-mix(in srgb, var(--hub-blue) 16%, var(--hub-elev)); }
+.paq-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.paq-deck kbd { flex: none; display: inline-grid; place-items: center; min-width: 20px; height: 20px; box-sizing: border-box; border: 1px solid var(--hub-hair-strong); border-radius: 5px; font: 500 11px/1 var(--hub-sans); color: var(--hub-mute); }
+.paq-hint { flex: none; display: inline-flex; align-items: center; gap: 6px; font: 400 12px/1.3 var(--hub-sans); color: var(--hub-blue); }
+.paq-other { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 44px; }
+.paq-other .paq-own { flex: 1; width: auto; min-width: 0; max-width: none; min-height: 40px; }
+.paq-alt, .paq-nav { box-sizing: border-box; min-height: 36px; margin: 0; padding: 0 12px; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--hub-mute); font: 400 13px/1.3 var(--hub-sans); cursor: pointer; }
+.paq-alt { border-color: var(--hub-hair); }
+.paq-alt[aria-pressed='true'] { border-color: var(--hub-hair-strong); background: color-mix(in srgb, currentColor 12%, transparent); color: var(--hub-ink); }
+.paq-nav[aria-disabled='true'] { opacity: 0.4; cursor: default; }
+.paq-opt:focus-visible, .paq-alt:focus-visible, .paq-nav:focus-visible, .paq-said button:focus-visible { outline: 2px solid var(--hub-blue); outline-offset: 2px; }
+.paq-end { align-content: center; justify-items: center; text-align: center; }
+.psb-panel .paq-sum { font-size: 14px; }
+.paq-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.paq-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; min-width: 0; }
+.paq-dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--hub-hair-strong); }
+.paq-dots i[data-state='done'] { background: var(--hub-mute); }
+.paq-dots i[data-state='now'] { width: 16px; background: var(--hub-blue); }
+.psb-panel .paq-said { display: grid; grid-template-columns: minmax(0, 1fr); }
+.paq-said button { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2px 12px; width: 100%; min-height: 36px; margin: 0; padding: 6px 4px; border: 0; border-radius: 6px; background: none; color: var(--hub-mute); font: 400 12px/1.4 var(--hub-sans); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.paq-said b { font-weight: 500; color: var(--hub-ink); }
+@media (hover: hover) and (pointer: fine) {
+  .paq-opt:hover { background: color-mix(in srgb, var(--hub-blue) 10%, var(--hub-elev)); }
+  .paq-alt:hover, .paq-nav:not([aria-disabled='true']):hover, .paq-said button:hover { color: var(--hub-ink); background: color-mix(in srgb, currentColor 8%, transparent); }
+}
+@media (pointer: coarse), (max-width: 760px), (max-height: 500px) {
+  .paq-alt, .paq-nav, .paq-said button, .paq-other .paq-own, .paq-other .hub-btn, .paq-deck .psb-acts .hub-btn { min-height: 44px; }
+  .paq-other .paq-alt { flex: 1; }
+  .paq-card { padding: 12px; }
+}
+@media (pointer: coarse) { .paq-deck kbd { display: none; } }
+/* A phone on its side: the options share a row. */
+@media (max-height: 500px) {
+  .paq-deck { gap: 6px; }
+  .paq-card { gap: 6px; padding: 10px 12px; }
+  .paq-opts { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .paq-opt { min-height: 44px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .paq-opt { transition: background-color 120ms ease, border-color 120ms ease, transform 120ms var(--hub-ease-out); }
+  .paq-opt:active { transform: scale(0.98); }
+  .paq-card[data-on] > * { animation: paq-in 160ms var(--hub-ease-out); }
+  @keyframes paq-in { from { opacity: 0; transform: translateX(8px); } }
+}

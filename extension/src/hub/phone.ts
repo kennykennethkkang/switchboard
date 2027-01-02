@@ -6,11 +6,13 @@ import * as path from 'path'
 import { withLock } from '../fs-utils'
 import { APPROVE_QUESTION } from './approve'
 import { doneText, otherText } from './progress'
+import { redact } from './redact'
+import { noteSent } from './sent'
 import { PYTHON } from './windows'
 import type { Ask, AskQuestion, ChatProgress, Choice } from './types'
 
 /** say: a notice with no question (call.py --say). */
-export type Call = { key: string; text: string; context?: string; say?: boolean }
+export type Call = { key: string; text: string; context?: string; say?: boolean; chat?: string }
 export type Placed = { code: number; answer?: string }
 type Dial = (c: Call) => Promise<Placed>
 
@@ -19,8 +21,11 @@ const SCRIPT = path.join(os.homedir(), '.claude', 'skills', 'phone', 'call.py')
 const CALL_MS = 10 * 60_000
 
 const dialPy: Dial = c => new Promise(resolve => {
-  execFile(PYTHON, [SCRIPT, c.text, c.context ?? '', ...(c.say ? ['--say'] : [])], { timeout: CALL_MS, windowsHide: true }, (err, out) => {
+  const text = redact(c.text), context = redact(c.context ?? '')
+  const failed = noteSent({ kind: 'call', to: 'bland', chat: c.chat, text: [text, context].filter(Boolean).join('\n') })
+  execFile(PYTHON, [SCRIPT, text, context, ...(c.say ? ['--say'] : [])], { timeout: CALL_MS, windowsHide: true }, (err, out) => {
     const code = !err ? 0 : typeof (err as { code?: unknown }).code === 'number' ? (err as { code: number }).code : 1
+    if (code) failed()
     resolve({ code, answer: /^ANSWER: (.*)$/m.exec(String(out))?.[1]?.trim() })
   })
 })
@@ -54,11 +59,11 @@ const asking = new Map<string, Promise<Placed>>()
 /** A chat turned done or needs-you (notify.ts dedupes repeats). The call about it, whoever places it, or undefined: phoneAsk rings
  * a hub ask, and a chat calls about its own AskUserQuestion, which phone-mode takes off the screen at once. */
 export function phoneChange(p: ChatProgress, title: string): Promise<Placed | undefined> | undefined {
-  if (p.state === 'done') return ring({ key: `done\n${p.sessionId}\n${doneText(p)}`, text: `${title} is done. ${doneText(p)}`, say: true })
+  if (p.state === 'done') return ring({ key: `done\n${p.sessionId}\n${doneText(p)}`, text: `${title} is done. ${doneText(p)}`, say: true, chat: p.sessionId })
   if (p.state !== 'needs-you') return undefined
   if (p.ask?.via === 'hub') return asking.get(p.ask.id)
   if (chatCalls(p.ask)) return new Promise(resolve => { setTimeout(() => resolve({ code: 1 }), CALL_MS).unref() })
-  return ring({ key: `need\n${p.sessionId}\n${p.question ?? ''}`, text: `${title} needs you: ${p.question ?? 'it is waiting on you'}`, say: true })
+  return ring({ key: `need\n${p.sessionId}\n${p.question ?? ''}`, text: `${title} needs you: ${p.question ?? 'it is waiting on you'}`, say: true, chat: p.sessionId })
 }
 
 // Chats pushed at their closing question, and when: the Done after its Approve is not pushed again.

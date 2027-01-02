@@ -1,12 +1,17 @@
 'use client'
 // Smart start, Smart remove and Smart sort: one bar over every project. Start and remove show what they will do before they do it.
-import { useEffect, useId, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useContext, useEffect, useId, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { TodoItem } from '@/lib/hub-types'
 import { autopilot } from '@/lib/todo'
-import { checkable, checkedAt, checkState, goOf, goWords, OFFER, offerRows, offerWords, sortable, sortedIn, sortedWords, startRows, type StartRow } from '@/lib/plan-smart'
+import { checkable, checkedAt, checkState, goOf, goWords, OFFER, offerRows, offerWords, sortable, sortedIn, sortedMoves, sortedWords, startRows, type StartRow } from '@/lib/plan-smart'
+import { beforeWords, laterWords, reviewAsks } from '@/lib/plan-asks'
 import { canUndo } from '@/lib/plan-line'
 import { baseName } from '@/lib/path'
 import { titleOf } from '@/lib/todo-view'
+import { deckCards } from '@/lib/plan-deck'
+import { Asks } from './plan-asks'
+import { AskDeck } from './plan-deck'
+import { TabCtx } from './plan-page'
 import { refocus, type Ops } from './todo-ops'
 import './plan-bar.css'
 
@@ -31,7 +36,9 @@ export function useSmart(folders: string[], ops: Ops, autoStart: boolean, limite
   const gone = took && entries(took.folders).filter(x => !took.had.includes(x.key))
   const sorted = sortedWords(todos, sortedIn(todos, folders, pressed), now), sorts = sortable(todos, folders, ops.live)
   return {
-    rows, adds, waits: rows.next.length - adds.length, off, queue, go, offers, picked, checking, late: asked?.late ? state?.left ?? 0 : 0, notes: state?.notes ?? [], asked: !!asked, sorted, sorts, gone,
+    moves: sorted?.back.length ? sortedMoves(todos, sorted.back) : [],
+    sortedAt: Math.max(0, ...(sorted?.back ?? []).map(b => todos[b.folder].sort!.at)),
+    rows, adds, asks: reviewAsks(rows, todos, off), answer: ops.answer, waits: rows.next.length - adds.length, off, queue, go, offers, picked, checking, late: asked?.late ? state?.left ?? 0 : 0, notes: state?.notes ?? [], asked: !!asked, sorted, sorts, gone,
     /** Projects whose queue waits for a press. */
     manual: [...new Set(adds.map(r => r.folder))].filter(f => !autopilot(todos[f], autoStart, ops.live).on),
     toggle: (id: string) => setOff(s => flip(s, id)), setQueue, turn: (id: string) => setTurned(s => flip(s, id)),
@@ -46,9 +53,9 @@ export function useSmart(folders: string[], ops: Ops, autoStart: boolean, limite
 export type Smart = ReturnType<typeof useSmart>
 
 /** A row of a review list. tick: undefined for one that is only shown. */
-function Line({ t, folder, many, why, proof, tick }: { t: TodoItem; folder: string; many: boolean; why: ReactNode; proof?: string; tick?: { on: boolean; set: () => void } }) {
+function Line({ t, folder, many, why, proof, tick, children }: { t: TodoItem; folder: string; many: boolean; why: ReactNode; proof?: string; tick?: { on: boolean; set: () => void }; children?: ReactNode }) {
   const body = <><span className="psb-t"><b>{titleOf(t)}</b><span>{why}</span>{proof && <span className="psb-proof">{proof}</span>}</span>{many && <span className="tdx-proj">{baseName(folder)}</span>}</>
-  return <li>{tick ? <label className="psb-row"><input type="checkbox" checked={tick.on} onChange={tick.set} />{body}</label> : <div className="psb-row">{body}</div>}</li>
+  return <li>{tick ? <label className="psb-row"><input type="checkbox" checked={tick.on} onChange={tick.set} />{body}</label> : <div className="psb-row">{body}</div>}{children}</li>
 }
 
 function Few({ rows, children }: { rows: StartRow[]; children: (r: StartRow) => ReactNode }) {
@@ -60,12 +67,13 @@ function Few({ rows, children }: { rows: StartRow[]; children: (r: StartRow) => 
 }
 
 export function StartReview({ s, many, id, done }: { s: Smart; many: boolean; id: string; done: () => void }) {
-  const { now, out } = s.rows, { adds, waits } = s
+  const { now, out } = s.rows, { adds, waits, asks } = s
+  const start = () => { s.start(); done() }
   return <div id={id} className="psb-panel" role="group" aria-label="Smart start">
-    <div className="psb-acts">
-      <button type="button" className="hub-btn sm primary" disabled={!s.go.length} onClick={() => { s.start(); done() }}>{goWords(s.go)}</button>
+    {asks.now.size > 0 ? <AskDeck cards={deckCards(now, asks.now)} says={beforeWords(asks.open, asks.starts)} starts={asks.starts} onAnswer={(c, a) => s.answer(c.folder, c.id, c.q, a)} go={{ words: goWords(s.go), off: !s.go.length, press: start }} cancel={done} /> : <div className="psb-acts">
+      <button type="button" className="hub-btn sm primary" disabled={!s.go.length} onClick={start}>{goWords(s.go)}</button>
       <button type="button" className="hub-btn sm" onClick={done}>Cancel</button>
-    </div>
+    </div>}
     {now.length > 0 ? <section><h4>Starts now, each in its own chat</h4><ul role="list">{now.map(r => <Line key={r.t.id} {...r} many={many} tick={{ on: !s.off.has(r.t.id), set: () => s.toggle(r.t.id) }} />)}</ul></section>
       : <p>{adds.length ? 'Nothing can start this moment. These can wait in the queue.' : waits ? 'Nothing new can start this moment.' : 'Nothing on the list can start now.'}</p>}
     {adds.length > 0 && <section>
@@ -73,6 +81,7 @@ export function StartReview({ s, many, id, done }: { s: Smart; many: boolean; id
       <Few rows={adds}>{r => <Line key={r.t.id} {...r} many={many} />}</Few>
       {s.manual.length > 0 && <p>Auto-run is off in {s.manual.map(baseName).join(', ')}, so what is queued there waits for you to press Start.</p>}
     </section>}
+    {asks.next.length > 0 && <details><summary>{laterWords(asks.later)}</summary><ul role="list">{asks.next.map(r => <Line key={r.t.id} {...r} many={many}><Asks t={r.t} onPick={(q, a) => s.answer(r.folder, r.t.id, q, a)} /></Line>)}</ul></details>}
     {waits > 0 && <p>{waits === 1 ? 'One is' : `${waits} are`} in the queue already.</p>}
     {out.length > 0 && <details open={!now.length && !s.rows.next.length}><summary>{count(out.length, 'item')} {out.length === 1 ? 'stays' : 'stay'} where {out.length === 1 ? 'it is' : 'they are'}</summary><ul role="list">{out.map(r => <Line key={r.t.id} {...r} many={many} />)}</ul></details>}
   </div>
@@ -105,8 +114,24 @@ function SmartSays({ s }: { s: Smart }) {
   </p>
 }
 
+function SortMoves({ moves, many }: { moves: Smart['moves']; many: boolean }) {
+  const [view, setView] = useState<'few' | 'all' | 'hidden'>('few')
+  if (view === 'hidden') return null
+  return <div className="psb-panel">
+    <ul role="list" aria-label="Smart sort changes">
+      {(view === 'all' ? moves : moves.slice(0, SHOW)).map(({ folder, t, from, to, why }) =>
+        <li key={folder + t.id} className="psb-row"><span className="psb-t"><span>{many && baseName(folder) + ' · '}<b>{titleOf(t)}</b> · {from} to {to} · {why || (to > from ? 'Other items moved ahead' : 'Other items moved back')}</span></span></li>)}
+    </ul>
+    <div className="psb-acts">
+      {view === 'few' && moves.length > SHOW && <button type="button" className="hub-link" onClick={() => setView('all')}>Show all</button>}
+      <button type="button" className="hub-link" onClick={() => setView('hidden')}>Dismiss</button>
+    </div>
+  </div>
+}
+
 export function SmartBar({ s, many }: { s: Smart; many: boolean }) {
-  const [open, setOpen] = useState<'start' | 'clean' | null>(null), uid = useId()
+  const [open, setOpen] = useState<'start' | 'clean' | null>(null), uid = useId(), tab = useContext(TabCtx)
+  useEffect(() => setOpen(null), [tab])
   const shut = () => { const k = open; setOpen(null); refocus(`[data-smart="${k}"]`) }
   const press = (k: 'start' | 'clean') => { setOpen(o => (o === k ? null : k)); if (k === 'clean' && open !== 'clean' && !s.checking) s.check() }
   const esc = (e: KeyboardEvent) => { if (open && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shut() } }
@@ -118,6 +143,7 @@ export function SmartBar({ s, many }: { s: Smart; many: boolean }) {
       <button type="button" className="hub-btn" aria-disabled={!s.sorts.length || !!s.sorted?.busy} aria-busy={s.sorted?.busy} title={s.sorts.length ? 'Puts each project in the best order. One Undo takes it back' : 'Needs two items in one project'} onClick={() => { if (s.sorts.length && !s.sorted?.busy) s.sort() }}>{s.sorted?.busy ? 'Sorting...' : 'Smart sort'}</button>
       <SmartSays s={s} />
     </div>
+    {s.moves.length > 0 && <SortMoves key={s.sortedAt} moves={s.moves} many={many} />}
     {open === 'start' && <StartReview s={s} many={many} id={`${uid}-start`} done={shut} />}
     {open === 'clean' && <CleanReview s={s} many={many} id={`${uid}-clean`} done={shut} />}
   </section>

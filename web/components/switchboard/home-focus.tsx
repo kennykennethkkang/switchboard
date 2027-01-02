@@ -2,7 +2,8 @@
 // Home: a queue, one thing that needs you at a time.
 import { useEffect, useRef, useState, type ComponentProps, type FocusEvent, type ReactNode, type SyntheticEvent } from 'react'
 import { answerState, FREE, guardFor, guardKey, heldClick, keyAction, LATE, markFailed, orderQueue, pickKey, questionKey, sentKey, type Answer, type Guard, type Kind, type QueueItem, type Sent } from '@/lib/home-focus'
-import { signedOut } from '@/lib/notices'
+import { laterNotices, signedOut } from '@/lib/notices'
+import { withoutLater } from '../../../extension/src/hub/later'
 import type { ArchivedChat, HubState, TodoList } from '@/lib/hub-types'
 import type { HubCommand } from '@/lib/vscode-bridge'
 import { ago } from '@/lib/look'
@@ -23,6 +24,7 @@ import { ResearchOffers } from './research-offer'
 import { SignedOut } from './signed-out'
 import { AskBox } from './simple-home'
 import type { Tidy } from './tidy-button'
+import { LaterPick, LaterRows } from './later'
 import { StuckStrip } from './stuck-strip'
 import './layout.css'
 import './simple-home.css'
@@ -49,6 +51,8 @@ export type HomeFocusProps = {
   tint: (cwd: string) => string | undefined
   loops: ComponentProps<typeof LoopEnds>
   setup?: ReactNode
+  /** What happened while he was away. */
+  away?: ReactNode
   /** First run not finished: the setup card sits above the queue. */
   guided?: boolean
   /** The last command the hub refused. */
@@ -67,11 +71,11 @@ const WORD: Record<Kind, [coder: string, simple: string]> = {
 const SAID: Record<Answer, string> = { sent: 'sent', failed: 'not sent', late: 'not picked up' }
 const TYPING = 'input, textarea, select, [contenteditable], [role="dialog"], dialog, [role="menu"], [role="listbox"]'
 
-export function HomeFocus({ coder, strip, hub, send, tidy, onProject, asking, jarvis, filter, working, done, fresh, onOpen, onDone, tint, loops, setup, guided, problem, todo, onPlan, onLive, onSignIn, now = Date.now() }: HomeFocusProps) {
+export function HomeFocus({ coder, strip, hub, send, tidy, onProject, asking, jarvis, filter, working, done, fresh, onOpen, onDone, tint, loops, setup, away, guided, problem, todo, onPlan, onLive, onSignIn, now = Date.now() }: HomeFocusProps) {
   const [sent, setSent] = useState<Record<string, Sent>>({})
   useEffect(() => setSent(all => markFailed(all, problem)), [problem])
   const { needs = [], approvals = [], learning = [], fails = [], stuck = [] } = strip
-  const offers = hub.researchOffers ?? [], outs = signedOut(hub)
+  const due = withoutLater(hub, now), offers = due.researchOffers ?? [], outs = signedOut(due)
   const items = orderQueue<QueueItem>([
     ...needs.map(n => {
       const answer = answerState(sent[sentKey(n)], now)
@@ -232,6 +236,7 @@ export function HomeFocus({ coder, strip, hub, send, tidy, onProject, asking, ja
                 <span className="hf-count" aria-live="polite">{at + 1} of {items.length}</span>
                 <button type="button" className="hub-btn sm hf-all" aria-expanded={open} aria-label={`${at + 1} of ${items.length}, show the list`} onClick={() => setOpen(o => !o)}>{at + 1} of {items.length}</button>
                 <button type="button" className="hub-btn sm" aria-label="Next item" disabled={items.length < 2} onClick={() => go(1)}>›</button>
+                <LaterPick id={item.sessionId ? `chat:${item.sessionId}` : item.kind === 'learn' ? `learn:${item.id}` : item.id} title={nameOf(item)} send={send} onPick={() => heading.current?.focus()} />
               </span>
             </header>
             {open && <div className="hf-sheet">{list(true)}</div>}
@@ -255,6 +260,8 @@ export function HomeFocus({ coder, strip, hub, send, tidy, onProject, asking, ja
         )}
         {hot && <p className="hf-hot"><span>{hot}</span> <button type="button" className="hub-btn sm" onClick={onLive}>See what runs</button></p>}
         <div className="hf-ask">{ask}</div>
+        {away}
+        <LaterRows rows={laterNotices(hub, now)} send={send} now={now} />
         {quiet.length > 0 && <LoopEnds {...loops} ends={quiet} />}
         {!guided && setup}
       </div>

@@ -53,6 +53,13 @@ test('mergeBack: edited, removed or blank asks keep what is left', () => {
   assert.equal(mergeBack('1. a\n2. b', ['a', 'b'], ['a', '  ']), 'a')
 })
 
+test('splitNote: an opening every ask shares is not what sets the others apart', () => {
+  const rule = 'Work only in the web folder, keep every file under the size limit and do not commit or push anything. '
+  const asks = [`${rule}Fix the size chart.`, `${rule}Fix the dark theme.`]
+  assert.equal(splitNote(asks, 0), '(Ask 1 of 2, split from one message. Other chats take: 2) Fix the dark theme.. Do only this ask.)')
+  assert.equal(splitNote(['Fix it', 'Fix it'], 0), '(Ask 1 of 2, split from one message. Other chats take: 2) Fix it. Do only this ask.)')
+})
+
 test('splitNote: names the other asks and their numbers, cuts long ones', () => {
   assert.equal(splitNote(['fix login', 'add dark mode', 'check CI'], 1), '(Ask 2 of 3, split from one message. Other chats take: 1) fix login; 3) check CI. Do only this ask.)')
   const note = splitNote(['a', 'x'.repeat(200)], 0)

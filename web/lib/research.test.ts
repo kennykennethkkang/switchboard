@@ -150,11 +150,26 @@ test('citations map [n] to its URL; cited sources are found in the answer', () =
   assert.equal(isCited(text, 'https://other.org/'), false)
 })
 
+test('answerBlocks: a code block keeps its lines, closed or not', () => {
+  assert.deepEqual(answerBlocks('Run\n```sh\n- a\n  # b\n```\nthen'), [{ type: 'p', text: 'Run' }, { type: 'pre', text: '- a\n  # b' }, { type: 'p', text: 'then' }])
+  assert.deepEqual(answerBlocks('```\n```'), [])
+  assert.deepEqual(answerBlocks('````md\n```sh\nls\n```\n````\nthen'), [{ type: 'pre', text: '```sh\nls\n```' }, { type: 'p', text: 'then' }])
+  assert.deepEqual(answerBlocks('```\nx'), [{ type: 'pre', text: 'x' }])
+  // A fence on one line opens nothing.
+  assert.deepEqual(answerBlocks('```npm test```\n## Step 2\n- a').map(b => [b.type, b.text]), [['p', '```npm test```'], ['h', 'Step 2'], ['li', 'a']])
+  assert.deepEqual(inline('```npm test```'), [{ t: 'code', s: 'npm test' }])
+})
+
 test('answerBlocks: headings, lists and paragraphs', () => {
   const blocks = answerBlocks('## Findings\nLine one\nline two\n\n- a\n- b\n1. c')
   assert.deepEqual(blocks.map(b => b.type), ['h', 'p', 'li', 'li', 'li'])
   assert.equal(blocks[1].text, 'Line one line two')
   assert.equal(blocks[4].type === 'li' && blocks[4].n, 1)
+})
+
+test('answerBlocks: a table is one line per row, a list inside a list keeps its level', () => {
+  assert.deepEqual(answerBlocks('| File | What |\n| --- | :-: |\n| a.ts | add [1] |\n|b.ts||\nAfter').map(b => b.text), ['File \u00b7 What', 'a.ts \u00b7 add [1]', 'b.ts', 'After'])
+  assert.deepEqual(answerBlocks('- a\n  - b\n    1. c\n- d').map(b => b.type === 'li' ? [b.text, b.in] : b), [['a', undefined], ['b', 1], ['c', 2], ['d', undefined]])
 })
 
 test('inline: bold, code, links, bare urls and citations', () => {

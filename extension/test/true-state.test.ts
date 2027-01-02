@@ -27,6 +27,16 @@ test('a lost Stop: the chat sits idle while it reads working', () => {
   assert.equal(name(prog({ at: NOW - 70_000 }), row({ statusAt: NOW - 90_000 })), 'Stop')
 })
 
+test('a Codex Stop brings the plan its turn ended on, from the rollout', () => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'codex-plan-')), 'rollout.jsonl')
+  fs.writeFileSync(file, `${JSON.stringify({ type: 'event_msg', payload: { type: 'item_completed', turn_id: 't1', item: { type: 'Plan', id: 'x', text: '# Add a button' } } })}\n`)
+  const hub = new HubService(), stop = (turn_id: string) => hub.hook({ session_id: 's', cwd: '/r', hook_event_name: 'Stop', ai: 'codex', turn_id, transcript_path: file, last_assistant_message: 'Here it is.' }, NOW)
+  stop('t1')
+  assert.deepEqual(hub.get().progress.map(p => [p.state, p.planText]), [['needs-you', '# Add a button']])
+  stop('t2')
+  assert.equal(hub.get().progress[0].planText, undefined)
+})
+
 test('an interrupted turn goes idle, an API error stays one', () => {
   assert.equal(name(prog(), row(), () => ({ text: '', cut: true })), 'SwitchboardIdle')
   assert.equal(name(prog(), row(), () => undefined), 'SwitchboardIdle')

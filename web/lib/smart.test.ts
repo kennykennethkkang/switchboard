@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { bestByKind, chatSmart, keptText, optionSmart, recentPicks, smartMarkText, verdictLabel, type SmartRate, type SmartPickRow } from './smart'
+import { bestByKind, chatSmart, keptPct, optionSmart, recentPicks, smartMarkText, verdictLabel, type SmartRate, type SmartPickRow } from './smart'
 
 const r = (kind: string, task: string, pick: string, n: number, useful: number): SmartRate => ({ kind, task, pick, n, useful })
 
@@ -14,7 +14,7 @@ test('bestByKind includes loop as Loop', () => {
   assert.deepEqual(bestByKind([r('loop', 'ship', '3 rounds', 2, 1)]).map(x => x.label), ['Loop'])
 })
 
-test('keptText: whole percent and n', () => assert.equal(keptText(r('model', 'fix', 'sonnet', 12, 10)), 'kept 83% of 12'))
+test('keptPct: whole percent', () => assert.equal(keptPct(r('model', 'fix', 'sonnet', 12, 10)), 83))
 
 test('verdictLabel says when a pick has no judgment yet', () => assert.equal(verdictLabel('pending'), 'Not judged yet'))
 

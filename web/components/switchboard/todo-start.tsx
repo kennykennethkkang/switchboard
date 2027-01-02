@@ -37,12 +37,12 @@ export function Start({ folder, t, ctx, label, title, primary, onStart }: Props)
     <button type="button" className={`hub-btn sm tdx-go${primary ? ' primary' : ''}`} aria-label={`${label}: ${title}`} title={how} onClick={() => onStart(saved)}>{label}</button>
     <button ref={caret} type="button" className={`hub-btn sm tdx-arrow${primary ? ' primary' : ''}`} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? id : undefined}
       aria-label={`Choose how to start ${title}. Now ${how}`} title={`Start options: ${how}`} onClick={() => setOpen(!open)}><Caret /></button>
-    {open && <StartPop id={id} folder={folder} t={t} ctx={ctx} last={last} label={label} onCancel={shut} onStart={p => { close(); onStart(p) }} />}
+    {open && <StartPop id={id} folder={folder} t={t} ctx={ctx} last={last} label={label} title={title} onCancel={shut} onStart={p => { close(); onStart(p) }} />}
   </span>
 }
 
 /** Every option for this run, opened on what the item (or the project's last pick) has. */
-function StartPop({ id, folder, t, ctx, last, label, onCancel, onStart }: { id: string; last?: Saved; onCancel: () => void } & Pick<Props, 'folder' | 't' | 'ctx' | 'label' | 'onStart'>) {
+function StartPop({ id, folder, t, ctx, last, label, title, onCancel, onStart }: { id: string; last?: Saved; onCancel: () => void } & Pick<Props, 'folder' | 't' | 'ctx' | 'label' | 'title' | 'onStart'>) {
   const pop = useRef<HTMLDivElement>(null)
   useEffect(() => showPop(pop.current), [])
   const goal = splitAttached(t.body ?? t.text).text.trim()
@@ -58,7 +58,8 @@ function StartPop({ id, folder, t, ctx, last, label, onCancel, onStart }: { id: 
     if (!t.opts) try { localStorage.setItem(key(folder), JSON.stringify({ ai: run.ai, ...run.picks })); dispatchEvent(new Event(SAVED)) } catch { /* nothing stored */ }
     onStart({ ai: run.ai, ...run.opts })
   }
-  return <div ref={pop} id={id} role="dialog" aria-label="Start options" tabIndex={-1} className="tdx-pop plf-pop">
+  return <div ref={pop} id={id} role="dialog" aria-label={`Start options: ${title}`} tabIndex={-1} className="tdx-pop plf-pop">
+    <h4 className="tdx-pop-t">{title}</h4>
     <PlanOptions run={run} onSignIns={ctx.onSignIns} once />
     <span className="tdx-pop-acts">
       <button type="button" className="hub-btn sm" onClick={onCancel}>Cancel</button>

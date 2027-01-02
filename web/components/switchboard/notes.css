@@ -1,9 +1,10 @@
 /* In the column's flow and sticky: at the page's end it takes its own room, so nothing stays under it. */
 .nts {
+  --nts-safe: env(safe-area-inset-top, 0px); --nts-at: calc(var(--nts-head) + 8px);
   position: sticky; bottom: calc(34px + env(safe-area-inset-bottom)); z-index: 5; flex: none; box-sizing: border-box; pointer-events: none;
   display: flex; flex-direction: column; align-items: flex-end; padding: 0 16px;
 }
-.nts > div { display: contents; }
+.nts > div:not(.nts-note) { display: contents; }
 .nts-note, .hub-said {
   pointer-events: auto; box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: min(440px, 100%); margin-bottom: 8px; padding: 8px 8px 8px 12px;
   border-radius: 10px; background: var(--hub-elev); box-shadow: var(--hub-shadow-pop), inset 0 0 0 1px var(--hub-hair-strong); color: var(--hub-ink); font-size: 13px; line-height: 1.4;
@@ -12,24 +13,27 @@
 .nts-note b, .hub-said b { font-weight: 500; }
 .nts-note q, .hub-said q { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--hub-mute); quotes: none; }
 :is(.nts-note, .hub-said) .hub-btn { flex: none; justify-content: center; }
+:is(.nts-note, .hub-said) .hub-btn > svg { margin-inline: auto; }
 .nts-note[data-tone='ok'] > span::before, .hub-said > span::before { content: '✓'; margin-right: 8px; color: var(--hub-green); }
 .nts-note[data-tone='warn'] { color: var(--hub-yellow); }
 .nts-note[data-tone='bad'] { flex-wrap: wrap; box-shadow: var(--hub-shadow-pop), inset 0 0 0 1px var(--hub-red); }
 .nts-note[data-tone='bad'] > span { flex-basis: 200px; }
 .nts-note:focus-visible { outline: 2px solid var(--hub-blue); outline-offset: 2px; }
-.nts-more { pointer-events: auto; margin-bottom: 8px; }
+.nts [hidden] { display: none; }
+.nts-more { position: absolute; top: -36px; right: 24px; display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; font: 500 12px/1.3 var(--hub-sans); cursor: pointer; pointer-events: auto; }
+.nts-more > span { padding: 4px 12px; border: 1px solid var(--ion-edge-hi); border-radius: 99px; background: var(--hub-card); color: var(--hub-body); }
+.nts-more:focus-visible { outline: none; }
+.nts-more:focus-visible > span { outline: 2px solid var(--ion); outline-offset: 2px; }
+/* under the header, or over it: out of the column, so nothing makes room */
+.nts:not([data-spot='bottom']) { z-index: 30; }
+.nts[data-spot='top'] { --nts-at: calc(var(--nts-safe) + 8px); }
+.nts[data-spot='foot'] { --nts-at: var(--nts-foot); }
+.nts:not([data-spot='bottom']) :is(.nts-note, .hub-said) { position: fixed; top: var(--nts-at); right: calc(8px + env(safe-area-inset-right)); width: min(440px, calc(100vw - 16px)); margin: 0; }
+.nts:not([data-spot='bottom']) > .nts-more { position: fixed; top: calc(var(--nts-at) + var(--nts-h) - 8px); align-items: start; }
+.nts[data-spot='wait'] :is(.nts-note, .hub-said), .nts[data-spot='wait'] > .nts-more { visibility: hidden; }
 .nts > .nts-bad { pointer-events: auto; display: block; box-sizing: border-box; width: min(440px, 100%); max-height: 40dvh; overflow: auto; list-style: none; margin: 0; padding: 0; }
 .nts-bad > .nts-note { width: 100%; }
-@media (max-width: 760px) {
-  .nts { bottom: calc(var(--nav-h, 52px) + 46px + env(safe-area-inset-bottom)); padding-inline: 8px; }
-  .nts-note, .hub-said, .nts > .nts-bad { width: 100%; }
-}
-/* the strip is not pinned on a touch phone */
-@media (max-width: 760px) and (pointer: coarse) {
-  .nts { bottom: calc(var(--nav-h, 52px) + env(safe-area-inset-bottom)); }
-}
-@media (pointer: coarse) { :is(.nts-note, .hub-said) .hub-btn, .nts-more { min-height: 44px; min-width: 44px; } }
-@media (min-width: 761px) and (max-height: 520px) and (pointer: coarse) { .nts { bottom: env(safe-area-inset-bottom); } }
+@media (pointer: coarse) { :is(.nts-note, .hub-said) .hub-btn { min-height: 44px; min-width: 44px; } }
 @media (min-width: 761px) and (min-height: 521px) and (pointer: coarse) { .nts { bottom: calc(48px + env(safe-area-inset-bottom)); } }
 @media (max-width: 299px) { .nts-note, .hub-said { flex-wrap: wrap; justify-content: flex-end; } :is(.nts-note, .hub-said) > span { flex-basis: 100%; } }
 /* Plan's own note until it lands in the box. */

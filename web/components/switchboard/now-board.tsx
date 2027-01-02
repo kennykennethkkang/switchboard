@@ -21,13 +21,13 @@ import './now-board.css'
 
 type PageProps = ComponentProps<typeof NowPage>
 /** projects: the picked project filter, so Done's stopped chats follow it like the rest. */
-type Extra = { hub: HubState; send: (c: HubCommand) => void; todo?: { folder: string; list?: TodoList }; onPlan: () => void; projects?: string[]; /** Chats just started, marked in Working. */ fresh?: string[]; /** Loops that ended (in Done today, after the lanes on a phone), and the first run steps. */ ended?: ReactNode; setup?: ReactNode }
+type Extra = { hub: HubState; send: (c: HubCommand) => void; todo?: { folder: string; list?: TodoList }; onPlan: () => void; projects?: string[]; /** Chats just started, marked in Working. */ fresh?: string[]; /** Loops that ended (in Done today, after the lanes on a phone), and the first run steps. */ ended?: ReactNode; setup?: ReactNode; /** What happened while he was away: in Done today, on a phone under Needs you. */ away?: ReactNode }
 
 /** page: the NowPage element the shell already builds; the line board reads its props. */
 export function NowLayouts({ page, ...extra }: Extra & { page: ReactElement<PageProps> }) {
   const [layout, setLayout] = useState<NowLayout>('line')
   useEffect(() => { setLayout(layoutOf(location.search)) }, [])
-  return layout === 'classic' ? <>{extra.setup}{extra.ended}{page}</> : <NowLine {...page.props} {...extra} />
+  return layout === 'classic' ? <>{extra.setup}{extra.away}{extra.ended}{page}</> : <NowLine {...page.props} {...extra} />
 }
 
 type Props = PageProps & Extra
@@ -226,11 +226,13 @@ export function NowLine(p: Props) {
       <div className="nb-line">
         {narrow && <NeedChip n={p.needsCount ?? 0} />}
         <Lane id="call" title="Needs you" tone="red" count={p.needsCount ?? 0} cap={narrow} empty="Nothing waits on you.">{p.needs}</Lane>
+        {narrow && p.away}
         <Lane id="cook" title="Working" tone="blue" count={p.working.length} empty="No chat is working.">
           {p.working.length > 0 && <ul className="nb-list">{p.working.map(c => <CookTicket key={c.chat.sessionId} fresh={p.fresh?.includes(c.chat.sessionId)} card={c} hub={p.hub} send={p.send} tint={p.tint?.(c.chat.cwd)} list={p.todo?.list} onOpen={p.onOpen} now={now} />)}</ul>}
         </Lane>
         <Lane id="next" title="Up next" tone="mute" count={next.rows.length} fold={narrow} renderWhenEmpty={next.stopped.length > 0} empty="Nothing queued. Add a to-do on Plan.">{next.list}</Lane>
         <Lane id="done" title="Done today" tone="green" count={done.count} fold={narrow} renderWhenEmpty={!narrow} empty="Nothing finished yet today.">
+          {!narrow && p.away}
           {!narrow && p.ended}
           {done.count > 0 ? <DoneList p={p} groups={done.groups} /> : !narrow && <p className="now-empty">Nothing finished yet today.</p>}
         </Lane>

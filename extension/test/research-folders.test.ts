@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import * as fs from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
-import { addFolder, autoFileResearch, beginOrganizeResearch, deleteFolder, finishOrganizeResearch, listFolders, moveResearch, organizePrompt, organizeResearch, parseOrganizeReply, researchState, renameFolder, undoOrganize } from '../src/hub/research-folders'
+import { addFolder, autoFileResearch, beginOrganizeResearch, deleteFolder, finishOrganizeResearch, listFolders, moveResearch, organizePrompt, organizeResearch, parseOrganizeReply, researchState, renameFolder, toOrganize, undoOrganize } from '../src/hub/research-folders'
 import { listResearch, saveResearch } from '../src/hub/research-library'
 
 const dirs: string[] = []
@@ -105,6 +105,14 @@ describe('research folders', () => {
     assert.deepEqual(parsed.assignments, { a: 'Power Grid Markets', b: 'Climate Policy and', d: 'Ocean Data Review' })
     assert.deepEqual(parsed.created, ['Power Grid Markets', 'Climate Policy and', 'Ocean Data Review'])
     assert.deepEqual(parseOrganizeReply('junk\n99: Bad\n2: A valid folder', rows, []).assignments, { b: 'A valid folder' })
+  })
+
+  it('organizes the unfiled reports, or all, without those from a chat on a local model', () => {
+    const r = root()
+    for (const s of ['hosted', 'filed', 'local']) saveResearch(r, { question: `Q ${s}`, answer: '# Q', chat: 'c', sessionId: s, date: '2026-11-24', at: 1 })
+    moveResearch(r, listResearch(r).filter(x => x.sessionId === 'filed').map(x => x.id), 'Power')
+    const state = researchState(r), ids = (all: boolean) => toOrganize(state, all, id => id === 'local').map(x => x.sessionId).sort()
+    assert.deepEqual([ids(false), ids(true)], [['hosted'], ['filed', 'hosted']])
   })
 
   it('keeps organize busy and problem through a state relist and blocks duplicate runs', async () => {

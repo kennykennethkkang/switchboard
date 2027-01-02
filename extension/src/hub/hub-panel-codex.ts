@@ -32,9 +32,10 @@ import { pausePct } from './pause-at'
 import { holdForLoad, overloaded, releaseHeld } from './load'
 import { RESTARTED } from './cut-off'
 import { onCodex } from './nemotron'
+import { redact } from './redact'
 import { rememberChats } from './reap'
 import { codeTask } from './smart-pick'
-import { type RunLabel, nextAutoRun, autoStartPlan, changeTodo, claimTodo, holdReason, holdShown, START_GRACE_MS, clearGoneChats, loadTodos, moveTodoChat, runLabel, runMessage, runningChats, projectOf, cardTick, organizeTick, startTodo } from './todo'
+import { type RunLabel, nextAutoRun, autoStartPlan, changeTodo, claimTodo, holdReason, holdShown, START_GRACE_MS, clearGoneChats, loadTodos, moveTodoChat, runLabel, runMessage, runningChats, projectOf, cardTick, organizeTick, startFailed, startTodo } from './todo'
 import { follow, outcomeIn } from '../../ask/chats.mjs'
 import { randomUUID } from 'crypto'
 import { notifyIndefiniteDone, notifyMerged } from './notify'
@@ -388,7 +389,7 @@ export function codexPanel(d: {
     const started = own ? [...resumed.values()].filter(r => r.folder === folder).map(r => r.at) : []
     return {
       // The project's own pilot wins over the global switch; other chats in the project no longer hold it.
-      on, pilot: s.todos?.[folder]?.pilot, folder, ...queue,
+      on, pilot: s.todos?.[folder]?.pilot, sync: s.todos?.[folder]?.sync, folder, ...queue,
       live: liveIds(),
       ...(pressure === undefined ? {} : { memory: { level: pressure, chats: chats.filter(c => c.live).length } }),
       ...todoUsage(queue, s),
@@ -482,7 +483,12 @@ export function codexPanel(d: {
     const live = liveIds()
     // On before the claim shows, so no page calls the item stopped.
     prepare(sessionId, true)
-    const claimed = await claimTodo(folder, items.map(t => t.id), sessionId, live, manual, undefined, autoTried).catch(err => { prepare(sessionId, false); throw err })
+    const ids = items.map(t => t.id)
+    const claimed = await claimTodo(folder, ids, sessionId, live, manual, undefined, autoTried).catch(err => {
+      prepare(sessionId, false)
+      startFailed(folder, ids, 'Could not update the to-do list.')
+      throw err
+    })
     if (!claimed) { prepare(sessionId, false); return false }
     const unmark = () => changeTodo(folder, d => items.reduce((out, t) => (d.todo.find(x => x.id === t.id)?.chat === sessionId ? startTodo(out, t.id, undefined) : out), d))
     // The claim gave them a run number; read them back for the chat's label.
@@ -498,6 +504,7 @@ export function codexPanel(d: {
       prepare(sessionId, false)
       if (!problem) return true
       await unmark().catch(err => log.warn('Could not release the to-do claim:', err))
+      startFailed(folder, ids, redact(problem))
       return refuse(problem)
     })
     return manual ? result : true

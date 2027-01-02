@@ -165,6 +165,21 @@ export function recoverAsk(transcriptTail: string, waitingFor?: string): Ask | u
   return undefined
 }
 
+/** The plan in the lead's ExitPlanMode call, while that call is still open. */
+export function openPlan(transcriptTail: string): string | undefined {
+  const rows = parsedRows(transcriptTail)
+  const last = rows.flatMap(row => row.type === 'assistant' && !row.isSidechain ? blocks(row).filter(b => b.type === 'tool_use' && b.id) : []).at(-1)
+  const plan = last?.name === 'ExitPlanMode' && !results(rows).has(last.id!) ? (last.input as Obj | undefined)?.plan : undefined
+  return typeof plan === 'string' ? plan : undefined
+}
+
+/** The plan a Codex turn ended on. Its Stop hook leaves the plan out; the rollout keeps it as an item of that turn. */
+export function codexPlan(rolloutTail: string, turn: string): string | undefined {
+  const items = parsedRows(rolloutTail).map(r => (r as { payload?: { type?: string; turn_id?: string; item?: { type?: string; text?: unknown } } | null }).payload)
+  const text = items.reverse().find(p => p?.type === 'item_completed' && p.turn_id === turn && p.item?.type === 'Plan')?.item?.text
+  return typeof text === 'string' ? text : undefined
+}
+
 /** True while the screen still shows the dialog a screen_ card was read from. */
 export function stillShown(ask: Ask, screenText?: string): boolean {
   const seen = screenText ? screenAsk(screenText) : undefined

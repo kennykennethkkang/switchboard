@@ -5,6 +5,7 @@ import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import { execFileSync } from 'child_process'
+import { DATA } from '../src/hub/devcontainer'
 import { codexTrust, trustFolder, trustedWindowRoots } from '../src/hub/trust'
 
 // native: os.tmpdir() can be an 8.3 short path on Windows (RUNNER~1), and the keys below are long ones.
@@ -120,6 +121,21 @@ describe('trustFolder', () => {
     assert.deepEqual(j.projects[A], { allowedTools: ['x'], hasTrustDialogAccepted: true })
     assert.deepEqual(j.projects[B], { hasTrustDialogAccepted: true, mcpServers: {} })
     assert.deepEqual(j.projects[C], { hasTrustDialogAccepted: true })
+  })
+
+  it('does not follow links while marking the container login trusted', () => {
+    fs.mkdirSync(DATA, { recursive: true })
+    const config = path.join(DATA, '.claude.json'), other = path.join(DATA, 'other')
+    fs.writeFileSync(other, '{}')
+    fs.symlinkSync(other, config)
+    trustFolder(A, ok, config, tmp)
+    assert.equal(fs.readFileSync(other, 'utf8'), '{}')
+    fs.unlinkSync(config)
+    fs.writeFileSync(config, '{}')
+    fs.symlinkSync(other, config + '.' + process.pid + '.tmp')
+    trustFolder(A, ok, config, tmp)
+    assert.equal(fs.readFileSync(other, 'utf8'), '{}')
+    assert.equal(JSON.parse(fs.readFileSync(config, 'utf8')).projects[A].hasTrustDialogAccepted, true)
   })
 
   it('writes nothing with Ask before actions on', () => {

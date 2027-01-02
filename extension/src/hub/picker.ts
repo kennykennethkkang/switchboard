@@ -7,6 +7,8 @@ import { execFile } from 'child_process'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
+import { redact } from './redact'
+import { allowed, sendOut } from './sent'
 import { localOnly } from './test-lab'
 import { PYTHON } from './windows'
 import type { AiStatus, AutoPick } from './types'
@@ -59,9 +61,9 @@ export const codexFull = (windows: Array<{ kind?: string; percentUsed: number; r
   windows.some(w => (w.kind === 'codex_five_hour' || w.kind === 'codex_seven_day') && w.percentUsed > CODEX_FULL && !(reset(w.resetsAt) <= now))
 
 type Run = (preset: string, input: string) => Promise<string | undefined>
-const viaJev: Run = (preset, input) => new Promise(done => execFile(PYTHON, [JEV, 'ask', '--preset', preset, '--input', input],
+const viaJev: Run = (preset, input) => sendOut({ kind: 'pick', to: 'jev', text: JSON.parse(fs.readFileSync(input, 'utf8'))[0].task }, () => new Promise<string | undefined>(done => execFile(PYTHON, [JEV, 'ask', '--preset', preset, '--input', input],
   // jev.py reads its own OpenRouter key inside the timeout; a cold Keychain read here stalled 4 s first.
-  { timeout: 5000, maxBuffer: 1 << 20, windowsHide: true }, (err, out) => done(err ? undefined : String(out))))
+  { timeout: 5000, maxBuffer: 1 << 20, windowsHide: true }, (err, out) => done(err ? undefined : String(out))))).catch(() => undefined)
 
 import type { Difficulty } from './pick-run'
 export * from './pick-run'
@@ -73,7 +75,7 @@ export async function jevLabels(task: string, preset: string, run: Run = viaJev,
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-pick-'))
   try {
     const input = path.join(dir, 'items.json')
-    fs.writeFileSync(input, JSON.stringify([{ _id: '0', task: task.slice(0, 2000) }]))
+    fs.writeFileSync(input, JSON.stringify([{ _id: '0', task: redact(task).slice(0, 2000) }]))
     const out = await Promise.race([run(preset, input), new Promise<undefined>(r => setTimeout(() => r(undefined), ms))])
     for (const line of out?.split('\n') ?? []) {
       try {
@@ -94,7 +96,7 @@ export async function jevLabels(task: string, preset: string, run: Run = viaJev,
 export const jevRole = async (task: string, preset: string, run: Run = viaJev, ms = 2000) => (await jevLabels(task, preset, run, ms)).role
 
 /** Jev's labels when the project has a route preset and the skill is installed, else none. Local models only skips Jev: a cold local model misses the 2 s window. */
-export const labelTask = (text: string, preset?: string): Promise<JevLabels> => (preset && fs.existsSync(JEV) && text.trim() && !localOnly() ? jevLabels(text, preset) : Promise.resolve({}))
+export const labelTask = (text: string, preset?: string): Promise<JevLabels> => (preset && fs.existsSync(JEV) && text.trim() && !localOnly() && allowed('pick') ? jevLabels(text, preset) : Promise.resolve({}))
 
 /** The full pick: Jev when the project has a route preset and the skill is installed, else the keywords. labels: already fetched, so the call is not made twice. */
 export async function autoPick(text: string, ais: AiStatus[], preset?: string, labels?: JevLabels, codexOut = false): Promise<AutoPick> {

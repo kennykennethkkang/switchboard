@@ -70,6 +70,46 @@ describe('worktree chats', () => {
     assert.ok(fs.existsSync(wt))
   })
 
+  // Each is a setting people have in their own git config.
+  for (const [key, value] of [['diff.external', 'true'], ['diff.noprefix', 'true'], ['diff.mnemonicPrefix', 'true'], ['color.ui', 'always'], ['color.diff', 'always'], ['diff.context', '0'], ['diff.submodule', 'log'], ['apply.whitespace', 'fix'], ['apply.whitespace', 'error']]) it(`merges the same with ${key} ${value}`, async () => {
+    const own = path.join(tmp, `own-${key}-${value}`), feat = path.join(own, '.claude', 'worktrees', 'feat')
+    sh(tmp, 'init', '-q', '-b', 'main', own)
+    sh(own, 'config', 'user.email', 't@t'); sh(own, 'config', 'user.name', 'T'); sh(own, 'config', key, value)
+    fs.writeFileSync(path.join(own, 'a.txt'), 'one\ntwo\nthree\nfour\n')
+    sh(own, 'add', '.'); sh(own, 'commit', '-qm', 'init'); excludeWorktrees(own)
+    sh(own, 'worktree', 'add', '-q', '-b', 'worktree-feat', feat)
+    fs.writeFileSync(path.join(feat, 'a.txt'), 'one\nTWO  \nthree\nfour\n'); fs.writeFileSync(path.join(feat, 'new.txt'), 'new\n')
+    const r = await mergeWorktrees(own, () => false, async () => ({ ok: true, text: 'ok' }))
+    assert.ok(r.ok, r.text)
+    assert.equal(fs.readFileSync(path.join(own, 'a.txt'), 'utf8'), 'one\nTWO  \nthree\nfour\n')
+    assert.equal(fs.readFileSync(path.join(own, 'new.txt'), 'utf8'), 'new\n')
+  })
+
+  it('puts main back after failing checks though diff.renames asks for copies', async () => {
+    const own = path.join(tmp, 'own-copies'), feat = path.join(own, '.claude', 'worktrees', 'feat'), ten = Array.from({ length: 30 }, (_, i) => `line ${i}\n`).join('')
+    sh(tmp, 'init', '-q', '-b', 'main', own)
+    sh(own, 'config', 'user.email', 't@t'); sh(own, 'config', 'user.name', 'T'); sh(own, 'config', 'diff.renames', 'copies')
+    fs.writeFileSync(path.join(own, 'src.txt'), ten); sh(own, 'add', '.'); sh(own, 'commit', '-qm', 'init'); excludeWorktrees(own)
+    sh(own, 'worktree', 'add', '-q', '-b', 'worktree-feat', feat)
+    fs.writeFileSync(path.join(feat, 'copy.txt'), ten); fs.writeFileSync(path.join(feat, 'src.txt'), ten + 'more\n')
+    const r = await mergeWorktrees(own, () => false, async () => fs.existsSync(path.join(own, 'copy.txt')) ? { ok: false, text: 'tests failed' } : { ok: true, text: 'ok' })
+    assert.doesNotMatch(r.text, /undoing it failed/)
+    assert.equal(sh(own, 'status', '--porcelain'), '')
+    assert.equal(fs.readFileSync(path.join(own, 'src.txt'), 'utf8'), ten)
+  })
+
+  it('merges near an edit of main too with apply.whitespace error', async () => {
+    const own = path.join(tmp, 'own-near'), feat = path.join(own, '.claude', 'worktrees', 'feat'), f = (d: string) => path.join(d, 'near.txt')
+    sh(tmp, 'init', '-q', '-b', 'main', own)
+    sh(own, 'config', 'user.email', 't@t'); sh(own, 'config', 'user.name', 'T'); sh(own, 'config', 'apply.whitespace', 'error')
+    fs.writeFileSync(f(own), '1\n2\n3\n4\n5\n6\n7\n'); sh(own, 'add', '.'); sh(own, 'commit', '-qm', 'init'); excludeWorktrees(own)
+    sh(own, 'worktree', 'add', '-q', '-b', 'worktree-feat', feat)
+    fs.writeFileSync(f(feat), '1\n2\n3 \n4\n5\n6\n7\n'); fs.writeFileSync(f(own), '1\n2\n3\n4\nfive\n6\n7\n')
+    const r = await mergeWorktrees(own, () => false, async () => ({ ok: true, text: 'ok' }))
+    assert.ok(r.ok, r.text)
+    assert.equal(fs.readFileSync(f(own), 'utf8'), '1\n2\n3 \n4\nfive\n6\n7\n')
+  })
+
   it('merges but keeps the worktree while a chat runs in it', async () => {
     sh(wt, 'reset', '-q', '--hard', 'main')
     fs.writeFileSync(path.join(wt, 'k.txt'), 'k\n'); sh(wt, 'add', '.'); sh(wt, 'commit', '-qm', 'keep')

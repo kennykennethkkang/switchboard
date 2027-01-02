@@ -1,4 +1,8 @@
-import type { ChatSummary } from './hub-types'
+import type { ChatRow, ChatSummary } from './hub-types'
+import { isLocal } from './nemotron'
+
+/** A summary is made by Claude, so a chat on a local model has none. */
+export const hasSummary = (chat?: Pick<ChatRow, 'nemotron'>) => !isLocal(chat?.nemotron)
 
 export type SummaryView = { kind: 'busy' | 'done' | 'error'; text?: string; refreshing?: boolean }
 

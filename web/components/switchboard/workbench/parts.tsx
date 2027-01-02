@@ -37,6 +37,7 @@ export function Composer() {
   return (
     <form className="wb-composer" onSubmit={e => { e.preventDefault(); if (text.trim()) { start(text); setText('') } else document.getElementById(id)?.focus() }}>
       <label htmlFor={id}>What should change on this Mac?</label>
+      <p className="wb-hint">Workbench logs each change so you can undo it.</p>
       <div className="wb-composer-row">
         <input id={id} value={text} onChange={e => setText(e.target.value)} placeholder="For example: free up disk space, or make the terminal start faster" autoComplete="off" />
         <button type="submit" className="wb-btn is-primary">Start chat</button>

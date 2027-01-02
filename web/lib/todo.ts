@@ -163,10 +163,6 @@ function heldNote(held: Map<string, Held>): string {
   return `${plural(n, 'item')} held. Clear what holds one and it starts by itself.${stopped ? ' A stopped one needs Start again.' : ''}`
 }
 
-/** One Plan page lane per project with to-do items or a chain in it. */
-export const pilotLanes = (todos: Record<string, TodoList>, autoStart: boolean, live: (chat?: string) => boolean) =>
-  Object.entries(todos).map(([folder, l]) => ({ folder, pilot: autopilot(l, autoStart, live) })).filter(x => x.pilot.steps.length > 0)
-
 /** The small cues on an item row. to: the item it waits on, or the chat it runs in or came from. */
 export type Cue = { k: 'waits' | 'from'; text: string; to?: string }
 export function rowCues(t: TodoItem, list: TodoList, chats: ChatRow[]): Cue[] {

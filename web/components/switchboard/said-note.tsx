@@ -1,8 +1,8 @@
 'use client'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import type { Did } from '@/hooks/use-hub'
 import type { HubCommand } from '@/lib/vscode-bridge'
-import { Cross } from './notes'
+import { Cross, useSeenFor } from './notes'
 
 const SHOW_MS = 6000, UNDO_MS = 10_000
 
@@ -23,11 +23,7 @@ export function SaidNote({ did, ...p }: Props) {
   const [heldAt, setHeldAt] = useState(0)
   const box = useRef<HTMLDivElement>(null)
   const d = did && did.at > shut ? did : null, held = heldAt === d?.at
-  useEffect(() => {
-    if (!d || held) return
-    const t = setTimeout(() => setShut(d.at), d.undo ? UNDO_MS : SHOW_MS)
-    return () => clearTimeout(t)
-  }, [d, held])
+  useSeenFor(box, d?.undo ? UNDO_MS : SHOW_MS, !d || held, () => setShut(d!.at), d?.at)
   const hold = (on: boolean) => setHeldAt(on && d ? d.at : 0)
   const close = () => {
     if (box.current?.contains(document.activeElement)) document.getElementById('hub-main')?.focus({ preventScroll: true })

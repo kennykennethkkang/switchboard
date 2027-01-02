@@ -61,6 +61,8 @@ div.cv-mute { display: grid; gap: 8px; justify-items: start; }
 .cl-clear { margin: 0; font: 400 13px/1.4 var(--hub-sans); color: var(--hub-mute); }
 .cl-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .cl-chips li { display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--hub-hair); font-size: 12px; line-height: 1; color: var(--hub-mute); }
+.cl-chips li:has(button) { padding: 0; }
+.cl-chips .hub-link { color: var(--ion); text-decoration: underline; }
 .cl-chips i { display: none; width: 6px; height: 6px; border-radius: 50%; background: var(--t); }
 .cl-chips b { font-weight: 600; color: var(--hub-ink); font-variant-numeric: tabular-nums; }
 .cl-chips li:is([data-tone='warn'], [data-tone='bad']) { color: var(--hub-ink); border-color: color-mix(in srgb, var(--t) 45%, var(--hub-hair)); background: color-mix(in srgb, var(--t) 12%, transparent); }
@@ -202,7 +204,10 @@ div.cv-mute { display: grid; gap: 8px; justify-items: start; }
 .cl-head { letter-spacing: -0.005em; }
 
 .cp-budget .cv-seg { flex-wrap: wrap; }
-/* iPhone: the loop tabs take the full row, Refine now wraps under them */
+@media (max-width: 760px), (pointer: coarse) {
+  .cv-seg + .hub-tip { position: static; max-width: 100%; }
+}
+/* iPhone: the loop tabs take the full row, Save lessons wraps under them */
 @media (max-width: 760px) and (pointer: coarse) {
   .cp-budget .hub-tip-at:has(> .cv-seg) { flex: 1 1 100%; display: grid; }
   .cp-budget .cv-seg { width: 100%; box-sizing: border-box; }

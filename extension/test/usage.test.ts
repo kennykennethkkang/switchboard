@@ -138,6 +138,16 @@ describe('limitShare', () => {
     near(await setup().limitShare(['loop'], 'claude', end - 6 * H, end, w), 30)
     near(await setup().limitShare(['loop', 'other'], 'claude', end - 6 * H, end, w), 50)
   })
+  it('says nothing when a call in the window has no list price', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'usage-share-')), repo = path.join(root, 'projects', 'repo')
+    fs.mkdirSync(repo, { recursive: true })
+    const call = (id: string, model: string, output: number) => JSON.stringify({ type: 'assistant', timestamp: new Date(end - H).toISOString(), cwd: '/tmp/repo', message: { id, model, usage: { input_tokens: 0, output_tokens: output } } }) + '\n'
+    fs.writeFileSync(path.join(repo, 'loop.jsonl'), call('a', 'claude-opus-6', 1000) + call('b', 'claude-haiku-5-5', 1000))
+    const s = new UsageScanner(path.join(root, 'projects'), 30, path.join(root, 'codex'), path.join(root, 'cache.json'))
+    assert.equal(await s.limitShare(['loop'], 'claude', end - 2 * H, end, w), undefined)
+    const rows = (await s.report()).rows
+    assert.deepEqual(rows.map(r => [r.model, r.unpriced, r.costUsd > 0, r.output]).sort(), [['claude-haiku-5-5', undefined, true, 1000], ['claude-opus-6', true, false, 1000]])
+  })
   it('says nothing for a window too new or closed, a chat with no calls, or the other AI', async () => {
     const s = setup()
     assert.equal(await s.limitShare(['loop'], 'claude', end - 6 * H, end, { ...w, percentUsed: 4 }), undefined)

@@ -1,0 +1,15 @@
+.apl { min-width: 0; margin-top: 8px; padding: 12px 14px; border: 1px solid var(--hub-hair-strong); border-radius: 8px; background: var(--hub-surface); }
+details.apl { padding: 0; }
+.apl > summary { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 8px; cursor: pointer; list-style: none; font: 500 14px/1.4 var(--hub-sans); color: var(--hub-ink); }
+.apl > summary::-webkit-details-marker { display: none; }
+.apl > summary::before { content: ''; flex: none; width: 6px; height: 6px; border: solid var(--hub-mute); border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform 160ms var(--hub-ease-out); }
+.apl[open] > summary::before { transform: rotate(45deg); }
+.apl > summary:focus-visible { outline: 2px solid var(--hub-blue); outline-offset: 2px; }
+.apl[open] > .rl-body { padding: 4px 14px 14px; }
+.apl .rl-body { gap: 8px; max-width: 70ch; font-size: 14px; line-height: 1.6; text-align: left; }
+.apl .rl-body p { margin: 0; }
+.apl .rl-body h3 { margin: 10px 0 0; font: 600 14px/1.4 var(--hub-sans); letter-spacing: 0; text-transform: none; color: var(--hub-ink); }
+.apl .rl-body > :first-child { margin-top: 0; }
+@media (hover: hover) and (pointer: fine) { .apl > summary:hover { background: var(--hub-elev); } }
+@media (pointer: coarse), (max-width: 760px) { .apl > summary { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .apl > summary::before { transition: none; } }

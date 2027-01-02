@@ -115,7 +115,7 @@ test('a prerequisite does not go below the item that needs it', () => {
   assert.deepEqual(at('z', 10), { k: 'order', at: 0 })
   assert.equal(stepIds(l, todo, 'p', 1), undefined)
   assert.equal(stepIds(l, todo, 'z', -1)?.join(''), 'pxzy')
-  assert.equal(dropWords(l, todo, 'p', { k: 'first', id: 'x' }, NOW), 'Runs first, Item x needs it')
+  assert.equal(dropWords(todo, 'p', { k: 'first', id: 'x' }, NOW), 'Runs first, Item x needs it')
 })
 test('a stopped item goes nowhere by hand, whatever else it waits for', () => {
   const todo = [it('a'), it('s', { stopped: true, when: { parked: true } })], l = line(todo, [['a']])
@@ -159,7 +159,7 @@ test('keptNote says why an added or set aside row is there, until it moves on', 
 })
 
 test('dropWords says what will happen', () => {
-  const w = (id: string, d: Parameters<typeof dropWords>[3]) => dropWords(L, todo, id, d, NOW)
+  const w = (id: string, d: Parameters<typeof dropWords>[2]) => dropWords(todo, id, d, NOW)
   assert.equal(w('d', { k: 'order', at: 0 }), 'Starts next')
   assert.equal(w('d', { k: 'order', at: 1 }), 'Starts 2nd in the queue')
   assert.equal(w('t', { k: 'order', at: 0 }), 'Starts next, not tomorrow at 9:00 AM')

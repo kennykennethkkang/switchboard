@@ -8,7 +8,6 @@
 }
 .c1-canvas { position: absolute; inset: 0; touch-action: none; }
 .c1-canvas canvas { display: block; outline: none; }
-.c1-space .mm-state { color: #c9cde0; }
 
 .c1-space .mm-zoom, .c1-space .mm-legend {
   border-color: rgba(255, 255, 255, 0.12);

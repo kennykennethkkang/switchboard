@@ -377,6 +377,14 @@ describe('addToResearch', () => {
     assert.ok(text.endsWith('- [1] [Rockstar, VI](https://a.test/VI)\n- [2] [PC Gamer](https://b.test/x), read 2026\n- [3] [New one](https://c.test/n) (2026)\n'))
   })
 
+  it('reads sources numbered "1." too, so a follow-up is renumbered right', () => {
+    const r = root(), first = saveResearch(r, run({ answer: '**Answer:** Yes [1][2].\n\n## Sources\n1. Alpha https://a.test/1\n2. Beta https://b.test/2\n' }))
+    addToResearch(r, first.item.id, { ...run({ sessionId: 'follow', question: 'More', answer: '**Answer:** More [1][2].\n\n## Sources\n1. Gamma https://c.test/3\n2. Alpha https://a.test/1\n' }), at: 1_800_000_100_000 }, s => s)
+    const body = fs.readFileSync(path.join(r, first.item.id), 'utf8')
+    assert.ok(body.includes('More [3][1].'), body)
+    assert.ok(body.includes('1. Alpha https://a.test/1\n2. Beta https://b.test/2\n- [3] Gamma https://c.test/3'), body)
+  })
+
   it('merges sources by URL, renumbers citations and keeps the original answer', () => {
     const r = root(), first = saveResearch(r, run({ answer: '# First\n\nOriginal [1].\n\n## Sources\n- [1] Alpha https://example.com/a\n' }))
     const added = addToResearch(r, first.item.id, { ...run({ sessionId: 'follow', question: 'New angle', answer: '# Follow-up\n\nNew [1] and [2](https://example.com/a).\n\n## Sources\n[1] Alpha. https://example.com/a\n[2] Beta https://example.com/b\n' }), at: 1_800_000_100_000 }, s => s)

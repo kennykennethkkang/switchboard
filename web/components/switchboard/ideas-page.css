@@ -1,5 +1,5 @@
 /* Ideas page (ideas-page.tsx). Prefix idp-. Status hues: new blue, soon yellow, someday violet, done green. */
-.idp { --idp-s: var(--hub-blue); display: grid; gap: 14px; min-width: 0; }
+.idp { --idp-s: var(--hub-blue); display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
 .idp [data-s='soon'] { --idp-s: var(--hub-yellow); }
 .idp [data-s='someday'] { --idp-s: var(--hub-violet); }
 .idp [data-s='done'] { --idp-s: var(--hub-green); }
@@ -12,7 +12,7 @@ textarea.idp-input { resize: vertical; line-height: 1.5; }
 .idp-input:focus-visible { outline: 2px solid var(--hub-blue); outline-offset: 1px; border-color: transparent; }
 
 /* add bar: the one raised surface on the page */
-.idp-add { display: grid; gap: 10px; padding: 10px; border: 1px solid var(--ion-edge, var(--hub-hair)); border-radius: 12px; background: var(--ion-glass, var(--hub-elev)); box-shadow: var(--ion-lit, none); }
+.idp-add { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 10px; border: 1px solid var(--ion-edge, var(--hub-hair)); border-radius: 12px; background: var(--ion-glass, var(--hub-elev)); box-shadow: var(--ion-lit, none); }
 .idp-add-row { display: flex; gap: 8px; align-items: center; }
 .idp-add-t { flex: 1; min-height: 40px; font-size: 15px; background: transparent; border-color: transparent; }
 .idp-more[aria-expanded='true'] { border-color: var(--hub-hair-strong); color: var(--hub-ink); }
@@ -107,13 +107,14 @@ button.idp-note:focus-visible { outline: 2px solid var(--hub-blue); outline-offs
   .idp-col { padding: 0; border: 0; background: none; }
   .idp-col-h { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .idp > .pk-seg { display: flex; width: 100%; box-sizing: border-box; justify-self: stretch; }
-  .idp-find > .pk-seg { flex: 1 1 0; } .idp-find > .pk-seg > button { flex: 1; justify-content: center; white-space: nowrap; padding-inline: 6px; }
-  .idp > .pk-seg > button { flex: 1; justify-content: center; padding-inline: 6px; }
+  .idp-find > .pk-seg { flex: 1 1 10rem; } .idp-find > .pk-seg > button { flex: 1; justify-content: center; white-space: nowrap; padding-inline: 6px; }
+  .idp .pk-seg { flex-wrap: wrap; }
+  .idp > .pk-seg > button { flex: 1 1 auto; justify-content: center; padding-inline: 4px; gap: 2px; }
   .idp-add-more, .idp-edit { grid-template-columns: minmax(0, 1fr); }
   .idp-search { flex: 1 0 100%; max-width: none; }
   .idp-add-row { flex-wrap: wrap; }
   .idp-add-t { flex: 1 0 100%; }
-  .idp-for { flex: 1 1 0; }
+  .idp-for { flex: 1 1 7rem; }
   .idp-for .hub-select { flex: 1 1 auto; min-width: 0; max-width: none; }
 }
 @media (pointer: coarse) {

@@ -34,7 +34,7 @@ export function ChatMenu({ chat, starred, send, onMac, inPicture, onRead, target
     { label: 'Hand off to a fresh chat', done: 'Handing off', hint: 'Writes a handoff note and carries on in a new chat with the next version number', cmd: { type: 'hub-handoff', sessionId }, confirm: 'Press again to hand off' },
     { label: chat.ai === 'codex' ? 'Hand to Claude' : 'Hand to Codex', done: 'Handing over', hint: `Starts a ${chat.ai === 'codex' ? 'Claude' : 'Codex'} chat in this project with the goal, last summary and files touched`, cmd: { type: 'hub-hand-to', sessionId }, confirm: 'Press again to hand over' } as Item,
     { label: 'Compact', done: 'Compact queued', hint: 'Asks this chat to compact its context', cmd: { type: 'hub-compact', sessionId }, confirm: 'Press again to compact' },
-    { label: 'Archive', done: '', hint: 'Takes it off the list; Archive at the bottom brings it back', cmd: { type: 'hub-archive', sessionId }, confirm: 'Press again to archive' },
+    { label: 'Archive', done: '', hint: 'Moves it to History. Bring it back from there.', cmd: { type: 'hub-archive', sessionId }, confirm: 'Press again to archive' },
     ...inPicture ? [] : [{ label: 'Open terminal', done: onMac === false ? 'Opened on the Mac' : 'Opened', hint: onMac === false ? 'Brings up its terminal on the Mac' : 'Brings up its terminal', cmd: saysItself({ type: 'hub-focus-chat', sessionId }) } as Item],
   ]
   const acts: Act[] = onRead ? [{ label: 'Read outputs and transcript', hint: 'What this chat produced, and its transcript', run: onRead }] : []

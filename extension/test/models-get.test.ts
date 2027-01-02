@@ -8,7 +8,7 @@ import * as path from 'node:path'
 import { hub } from '../src/hub/hub-service'
 import type { SetupStep } from '../src/hub/setup'
 
-const PID = path.join(os.tmpdir(), 'switchboard-models.json.pid')
+const PID = path.join(os.homedir(), '.claude', 'switchboard', 'setup', 'models.json.pid')
 let names: string[] = [], started: SetupStep[][] = [], notes: string[] = [], problem: string | undefined
 const none = () => ({ dispose() {} })
 const say = async (t: string) => { notes.push(t) }

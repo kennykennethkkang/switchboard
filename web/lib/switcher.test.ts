@@ -5,6 +5,8 @@ import { defaultCommands, helpCommands, matchName, rankItems, switcherItems, typ
 import { demoHub } from './hub-demo'
 import { liveChats } from './archive'
 import type { ChatProgress, ChatState } from './hub-types'
+import { KIND_WORDS } from './sent'
+import { ALL_SENT } from '../../extension/src/hub/sent-kinds'
 
 test('matches a substring first, then letters in order, and says which letters', () => {
   assert.deepEqual(matchName('Fix login redirect', 'login'), [4, 5, 6, 7, 8])
@@ -153,4 +155,18 @@ test('Simple view says which settings and steps need the Coder view', () => {
   for (const q of ['night', 'overnight']) assert.ok(find(q, true).includes('do:awake'), q)
   assert.equal(find('api key', true)[0], 'set:API keys')
   assert.ok(find('main ai', true).includes('set:Main AI'))
+})
+
+test('What leaves this computer is found by its plain words, once, in both views', () => {
+  for (const q of ['privacy', 'what leaves', 'sent', 'data']) for (const simple of [true, false]) assert.equal(find(q, simple).filter(id => id === 'set:What leaves this computer').length, 1, q)
+  assert.equal(helpCommands(false).find(c => c.id === 'set:What leaves this computer')?.hint, undefined)
+})
+
+test('each kind on What leaves this computer is found by its name', () => {
+  for (const simple of [true, false]) for (const k of ALL_SENT) assert.ok(find(KIND_WORDS[k].name, simple).includes(`sent:${k}`), k)
+  for (const q of ['phone notices', 'phone alerts', 'notices']) assert.ok(find(q).includes('sent:push'), q)
+  // The setting of that name stays first, and no kind takes its place.
+  for (const q of ['phone alerts', 'sync', 'phone']) assert.ok(find(q).findIndex(id => id.startsWith('set:')) < find(q).findIndex(id => id.startsWith('sent:')), q)
+  assert.equal(find('ideas')[0], 'go:ideas')
+  assert.ok(!find('').some(id => id.startsWith('sent:')))
 })

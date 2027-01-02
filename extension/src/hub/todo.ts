@@ -8,25 +8,30 @@ import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import { execFile } from 'child_process'
-import { ghPath, git, repoRoot } from './git'
+import { ghPath, git, githubRepo, readGit, repoRoot } from './git'
 import { cloneTarget, repoTop } from './projects'
 import { MISSED, RUN_PROMPT, missed, plainText, workText } from './progress'
 import { writeJsonAtomic } from '../hook-entries'
+import { boxedAs, boxRan, gitDirs } from './git-dir'
 import { foldPathCase } from '../fs-utils'
 import { createLogger } from '../logger'
 import { hub } from './hub-service'
-import { quickAsk } from './brain'
+import { quickAsk, type About } from './brain'
+import { allowed, noteSent } from './sent'
+import { SENT_OFF, type SentKind } from './sent-kinds'
 import { readArchive } from './chains'
 import { isAi, staysHere } from './ais'
+import { clock, clockDay } from './limit-pause'
 import { isLoopPick } from './loop'
-import { isLocal } from './nemotron'
 import { newer } from './sessions'
 import { applyOrganization, backlog, changeNote, checkPrompt, organizes, organizePrompt, parseCheck, type Evidence, type Found, type Row, type Source } from './organize'
-import { cardPrompt, cardRow, parseCards, readCards, saveCards, takeMissing, withCards } from './item-card'
+import { ANSWER_MAX, ASK_MAX, askLine, asksOf } from './item-asks'
+import { cardKey, cardPrompt, cardRow, hasCard, parseCards, readCards, saveCards, takeMissing, withCards } from './item-card'
 import { ideaText, shownIdeas } from './ideas-file'
 import { type Move, type SavedCheck, type SavedEntry, type SavedKeep, finalOrder, itemKey, moveOf, movePair, parseSort, readChecks, readSorts, saveCheck, saveSort, sortPrompt } from './todo-sort'
+import { noTitle } from './title'
 import { bareLabel, todoTitle } from './todo-title'
-import type { ChatProgress, HubState, Idea, TickedItem, TodoDoc, TodoItem, TodoList, TodoOffer, TodoOpts, TodoPilot, TodoProof, TodoStart, TodoSync, TodoWhen, TodoWhy } from './types'
+import type { ChatProgress, HubState, Idea, TickedItem, TodoAnswer, TodoDoc, TodoItem, TodoList, TodoOffer, TodoOpts, TodoPilot, TodoProof, TodoStart, TodoSync, TodoWhen, TodoWhy } from './types'
 
 export const TODO_REF = 'refs/switchboard/todo'
 const REMOTE_REF = 'refs/switchboard/todo-remote'
@@ -112,7 +117,7 @@ export function todoWhen(v: unknown): TodoWhen | undefined {
 }
 
 // What the user sets on an item, and the field that says when it was last set by hand.
-const SET_AT = { opts: 'optsAt', when: 'whenAt' } as const
+const SET_AT = { opts: 'optsAt', when: 'whenAt', answers: 'answersAt' } as const
 type Hand = keyof typeof SET_AT
 /** -1: never set by hand. */
 const setAt = (x: Partial<TodoItem>, k: Hand) => x[SET_AT[k]] ?? (x[k] ? x.at ?? -1 : -1)
@@ -129,21 +134,39 @@ function messageFields(raw: string, original: unknown = raw) {
   return body && body !== text && clean(body) === text ? { text, body } : { text }
 }
 
+const said = (v: unknown, max: number) => (typeof v === 'string' ? messageFields(v).text.slice(0, max).trim() : '')
+const answersOf = (v: unknown): TodoAnswer[] => (Array.isArray(v) ? v : []).flatMap((x): TodoAnswer[] => {
+  const q = said(x?.q, ASK_MAX), a = said(x?.a, ANSWER_MAX)
+  return q && a && typeof x.of === 'string' && /^[0-9a-f]{12}$/.test(x.of) ? [{ q, a, of: x.of }] : []
+}).slice(-4)
+/** The question is still on the row, and no chat works on it. */
+export const canAnswer = (d: TodoDoc, id: string, q: string) => d.todo.some(t => t.id === id && !t.chat && asksOf(withCards([t])[0]).some(x => x.q === q))
+/** hub-todo-answer: one question of an item; null hands it back to the chat. at stays, as in setWhen. */
+export function setAnswer(d: TodoDoc, id: string, q: string, a: string | null, now = Date.now()): TodoDoc {
+  return { ...d, todo: d.todo.map(t => {
+    if (t.id !== id) return t
+    const { answers: _a, ...row } = t, answers = answersOf([...(withCards([t])[0].answers ?? []).filter(x => x.q !== q), { q, a, of: cardKey(t) }])
+    return { ...row, ...(answers.length ? { answers } : {}), answersAt: nextSet(d, t, 'answers', now) }
+  }) }
+}
+
 /** Only well formed rows with plain ids survive; the remote's copy is anyone's. Bad JSON throws, so nothing writes over it. */
 export function parseDoc(raw: string): TodoDoc {
   const j = JSON.parse(raw) as Record<string, unknown>
-  const rows = <T>(v: unknown, extras: string[]) => (Array.isArray(v) ? v : []).flatMap(x => {
+  const rows = <T>(v: unknown, extras: string[], ids = new Set<string>()) => (Array.isArray(v) ? v : []).flatMap(x => {
     const o = (x ?? {}) as Record<string, unknown>
-    if (!okId(o.id) || typeof o.text !== 'string' || typeof o.at !== 'number') return []
+    // The first row with an id is the one: a second would pass for it wherever rows are found by id.
+    if (!okId(o.id) || typeof o.text !== 'string' || typeof o.at !== 'number' || ids.has(o.id)) return []
+    ids.add(o.id)
     const more = Object.fromEntries(extras.flatMap(k => (typeof o[k] === 'string' ? [[k, (o[k] as string).slice(0, 64)]] : [])))
     if (more.why && !WHYS.has(more.why)) delete more.why
     const shipped = o.shipped as Partial<Shipped> | undefined
     const match = extras.includes('by') && typeof shipped?.sha === 'string' && /^(?:[a-f0-9]{7,40}|CHANGELOG)$/i.test(shipped.sha) && typeof shipped.subject === 'string'
       ? { shipped: { sha: shipped.sha, subject: clean(shipped.subject) } } : {}
     const gate = { ...(typeof o.needsOk === 'boolean' ? { needsOk: o.needsOk } : {}), ...(time(o.notBefore) ? { notBefore: o.notBefore } : {}) }
-    const opts = todoOpts(o.opts), when = todoWhen(o.when)
+    const opts = todoOpts(o.opts), when = todoWhen(o.when), answers = answersOf(o.answers)
     // whenAt stays without when: it is the stamp of notBefore too.
-    const byHand = { ...(opts ? { opts, ...(time(o.optsAt) ? { optsAt: o.optsAt } : {}) } : {}), ...(when ? { when } : {}), ...(time(o.whenAt) ? { whenAt: o.whenAt } : {}) }
+    const byHand = { ...(opts ? { opts, ...(time(o.optsAt) ? { optsAt: o.optsAt } : {}) } : {}), ...(when ? { when } : {}), ...(time(o.whenAt) ? { whenAt: o.whenAt } : {}), ...(answers.length ? { answers } : {}), ...(time(o.answersAt) ? { answersAt: o.answersAt } : {}) }
     const proof = proofOf(o.proof, doneLines({ opts }))
     return [{ id: o.id, ...messageFields(o.text, o.body ?? null), ...byHand, ...(proof.length ? { proof } : {}), at: o.at, ...more, ...match, ...gate, ...(count(o.run) ? { run: o.run } : {}), ...(o.auto === true ? { auto: true } : {}), ...(o.stopped === true ? { stopped: true } : {}), ...(o.kept === true ? { kept: true } : {}), ...(o.local === true ? { local: true } : {}) } as T]
   })
@@ -194,9 +217,9 @@ const lostLines = (x: TodoItem, o: TodoItem) => !!x.opts?.doneWhen && !!o.opts &
 export function mergeDocs(a: TodoDoc, b: TodoDoc, now = Date.now()): TodoDoc {
   const removed = new Map<string, number>()
   for (const [id, at] of [...Object.entries(a.removed), ...Object.entries(b.removed)]) if (now - at < TOMBSTONE_MS) removed.set(id, Math.max(at, removed.get(id) ?? 0))
-  // The row that wins, with the options and start last set by hand on either side (a run moves at, not their own time) and line breaks an older version dropped.
+  // The row that wins, with the options, start and answers last set by hand on either side (a run moves at, not their own time) and line breaks an older version dropped.
   const joined = <T extends TodoItem>(won: T, other: TodoItem, wonAt = -1, otherAt = -1): T => {
-    const { opts: _o, optsAt: _a, when: _w, whenAt: _b, notBefore: _n, proof: _p, ...row } = won
+    const { opts: _o, optsAt: _a, when: _w, whenAt: _b, notBefore: _n, proof: _p, answers: _q, answersAt: _r, ...row } = won, told = setAt(other, 'answers') > setAt(won, 'answers') ? other : won
     const picks = other.opts && (!won.opts || setAt(other, 'opts') > setAt(won, 'opts') || lostLines(other, won)) ? other : won, optsAt = setAt(picks, 'opts')
     const opts = takenOff(removed.get(CLEARED(won.id, 'opts')), optsAt) ? undefined : picks.opts
     // A start or an edit moves at, so with the same at only an older version dropped it.
@@ -207,6 +230,7 @@ export function mergeDocs(a: TodoDoc, b: TodoDoc, now = Date.now()): TodoDoc {
     return {
       ...row, ...(opts ? { opts, optsAt } : {}), ...(proof.length ? { proof } : {}),
       ...(start.when && !cleared ? { when: start.when } : {}), ...(whenAt >= 0 && !cleared ? { whenAt } : {}), ...(start.notBefore !== undefined ? { notBefore: start.notBefore } : {}),
+      ...(told.answers ? { answers: told.answers } : {}), ...(told.answersAt !== undefined ? { answersAt: told.answersAt } : {}),
       ...(other.local ? { local: true } : {}),
       ...(other.body && !won.body && other.text === won.text && !takenOff(removed.get(CLEARED(won.id, 'body')), other.at) ? { body: other.body } : {}),
     } as T
@@ -312,6 +336,8 @@ export function queueGo(d: TodoDoc, ids: string[], now = Date.now()): TodoDoc {
   }, d)
   return moveTodo(out, [...ids, ...out.todo.map(t => t.id).filter(id => !ids.includes(id))], now)
 }
+// Cleanup also rewrites items. Only an edit or a manual start approves one from origin.
+const touched = new WeakSet<TodoItem>()
 export function editTodo(d: TodoDoc, id: string, text: string, now = Date.now(), picks?: TodoOpts | null): TodoDoc {
   const fields = messageFields(text), short = shortOf(fields.text)
   const old = d.todo.find(x => x.id === id)
@@ -324,6 +350,7 @@ export function editTodo(d: TodoDoc, id: string, text: string, now = Date.now(),
   if (picks !== undefined && !opts) removed[CLEARED(id, 'opts')] = optsAt
   if (body && !fields.body) removed[CLEARED(id, 'body')] = Math.max(now, old.at, removed[CLEARED(id, 'body')] ?? 0)
   const row = { ...rest, ...fields, at: now, ...(opts ? { opts, optsAt } : {}), ...(proof && opts?.doneWhen === saved?.doneWhen ? { proof } : {}), ...(short ? { short } : {}) }
+  touched.add(row)
   return { ...d, removed, todo: d.todo.map(x => x === old ? row : x) }
 }
 
@@ -331,11 +358,11 @@ const SHORT_MAX = 60
 /** A row title for text over 60 characters: the model's when it gave one, else the first clause or a cut at a word. None when the text already fits. */
 export function shortOf(text: string, title?: string): string | undefined {
   if (text.length <= SHORT_MAX) return undefined
-  const given = clean(title ?? '').slice(0, SHORT_MAX).trim()
-  if (given) return given
+  const given = clean(title ?? '')
+  if (given && given.length <= SHORT_MAX && !noTitle(given)) return given
   const clause = text.split(/(?<=[.:;?!])\s/)[0]
   if (clause.length >= 12 && clause.length <= SHORT_MAX && !bareLabel(clause)) return clause
-  const cut = text.slice(0, SHORT_MAX - 3), at = cut.lastIndexOf(' ')
+  const cut = text.slice(0, SHORT_MAX - 3), space = cut.lastIndexOf(' '), at = space > 20 ? space : Math.max(...[...'/-_.?&='].map(c => cut.lastIndexOf(c))) + 1
   return `${cut.slice(0, at > 20 ? at : cut.length)}...`
 }
 
@@ -405,8 +432,10 @@ export function handStart(d: TodoDoc, ids: string[], chat: string, now = Date.no
   const out = ids.reduce((o, id) => startTodo(o, id, chat, now), waits.length ? setWhen(d, waits, null, now) : d)
   return { ...out, todo: out.todo.map(t => {
     if (!ids.includes(t.id)) return t
-    const { proof: _p, ...rest } = t
-    return { ...rest, ...(t.needsOk ? { needsOk: false } : {}) }
+    const { proof: _p, fromOrigin: _f, ...rest } = t
+    const row = { ...rest, ...(t.needsOk ? { needsOk: false } : {}) }
+    touched.add(row)
+    return row
   }) }
 }
 /** Not started and marked stopped: the item stays on the list, and only Start again runs it. */
@@ -819,8 +848,6 @@ export function autoStartPlan(s: { on: boolean; pilot?: TodoPilot; folder?: stri
 export const runningChats = (todo: TodoItem[], live: Set<string> | undefined, now: number) =>
   new Set(todo.flatMap(x => (x.chat && (live?.has(x.chat) || now - x.at <= START_GRACE_MS) ? [x.chat] : [])))
 
-const clock = (at: number) => { const d = new Date(at), h = d.getHours(); return `${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}` }
-const clockDay = (at: number, now: number) => { const d = new Date(at); return `${clock(at)}${d.toDateString() === new Date(now).toDateString() ? '' : ` on ${d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}`}` }
 const nameOf = (x: TodoItem) => x.short ?? x.text
 type Gate = Parameters<typeof nextAutoRun>[0] & { live?: Set<string>; pilot?: TodoPilot; limited?: boolean; resetAt?: number }
 /** When the first item starts once gone are off the list: now, a start time, or never while every slot stays taken. */
@@ -851,14 +878,17 @@ function startsWhen(s: Gate, held: Holds): TodoHold | undefined {
 }
 const limitHold = (resetAt?: number): TodoHold => ({ kind: 'limit', text: `Next to-do waits for the usage limit to reset${resetAt ? ` at ${clock(resetAt)}` : ''}` })
 
+export const cameFrom = (t: TodoItem) => (t.fromOrigin === 'box' ? 'another computer or a container chat' : 'another computer')
+
 export type TodoHold = { kind: 'waiting' | 'running' | 'limit' | 'sync' | 'paused' | 'memory'; text: string }
 /**
  * Why autoStartPlan holds the next item, as the to-do list says it: the same gates in the same order. label names a
  * chat or file a live chat waits on; resetAt: when the usage limit resets (epoch ms).
  */
-export function holdReason(s: { on: boolean; pilot?: TodoPilot; folder?: string; todo: TodoItem[]; limited: boolean; memory?: { level: number; chats: number }; resetAt?: number; live?: Set<string>; links?: Array<{ from: string; to: string[] }>; label?: (id: string) => string; open?: (id: string) => string | undefined; tried: Set<string>; now: number; resumed?: number; failedAt?: number; trees?: string[] }): TodoHold | undefined {
+export function holdReason(s: { on: boolean; pilot?: TodoPilot; folder?: string; todo: TodoItem[]; limited: boolean; memory?: { level: number; chats: number }; resetAt?: number; live?: Set<string>; links?: Array<{ from: string; to: string[] }>; label?: (id: string) => string; open?: (id: string) => string | undefined; tried: Set<string>; now: number; resumed?: number; failedAt?: number; trees?: string[]; sync?: TodoSync }): TodoHold | undefined {
   if (!(s.pilot?.on ?? s.on) || !s.folder) return undefined
   const held = holds(s.todo, s.now), ready = nextAutoRun({ ...s, trees: [] }, held), later = ready ? undefined : startsWhen(s, held)
+  if (!ready && !later && s.todo.some(t => t.fromOrigin && !t.chat)) return { kind: 'waiting', text: `This item came from ${cameFrom(s.todo.find(t => t.fromOrigin && !t.chat)!)}${s.sync?.only === false ? ', and this repo is not on GitHub, so Switchboard cannot check who can push to it' : ''}. Approve it here to run it.` }
   if (!ready && !later) return undefined
   if (s.pilot?.paused) return { kind: 'paused', text: 'Next to-do waits: autopilot is paused' }
   if (later) return later
@@ -871,7 +901,11 @@ export function holdReason(s: { on: boolean; pilot?: TodoPilot; folder?: string;
     const one = busy.find(x => startsFrom(s, [x]) !== undefined), live = one ?? busy[0]
     // open: the chat a wait lands on now (after a handoff), undefined once it finished; none left open reads as running.
     const open = (s.links?.find(l => l.from === live.chat)?.to ?? []).flatMap(id => { const t = s.open ? s.open(id) : id; return t ? [s.label?.(t) ?? t] : [] })
-    return open.length ? { kind: 'waiting', text: `Next to-do waits: ${nameOf(live)} is waiting on ${open.join(', ')} to finish` } : { kind: 'running', text: `Next to-do starts when ${one ? `${nameOf(one)} finishes` : chatsEnd(new Set(busy.map(x => x.chat)).size)}` }
+    if (open.length) {
+      const names = open.map(title => `"${title}"`).join(' and ')
+      return { kind: 'waiting', text: `Next starts when ${names} ${open.length === 1 ? 'is' : 'are'} done ("${nameOf(live)}" needs ${open.length === 1 ? 'it' : 'them'}).` }
+    }
+    return { kind: 'running', text: `Next to-do starts when ${one ? `${nameOf(one)} finishes` : chatsEnd(new Set(busy.map(x => x.chat)).size)}` }
   }
   // The same order as autoStartPlan: resumed, failed start, then the claim grace.
   if (s.resumed !== undefined && s.now - s.resumed <= START_GRACE_MS) return { kind: 'running', text: 'Next to-do waits for a chat that is just starting' }
@@ -962,7 +996,9 @@ export function claimItems(d: TodoDoc, ids: string[], chat: string, live: Set<st
   const todo = out.todo.map(t => {
     if (!ids.includes(t.id)) return t
     const { auto: _a, proof: _p, ...rest } = t
-    return { ...rest, run: n, ...(manual ? {} : { auto: true as const }) }
+    const row = { ...rest, run: n, ...(manual ? {} : { auto: true as const }) }
+    if (manual) touched.add(row)
+    return row
   })
   return { ...out, todo, seq: n, streak: d.streak ?? n }
 }
@@ -980,31 +1016,49 @@ export async function claimTodo(folder: string, ids: string[], chat: string, liv
 }
 
 async function claimOnce(folder: string, ids: string[], chat: string, live: Set<string>, manual: boolean, optIn: Record<string, true>): Promise<boolean> {
-  const s = await storeOf(folder)
-  if (!manual && s.root && (await syncMode(folder, (await git(s.root, ['config', '--get', 'remote.origin.url'])).out.trim(), optIn)).state === 'synced') {
-    const d = await claimRemote(s.root, d => claimItems(d, ids, chat, live, Date.now()))
-    if (d) show(folder, d)
+  const s = await storeOf(folder), asked = !manual && s.root ? await syncFor(folder, s.root, optIn) : undefined
+  await asked?.who?.()
+  const claim = (d: TodoDoc) => {
+    // The fetch for a claim can replace the prompt or its options after planning.
+    if (asked && !mayStart(s.root!, d, ids)) return d
+    return claimItems(d, ids, chat, live, Date.now(), manual)
+  }
+  if (s.root && asked?.mode.state === 'synced') {
+    const d = await claimRemote(s.root, claim, { onFailure: why => startFailed(folder, ids, why) })
+    if (d) show(folder, guarded(s.root, d))
     return !!d
   }
   let ok = false
   // updateDoc may run fn again on a ref race, so ok follows the last run.
-  await changeTodo(folder, d => { const next = claimItems(d, ids, chat, live, Date.now(), manual); ok = next !== d; return next })
+  await changeTodo(folder, d => { const next = claim(d); ok = next !== d; return next })
   return ok
 }
 
+/** Not held, and there at the last yes or his since: the fetch for a claim can bring more. */
+function mayStart(root: string, d: TodoDoc, ids: string[]): boolean {
+  const local = here(root), mine = new Set(local.items)
+  return guarded(root, d, local).todo.every(t => !ids.includes(t.id) || (!t.fromOrigin && (local.shared !== false || mine.has(runKey(t)))))
+}
+
+/** An item from elsewhere that a start of ids would take along without a press of its own. */
+export const unapproved = (items: TodoItem[], ids: string[]) => items.find(t => t.fromOrigin && !ids.includes(t.id))
+
 /** The prompt a run sends: the items numbered, then how to handle prerequisites and closing. */
 export function runMessage(items: TodoItem[]): string {
+  // After an edit an old answer may answer something else, unless the new card asks the same.
+  const settled = (t: TodoItem) => asksOf({ card: t.card, answers: t.answers?.filter(a => a.of === cardKey(t) || t.card?.asks?.some(x => x.q === a.q)) })
   const lines = items.map((t, i) => {
     const n = t.before ? items.findIndex(x => x.id === t.before) : -1
     const [first, ...rest] = (t.body ?? t.text).split('\n')
     const line = `${i + 1}. ${first} (id ${t.id}${n >= 0 ? `, needed first for ${n + 1}` : ''})`
     // Not indented: runItem reads indented lines as the item's own.
     const done = doneLines(t).map((l, k) => `${k + 1}. ${l}`).join(' ')
-    return [line, ...rest.map(s => '   ' + s), ...(done ? [`Done when: ${done}`] : [])].join('\n')
+    return [line, ...rest.map(s => '   ' + s), ...(done ? [`Done when: ${done}`] : []), ...settled(t).map(askLine)].join('\n')
   })
   const proof = items.some(t => t.opts?.doneWhen) ? ' An item with Done when lines closes only on proof: give todo_done a proof for every line (check: its number), met with the evidence in how (the command and its result, the file, the page), or unmet or unknown when it is not shown. One line that is not met keeps the item open.' : ''
+  const asks = items.some(t => settled(t).length) ? ' A Decided line is the answer to that question, and a You decide line is yours to settle with its suggestion as the default: do not ask about either.' : ''
   return [RUN_PROMPT, ...lines, '',
-    "Do prerequisites first. When you find something that must be done before an item, add it to the to-do with the switchboard todo_add tool (before_id: that item's id) as a prerequisite, do it, then continue. Mark each item done with todo_done (its id) when it is finished." + proof].join('\n')
+    "Do prerequisites first. When you find something that must be done before an item, add it to the to-do with the switchboard todo_add tool (before_id: that item's id) as a prerequisite, do it, then continue. Mark each item done with todo_done (its id) when it is finished." + proof + asks].join('\n')
 }
 
 /** An open item by id, else by its text (exact, else the one item holding it); throws when none or several. */
@@ -1071,11 +1125,7 @@ export async function storeFor(folder: string, dir = path.join(os.homedir(), '.c
 
 export function todoRefFromFiles(root: string, ref = TODO_REF): string | undefined | null {
   try {
-    const dot = path.join(root, '.git')
-    let dir = fs.statSync(dot).isDirectory() ? dot : path.resolve(root, fs.readFileSync(dot, 'utf8').trim().replace(/^gitdir: /, ''))
-    const commonFile = path.join(dir, 'commondir')
-    const common = fs.existsSync(commonFile) ? path.resolve(dir, fs.readFileSync(commonFile, 'utf8').trim()) : dir
-    const dirs = [...new Set([dir, common])]
+    const { dir, common } = gitDirs(root), dirs = [...new Set([dir, common])]
     if (dirs.some(base => fs.existsSync(path.join(base, 'reftable')))) return null
     for (const base of dirs) {
       const loose = path.join(base, ref)
@@ -1140,8 +1190,121 @@ const NO_HOOKS = ['-c', 'core.hooksPath=/dev/null', '-c', 'protocol.ext.allow=ne
 /** Moves the ref only if it still points at old, so two windows never lose each other's change. */
 const setRef = async (root: string, next: string, old: string | undefined) => (await git(root, ['update-ref', TODO_REF, next, old ?? NO_REF])).ok
 
+const sha = (s: string) => crypto.createHash('sha256').update(s).digest('hex')
+type Own = Pick<TodoPilot, 'on' | 'paused' | 'max'>
+/**
+ * What only this computer knows, since a writer can copy an id, host or timestamp.
+ * items: run keys that are his: on the list at the last fetch with a fresh yes that only he can push, or added, released or started here since.
+ * held: ids that stay held though he is alone again. shared: someone else can push, joined until the next fetch; unsure: GitHub never said. only: the origin he said only he can push to, hashed.
+ * on, paused, max: his own switches once someone else can push. known: knowList filled items.
+ */
+type Here = Own & { items: string[]; held?: string[]; shared?: boolean; joined?: true; unsure?: true; only?: string; known?: true }
+const hereAt = (dir: string) => path.join(os.homedir(), '.claude', 'switchboard', 'todo', sha(dir) + '.here.json')
+/** One per repo, since its worktrees share the list. */
+const hereFile = (root: string) => { try { return hereAt(fs.realpathSync.native(gitDirs(root).common)) } catch { return hereAt(root) } }
+// stopped and the answers only when set, so the keys saved before they counted still fit.
+export const runKey = (t: TodoItem) => sha(JSON.stringify([t.id, t.text, t.body, t.opts, t.before, t.when, t.notBefore, !!t.needsOk, ...(t.stopped ? [true] : []), ...(t.answers ? [t.answers] : [])]))
+const savedHere = (file: string): Here | undefined => {
+  try { return JSON.parse(fs.readFileSync(file, 'utf8')) }
+  catch (err) { if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err; return undefined }
+}
+/** What was known before the repo's folder got another name. Only where a container chat ran: else the list is his anyway. */
+const renamed = (root: string) => { const was = boxedAs(root); return was ? savedHere(hereAt(path.join(was, '.git'))) : undefined }
+function here(root: string): Here {
+  // Each worktree had its own file before.
+  const now = savedHere(hereFile(root)) ?? renamed(root), was = savedHere(hereAt(root))
+  return was ? { ...was, ...now, items: [...new Set([...now?.items ?? [], ...was.items])] } : now ?? { items: [] }
+}
+/** Changes the file; windows and worktrees take turns. */
+const keepHere = (root: string, fn: (local: Here) => Here | Promise<Here>) => withLock(hereFile(root), async () => {
+  const file = hereFile(root), next = await fn(here(root))
+  if (JSON.stringify(next) !== JSON.stringify(savedHere(file))) writeJsonAtomic(file, next)
+  if (hereAt(root) !== file) fs.rmSync(hereAt(root), { force: true })
+  return next
+})
+
+const OWN = ['on', 'paused', 'max'] as const
+const ownOf = (p?: Own): Own => ({ ...(p?.on !== undefined ? { on: p.on } : {}), ...(p?.paused ? { paused: true } : {}), ...(p?.max ? { max: p.max } : {}) })
+const withOwn = (p: TodoPilot | undefined, own: Own): TodoPilot => { const { on: _o, paused: _p, max: _m, ...rest } = p ?? { at: 0 }; return { ...rest, ...ownOf(own) } }
+/** The switches with someone else on the list: this computer's own; where it has none, off or paused at origin still beats the default. */
+const pilotHere = (p: TodoPilot | undefined, local: Here) =>
+  p || local.on !== undefined || local.paused || local.max ? withOwn(p, { on: local.on ?? (p?.on === false ? false : undefined), paused: local.paused ?? p?.paused, max: local.max }) : undefined
+/** The switches where a container chat ran: the list can turn Autopilot off or down, never on or up. */
+const pilotBoxed = (p: TodoPilot | undefined, local: Here) => {
+  const his = pilotHere(p, local)
+  return his && withOwn(his, { on: p?.on === false ? false : his.on, paused: p?.paused || his.paused, max: his.max && p?.max ? Math.min(his.max, p.max) : his.max })
+}
+/** next for origin: a switch fn did not change stays as origin has it. */
+function forOrigin(raw: TodoPilot | undefined, was: TodoPilot | undefined, next: TodoPilot | undefined): TodoPilot | undefined {
+  if (next === was || !next) return raw
+  const from = (k: keyof Own) => (next[k] === was?.[k] ? raw : next)
+  const { maxAt: _m, ...rest } = withOwn(next, { on: from('on')?.on, paused: from('paused')?.paused, max: from('max')?.max })
+  return { ...rest, ...(from('max')?.maxAt !== undefined ? { maxAt: from('max')!.maxAt } : {}) }
+}
+
+const strict = (local: Here) => !!local.shared || !!local.unsure
+/** A container chat can write the ref, so where one ran only what this computer knows is his. */
+const boxed = (root: string, local: Here) => (!!local.known || local.shared !== undefined) && boxRan(root)
+function guarded(root: string, d: TodoDoc, local = here(root)): TodoDoc {
+  const only = strict(local), box = boxed(root, local)
+  if (!only && !box && !local.held?.length) return d
+  const mine = new Set(local.items), held = new Set(local.held)
+  const todo = d.todo.map(t => (only || box ? mine.has(runKey(t)) : !held.has(t.id)) ? t : { ...t, needsOk: true, fromOrigin: box ? 'box' as const : true as const })
+  return { ...d, todo, pilot: only ? pilotHere(d.pilot, local) : box ? pilotBoxed(d.pilot, local) : d.pilot }
+}
+/** d for origin. A row held here waits for him on his other computers too, which cannot tell who wrote it; what origin has already came from them. */
+function heldThere(root: string, d: TodoDoc, theirs?: TodoDoc): TodoDoc {
+  const local = here(root)
+  if (!boxed(root, local)) return d
+  const his = new Set([...local.items, ...(theirs?.todo ?? []).map(runKey)]), held = (t: TodoItem) => !t.needsOk && !his.has(runKey(t))
+  return d.todo.some(held) ? { ...d, todo: d.todo.map(t => held(t) ? { ...t, needsOk: true } : t) } : d
+}
+/** Before a container chat starts: what is on a list nobody checked yet is his, so only what comes later is held. */
+export async function knowList(root: string): Promise<void> {
+  const d = await docAt(root, await revParse(root, TODO_REF))
+  await keepHere(root, local => (local.known || local.unsure || local.shared !== undefined ? local : { ...local, known: true, items: [...new Set([...local.items, ...d.todo.map(runKey)])], ...ownOf(d.pilot) }))
+}
+
+async function remember(root: string, was: TodoDoc, next: TodoDoc): Promise<TodoDoc> {
+  const old = new Map(was.todo.map(t => [t.id, t])), before = new Set(was.todo.map(runKey))
+  return guarded(root, next, await keepHere(root, local => {
+    const mine = new Set(local.items)
+    const his = next.todo.filter(t => { const prev = old.get(t.id); return !prev || touched.has(t) || mine.has(runKey(prev)) })
+    // Keys of items not in was belong to another window's add.
+    const items = [...new Set([...local.items.filter(k => !before.has(k)), ...his.map(runKey)])]
+    const held = local.held?.filter(id => !his.some(t => t.id === id))
+    const set = Object.fromEntries(OWN.flatMap(k => (was.pilot?.[k] !== next.pilot?.[k] ? [[k, k === 'paused' ? !!next.pilot?.paused : next.pilot?.[k]]] : [])))
+    return { ...local, items, ...(local.held ? { held } : {}), ...set }
+  }))
+}
+
+/** After a fetch that worked, with origin's list merged in. alone: the yes or no asked once it was here. */
+const settle = (root: string, alone: boolean | undefined) => keepHere(root, async local => {
+  const tip = await revParse(root, TODO_REF), d = await docAt(root, tip), p = d.pilot, mine = new Set(local.items)
+  if (!alone) {
+    if (!strict(local)) return local
+    const { joined, ...rest } = local, listed = new Set(d.todo.map(runKey))
+    // Saved, so the next push cannot take an off or a pause back. One set on his other computer while he was alone is in the first fetch after; with no word from GitHub it counts each time.
+    return { ...rest, items: local.items.filter(k => listed.has(k)), ...((joined || local.unsure || local.on === undefined) && p?.on === false ? { on: false } : {}), ...((joined || local.unsure || local.paused === undefined) && p?.paused ? { paused: true } : {}) }
+  }
+  const held = (local.shared ? d.todo.filter(t => !mine.has(runKey(t))) : d.todo.filter(t => local.held?.includes(t.id))).map(t => t.id), box = boxed(root, local)
+  let own = ownOf(box ? pilotBoxed(p, local) : p)
+  if (local.shared) {
+    // The switches someone else left at origin would be his from now on. max is never unset there (mergeDocs).
+    const his = pilotHere(p, local)
+    own = { ...ownOf(his), ...(p?.max && !his?.max ? { max: 1 } : {}) }
+    if (OWN.some(k => own[k] !== ownOf(p)[k])) {
+      const at = Math.max(Date.now(), (p?.at ?? 0) + 1), maxAt = Math.max(at, (p?.maxAt ?? 0) + 1)
+      const c = await commitDoc(root, { ...d, pilot: { ...withOwn(p, own), at, ...(own.max ? { maxAt } : {}) } }, tip ? [tip] : [])
+      // Lost to another write: still shared, and the next sync tries again.
+      if (!c || !(await setRef(root, c, tip))) return local
+    }
+  }
+  return { items: d.todo.filter(t => !held.includes(t.id)).map(runKey).filter(k => !box || mine.has(k)), ...(held.length ? { held } : {}), shared: false, ...(local.only ? { only: local.only } : {}), ...own }
+})
+
 export async function readDoc(s: TodoStore): Promise<TodoDoc> {
-  if (s.root) return docAt(s.root, await revParse(s.root, TODO_REF))
+  if (s.root) return guarded(s.root, await docAt(s.root, await revParse(s.root, TODO_REF)))
   let raw: string
   try { raw = await fs.promises.readFile(s.file!, 'utf8') } catch (err) { if ((err as NodeJS.ErrnoException).code === 'ENOENT') return emptyDoc(); throw err }
   return parseDoc(raw)
@@ -1189,11 +1352,12 @@ export async function updateDoc(s: TodoStore, fn: (d: TodoDoc) => TodoDoc): Prom
   }
   for (let i = 0; i < 3; i++) {
     const old = await revParse(s.root, TODO_REF)
-    const was = await docAt(s.root, old), next = grown(was, fn)
-    if (JSON.stringify(next) === JSON.stringify(was)) return was
-    const c = await commitDoc(s.root, next, old ? [old] : [])
+    const raw = await docAt(s.root, old), view = guarded(s.root, raw)
+    const was = view === raw ? raw : { ...raw, pilot: view.pilot }, next = grown(was, fn)
+    if (JSON.stringify(next) === JSON.stringify(was)) return view
+    const c = await commitDoc(s.root, { ...next, pilot: forOrigin(raw.pilot, was.pilot, next.pilot) }, old ? [old] : [])
     if (!c) throw new Error('git could not write the to-do list')
-    if (await setRef(s.root, c, old)) return next
+    if (await setRef(s.root, c, old)) return remember(s.root, was, next)
   }
   throw new Error('the to-do list kept changing under us')
 }
@@ -1201,10 +1365,21 @@ export async function updateDoc(s: TodoStore, fn: (d: TodoDoc) => TodoDoc): Prom
 const hasOrigin = async (root: string) => !!(await git(root, ['config', '--get', 'remote.origin.url'])).out.trim()
 const isAncestor = async (root: string, a: string, b: string) => (await git(root, ['merge-base', '--is-ancestor', a, b])).ok
 
+/** Notes what a push of the list carries: the lines new or changed since origin's copy. Nothing when it has them all. */
+async function noteList(root: string, ref = TODO_REF): Promise<() => void> {
+  const [seen, to] = await Promise.all([revParse(root, REMOTE_REF), revParse(root, ref)])
+  if (seen === to) return () => {}
+  const rows = async (c?: string) => { try { const d = await docAt(root, c); return [...d.todo, ...d.suggested ?? []] } catch { return [] } }
+  const had = new Set((await rows(seen)).map(t => JSON.stringify(t)))
+  return noteSent({ kind: 'todo', to: 'repo', project: path.basename(root), text: (await rows(to)).filter(t => !had.has(JSON.stringify(t))).map(t => t.text).join('\n') || 'The order of the list, or lines taken off it' })
+}
+
 /** Pushes the ref to origin; never forced, no pre-push hooks. A string says why it did not go. */
 export async function pushTodo(root: string): Promise<string | undefined> {
   if (!(await hasOrigin(root))) return undefined
+  const failed = await noteList(root)
   const r = await git(root, [...NO_HOOKS, 'push', '--receive-pack=git-receive-pack', '--no-verify', '-q', 'origin', `${TODO_REF}:${TODO_REF}`], 60_000)
+  if (!r.ok) failed()
   return r.ok ? undefined : r.err.trim().split('\n')[0] || 'push failed'
 }
 
@@ -1230,13 +1405,34 @@ export function setOptIn(folder: string, on: boolean, file = optInFile()): void 
 /** owner/repo of a GitHub remote, by cloneTarget's rules. */
 export const ownerRepo = (url: string) => { const t = cloneTarget(url); return t ? /github\.com[:/](.+)\.git$/.exec(t.url)?.[1] : undefined }
 
+let ghRun: ((args: string[]) => Promise<string | undefined>) | undefined
+/** Tests only: answers in place of gh. */
+export const setGh = (next?: typeof ghRun) => { ghRun = next }
 const ghApi = async (args: string[]): Promise<string | undefined> => {
+  if (ghRun) return ghRun(args)
   const gh = await ghPath()
   if (!gh) return undefined
   return new Promise(resolve => execFile(gh, args, { timeout: 15_000, windowsHide: true, env: { ...process.env, GH_PROMPT_DISABLED: '1' } }, (err, out) => resolve(err ? undefined : String(out))))
 }
 // gh's yes or no per repo, for the session; a failure is asked again next time.
 const privates = new Map<string, boolean>()
+/** When GitHub last named someone else who can push. A yes is asked again each time. */
+const others = new Map<string, number>()
+
+/** Whether the signed-in account is the only one that can push; undefined when GitHub did not say. */
+export async function soleWriter(url: string, gh = ghApi): Promise<boolean | undefined> {
+  const repo = githubRepo(url)?.slice('https://github.com/'.length)
+  if (!repo) return false
+  if (Date.now() - (others.get(repo) ?? -SYNC_MS) < SYNC_MS) return false
+  try {
+    const [me, list] = await Promise.all([gh(['api', 'user', '--jq', '.login']), gh(['api', `repos/${repo}/collaborators`, '--paginate', '--jq', '.[] | [.login, .permissions.push] | @tsv'])])
+    const login = me?.trim().toLowerCase(), rows = (list ?? '').split(/\r?\n/).filter(Boolean).map(l => /^([^\t]+)\t(true|false)$/.exec(l))
+    if (!login || !rows.length || rows.some(r => !r)) return undefined
+    const push = rows.filter(r => r![2] === 'true').map(r => r![1].toLowerCase()), alone = push.length === 1 && push[0] === login
+    if (!alone) others.set(repo, Date.now())
+    return alone
+  } catch { return undefined }
+}
 
 /** Only a private GitHub repo syncs by itself; public, other hosts or no answer from gh stay local until opted in. */
 export async function syncMode(folder: string, url: string, optIn = readOptIn(), gh = ghApi): Promise<TodoSync> {
@@ -1252,6 +1448,42 @@ export async function syncMode(folder: string, url: string, optIn = readOptIn(),
   return priv ? { state: 'synced', canSync: true } : { state: 'local', why: priv === false ? 'public repo' : 'could not check the repo with gh', canSync: true }
 }
 
+const originUrl = async (root: string) => (await readGit(root, ['config', '--get', 'remote.origin.url'])).out.trim()
+
+/** How the folder syncs; who asks whether only he can push there now (see settle), and notes a no. */
+async function syncFor(folder: string, root: string, optIn = readOptIn()): Promise<{ mode: TodoSync; who?: () => Promise<boolean | undefined> }> {
+  const url = await originUrl(root), mode = await syncMode(folder, url, optIn)
+  // Without sync nothing new comes in, so the last answer stands.
+  if (mode.state !== 'synced') return { mode }
+  // What an older version left here is his, before this fetch adds to it: else an upgrade holds all he typed and drops his switches.
+  // A damaged list throws here; the sync then says so.
+  if (!boxRan(root)) await knowList(root).catch(() => {})
+  // Read again when asked: he can press it while the fetch runs.
+  const said = () => githubRepo(url) ? undefined : here(root).only === sha(url), only = said(), shown = only === undefined ? mode : { ...mode, only }
+  const who = async () => {
+    const now = said(), alone = now ?? await soleWriter(url)
+    if (now !== undefined) shown.only = now
+    if (!alone) await keepHere(root, local => {
+      if (alone === undefined) return local.shared === undefined ? { ...local, unsure: true } : local
+      const { held: _h, unsure: _u, ...rest } = local
+      return local.shared ? local : { ...rest, shared: true, joined: true }
+    })
+    return alone
+  }
+  return { mode: shown, who }
+}
+
+/** hub-todo-only: GitHub cannot say who pushes to this repo, so he does. What is on the list is his then, but not where a container chat could have written it; taken back, what comes later is held again. */
+export async function setOnlyMe(folder: string, on: boolean): Promise<void> {
+  const s = await storeOf(folder), url = s.root ? await originUrl(s.root) : ''
+  if (!s.root || !url || githubRepo(url)) throw new Error('GitHub says who can push to this repo')
+  const root = s.root, d = await docAt(root, await revParse(root, TODO_REF))
+  await keepHere(root, ({ only: _o, held: _h, ...local }) => (on ? { ...local, items: boxed(root, local) ? local.items : d.todo.map(runKey), shared: true, only: sha(url) } : { ...local, shared: true }))
+  if (on) await settle(root, true)
+  syncState.set(folder, { ...syncState.get(folder) ?? { state: 'synced' }, only: on })
+  show(folder, await readDoc(s))
+}
+
 /** Whether theirs lost what an older device cannot write: an untombstoned suggestion, or an item's or finished row's name, why, gate or title. */
 export function dropped(mine: TodoDoc, theirs: TodoDoc): boolean {
   const has = new Set((theirs.suggested ?? []).map(x => x.id))
@@ -1261,7 +1493,7 @@ export function dropped(mine: TodoDoc, theirs: TodoDoc): boolean {
     // needsOk and notBefore: set here, unset there (false and 0 are set); a title only counts against its own text.
     const gone = (x: TodoItem, o: TodoItem) => (!!x.opts && !(o.opts && setAt(o, 'opts') >= setAt(x, 'opts')) && !takenOff(theirs.removed[CLEARED(x.id, 'opts')], setAt(x, 'opts')))
       || lostLines(x, o) || (!!x.proof && !o.proof && x.at === o.at)
-      || startAt(mine, x) > startAt(theirs, o)
+      || startAt(mine, x) > startAt(theirs, o) || setAt(x, 'answers') > setAt(o, 'answers')
       || (!!x.body && !o.body && x.text === o.text && !takenOff(theirs.removed[CLEARED(x.id, 'body')], x.at))
       || (x.needsOk !== undefined && o.needsOk === undefined) || (x.notBefore !== undefined && o.notBefore === undefined) || (!!x.short && !o.short && x.text === o.text)
     return xs.some(x => { const o = by.get(x.id); return !!o && ((!o.name && !o.why && !!(x.name || x.why)) || gone(x as TodoItem, o as TodoItem)) })
@@ -1269,6 +1501,7 @@ export function dropped(mine: TodoDoc, theirs: TodoDoc): boolean {
   return lost(mine.todo, [...theirs.todo, ...theirs.ticked ?? []]) || lost(mine.ticked ?? [], theirs.ticked ?? []) || lost(mine.suggested ?? [], theirs.suggested ?? [])
 }
 
+const NO_LIST = /couldn't find remote ref/i
 /** Fetches origin's list into REMOTE_REF; local and remote are the two tips (remote only when the fetch worked). */
 async function fetchTodo(root: string) {
   const f = await git(root, [...NO_HOOKS, 'fetch', '--upload-pack=git-upload-pack', '-q', '--no-tags', '--no-write-fetch-head', 'origin', `+${TODO_REF}:${REMOTE_REF}`], 60_000)
@@ -1277,10 +1510,12 @@ async function fetchTodo(root: string) {
 }
 
 /** Fetch origin's ref, merge it in (both parents when both moved), push what origin lacks. Offline or no origin: local only. */
-export async function syncDoc(s: TodoStore): Promise<string | undefined> {
+export async function syncDoc(s: TodoStore, who?: () => Promise<boolean | undefined>): Promise<string | undefined> {
   const root = s.root
   if (!root || !(await hasOrigin(root))) return undefined
-  const { local, remote } = await fetchTodo(root)
+  const { f, local, remote } = await fetchTodo(root), fetched = f.ok || NO_LIST.test(f.err)
+  // Between the fetch and the merge: nothing pushed after the answer comes in with it, and nothing starts before it is held.
+  const alone = fetched ? await who?.() : undefined
   if (remote && remote !== local) {
     // Read before adopting or merging: a list that cannot be read would lock this one, and is never pushed over.
     const theirs = await docAt(root, remote).catch(() => undefined)
@@ -1298,8 +1533,22 @@ export async function syncDoc(s: TodoStore): Promise<string | undefined> {
       if (c) await setRef(root, c, local)
     }
   }
-  const tip = await revParse(root, TODO_REF)
-  return tip && tip !== remote ? pushTodo(root) : undefined
+  let tip = await revParse(root, TODO_REF)
+  // Not when the fetch failed, or another window's write kept origin's list out.
+  if (who && fetched && (!remote || tip === remote || await isAncestor(root, remote, tip!))) {
+    await settle(root, alone)
+    tip = await revParse(root, TODO_REF)
+  }
+  if (!tip || tip === remote) return undefined
+  if (boxRan(root)) {
+    // Which rows are new is not known then, and a push would fail too.
+    if (!fetched) return f.err.trim().split('\n')[0]
+    const d = await docAt(root, tip), next = heldThere(root, d, remote ? await docAt(root, remote) : undefined)
+    const c = next === d ? tip : await commitDoc(root, next, [tip])
+    // Another window wrote: the next sync takes it from there.
+    if (!c || (c !== tip && !(await setRef(root, c, tip)))) return undefined
+  }
+  return pushTodo(root)
 }
 
 /**
@@ -1309,31 +1558,35 @@ export async function syncDoc(s: TodoStore): Promise<string | undefined> {
  * times in all. Undefined when offline, origin's list is unreadable, fn leaves the list as it was (taken), or every
  * try lost. beforeClaim, beforePush: tests only, to race a Run press or another device. No lock is held over the network.
  */
-export async function claimRemote(root: string, fn: (d: TodoDoc) => TodoDoc, opts: { tries?: number; beforeClaim?: () => Promise<void>; beforePush?: () => Promise<void> } = {}): Promise<TodoDoc | undefined> {
-  if (!(await hasOrigin(root))) return undefined
+export async function claimRemote(root: string, fn: (d: TodoDoc) => TodoDoc, opts: { onFailure?: (why: string) => void; tries?: number; beforeClaim?: () => Promise<void>; beforePush?: () => Promise<void> } = {}): Promise<TodoDoc | undefined> {
+  const fail = (why: string) => { opts.onFailure?.(why); return undefined }
+  if (!(await hasOrigin(root))) return fail('No remote is set for this project.')
   for (let i = 0; i < (opts.tries ?? 3); i++) {
     const { f, local, remote } = await fetchTodo(root)
     // Origin with no list yet is an empty one; any other fetch failure is offline.
-    if (!f.ok && !/couldn't find remote ref/i.test(f.err)) return undefined
-    let base: TodoDoc
-    try { base = remote ? mergeDocs(await docAt(root, local), await docAt(root, remote)) : await docAt(root, local) } catch { return undefined }
-    const next = fn(base)
-    if (next === base) return undefined
+    if (!f.ok && !NO_LIST.test(f.err)) return fail('Could not reach the shared list.')
+    let base: TodoDoc, theirs: TodoDoc | undefined
+    try { theirs = remote ? await docAt(root, remote) : undefined; base = theirs ? mergeDocs(await docAt(root, local), theirs) : await docAt(root, local) } catch { return fail('Could not read the shared list.') }
+    const claimed = fn(base)
+    if (claimed === base) return fail('The item changed or another chat took it.')
+    const next = heldThere(root, claimed, theirs)
     const parents = [...new Set([remote, local].filter((c): c is string => !!c))]
     const keep = parents.length === 2 && await isAncestor(root, parents[1], parents[0]) ? [parents[0]] : parents.length === 2 && await isAncestor(root, parents[0], parents[1]) ? [parents[1]] : parents
     const c = await commitDoc(root, next, keep)
-    if (!c) return undefined
+    if (!c) return fail('Could not save the start locally.')
     await opts.beforeClaim?.()
     // The list changed here since the read (a Run press): read it again.
     if (!(await setRef(root, c, local))) continue
     await opts.beforePush?.()
+    const failed = await noteList(root, c)
     const p = await git(root, [...NO_HOOKS, 'push', '--receive-pack=git-receive-pack', '--no-verify', '-q', 'origin', `${c}:${TODO_REF}`], 60_000)
     if (p.ok) return next
+    failed()
     // Not confirmed: the claim comes off here. Something written on top of it keeps it, so take the items back by chat.
     const back = local ? ['update-ref', TODO_REF, local, c] : ['update-ref', '-d', TODO_REF, c]
     if (!(await git(root, back)).ok) await updateDoc({ root }, d => unclaim(d, base, next))
   }
-  return undefined
+  return fail('The shared list did not confirm the start.')
 }
 
 /** The items next claimed over base, freed again where they still hold that claim. */
@@ -1355,7 +1608,9 @@ export async function replaceRemote(root: string, seen: string): Promise<string 
     const c = await commitDoc(root, emptyDoc(), [])
     if (!c || !(await setRef(root, c, undefined))) return 'git could not write the to-do list'
   }
+  const failed = await noteList(root)
   const r = await git(root, ['push', '--no-verify', '-q', `--force-with-lease=${TODO_REF}:${seen}`, 'origin', `${TODO_REF}:${TODO_REF}`], 60_000)
+  if (!r.ok) failed()
   return r.ok ? undefined : r.err.trim().split('\n')[0] || 'push failed'
 }
 
@@ -1390,7 +1645,10 @@ export async function laterTitled(p: ChatProgress, ask: (prompt: string, ms: num
   const left = leftTexts(p)
   if (!left.length) return []
   const kept: Array<{ i: number; title?: string }> = parseTitled(await ask(laterPrompt(left), 60_000).catch(() => ''), left.length) ?? left.map((_, i) => ({ i }))
-  return kept.map(({ i, title }) => ({ text: left[i], ...(title && clean(title) ? { short: clean(title).slice(0, SHORT_MAX) } : {}) }))
+  return kept.map(({ i, title }) => {
+    const short = clean(title ?? '')
+    return { text: left[i], ...(short && short.length <= SHORT_MAX && !noTitle(short) ? { short } : {}) }
+  })
 }
 const titlesOf = (xs: Array<{ text: string; short?: string }>) => Object.fromEntries(xs.flatMap(x => (x.short ? [[x.text, x.short]] : [])))
 
@@ -1443,19 +1701,15 @@ export async function todoEnded(s: TodoStore, p: ChatProgress, ask: Ask, waits =
 
 /** The Ask the suggestion filter, the later-work check and the commit check use: Sonnet, a few calls per finished chat. */
 export const filterAsk = (run: (prompt: string, ms: number, model: string) => Promise<string>): Ask => (prompt, ms) => run(prompt, ms, 'sonnet')
-const askFilter = filterAsk(quickAsk)
-let filed = { key: '', ids: new Set<string>() }
-/** A chat on a local model. The hub's History is empty until a page reads it, so the file is asked too. */
-export function isLocalChat(id: string): boolean {
-  if (staysHere(hub.get(), id)) return true
-  const file = path.join(os.homedir(), '.claude', 'switchboard', 'archive.json'), key = file + clMtime([file])
-  if (key !== filed.key) filed = { key, ids: new Set(readArchive(file).filter(a => isLocal(a.nemotron)).map(a => a.sessionId)) }
-  return filed.ids.has(id)
-}
+const planAsk = (about?: Omit<About, 'kind'>) => filterAsk(quickAsk({ kind: 'plan', ...about }))
+const folderAsk = (folder: string) => planAsk({ project: path.basename(folder) })
+export const isLocalChat = (id: string) => staysHere(hub.get(), id)
+/** Why Ask and Summary do nothing for such a chat. */
+export const LOCAL_STAYS = 'This chat runs on a local model, so its words stay on this computer.'
 /** Left by a chat on a local model: its text goes to no other AI. */
 const stays = (t: { from?: string; local?: true }) => !!t.local || (!!t.from && isLocalChat(t.from))
 /** A local chat is judged by nobody: its Left lines all stay and it ticks nothing. */
-export const askFor = (id: string): Ask => isLocalChat(id) ? async () => '' : askFilter
+export const askFor = (id: string): Ask => isLocalChat(id) ? async () => '' : planAsk({ chat: id })
 
 /** A commit was made: one model call ticks the open items and suggestions its message already does, each with the commit as proof. Undefined when none or the call failed (no write). */
 export async function commitCovered(s: TodoStore, c: { sha: string; message: string }, ask: Ask, now = Date.now()): Promise<TodoDoc | undefined> {
@@ -1502,7 +1756,7 @@ async function afterShipped(folder: string, s: TodoStore, src: ShippedSources, f
   const notes = r.notes.join('\n')
   const message = [commits, notes && (commits ? `Release notes:\n${notes}` : notes)].filter(Boolean).join('\n\n')
   let failed = false
-  const d = message ? await commitCovered(s, { sha: commits ? head : 'CHANGELOG', message }, (q, ms) => askFilter(q, ms).catch(err => { failed = true; throw err })) : undefined
+  const d = message ? await commitCovered(s, { sha: commits ? head : 'CHANGELOG', message }, (q, ms) => folderAsk(folder)(q, ms).catch(err => { failed = true; throw err })) : undefined
   // A failed call leaves the lines unseen, so the next look judges them again. Fresh read: another window may have written other repos.
   if (!failed) writeJsonAtomic(file, { ...readSeen(file), [root]: r.seen[root] })
   if (d) { show(folder, d); laterSync(folder, s) }
@@ -1559,22 +1813,28 @@ function offersShown(folder: string, l: Rows = { todo: [] }): Pick<TodoList, 'of
   return { offers: { at: c?.at ?? 0, rows, ...(busy ? { busy: true } : c?.note ? { note: c.note } : {}) } }
 }
 // hold: undefined keeps the last one shown, null clears it (holdShown).
-const show = (folder: string, d?: TodoDoc, hold?: TodoHold | null) => {
+const show = (folder: string, d?: TodoDoc, hold?: TodoHold | null, failure?: { ids: string[]; why: string }) => {
   const was = hub.get().todos?.[folder]
   if (d) heldTray.set(folder, (d.suggested ?? []).filter(s => s.chat))
   const src = carded(d ? withSuggested(d, (d.suggested ?? []).filter(s => !s.chat)) : was)
+  const failed: Record<string, string> = {}
+  for (const t of src?.todo ?? []) {
+    const why = failure?.ids.includes(t.id) ? failure.why : was?.plan?.failed?.[t.id]
+    if (!t.chat && typeof why === 'string') failed[t.id] = why
+  }
   const h = hold === undefined ? was?.plan?.hold : hold ?? undefined
   hub.set({ todos: { ...hub.get().todos, [folder]: { todo: src?.todo ?? [], ticked: src?.ticked, suggested: src?.suggested, cleared: src?.cleared, pilot: src?.pilot, seq: src?.seq, streak: src?.streak, sync: syncState.get(folder), ...sortShown(folder), ...offersShown(folder, src),
-    plan: { ...planOf(src), ...(h ? { hold: h } : {}) } } } })
+    plan: { ...planOf(src), ...(Object.keys(failed).length ? { failed } : {}), ...(h ? { hold: h } : {}) } } } })
 }
+export const startFailed = (folder: string, ids: string[], why: string) => show(folder, undefined, undefined, { ids, why })
 /** The auto-start hold for a folder (holdReason), shown with its plan. */
 export const holdShown = (folder: string, hold: TodoHold | null) => show(folder, undefined, hold)
 
 /** Syncs when the repo may (syncMode) and keeps how it went for the panel. */
 async function syncNow(folder: string, s: TodoStore): Promise<void> {
   if (!s.root) { syncState.set(folder, { state: 'local', why: 'not a git repo' }); return }
-  const mode = await syncMode(folder, (await git(s.root, ['config', '--get', 'remote.origin.url'])).out.trim())
-  const why = mode.state === 'synced' ? await syncDoc(s).catch(err => (err as Error).message) : undefined
+  const { mode, who } = await syncFor(folder, s.root)
+  const why = mode.state === 'synced' ? await syncDoc(s, who).catch(err => (err as Error).message) : undefined
   if (why) log.warn(`To-do sync for ${folder}: ${why}`)
   // Unreadable: the panel offers to replace it, under a lease on this commit.
   const remote = why === UNREADABLE ? await remoteSeen(s.root) : undefined
@@ -1695,7 +1955,8 @@ type Usage = () => { limited: boolean; resetAt?: number }
 /** What the plan starts, and what waits under Not queued: the page shows both in list order. */
 const movable = (l: Parameters<typeof queued>[0]) => { const next = new Set(queued(l)); return l.todo.filter(t => next.has(t) || (t.when?.parked && !t.chat && !t.notBefore)) }
 const sortable = (l: Parameters<typeof queued>[0]) => movable(l).filter(t => !stays(t))
-const limitNote = (usage: Usage, now = Date.now()) => { const u = usage(); return u.limited ? `Claude is at its limit${u.resetAt ? ` until ${clockDay(u.resetAt, now)}` : ''}` : undefined }
+/** Why Claude is not asked now. */
+const limitNote = (usage: Usage, now = Date.now(), kind: SentKind = 'plan') => { if (!allowed(kind)) return SENT_OFF; const u = usage(); return u.limited ? `Claude is at its limit${u.resetAt ? ` until ${clockDay(u.resetAt, now)}` : ''}` : undefined }
 /** Claude orders the queue once. With no usable answer the order stays and a note says why. usage: Claude's own limit. */
 async function sort(folder: string, usage: Usage, ask: Ask, auto: boolean): Promise<void> {
   if (sorting.has(folder)) return
@@ -1735,14 +1996,14 @@ async function sort(folder: string, usage: Usage, ask: Ask, auto: boolean): Prom
 }
 
 /** hub-todo-sort. */
-export async function sortTodo(folder: string, usage: Usage, ask: Ask = askFilter): Promise<void> {
+export async function sortTodo(folder: string, usage: Usage, ask: Ask = folderAsk(folder)): Promise<void> {
   await sort(folder, usage, ask, false)
 }
 
 const SORT_QUIET_MS = 20_000, SORT_EVERY_MS = 2 * 60_000
 const queueSeen = new Map<string, { key: string; at: number }>()
 /** pilot.smart: sorts when an item is new or reworded, once the queue has been still for 20 s. Only the window that auto-starts for folder calls it. */
-export async function sortTick(folder: string, usage: Usage, now = Date.now(), ask: Ask = askFilter): Promise<void> {
+export async function sortTick(folder: string, usage: Usage, now = Date.now(), ask: Ask = folderAsk(folder)): Promise<void> {
   const l = hub.get().todos?.[folder]
   if (!l || !organizes(l.pilot)) return
   const items = sortable(l), keys = items.map(itemKey), key = [...keys].sort().join(), seen = queueSeen.get(folder)
@@ -2056,7 +2317,7 @@ async function organize(folder: string, usage: Usage, ask: Ask, now: number, aut
   }
 }
 
-export async function organizeTodo(folder: string, usage: Usage, ask: Ask = askFilter): Promise<void> {
+export async function organizeTodo(folder: string, usage: Usage, ask: Ask = folderAsk(folder)): Promise<void> {
   if (organizing.has(folder)) return
   await organize(folder, usage, ask, Date.now(), false)
   const l = hub.get().todos?.[folder]
@@ -2069,7 +2330,7 @@ const checkRows = (d: TodoDoc, keep: SavedKeep): Row[] => ([['item', d.todo, 60]
     .map(t => ({ kind, t, key: itemKey(t), typed: !t.from || Object.hasOwn(d.removed, CLEARED(t.id, 'body')), asideOnly: !proven(t), refs: refsOf(d, t.text), evidence: new Map() })))
 
 /** hub-todo-check: offers rows to take off and changes nothing. */
-export async function checkTodo(folder: string, usage: Usage, ask: Ask = askFilter): Promise<void> {
+export async function checkTodo(folder: string, usage: Usage, ask: Ask = folderAsk(folder)): Promise<void> {
   if (checking.has(folder)) return
   const end = (found: Found[], note?: string) => { checking.delete(folder); saveCheck(folder, () => ({ at: Date.now(), found, ...(note ? { note } : {}) })); show(folder) }
   checking.add(folder)
@@ -2115,13 +2376,13 @@ export async function cleanTodo(folder: string, ids: string[]): Promise<boolean>
 export const CLEAN_MAX = 100
 
 /** hub-ideas-check: offers open ideas to move to Done, a project at a time, and changes nothing. */
-export async function checkIdeas(usage: Usage, ask: Ask = askFilter): Promise<void> {
+export async function checkIdeas(usage: Usage, ask: Ask = filterAsk(quickAsk({ kind: 'ideas' }))): Promise<void> {
   const was = hub.get().ideaOffers, rows: NonNullable<HubState['ideaOffers']>['rows'] = []
   if (was?.busy) return
   const end = (note?: string) => hub.set({ ideaOffers: { at: Date.now(), rows, ...(note ? { note } : {}) } })
   hub.set({ ideaOffers: { at: was?.at ?? 0, rows: was?.rows ?? [], busy: true } })
   try {
-    const full = limitNote(usage), groups = new Map<string, Idea[]>()
+    const full = limitNote(usage, undefined, 'ideas'), groups = new Map<string, Idea[]>()
     if (full) return end(full)
     for (const i of shownIdeas(hub.get().projects)) if (i.status !== 'done' && !i.local) groups.set(i.project ?? '', [...groups.get(i.project ?? '') ?? [], i])
     let silent = false
@@ -2136,7 +2397,7 @@ export async function checkIdeas(usage: Usage, ask: Ask = askFilter): Promise<vo
       rows.push(...parseCheck(d, list, answer, { keys, sameWork, current: () => true }).map(f => ({ id: f.row.t.id, k: f.k, why: f.why, ...(f.proof ? { proof: f.proof } : {}), ...(f.sure ? { sure: f.sure } : {}) })))
       hub.set({ ideaOffers: { at: was?.at ?? 0, rows: [...rows], busy: true } })
     }
-    end(silent ? limitNote(usage) ?? 'Claude did not answer for every project' : undefined)
+    end(silent ? limitNote(usage, undefined, 'ideas') ?? 'Claude did not answer for every project' : undefined)
   } catch (err) {
     log.warn('The ideas check failed:', err)
     end('Could not check the ideas')
@@ -2145,14 +2406,14 @@ export async function checkIdeas(usage: Usage, ask: Ask = askFilter): Promise<vo
 
 const CARD_QUIET_MS = 10_000
 let cardsAsking = false, cardsSeen = '', cardsMissing = { key: '', at: 0 }
-/** Writes the missing item cards, one project at a time, where Auto organize is on; and shows what another window wrote. Any window does it for every project it lists. */
-export async function cardTick(usage: Usage, now = Date.now(), ask: Ask = askFilter): Promise<void> {
-  const lists = Object.entries(hub.get().todos ?? {}), ideas = hub.get().ideas ?? [], have = Object.keys(readCards().cards).sort().join() + readChecks().stamp
+/** Writes the missing item cards, and those from before the questions once more, one project at a time, where Auto organize is on; and shows what another window wrote. Any window does it for every project it lists. */
+export async function cardTick(usage: Usage, now = Date.now(), ask: Ask = planAsk()): Promise<void> {
+  const lists = Object.entries(hub.get().todos ?? {}), ideas = hub.get().ideas ?? [], have = Object.entries(readCards().cards).map(([k, c]) => k + (c.v ?? '')).sort().join() + readChecks().stamp
   const showIdeas = () => hub.set({ ideas: shownIdeas(hub.get().projects) })
   if (have !== cardsSeen) { cardsSeen = have; for (const [folder] of lists) show(folder); if (ideas.length) showIdeas() }
-  if (cardsAsking || usage().limited) return
+  if (cardsAsking || usage().limited || !allowed('plan')) return
   const bare = ideas.filter(i => !i.card && !i.local && i.status !== 'done' && organizes(hub.get().todos?.[i.project ?? '']?.pilot))
-  const missing = [...lists.filter(([, l]) => organizes(l.pilot)).map(([folder, l]) => ({ name: path.basename(folder), done: () => show(folder), rows: [...l.todo, ...l.suggested ?? []].filter(t => !t.card && !stays(t)).map(cardRow) })),
+  const missing = [...lists.filter(([, l]) => organizes(l.pilot)).map(([folder, l]) => ({ name: path.basename(folder), done: () => show(folder), rows: [...l.todo, ...l.suggested ?? []].filter(t => !hasCard(t) && !stays(t)).sort((a, b) => +!!a.card - +!!b.card).map(cardRow) })),
     ...[...new Set(bare.map(i => i.project ?? ''))].map(p => ({ name: p ? path.basename(p) : 'none yet, ideas for new ones', done: showIdeas, rows: bare.filter(i => (i.project ?? '') === p).map(i => cardRow({ id: i.id, text: ideaText(i), at: i.at })) }))].filter(x => x.rows.length)
   const key = missing.flatMap(x => x.rows.map(r => r.key)).sort().join()
   if (cardsMissing.key !== key) { cardsMissing = { key, at: now }; return }
@@ -2169,7 +2430,7 @@ export async function cardTick(usage: Usage, now = Date.now(), ask: Ask = askFil
   } catch (err) { log.warn('Item cards failed:', err) } finally { cardsAsking = false }
 }
 
-export async function organizeTick(folder: string, usage: Usage, now = Date.now(), ask: Ask = askFilter): Promise<void> {
+export async function organizeTick(folder: string, usage: Usage, now = Date.now(), ask: Ask = folderAsk(folder)): Promise<void> {
   const l = hub.get().todos?.[folder]
   if (!l || !organizes(l.pilot) || organizing.has(folder)) return
   const key = JSON.stringify([l.todo, l.suggested]), seen = planSeen.get(folder)

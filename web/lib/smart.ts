@@ -9,7 +9,6 @@ export const SMART_KINDS: Array<[string, string]> = [['ponytail', 'Ponytail'], [
 export const laplace = (r: Pick<SmartRate, 'n' | 'useful'>) => (r.useful + 1) / (r.n + 2)
 /** Whole percent of picks kept, from the raw counts. */
 export const keptPct = (r: Pick<SmartRate, 'n' | 'useful'>) => r.n ? Math.round(100 * r.useful / r.n) : 0
-export const keptText = (r: Pick<SmartRate, 'n' | 'useful'>) => `kept ${keptPct(r)}% of ${r.n}`
 
 /** Per kind: the best pick per task (highest Laplace rate), tasks A to Z. Kinds with no rows are left out. */
 export function bestByKind(rates: SmartRate[]): Array<{ kind: string; label: string; rows: SmartRate[] }> {

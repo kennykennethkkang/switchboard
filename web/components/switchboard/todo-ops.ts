@@ -154,6 +154,8 @@ export function useTodoOps({ todos, chats, archive = [], windows, starting, send
     if (text && (text !== (t.body ?? t.text) || opts !== undefined)) send({ type: 'hub-todo-edit', path: folder, id: t.id, text, ...(opts !== undefined ? { opts } : {}) })
     setEditing(null)
   }
+  /** a: none hands the question to the chat. */
+  const answer = (folder: string, id: string, q: string, a?: string) => send(saysItself({ type: 'hub-todo-answer', path: folder, id, q, a: a ?? null }))
   const restore = (folder: string, id: string) => { send({ type: 'hub-todo-restore', path: folder, id }); say('Put back on the list.') }
   const add = (folder: string, text: string, opts?: TodoOpts, w: When = QUEUE): 'dup' | 'ok' | 'empty' => {
     const t = text.trim()
@@ -199,6 +201,6 @@ export function useTodoOps({ todos, chats, archive = [], windows, starting, send
     say(w.kind === 'next' ? 'On top of the queue.' : w.kind === 'queue' ? 'Back in the queue.' : `${words[0].toUpperCase()}${words.slice(1)}.`)
   }
 
-  return { ...ctx, todos, chats, archive, windows, said, say, open, toggle, editing, setEditing, save, busy, hidden, toast, undoable, undoAll, live, run, approve, accept, decline, finish, snooze, wake, isSnoozed, snoozedCount: Object.keys(snoozes).length, restore, start, check, clean, sort, add, jump, setPilot, setMax, setWhen, ahead, order, unsort, organize, unorganize, send }
+  return { ...ctx, todos, chats, archive, windows, said, say, open, toggle, editing, setEditing, save, answer, busy, hidden, toast, undoable, undoAll, live, run, approve, accept, decline, finish, snooze, wake, isSnoozed, snoozedCount: Object.keys(snoozes).length, restore, start, check, clean, sort, add, jump, setPilot, setMax, setWhen, ahead, order, unsort, organize, unorganize, send }
 }
 export type Ops = ReturnType<typeof useTodoOps>

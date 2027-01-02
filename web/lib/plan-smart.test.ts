@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { checkState, checkedAt, goOf, goWords, offerRows, offerWords, sortable, sortedIn, sortedWords, startRows } from './plan-smart'
+import { checkState, checkedAt, goOf, goWords, offerRows, offerWords, sortable, sortedIn, sortedMoves, sortedWords, startRows } from './plan-smart'
 import type { ItemCard, TodoItem, TodoList } from './hub-types'
 
 const NOW = new Date(2026, 11, 30, 19).getTime(), DAY = 864e5
@@ -98,4 +98,21 @@ test('the sort line and its Undo cover the projects of one press', () => {
   assert.deepEqual(sortedIn(l, ['/a', '/b', '/c'], undefined), ['/b'])
   l['/a'].sort!.busy = true
   assert.deepEqual(sortedIn(l, ['/a', '/b', '/c'], undefined), ['/a', '/b'])
+})
+
+test('Smart sort lists only moves among surviving rows with their saved reasons', () => {
+  const l = lists({ '/a': [item('new'), item('c'), item('b'), item('a')], '/b': [item('y'), item('x')] })
+  l['/a'].sort = { at: NOW, why: { c: 'Blocks release', b: 'Small task' }, from: ['a', 'gone', 'b', 'c'] }
+  l['/b'].sort = { at: NOW, why: { x: 'Needs y', y: 'First step' }, from: ['x', 'y'] }
+  const sorted = sortedWords(l, ['/a', '/b'], NOW)!
+  assert.deepEqual(sortedMoves(l, sorted.back).map(m => [m.t.id, m.from, m.to, m.why]), [
+    ['c', 3, 1, 'Blocks release'], ['a', 1, 3, undefined], ['y', 2, 1, 'First step'], ['x', 1, 2, 'Needs y'],
+  ])
+  assert.deepEqual(sortedMoves(l, []), [])
+})
+
+test('an item deleted after the sort does not count as a move of the others', () => {
+  const l = lists({ '/a': [item('b'), item('d'), item('c')] })
+  l['/a'].sort = { at: NOW, why: {}, from: ['a', 'b', 'c', 'd'] }
+  assert.deepEqual(sortedMoves(l, [{ folder: '/a', ids: ['a', 'b', 'c', 'd'] }]).map(m => [m.t.id, m.from, m.to]), [['d', 3, 2], ['c', 2, 3]])
 })

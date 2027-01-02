@@ -9,6 +9,10 @@ import * as os from 'os'
 import * as path from 'path'
 import { keyEnv, keyStore } from './keys'
 import { presetFor } from './jev-project'
+import { projectName } from './projects'
+import { redact } from './redact'
+import { allowed, sendOut } from './sent'
+import { localOnly } from './test-lab'
 import type { ChatProgress } from './types'
 
 const JEV = path.join(os.homedir(), '.claude', 'skills', 'claude-x-jev', 'scripts', 'jev.py')
@@ -40,8 +44,8 @@ export function parseScores(out: string, n: number): Array<number | null> {
 
 /** Scores for p's requests, or undefined when Jev is missing, fails or there is nothing to check. */
 export async function checkAsked(p: ChatProgress): Promise<Array<number | null> | undefined> {
-  const items = coverageItems(p)
-  if (!items.length || !fs.existsSync(JEV)) return undefined
+  const items = coverageItems(p).map(i => ({ ...i, request: redact(i.request), done: redact(i.done) })), local = localOnly()
+  if (!items.length || !fs.existsSync(JEV) || !(local || allowed('asked'))) return undefined
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-jev-'))
   try {
     // Set up Jev's <project>-done preset when the project has one, so its wording can be tuned per repo.
@@ -49,8 +53,9 @@ export async function checkAsked(p: ChatProgress): Promise<Array<number | null> 
     if (preset.startsWith(dir)) fs.writeFileSync(preset, JSON.stringify(PRESET))
     fs.writeFileSync(input, JSON.stringify(items))
     // Paths go in as $0..$2, never into the command text.
-    const out = await new Promise<string | undefined>(done => execFile('/bin/zsh', ['-ic', 'python3 "$0" ask --preset "$1" --input "$2"', JEV, preset, input],
+    const run = () => new Promise<string | undefined>(done => execFile('/bin/zsh', ['-ic', 'python3 "$0" ask --preset "$1" --input "$2"', JEV, preset, input],
       { timeout: 20_000, maxBuffer: 1 << 20, env: { ...process.env, ...keyEnv(keyStore(), process.env) } }, (err, stdout) => done(err ? undefined : String(stdout))))
+    const out = await (local ? run() : sendOut({ kind: 'asked', to: 'jev', chat: p.sessionId, project: projectName(p.cwd), text: items.map(i => `Asked: ${i.request}\nDone: ${i.done}`).join('\n\n') }, run))
     return out === undefined ? undefined : parseScores(out, items.length)
   } finally {
     fs.rmSync(dir, { recursive: true, force: true })

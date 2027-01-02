@@ -14,8 +14,10 @@ import { replyBox } from '@/lib/message-box'
 import { canReply } from '@/lib/reply-ask'
 import { hubCounts } from '@/lib/now'
 import { PLACES, PLATE, buildCourt, markSpot, courtSummary, plainWord, YARD_TAG_CAP, forcedSpot, freeSpot, type Box as Box4, chatOf, courtEvents, fitCourt, lod, type Court, type CourtNode, type CourtState } from '@/lib/court-map'
-import { askChoice } from '@/lib/ask'
+import { askChoice, planShown } from '@/lib/ask'
+import { ApprovalPlan } from './approval-plan'
 import { saysItself } from '@/lib/said'
+import { hasSummary } from '@/lib/summary'
 import { optionSmart, smartMarkText } from '@/lib/smart'
 import { END_S, THAW_S, arrivals, heldChats, nextPause, pauseLine, ropeAwake, ropesBusy, ropesOf, endedRopes, thawAt, type PauseFx, type Rope, type Thaw } from '@/lib/board-fx'
 import { BASKET, CARP, pixCanvas } from '@/lib/sprites/carp'
@@ -1111,13 +1113,14 @@ function scaleHub(h: HubState, n: number): HubState {
   return out
 }
 
-function AskBlock({ ask, sent, onAnswer }: { ask: Ask; sent?: string; onAnswer: (choice: Choice, said: string) => void }) {
+function AskBlock({ ask, plan, sent, onAnswer }: { ask: Ask; plan?: string; sent?: string; onAnswer: (choice: Choice, said: string) => void }) {
   const [picks, setPicks] = useState<Array<number | number[] | undefined>>([])
   if (sent) return <section className="bp-ask"><p className="bp-eye">Sent</p><p>{sent}. The lead walks back to its courtyard.</p></section>
   const qs = ask.questions ?? []
   if (ask.kind !== 'question' || !qs.length) return (
     <section className="bp-ask"><p className="bp-eye">{ask.kind !== 'question' ? ask.tool : 'Question for you'}</p>
       {ask.preview && <p><code>{ask.preview}</code></p>}
+      {plan && <ApprovalPlan text={plan} />}
       {ask.options.map((o, i) => <button key={i} type="button" className="bp-opt" onClick={() => onAnswer([i], o)}>{o}</button>)}
     </section>
   )
@@ -1198,10 +1201,11 @@ function Panel({ node, court, hub, shared, colors: c, cast: set, sent, onPick, o
   const yard = up?.kind === 'realm' ? court.nodes.find(n => n.id === up.parent) : up ?? node
   const lead = node.kind === 'desk' && roleKey(node.role) === 'lead'
   // Codex chats take only answers that go over the hub; the rest are typed in their terminal.
-  const codex = hub.chats.find(x => x.sessionId === node.chatId)?.ai === 'codex'
+  const row = hub.chats.find(x => x.sessionId === node.chatId), codex = row?.ai === 'codex'
   const ask = p?.ask && (node.kind === 'courtyard' || lead || node.state === 'needs') && (!codex || p.ask.via === 'hub') ? p.ask : undefined
   const chat = node.kind === 'courtyard' || node.kind === 'desk' ? chatOf(court, node.id) : undefined, reply = replyBox(hub.chats, chat)
-  const bare = !ask && p?.question && canReply(p.question) && p.state === 'needs-you' && (node.kind === 'courtyard' || lead)
+  const plan = planShown(p), asks = !!p?.question && canReply(p.question)
+  const bare = !ask && p?.state === 'needs-you' && (asks || !!plan) && (node.kind === 'courtyard' || lead)
   // Chats, like the header.
   const roster = node.kind === 'council' ? desks.filter(d => d.state === 'needs') : kids
   const eye = node.kind === 'desk' ? `${node.role ?? 'lead'}${node.model ? ` · ${node.model}` : ''}` : node.here ? 'This window' : node.kind === 'courtyard' ? (REALM[node.ai ?? ''] ? `${aiName(node.ai)} realm` : `${node.ai ?? 'chat'} courtyard`) : node.kind === 'realm' ? `${aiName(node.ai)} realm` : KINDS[node.kind]
@@ -1243,10 +1247,11 @@ function Panel({ node, court, hub, shared, colors: c, cast: set, sent, onPick, o
           <p className="bp-said" role="status">{asked && <>Started in the Research window. {asked}</>}</p>
         </div>
       })()}
-      {node.kind === 'courtyard' && node.chatId && onSummary && <div className="bp-pad"><SummaryFold id={node.chatId} name={node.label} summary={hub.summaries?.[node.chatId]} onAsk={refresh => onSummary(node.chatId!, refresh)} onCopy={onCopy} /></div>}
-      {ask && node.chatId && <AskBlock key={ask.id} ask={ask} sent={sent[ask.id]} onAnswer={(ch, said) => onAnswer(node.chatId!, ask, ch, said)} />}
+      {node.kind === 'courtyard' && node.chatId && onSummary && hasSummary(row) && <div className="bp-pad"><SummaryFold id={node.chatId} name={node.label} summary={hub.summaries?.[node.chatId]} onAsk={refresh => onSummary(node.chatId!, refresh)} onCopy={onCopy} /></div>}
+      {ask && node.chatId && <AskBlock key={ask.id} ask={ask} plan={plan} sent={sent[ask.id]} onAnswer={(ch, said) => onAnswer(node.chatId!, ask, ch, said)} />}
       {bare && <section className="bp-ask"><p className="bp-eye">Question for you</p><p>{p.question}</p>
-        {reply ? <ReplyBox to={reply} send={send} label="Your answer" /> : <p className="bp-sub">No choices came with it; answer in the chat.</p>}</section>}
+        {plan && <ApprovalPlan text={plan} />}
+        {reply && asks ? <ReplyBox to={reply} send={send} label="Your answer" /> : <p className="bp-sub">No choices came with it; answer in the chat.</p>}</section>}
       {reply && !bare && <div className="bp-pad"><ReplyBox to={reply} send={send} label={lead || node.kind === 'courtyard' ? 'Message this chat' : 'Message its lead'} /></div>}
       {chat && <p className="bp-pad"><button type="button" className="bp-link" onClick={() => send({ type: 'hub-focus-chat', sessionId: chat })}>Open terminal</button></p>}
       {p && <>

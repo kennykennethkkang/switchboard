@@ -1,0 +1,39 @@
+/* Later, the rows put off, and the line that goes with Send back. */
+.lt-at { display: inline-flex; align-self: center; }
+.lt-btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 36px; padding: 0 10px; border: 0; border-radius: 7px; background: none; color: var(--hub-body); font: 500 13px/1.3 var(--hub-sans); cursor: pointer; }
+.lt-btn > svg { flex: none; color: var(--hub-mute); }
+.lt-btn[aria-expanded='true'] { background: var(--ion-tint); color: var(--ion-text); }
+.lt-times { position: fixed; inset: auto; box-sizing: border-box; width: 248px; margin: 0; padding: 6px; border: 1px solid var(--ion-edge-hi); border-radius: 10px; background: var(--hub-card); box-shadow: var(--hub-shadow-pop); color: var(--hub-body); font: 400 14px/1.35 var(--hub-sans); text-align: left; }
+.lt-times .pwn-row { min-height: 40px; }
+.lt-times .pwn-row:focus { background: var(--ion-tint); outline: none; }
+.lt-times .pwn-row:focus-visible { outline: 2px solid var(--ion); outline-offset: -2px; }
+.lt-times .pwn-end { font-size: 13px; }
+.lt-rows { min-width: 0; font-size: 13px; }
+.lt-rows > summary { display: flex; align-items: center; width: fit-content; min-height: 36px; padding: 0 12px; border-radius: 8px; color: var(--hub-mute); cursor: pointer; }
+.lt-rows > summary::before { content: '›'; margin-right: 8px; }
+.lt-rows[open] > summary::before { rotate: 90deg; }
+.lt-rows ul { list-style: none; margin: 0; padding: 0; }
+.lt-rows li { display: flex; align-items: center; gap: 12px; padding: 8px 12px; }
+.lt-rows li > span { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; text-align: left; }
+.lt-rows b { font-weight: 500; font-size: 14px; color: var(--hub-ink); }
+.lt-rows q { quotes: none; color: var(--hub-body); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.lt-rows small { font-size: 12px; color: var(--hub-mute); }
+.lt-rows .hub-btn { flex: none; }
+.lt-say { flex: none; min-height: 32px; padding: 0 2px; border: 0; border-radius: 6px; background: none; color: var(--hub-mute); font: 400 13px/1.3 var(--hub-sans); text-decoration: underline; text-decoration-color: var(--ion-edge-hi); text-underline-offset: 3px; cursor: pointer; }
+.lt-why { flex: 1 1 100%; box-sizing: border-box; width: 100%; min-width: 0; min-height: 36px; padding: 0 12px; border: 1px solid var(--ion-edge-hi); border-radius: 8px; background: var(--hub-elev); color: var(--hub-ink); font: 400 14px/1.4 var(--hub-sans); }
+.lt-why::placeholder { color: var(--hub-mute); opacity: 1; }
+:is(.lt-btn, .lt-say, .lt-why, .lt-rows > summary):focus-visible { outline: 2px solid var(--ion); outline-offset: -2px; }
+@media (pointer: coarse), (max-width: 760px) {
+  .lt-btn, .lt-times .pwn-row, .lt-say, .lt-why, .lt-rows > summary, .lt-rows .hub-btn { min-height: 44px; }
+  .lt-why { font-size: 16px; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .lt-btn:hover { background: var(--ion-tint); color: var(--hub-ink); }
+  .lt-say:hover { color: var(--hub-ink); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lt-times:not([data-still]) { animation: lt-times 140ms var(--hub-ease-out); }
+  .lt-btn { transition: transform 120ms var(--hub-ease-out); }
+  .lt-btn:active { transform: scale(0.97); }
+}
+@keyframes lt-times { from { opacity: 0; transform: scale(0.96); } }

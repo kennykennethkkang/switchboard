@@ -291,8 +291,9 @@ describe('short titles', () => {
     // A digit inside a title is not a pick; an out of range line is ignored.
     assert.deepEqual(parseTitled('2: Fix the 1 bug\n7: far', 3), [{ i: 1, title: 'Fix the 1 bug' }])
     const p = chat({ report: { done: ['x'], left: [LONG, 'Add rate limits'] } })
-    assert.deepEqual(await laterTitled(p, async () => `1: ${'t'.repeat(90)}\n2: Rate limits`), [{ text: LONG, short: 't'.repeat(60) }, { text: 'Add rate limits', short: 'Rate limits' }])
+    assert.deepEqual(await laterTitled(p, async () => `1: ${'t'.repeat(90)}\n2: Rate limits`), [{ text: LONG }, { text: 'Add rate limits', short: 'Rate limits' }])
     assert.deepEqual(await laterOnly(p, async () => '1: Worktrees\n2: Limits'), [LONG, 'Add rate limits'])
+    assert.deepEqual(await laterTitled(p, async () => "1: I can't help with that request.\n2: Rate limits"), [{ text: LONG }, { text: 'Add rate limits', short: 'Rate limits' }])
     assert.deepEqual(await laterTitled(p, async () => { throw new Error('x') }), [{ text: LONG }, { text: 'Add rate limits' }])
   })
 

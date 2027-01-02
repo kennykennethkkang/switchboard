@@ -1270,3 +1270,14 @@ test('Run returns the start failure and frees its to-do claim', async t => {
   assert.match(String(answer), /codex is not on PATH/)
   assert.equal((state as unknown as { todos: Record<string, { todo: { chat?: string }[] }> }).todos[folder].todo[0].chat, undefined)
 })
+
+test('Start names an item from another computer that would run first', async () => {
+  const folder = path.join(home, 'from-elsewhere')
+  fs.mkdirSync(folder)
+  Object.assign(state, { projects: [{ path: folder, name: 'Example' }], chats: [], progress: [], todos: { [folder]: { todo: [{ id: 'mine', text: 'Explain the parser', at: 1 }, { id: 'theirs', text: 'Read the docs', at: 1, before: 'mine', needsOk: true, fromOrigin: true }] } } })
+  const answer = await handleHubMessage({ type: 'hub-todo-run', path: folder, ids: ['mine'], ai: 'claude', auto: false })
+  assert.match(String(answer), /"Read the docs" has to run first and came from another computer\. /)
+  const lists = (state as unknown as { todos: Record<string, { todo: { fromOrigin?: true | 'box' }[] }> }).todos
+  lists[folder].todo[1].fromOrigin = 'box'
+  assert.match(String(await handleHubMessage({ type: 'hub-todo-run', path: folder, ids: ['mine'], ai: 'claude', auto: false })), /came from another computer or a container chat\. /)
+})

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { HubState } from '@/lib/hub-types'
 import type { HubCommand } from '@/lib/vscode-bridge'
 import { arrived, startText, type Start } from '@/lib/started'
-import { Cross } from './notes'
+import { Cross, onScreen } from './notes'
 import './started-note.css'
 
 const DONE_MS = 15_000, WAIT_MS = 90_000
@@ -53,6 +53,8 @@ export function StartedNote({ start, fresh, problem, onShow, onClose }: { start:
     const t = setInterval(() => {
       const at = Date.now()
       setNow(at)
+      // Behind another note its time waits.
+      if (doneAt.current && !onScreen(box.current)) doneAt.current += 1000
       const over = doneAt.current ? at - doneAt.current > DONE_MS : at - start.at > WAIT_MS
       // The note takes focus itself, so only focus on one of its buttons keeps it up.
       if (over && !box.current?.matches(':hover') && !box.current?.querySelector(':focus')) close()

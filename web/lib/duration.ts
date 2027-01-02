@@ -1,7 +1,7 @@
-type DurationStyle = 'ago' | 'short' | 'stuck' | 'eta' | 'elapsed' | 'countdown' | 'cache' | 'indefinite'
+type DurationStyle = 'ago' | 'short' | 'stuck' | 'eta' | 'elapsed' | 'countdown' | 'cache' | 'indefinite' | 'gone'
 
 export function formatDuration(ms: number, style: DurationStyle): string {
-  const min = style === 'elapsed' ? Math.floor(ms / 60_000)
+  const min = style === 'elapsed' || style === 'gone' ? Math.floor(ms / 60_000)
     : style === 'countdown' ? Math.ceil(ms / 60_000)
       : style === 'indefinite' ? Math.max(0, Math.floor(ms / 60_000))
         : style === 'short' ? Math.floor(ms / 60_000)
@@ -21,6 +21,10 @@ export function formatDuration(ms: number, style: DurationStyle): string {
     if (ms < 60_000) return 'under 1m'
     const h = Math.floor(min / 60)
     return h ? `${h}h${min % 60 ? ` ${min % 60}m` : ''}` : `${min}m`
+  }
+  if (style === 'gone') {
+    const h = Math.floor(min / 60), d = Math.floor(h / 24), parts = d ? [[d, d === 1 ? 'day' : 'days'], [h % 24, 'h']] : [[h, 'h'], [min % 60, 'min']]
+    return parts.filter(([n]) => n).map(p => p.join(' ')).join(' ')
   }
   if (style === 'cache') return `${Math.max(1, min)} min`
   return min < 1 ? 'just now' : min < 60 ? `${min} min ago` : `${Math.floor(min / 60)} h ago`

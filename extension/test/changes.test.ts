@@ -12,7 +12,7 @@ import * as path from 'path'
 import { execFileSync } from 'child_process'
 import { phoneCode } from '../src/hub/lan'
 import { ensureWeb, insideCwd, keepWeb, keepWebRetrying, parseChanges, phoneUrls, safeFile, servesLive, webUrl } from '../src/hub/local'
-import { readChanges } from '../src/hub/git'
+import { readChanges, worktreeSince } from '../src/hub/git'
 import { noteSnippet, searchNotes } from '../src/hub/chains'
 import { withSkipShell } from '../src/hub/controls'
 import type { ArchivedChat } from '../src/hub/types'
@@ -67,6 +67,111 @@ describe('changes', () => {
     assert.equal(insideCwd('/u/app', 'src/a.ts'), true)
     for (const bad of ['../x', '/etc/passwd', 'src/../../x', '', '.']) assert.equal(insideCwd('/u/app', bad), false, bad)
     assert.deepEqual(parseChanges('1\t0\t../x\n', '', [{ path: '../y', text: 'a' }]).map(f => f.path), [])
+  })
+})
+
+describe('worktree changes', () => {
+  const git = (cwd: string, ...args: string[]) => execFileSync('git', ['-c', 'user.name=T', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], { cwd, encoding: 'utf8' }).trim()
+  const write = (dir: string, file: string, text: string) => fs.writeFileSync(path.join(dir, file), text + '\n')
+  const setup = (t: import('node:test').TestContext) => {
+    const main = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'sb-changes-')))
+    t.after(() => fs.rmSync(main, { recursive: true, force: true }))
+    git(main, 'init', '-q', '-b', 'main')
+    fs.mkdirSync(path.join(main, 'sub'))
+    write(main, 'sub/a', 'start')
+    git(main, 'add', '.')
+    git(main, 'commit', '-qm', 'start')
+    const wt = path.join(main, '.claude', 'worktrees', 'chat')
+    git(main, 'worktree', 'add', '-q', '-b', 'chat', wt)
+    return { main, wt, base: git(main, 'rev-parse', 'HEAD') }
+  }
+
+  it('compares committed, edited again and deleted files to the same starting point', async t => {
+    const { wt, base } = setup(t)
+    write(wt, 'sub/a', 'committed')
+    git(wt, 'commit', '-qam', 'edit')
+    assert.equal((await readChanges(wt, base))[0]?.diff, '@@ -1 +1 @@\n-start\n+committed')
+    assert.deepEqual(await worktreeSince(wt), { base, commits: 1 })
+    write(wt, 'sub/a', 'again')
+    assert.equal((await readChanges(wt, base))[0].diff, '@@ -1 +1 @@\n-start\n+again')
+    fs.unlinkSync(path.join(wt, 'sub/a'))
+    const [gone] = await readChanges(wt, base)
+    assert.equal(gone.status, 'deleted')
+    assert.match(gone.diff!, /-start/)
+  })
+
+  it('keeps committed additions and untracked files in the chat folder when main advances', async t => {
+    const { main, wt, base } = setup(t)
+    write(wt, 'outside', 'outside')
+    git(wt, 'add', 'outside')
+    git(wt, 'commit', '-qm', 'outside')
+    write(wt, 'sub/new', 'inside')
+    git(wt, 'add', 'sub/new')
+    git(wt, 'commit', '-qm', 'inside')
+    write(wt, 'sub/draft', 'draft')
+    write(main, 'sub/a', 'only on main')
+    git(main, 'commit', '-qam', 'main moves')
+    const cwd = path.join(wt, 'sub'), since = await worktreeSince(cwd)
+    assert.deepEqual(since, { base, commits: 2 })
+    assert.deepEqual((await readChanges(cwd, since.base)).map(f => [f.path, f.status]), [['new', 'added'], ['draft', 'untracked']])
+  })
+
+  it('shows only uncommitted edits on a plain checkout, a fresh copy or a merged branch', async t => {
+    const { main, wt } = setup(t)
+    assert.equal(await worktreeSince(main), undefined)
+    assert.equal(await worktreeSince(wt), undefined)
+    write(wt, 'sub/a', 'merged')
+    git(wt, 'commit', '-qam', 'edit')
+    git(main, 'merge', '-q', '--ff-only', 'chat')
+    write(wt, 'sub/a', 'draft')
+    const since = await worktreeSince(wt)
+    const [draft] = await readChanges(wt, since?.base)
+    assert.equal(since, undefined)
+    assert.equal(draft.diff, '@@ -1 +1 @@\n-merged\n+draft')
+    write(main, 'sub/a', 'local')
+    assert.equal((await readChanges(path.join(main, 'sub')))[0].diff, '@@ -1 +1 @@\n-merged\n+local')
+  })
+
+  it('handles a detached worktree and a failed lookup', async t => {
+    const { main, base } = setup(t)
+    const detached = path.join(main, 'detached')
+    git(main, 'worktree', 'add', '-q', '--detach', detached)
+    git(detached, 'commit', '--allow-empty', '-qm', 'detached')
+    assert.deepEqual(await worktreeSince(detached), { base, commits: 1 })
+    assert.equal(await worktreeSince(path.join(main, 'missing')), undefined)
+  })
+
+  it('falls back to uncommitted changes if main has no HEAD to compare against', async t => {
+    const { main, wt } = setup(t)
+    write(wt, 'sub/a', 'saved')
+    git(wt, 'commit', '-qam', 'edit')
+    git(main, 'symbolic-ref', 'HEAD', 'refs/heads/unborn')
+    write(wt, 'sub/a', 'draft')
+    const since = await worktreeSince(wt)
+    assert.equal((await readChanges(wt, since?.base))[0].diff, '@@ -1 +1 @@\n-saved\n+draft')
+    assert.equal(since, undefined)
+  })
+})
+
+describe('changes: files with no diff', () => {
+  it('gives a binary or big file another rev when its content changes', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-rev-'))
+    try {
+      const git = (...a: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: dir })
+      fs.writeFileSync(path.join(dir, 'pic.bin'), Buffer.from([0, 1, 2]))
+      git('init', '-q'); git('add', '.'); git('commit', '-qm', 'one')
+      const revs = async (byte: number, line: string) => {
+        fs.writeFileSync(path.join(dir, 'pic.bin'), Buffer.from([0, 1, byte]))
+        fs.writeFileSync(path.join(dir, 'new.log'), `${line}\n`.repeat(5000))
+        const files = await readChanges(dir)
+        assert.deepEqual(files.map(f => [f.path, f.diff]), [['pic.bin', undefined], ['new.log', undefined]])
+        return files.map(f => f.rev)
+      }
+      const [a, b] = await revs(3, 'xx'), [c, d] = await revs(4, 'y')
+      assert.ok(a && b && c && d)
+      assert.notEqual(a, c)
+      assert.notEqual(b, d)
+    } finally { fs.rmSync(dir, { recursive: true, force: true }) }
   })
 })
 

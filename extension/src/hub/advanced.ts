@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { readJsonOr, writeJsonAtomic } from '../fs-utils'
+import { gitProblem } from './git-dir'
 import type { Escalation, Stage, StageRun } from './types'
 
 const obj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -29,7 +30,7 @@ export const excludeWorktrees = (project: string) => excludeLine(project, '.clau
 function excludeLine(project: string, line: string): void {
   const git = path.join(project, '.git')
   const st = fs.statSync(git, { throwIfNoEntry: false })
-  if (!st) return
+  if (!st || gitProblem(project)) return
   let exclude = path.join(git, 'info', 'exclude')
   // A worktree's .git is a file; git knows where its exclude lives.
   if (!st.isDirectory()) {

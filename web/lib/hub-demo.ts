@@ -12,8 +12,13 @@ import { looksMulti } from './split-plan'
 import type { AiStatus, Ask, ChangedFile, ChatLink, ChatProfile, ChatProgress, HubState, News, RepoView, TodoItem, TodoList, TodoStart, ToolCall, ShipRepo, ShipTree, TestAgreement, TestApp, TestLab, TestPlan, TestProfile, Deploy } from './hub-types'
 import { applySmartSet } from '../../extension/src/hub/smart-tune'
 import { applyIdea, ideaText } from '../../extension/src/hub/ideas'
+import { needKeys } from '../../extension/src/hub/later'
+import { laterTimes } from './later-times'
+import { withSwitch, type SentKind, type SentPage, type SentText } from '../../extension/src/hub/sent-kinds'
 import { KINDS as LAB_KINDS, lessons as labLessons, plan as labPlan, preset as labPreset } from '../../extension/src/hub/test-plan'
 import { isShipId, shipOf } from './ship-list'
+import { markKey, savedMarks, MARKS } from './review'
+import { readStore } from './store'
 import { nemotronPick } from './main-ai'
 import { wanted } from '../../extension/src/hub/local-models'
 import { fitLocal, HOSTED, nemotronSetup } from './nemotron'
@@ -378,14 +383,19 @@ const DEMO_META: Record<string, Record<string, unknown>> = {
 function demoNews(now: number): News[] {
   const min = 60e3, armasu = '/Users/k/GitHub/Armasu', sb = '/Users/k/GitHub/switchboard'
   return [
+    { id: 'chat:d-done', kind: 'done', chat: 'd-done', title: 'Hub AIs and Starred', text: 'finished, all 2 tasks done', at: now - min, cwd: sb },
+    { id: 'chat:d-almost', kind: 'done', chat: 'd-almost', title: 'Finished receipt', text: 'finished, all 3 tasks done', at: now - 4 * min, cwd: sb },
     { id: 'research:r1', kind: 'research', research: 'r1', title: 'Local vector store for the extension', text: 'The report is ready, with 9 sources.', at: now - 4 * min, cwd: sb, told: 'page' },
+    { id: 'chat:d-tree2', kind: 'done', chat: 'd-tree2', title: 'Cookie banner (worktree)', text: 'finished, its task is done', at: now - 8 * min, cwd: `${armasu}/.claude/worktrees/cookie-banner` },
     { id: 'aws:yo', kind: 'signin', aws: 'yo', title: 'AWS sandbox', text: 'The sign-in ran out, so chats cannot reach it.', at: now - 11 * min },
-    { id: 'chat:d-idle', kind: 'done', chat: 'd-idle', title: 'Kit cleanup', text: 'Finished: the old presets are gone and all checks pass.', at: now - 14 * min, cwd: '/Users/k/GitHub/claude-mods', n: 4,
+    { id: 'chat:d-work', kind: 'loop', chat: 'd-work', title: 'Shop checkout polish', text: 'Autopilot finished: time is up.', at: now - 12 * min, cwd: sb },
+    { id: 'chat:d-tree', kind: 'loop', chat: 'd-tree', title: 'Fix login (worktree)', text: 'Autopilot kept one change and took one back. It is still running.', at: now - 26 * min, cwd: armasu, read: true },
+    { id: 'chat:d-idle', kind: 'done', chat: 'd-idle', title: 'Kit cleanup', text: 'Finished: the old presets are gone and all checks pass.', at: now - 30 * min, cwd: '/Users/k/GitHub/claude-mods', n: 4,
       was: [{ text: 'Asked which presets to keep. You said the last two.', at: now - 38 * min }, { text: 'Finished a first pass, 12 presets removed.', at: now - 52 * min }, { text: 'Stopped for a while, then carried on by itself.', at: now - 75 * min }] },
-    { id: 'chat:d-tree', kind: 'loop', chat: 'd-tree', title: 'Fix login (worktree)', text: 'Autopilot kept one change and took one back. It is still running.', at: now - 26 * min, cwd: armasu },
     { id: `merge:${armasu}`, kind: 'merge', title: 'Armasu', text: 'Two finished branches were merged and the tests passed.', at: now - 48 * min, cwd: armasu, n: 2, was: [{ text: 'One finished branch was merged.', at: now - 190 * min }] },
     { id: 'pause:Claude', kind: 'pause', title: 'Claude usage', text: 'The pause is over. Paused chats go on.', at: now - 62 * min, n: 2, was: [{ text: 'Close to the limit, so chats wait until 9:20 AM.', at: now - 160 * min }] },
     { id: 'chat:d-research', kind: 'stuck', chat: 'd-research', title: 'Sync to-do across Macs', text: 'Made no progress for 14 minutes, then carried on by itself.', at: now - 70 * min, cwd: '/Users/k/Documents/Research', read: true },
+    { id: 'chat:d-wrap', kind: 'stuck', chat: 'd-wrap', title: 'Accurate Done state', text: 'The extension tests gave no new output for 30 min', at: now - 94 * min, cwd: sb },
     { id: 'chat:d-fix-v3', kind: 'ask', chat: 'd-fix-v3', title: 'Fix login redirect v3', text: 'Asked where to land after login. You said the page they came from.', at: now - 5 * 60 * min, cwd: armasu, read: true },
     { id: 'day', kind: 'day', title: 'Yesterday', text: '11 chats ran, 9 were approved and 1 was sent back.', at: now - 9 * 60 * min, read: true },
   ]
@@ -441,6 +451,7 @@ export const demoHub = (now = Date.now()): HubState => {
   const base = baseHub(now), lists = on.includes('plan') ? demoPlanHub(base, now) : { ...base, todos: demoCarded(base.todos ?? {}), ideas: demoIdeas(base.ideas) }
   let h = { ...demoStations(withPlans(lists, now), now), smart: demoSmart(now) } as HubState
   if (on.includes('sync-left')) h = { ...h, ais: h.ais.map(a => a.id === 'codex' ? { ...a, signedIn: false } : a), signIns: { ...h.signIns, keys: h.signIns.keys?.map(k => ({ name: k.name, saved: false })) } }
+  h = { ...h, later: [{ id: 'chat:d-plain', until: laterTimes(now)[1].until, at: now - 20 * 60e3, of: needKeys(h).get('chat:d-plain') ?? [] }] }
   if (!on.includes('stalled')) return h
   return { ...h, mirofish: h.mirofish && { ...h.mirofish, stalled: true }, crowdAb: h.crowdAb && { ...h.crowdAb, lastAt: now - 8 * 60e3, stopped: true } }
 }
@@ -513,7 +524,7 @@ function baseHub(now: number): HubState {
     ship: [
       { id: '/Users/k/GitHub/Armasu', name: 'Armasu', branch: 'fix/login-redirect', files: 4, ahead: 2, behind: 0, auto: true, trees: [
         { id: '/Users/k/GitHub/Armasu/.claude/worktrees/cookie-banner', name: 'cookie-banner', branch: 'worktree-cookie-banner', files: 3, commits: 0, live: true, queued: true },
-        { id: '/Users/k/GitHub/Armasu/.claude/worktrees/fix-login', name: 'fix-login', branch: 'worktree-fix-login', files: 2, commits: 1, live: true },
+        { id: '/Users/k/GitHub/Armasu/.claude/worktrees/fix-login', name: 'fix-login', branch: 'worktree-fix-login', files: 6, commits: 1, live: true },
         { id: '/Users/k/GitHub/Armasu/.claude/worktrees/size-chart', name: 'size-chart', branch: 'worktree-size-chart', files: 5, commits: 0, live: false },
         { id: '/Users/k/GitHub/Armasu/.claude/worktrees/old-footer', name: 'old-footer', branch: 'worktree-old-footer', files: 1, commits: 0, live: false },
       ], merge: { text: 'Merged hero-copy into fix/login-redirect as uncommitted changes; typecheck and test passed. Nothing was committed or pushed', ok: true, at: now - 22 * 60e3 } },
@@ -615,7 +626,7 @@ function baseHub(now: number): HubState {
         { id: 'dt15', text: 'Channel3 purchase matching, waiting on their API key', short: 'Channel3 purchase matching', why: 'blocked', at: now - 3 * DAY },
         // The waits set by hand: after another item, not queued, and one that joins the queue later.
         { id: 'dt16', text: 'Write the release note for the receipts export', when: { after: 'dt7' }, at: now - 50 * 60e3 },
-        { id: 'dt17', text: 'Try a darker theme for the outfit cards', when: { parked: true }, at: now - 4 * DAY },
+        { id: 'dt17', text: 'Try a darker theme for the outfit cards', when: { parked: true }, at: now - 4 * DAY, answers: [{ q: 'How dark should the cards be?', a: 'Black', of: '' }], answersAt: now - DAY },
         { id: 'dt18', text: 'Compare this month\'s Stripe fees with last month', when: { parked: true }, notBefore: new Date(now + 3 * DAY).setHours(9, 0, 0, 0), at: now - DAY },
       ], ticked: [{ id: 'dt6', text: 'Fix the login redirect on Safari', at: now - 20 * 60e3, by: 'd-done', from: 'd-work', run: 1, auto: true, opts: { doneWhen: 'Login ends on the home page in Safari' }, proof: [{ check: 'Login ends on the home page in Safari', state: 'met', how: 'webkit test: 4 pass' }] },
         // Auto-ticked: a commit already said it.
@@ -744,7 +755,7 @@ function baseHub(now: number): HubState {
       ...(noNemotron() ? [] : [{ sessionId: 'd-nemotron', cwd: '/Users/k/GitHub/switchboard', state: 'working' as const, startedAt: now - 4 * 60e3, at: now - 8e3, roles: [], tasks: [{ id: '1', subject: 'Read the changelog', status: 'completed' as const }, { id: '2', subject: 'Write a first draft', status: 'in_progress' as const }] }]),
       { sessionId: 'd-plain', cwd: '/Users/k/GitHub/Armasu', state: 'needs-you', startedAt: now - 2 * 60e3, at: now - 5e3, roles: [], tasks: [], question: 'Should I keep the current picker labels?' },
       { sessionId: 'd-select', cwd: '/Users/k/GitHub/switchboard', state: 'needs-you', startedAt: now - 3 * 60e3, at: now - 10e3, roles: [], tasks: [],
-        question: 'Ready to code? Here is the plan.',
+        question: 'Ready to code? Here is the plan.', planText: DEMO_PLAN,
         ask: { id: 'toolu_demo_plan', kind: 'select', tool: 'Plan approval', preview: 'Ready to code? Here is the plan.', options: ['Yes, and auto-accept edits', 'Yes, and manually approve edits', 'No, keep planning'] } as unknown as Ask },
       // Asking the closing question with the done-check short of two items: Needs you shows the red stamp.
       { sessionId: 'd-close', cwd: '/Users/k/GitHub/Armasu', state: 'needs-you', startedAt: now - 30 * 60e3, at: now - 30e3,
@@ -918,6 +929,21 @@ const DEMO_DRAFT = [
 
 
 // The demo's research report being written: one piece lands every DRAFT_STEP_MS, then it starts over.
+const DEMO_PLAN = `## Notices that wait
+
+A finished chat says so once and the note is gone. Keep each one until it is read.
+
+1. Save every notice with its chat and time, 50 at most.
+2. Show them under a bell in the top bar, newest first.
+3. Mark one read when its chat opens.
+
+Files: \`notices.ts\`, \`top-bar.tsx\`, \`notices.css\`
+
+## Checks
+
+- A notice is still there after a reload
+- Opening its chat clears it
+- \`pnpm test\` passes`
 const DRAFT_Q = 'Best way to sync a to-do list across Macs without running a server'
 const DRAFT_PIECES = [
   '## Answer\nUse a git ref or a synced folder for the file, and merge by item id with tombstones, so two Macs never drop each other\'s edits [1].',
@@ -974,6 +1000,9 @@ function demoMergeStep(h: HubState, now: number): HubState {
 }
 
 export function demoTick(h: HubState, now: number): HubState {
+  if (h.changes?.files === loginFiles && savedMarks(readStore(MARKS)).has(markKey(h.changes.cwd, loginFiles[0].path))) {
+    h = { ...h, changes: { ...h.changes, files: revisedLogin, at: now } }
+  }
   if (h.deploys?.some(d => deployEnds(d, now))) h = { ...h, deploys: h.deploys.map(d => deployEnds(d, now) && d.last ? { ...d, last: { ...d.last, state: 'done', code: 0, tail: [...d.last.tail, ...DEPLOY_DONE] } } : d) }
   if (shipMerge) h = demoMergeStep(h, now)
   if (h.pause?.resumeAt && now >= h.pause.resumeAt) h = { ...h, pause: undefined }
@@ -1052,14 +1081,141 @@ const NOTES: Record<string, string> = {
 }
 
 const diffOf = (rows: string[]) => rows.join('\n')
+function loginDiff(path: string, start: number, body: string): ChangedFile {
+  const rows = body.split('\n').map(line => line || ' ')
+  const added = rows.filter(l => l.startsWith('+')).length, removed = rows.filter(l => l.startsWith('-')).length
+  const before = rows.length - added, after = rows.length - removed
+  const header = `@@ -${before ? start : 0},${before} +${after ? start : 0},${after} @@`
+  return { path, added, removed, status: before === 0 ? 'added' : after === 0 ? 'deleted' : 'modified', diff: diffOf([header, ...rows]) }
+}
+
+const loginFiles: ChangedFile[] = [
+  loginDiff('auth/middleware.ts', 12, ` import { readSession } from './session'
+ import { redirect, next } from './response'
+
+-const landing = '/home'
++const landing = '/dashboard'
++const signIn = '/login'
+
+ export async function middleware(req: Request) {
+   const url = new URL(req.url)
+-  const session = readSession(req)
+-  const path = url.pathname
++  const session = await readSession(req)
++  const path = url.pathname.toLowerCase()
+
+-  if (session) return next()
+-  return redirect('/login')
++  if (path === signIn) {
++    if (session) return redirect(landing)
++    return next()
++  }
++
++  if (session) return next()
++  const query = new URLSearchParams({ from: path })
++  return redirect(signIn + '?' + query)
+ }
+
+ export const config = {
+-  matcher: ['/home', '/login'],
++  matcher: ['/dashboard', '/login', '/profile'],
+ }`),
+  loginDiff('auth/redirect.test.ts', 1, `+import { test } from 'node:test'
++import assert from 'node:assert/strict'
++import { middleware } from './middleware'
++import { withSession } from './fixtures'
++
++const root = 'https://example.org'
++
++test('guests can reach the login page', async () => {
++  const response = await middleware(new Request(root + '/login'))
++  assert.equal(response.status, 200)
++})
++
++test('signed in users skip the form', async () => {
++  const response = await middleware(withSession('/login'))
++  assert.equal(response.headers.get('location'), '/dashboard')
++})
++
++test('redirects keep the original path', async () => {
++  const response = await middleware(new Request(root + '/profile'))
++  assert.equal(response.headers.get('location'), '/login?from=%2Fprofile')
++})`),
+  loginDiff('styles/login.css', 37, ` .login-form {
+   display: grid;
+-  gap: 8px;
++  gap: 16px;
+   max-width: 28rem;
+   margin: auto;
+ }
+
+ .login-form input {
+-  padding: 6px 8px;
++  padding: 8px 12px;
++  min-height: 44px;
+   border: 1px solid var(--edge);
+   border-radius: 6px;
+ }
+
++.login-form input:focus-visible {
++  outline: 2px solid var(--accent);
++  outline-offset: 2px;
++}
++
+ .login-form button {
+-  height: 36px;
++  min-height: 44px;
+   font-weight: 600;
+ }`),
+  loginDiff('locales/en.json', 4, `   "login": {
+-    "heading": "Log in",
+-    "action": "Continue",
++    "heading": "Sign in",
++    "action": "Sign in with email",
+     "email": "Email address",
+     "password": "Password",
+     "reset": "Forgot password?",
++    "expired": "Your session has ended. Sign in again to return to the page you were viewing. If you are using a shared computer, remember to sign out before you leave so the next person cannot open your account.",
+     "help": "Contact support"
+   },
+   "profile": {
+     "heading": "Profile",
+-    "return": "Back to home",
++    "return": "Back to dashboard",
+     "edit": "Edit profile",
+     "save": "Save",
+     "cancel": "Cancel",
+-    "logout": "Log out"
++    "logout": "Sign out"
+   },`),
+  loginDiff('scripts/check_login.py', 1, `-from urllib.request import urlopen
+-from urllib.parse import urljoin
+-import sys
+-
+-
+-def check(root):
+-    paths = ["/login", "/home"]
+-    for path in paths:
+-        url = urljoin(root, path)
+-        with urlopen(url, timeout=5) as response:
+-            if response.status >= 400:
+-                return False
+-            print(response.geturl())
+-    return True
+-
+-
+-if __name__ == "__main__":
+-    root = sys.argv[1]
+-    if not check(root):
+-        sys.exit(1)`),
+  { path: 'fixtures/sessions.json', added: 1804, removed: 312, status: 'modified', note: 'This diff is too big to show here. Open it in VS Code.' },
+]
+const revisedLogin = [{ ...loginFiles[0], diff: loginFiles[0].diff?.replace('url.pathname.toLowerCase()', 'url.pathname.trim().toLowerCase()') }, ...loginFiles.slice(1)]
+
 /** The demo chats' uncommitted files. */
 const CHANGES: Record<string, ChangedFile[]> = {
-  'd-work': [
-    { path: 'auth/middleware.ts', added: 18, removed: 6, status: 'modified', diff: diffOf(['@@ -12,9 +12,21 @@ export function middleware(req: Request) {', '   const session = readSession(req)', '-  if (!session) return redirect(\'/login\')', '+  if (!session && !isLogin(req)) return redirect(\'/login\')', '+  if (session && isLogin(req)) return redirect(\'/home\')', '   return next()']) },
-    { path: 'auth/redirect.test.ts', added: 24, removed: 0, status: 'untracked', diff: diffOf(['+import { next } from \'./middleware\'', '+', "+it('stops the redirect loop', async () => {", "+  expect(await next('/login')).toBe('/home')", '+})']) },
-    { path: 'lib/session.ts', added: 0, removed: 3, status: 'modified', diff: diffOf(['@@ -40,7 +40,4 @@ export function readSession(req: Request) {', '-  // TODO: cover the loop', '-  if (ua.includes(\'Safari\')) return null', '-', '   return parse(req.headers.get(\'cookie\'))']) },
-    { path: 'public/login-hero.png', added: 0, removed: 0, status: 'modified', note: 'Binary file: no text diff.' },
-  ],
+  'd-work': loginFiles,
+  'd-tree': loginFiles,
   'd-done': [
     { path: 'extension/src/hub/ais.ts', added: 149, removed: 0, status: 'added', note: 'This diff is too big to show here (152 lines). Open it in VS Code.' },
     { path: 'extension/src/hub/types.ts', added: 6, removed: 1, status: 'modified', diff: diffOf(['@@ -60,7 +60,12 @@', "-export type ChatRow = { pid: number; sessionId: string }", "+export type AiId = 'claude' | 'codex'", '+export type ChatRow = { pid: number; sessionId: string; ai?: AiId }']) },
@@ -1071,7 +1227,7 @@ const demoRepo = (h: HubState, sessionId: string): RepoView => {
   const own = shipOf(h.ship ?? [], isShipId(sessionId) ? sessionId : undefined)
   if (own) return demoShipRepo(own, sessionId)
   const cwd = h.chats.find(x => x.sessionId === sessionId)?.cwd ?? ''
-  const files = (CHANGES[sessionId] ?? []).map(f => ({ path: f.path, status: f.status }))
+  const files = (CHANGES[sessionId] ?? demoShipFiles(shipOf(h.ship ?? [], cwd)?.tree?.files ?? 0)).map(f => ({ path: f.path, status: f.status }))
   const branch = sessionId === 'd-done' ? 'main' : sessionId === 'd-tree' ? 'worktree-fix-login' : 'fix/login-redirect'
   return {
     sessionId, name: cwd.split('/').pop() ?? '', branch, upstream: `origin/${branch}`, ahead: 2, behind: 0, files, ship: { files: files.map(f => f.path), kept: [] },
@@ -1099,6 +1255,7 @@ const demoShipRepo = ({ repo, tree }: { repo: ShipRepo; tree?: ShipTree }, sessi
 const demoShipFiles = (n: number): ChangedFile[] => Array.from({ length: n }, (_, i) => ({ path: `src/part-${i + 1}.ts`, added: 12 + i, removed: i % 5, status: i % 4 ? 'modified' : 'added', diff: diffOf(['@@ -1,2 +1,2 @@', "-const unit = 'cm'", "+const unit = saved.unit ?? 'cm'"]) }))
 /** The switchboard repo holds the Files page's sample project, so its changes are real lines of it. */
 const demoRepoFiles = ({ repo, tree }: { repo: ShipRepo; tree?: ShipTree }): ChangedFile[] => {
+  if (tree?.name === 'fix-login') return loginFiles
   if (tree || repo.id !== DEMO_CODE_ROOT) return demoShipFiles((tree ?? repo).files)
   const added = DEMO_TEXT['docs/export-format.md'].replace(/\n$/, '').split('\n')
   return [
@@ -1143,7 +1300,9 @@ const demoMerge = (now: number): Pick<RepoView, 'pr' | 'merge' | 'ci'> => {
 
 /** The browser demo has no extension behind it, so the Hub's own settings apply here. */
 let demoSeq = 0
-let clearedNews: News[] = []
+let clearedNews: News[] = [{ id: 'chat:d-old-hero', kind: 'done', title: 'Hero picture sizes', text: 'Finished: the page loads the small picture on a phone.', at: Date.now() - 27 * 3600e3, cwd: '/Users/k/GitHub/Armasu', read: true }]
+/** The sample's answer to loadCleared. */
+export const demoCleared = (h: HubState): News[] => clearedNews.filter(n => !h.news?.some(x => x.id === n.id))
 export function demoApply(h: HubState, c: HubCommand): HubState {
   switch (c.type) {
     case 'hub-unarchive': return { ...h, archive: h.archive?.filter(a => a.sessionId !== c.sessionId) }
@@ -1163,10 +1322,13 @@ export function demoApply(h: HubState, c: HubCommand): HubState {
       if (!progress || ask?.id !== c.askId) return h
       const pick = c.choice[0]
       if (typeof pick === 'number' && ask.questions?.[0]?.options[pick] === 'Approve') return demoApply(h, { type: 'hub-approve', sessionId: c.sessionId })
-      return { ...h, progress: h.progress.map(p => p.sessionId === c.sessionId ? { ...p, state: 'working', question: undefined, ask: undefined, asks: undefined } : p) }
+      return { ...h, progress: h.progress.map(p => p.sessionId === c.sessionId ? { ...p, state: 'working', question: undefined, ask: undefined, asks: undefined, planText: undefined } : p) }
     }
+    case 'hub-send':
+      // A finished chat works again.
+      return h.progress.some(p => p.sessionId === c.sessionId && p.state === 'done') ? { ...h, progress: h.progress.map(p => p.sessionId === c.sessionId ? { ...p, state: 'working' } : p) } : h
     case 'hub-stop': {
-      const progress = h.progress.map(p => (p.sessionId === c.sessionId ? { ...p, state: 'idle' as const, at: Date.now(), waiting: undefined, question: undefined, ask: undefined, asks: undefined } : p))
+      const progress = h.progress.map(p => (p.sessionId === c.sessionId ? { ...p, state: 'idle' as const, at: Date.now(), waiting: undefined, question: undefined, ask: undefined, asks: undefined, planText: undefined } : p))
       if (!c.back) return { ...h, progress }
       return withPlans({ ...h, progress, todos: Object.fromEntries(Object.entries(h.todos ?? {}).map(([f, l]) => [f, { ...l, todo: l.todo.map(({ chat, ...t }) => (chat === c.sessionId ? { ...t, stopped: true as const } : { ...t, ...(chat ? { chat } : {}) })) }])) }, Date.now())
     }
@@ -1242,9 +1404,11 @@ export function demoApply(h: HubState, c: HubCommand): HubState {
     }
     case 'hub-changes': {
       const own = shipOf(h.ship ?? [], isShipId(c.sessionId) ? c.sessionId : undefined)
-      if (own) return { ...h, changes: { sessionId: c.sessionId, cwd: c.sessionId, files: demoRepoFiles(own), at: Date.now() }, repo: demoRepo(h, c.sessionId) }
-      const cwd = h.chats.find(x => x.sessionId === c.sessionId)?.cwd ?? ''
-      return { ...h, changes: { sessionId: c.sessionId, cwd, files: CHANGES[c.sessionId] ?? demoShipFiles(shipOf(h.ship ?? [], cwd)?.tree?.files ?? 0), at: Date.now() }, repo: demoRepo(h, c.sessionId) }
+      const cwd = own ? c.sessionId : h.chats.find(x => x.sessionId === c.sessionId)?.cwd ?? ''
+      const tree = (own ?? shipOf(h.ship ?? [], cwd))?.tree
+      const files = own ? demoRepoFiles(own) : CHANGES[c.sessionId] ?? demoShipFiles(tree?.files ?? 0)
+      const since = tree?.commits ? { base: '7d03b18', commits: tree.commits } : undefined
+      return { ...h, changes: { sessionId: c.sessionId, cwd, files, ...(since ? { since } : {}), at: Date.now() }, repo: demoRepo(h, c.sessionId) }
     }
     case 'hub-auto-merge': return { ...h, ship: h.ship?.map(r => (r.id === c.repo ? { ...r, auto: c.on } : r)) }
     case 'hub-git': {
@@ -1332,6 +1496,10 @@ export function demoApply(h: HubState, c: HubCommand): HubState {
       return { ...h, signIns: { ...h.signIns, projects: c.profile === null ? rest : { ...rest, [w]: c.profile } } }
     }
     case 'hub-news-read': return h.news?.some(n => c.ids.includes(n.id) && !!n.read === !!c.unread) ? { ...h, news: h.news.map(n => c.ids.includes(n.id) && n.at <= c.upTo ? { ...n, read: c.unread ? undefined : true } : n) } : h
+    case 'hub-news-later': {
+      const rest = (h.later ?? []).filter(l => l.id !== c.id), of = needKeys(h).get(c.id)
+      return { ...h, later: c.until && of ? [...rest, { id: c.id, until: c.until, at: Date.now(), of }] : rest }
+    }
     case 'hub-news-clear': {
       if (c.back) return { ...h, news: [...h.news ?? [], ...clearedNews.filter(n => c.ids.includes(n.id) && !h.news?.some(x => x.id === n.id))].sort((a, b) => b.at - a.at) }
       const gone = h.news?.filter(n => c.ids.includes(n.id) && n.at <= c.upTo) ?? []
@@ -1457,6 +1625,7 @@ export function demoApply(h: HubState, c: HubCommand): HubState {
     }
     case 'hub-todo-add':
     case 'hub-todo-edit':
+    case 'hub-todo-answer':
     case 'hub-todo-remove':
     case 'hub-todo-restore':
     case 'hub-todo-accept':
@@ -1507,8 +1676,13 @@ export function demoApply(h: HubState, c: HubCommand): HubState {
       }
       if (c.type === 'hub-todo-edit') return set({ ...list, todo: list.todo.map(t => {
         if (t.id !== c.id) return t
-        const { body: _b, card: _k, short, opts, ...rest } = t, now1 = said(c.text.trim() || (t.body ?? t.text)), keep = c.opts === undefined ? opts : c.opts
+        const { body: _b, card: _k, answers: _q, short, opts, ...rest } = t, now1 = said(c.text.trim() || (t.body ?? t.text)), keep = c.opts === undefined ? opts : c.opts
         return { ...rest, ...now1, ...(short && now1.text === t.text ? { short } : {}), ...(keep ? { opts: keep } : {}), at: now }
+      }) })
+      if (c.type === 'hub-todo-answer') return set({ ...list, todo: list.todo.map(t => {
+        if (t.id !== c.id) return t
+        const { answers = [], ...rest } = t, a = c.a?.trim(), said = [...answers.filter(x => x.q !== c.q), ...(a ? [{ q: c.q, a, of: '' }] : [])]
+        return { ...rest, ...(said.length ? { answers: said } : {}) }
       }) })
       if (c.type === 'hub-todo-remove') {
         const t = list.todo.find(x => x.id === c.id) ?? list.suggested?.find(x => x.id === c.id)
@@ -1560,18 +1734,66 @@ export function demoApply(h: HubState, c: HubCommand): HubState {
     case 'hub-stuck-fix': return { ...h, stuck: h.stuck?.filter(i => i.id !== c.id) }
     case 'hub-wait-for': return { ...h, links: [...(h.links ?? []).filter(l => l.from !== c.from || l.to.join() !== c.to), { from: c.from, to: [c.to], reason: 'Kenneth linked these in Switchboard', auto: false, since: Date.now() }] }
     case 'hub-unlink': return { ...h, links: h.links?.flatMap(l => { const to = l.from === c.from ? l.to.filter(t => t !== c.to) : l.to; return to.length ? [{ ...l, to }] : [] }) }
+    case 'hub-sent-switch': return { ...h, controls: { ...h.controls, switchboard: { ...h.controls.switchboard, sentOff: withSwitch(h.controls.switchboard.sentOff, c.kind, c.on) } } }
     case 'hub-rc-server': return { ...h, rcServers: h.rcServers.map(r => (r.folder === c.folder ? { ...r, on: c.on } : r)) }
     default: return h
   }
 }
 
+const MIN = 60_000, HOUR = 60 * MIN
+/** Made-up chats only. */
+const DEMO_SENT: Array<[ago: number, kind: SentKind, to: SentText['to'], about: { chat?: string; project?: string; ok?: false }, text: string]> = [
+  [2 * MIN, 'tidy', 'claude', {}, 'Fix the typos in this message and keep its meaning.\n\nso um can you make the the cart button bigger on phones'],
+  [3 * MIN, 'title', 'claude', { project: 'Armasu' }, 'Name this coding task in 3 to 5 plain words.\n\nTask: Make the cart button bigger on phones'],
+  [3 * MIN, 'pick', 'jev', { project: 'Armasu' }, 'Make the cart button bigger on phones\n\nWhich of these tools help:\nui-check: Measure a page for layout bugs\ngemini: Make an image'],
+  [20 * MIN, 'push', 'phone', {}, 'Cart button on phones is done\nThe button is 48 px high now.'],
+  [21 * MIN, 'plan', 'claude', { project: 'Armasu' }, 'Open to-do items:\n1. Bigger cart button\n2. Dark mode for the footer\n\nThe chat says it did: the button is 48 px high now. Which items are done?'],
+  [55 * MIN, 'jarvis', 'claude', { project: 'Armasu' }, 'Question: which chat is working on the footer?'],
+  [2 * HOUR, 'discuss', 'codex', { project: 'Armasu' }, 'Question: should the cart be a page or a side panel?'],
+  [2 * HOUR + 4 * MIN, 'split', 'claude', { project: 'Armasu', ok: false }, 'Split this message into separate asks.\n\nFix the footer. Also write the tests for the cart.'],
+  [26 * HOUR, 'sync', 'notes', {}, 'M\tnotes/armasu/changes/cart.md\nA\tprefs/controls.json'],
+  [27 * HOUR, 'commit', 'claude', { project: 'Armasu' }, 'Write one git commit message for these changes.\n\nmodified cart.tsx\n' + Array.from({ length: 90 }, (_, i) => `${i % 3 ? '+' : '-'}   <button className="cart-line" data-row="${i}" style={{ minHeight: ${i % 3 ? 48 : 32} }}>Remove</button>`).join('\n')],
+  [51 * HOUR, 'learn', 'claude', {}, 'Scheduled run from Switchboard. Read the last 7 days and propose better rules.'],
+  [52 * HOUR, 'call', 'bland', {}, 'Dark mode for the footer needs you: which blue should it use?\nAsked by the chat Footer colors.'],
+]
+const demoSentRows = (now: number): SentText[] => DEMO_SENT.map(([ago, kind, to, about, text], i) => ({ id: `2026-01-01-${String(i).padStart(12, '0')}`, at: now - ago, kind, to, ...about, length: text.length, text }))
+
+/** The demo's hub-sent-result for the list. */
+export function demoSent(ask: { kind?: SentKind } = {}, now = Date.now()): SentPage {
+  const all = demoSentRows(now), today: NonNullable<SentPage['today']> = {}
+  for (const r of all) if (new Date(r.at).toDateString() === new Date(now).toDateString()) today[r.to] = (today[r.to] ?? 0) + 1
+  return { rows: all.filter(r => !ask.kind || r.kind === ask.kind).map(({ text: _text, ...r }) => r), today }
+}
+export const demoSentText = (id: string, now = Date.now()): SentText | undefined => demoSentRows(now).find(r => r.id === id)
+
+const sentStates = (search: string) => new Set((new URLSearchParams(search).get('demo') ?? '').split(','))
+/** demoSent after a moment, or another state: ?demo=sent-quiet, sent-none, sent-full, sent-error, sent-slow. */
+export async function demoSentAsk(ask: { kind?: SentKind } = {}, search = '', now = Date.now(), ms = 250): Promise<SentPage | string> {
+  const on = sentStates(search), day = (at: number) => new Date(at).toLocaleDateString('sv-SE')
+  await new Promise(r => setTimeout(r, on.has('sent-slow') ? 60_000 : ms))
+  if (on.has('sent-error')) return 'The editor did not answer'
+  if (on.has('sent-none')) return { rows: [], today: {} }
+  const page = demoSent(ask, now)
+  if (on.has('sent-quiet')) return { rows: page.rows.filter(r => day(r.at) !== day(now)), today: {} }
+  return on.has('sent-full') ? { ...page, gaps: [day(now)] } : page
+}
+/** On a full day the newest rows have no text. */
+export async function demoSentTextAsk(id: string, search = ''): Promise<SentText | string> {
+  await new Promise(r => setTimeout(r, 200))
+  const row = demoSentText(id)
+  return !row ? 'That text is no longer on the list' : sentStates(search).has('sent-full') && Date.now() - row.at < 10 * MIN ? { ...row, text: undefined } : row
+}
+
 /** The demo's hub-tidy-result: filler and doubled words out, sentences capitalized. */
-export function demoTidy(text: string): { text: string; note?: string; unknown?: string[] } {
+export function demoTidy(text: string): { text: string; note?: string; offer?: string; unknown?: string[] } {
   const clean = text.replace(/\b(?:um+|uh+|like|basically|you know|kinda|so yeah)\b,?\s*/gi, '').replace(/\b(\w+)\s+\1\b/gi, '$1').replace(/\s+/g, ' ').trim()
   const sentences = clean.split(/(?<=[.!?])\s+/).filter(Boolean).map(s => s[0].toUpperCase() + s.slice(1)).map(s => (/[.!?]$/.test(s) ? s : `${s}.`))
   // The demo does not know these words, so it asks about them.
   const unknown = ['BH', 'zorp'].filter(w => new RegExp(`\\b${w}\\b`, 'i').test(text))
-  return { text: sentences.length ? sentences.join(' ') : text, ...(unknown.length ? { unknown } : {}) }
+  const out = sentences.length ? sentences.join(' ') : text
+  // A rule in the text plays the careful case.
+  if (/\b(?:do not|don'?t|never)\b/i.test(text)) return { text, note: 'Tidy may have left something out, so your text is kept.', offer: out }
+  return { text: out, ...(unknown.length ? { unknown } : {}) }
 }
 
 /** Where a demo upload says it went, laid out like the real uploads folder. */

@@ -12,6 +12,8 @@ import { execFile } from 'child_process'
 import { createHash } from 'crypto'
 import { writeJsonAtomic } from '../fs-utils'
 import { JEV } from './picker'
+import { redact } from './redact'
+import { allowed, sendOut } from './sent'
 import { localOnly } from './test-lab'
 import { ownWords } from './smart-pick'
 import { PYTHON } from './windows'
@@ -178,16 +180,18 @@ export function memoAsk(ask: JevAsk, max = 50): JevAsk {
 
 /** One Jev request: a noul question per tool, all answered in parallel on the same task (about 0.6 s for 180); undefined when Jev is missing, slow or fails, or Local models only is on (180 local answers miss the 3 s window). */
 const viaJev: JevAsk = memoAsk(async (task, items) => {
-  if (!fs.existsSync(JEV) || localOnly()) return undefined
+  if (!fs.existsSync(JEV) || localOnly() || !allowed('pick')) return undefined
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-tools-'))
   try {
-    const used = items.slice(0, JEV_MAX)
+    const used = items.slice(0, JEV_MAX).map(i => ({ ...i, about: i.about && redact(i.about) }))
     const questions = Object.fromEntries(used.map((i, n) => [`t${n}`, { type: 'noul', instructions: `Could the tool "${i.name.split('@')[0]}" (${i.about || 'no description'}) be of real use for doing \`task\`? Answer yes if the task might call on it, even a little; no only when it is clearly unrelated.` }]))
     fs.writeFileSync(path.join(dir, 'preset.json'), JSON.stringify({ ...PRESET, questions }))
-    fs.writeFileSync(path.join(dir, 'items.json'), JSON.stringify([{ _id: '0', task: task.slice(0, 1500) }]))
+    const said = redact(task).slice(0, 1500)
+    fs.writeFileSync(path.join(dir, 'items.json'), JSON.stringify([{ _id: '0', task: said }]))
     // No Keychain read here: jev.py looks its own key up inside the time limit.
-    const out = await new Promise<string | undefined>(done => execFile(PYTHON, [JEV, 'ask', '--preset', path.join(dir, 'preset.json'), '--input', path.join(dir, 'items.json'), '--timeout', '3'],
-      { timeout: JEV_MS, maxBuffer: 4 << 20, env: process.env, windowsHide: true }, (err, o) => done(err ? undefined : String(o))))
+    const text = `${said}\n\nWhich of these tools help:\n${used.map(i => `${i.name.split('@')[0]}: ${i.about}`).join('\n')}`
+    const out = await sendOut({ kind: 'pick', to: 'jev', text }, () => new Promise<string | undefined>(done => execFile(PYTHON, [JEV, 'ask', '--preset', path.join(dir, 'preset.json'), '--input', path.join(dir, 'items.json'), '--timeout', '3'],
+      { timeout: JEV_MS, maxBuffer: 4 << 20, env: process.env, windowsHide: true }, (err, o) => done(err ? undefined : String(o)))))
     const res: Record<string, number> = {}
     for (const line of out?.split('\n') ?? []) {
       try {

@@ -4,23 +4,30 @@ export type CostOptions = { cacheWrite5m?: number; cacheWrite1h?: number; search
 // List prices checked 2026-12-23: https://platform.claude.com/docs/en/about-claude/pricing and https://developers.openai.com/api/docs/pricing
 export type UsageCostSplit = { input: number; output: number; cacheRead: number; cacheWrite: number; search: number }
 
+type Price = [input: number, output: number, cached: number]
+// A version not listed here is unpriced: the last one's price says nothing about the next.
+const CLAUDE: Record<string, Price | undefined> = {
+  'fable-5-2': [8, 40, 0.2], 'fable-5-1': [10, 50, 0.25], 'fable-5': [10, 50, 1],
+  'mythos-5-2': [8, 40, 0.2], 'mythos-5-1': [10, 50, 0.25], 'mythos-5': [10, 50, 1],
+  'opus-5-6': [4, 20, 0.2], 'opus-5-5': [4, 20, 0.2], 'opus-5': [5, 25, 0.5],
+  'opus-4-8': [5, 25, 0.5], 'opus-4-7': [5, 25, 0.5], 'opus-4-6': [5, 25, 0.5], 'opus-4-5': [5, 25, 0.5],
+  'opus-4-1': [15, 75, 1.5], 'opus-4-0': [15, 75, 1.5], 'opus-4': [15, 75, 1.5],
+  'sonnet-5-6': [2, 10, 0.1], 'sonnet-5-5': [2, 10, 0.1], 'sonnet-5': [2, 10, 0.2],
+  'sonnet-4-6': [3, 15, 0.3], 'sonnet-4-5': [3, 15, 0.3], 'sonnet-4-0': [3, 15, 0.3], 'sonnet-4': [3, 15, 0.3],
+  'haiku-5-5': [0.1, 0.5, 0.01], 'haiku-4-5': [1, 5, 0.1],
+}
+const HAIKU_LONG: Price = [0.5, 2.5, 0.05]
+
 export function costSplit(model: string, t: UsageTokens, opts: CostOptions = {}): UsageCostSplit | undefined {
   const m = model.toLowerCase()
-  let input: number, output: number, cached: number, longInput = false
-  if (/^(claude-)?(fable|mythos)-5-2/.test(m)) [input, output, cached] = [8, 40, 0.2]
-  else if (/^(claude-)?(fable|mythos)-5-1/.test(m)) [input, output, cached] = [10, 50, 0.25]
-  else if (/^(claude-)?(fable|mythos)/.test(m)) [input, output, cached] = [10, 50, 1]
-  else if (/^(claude-)?opus-5-[56]/.test(m)) [input, output, cached] = [4, 20, 0.2]
-  else if (/^(claude-)?opus-4-(?:1|0|2025)/.test(m)) [input, output, cached] = [15, 75, 1.5]
-  else if (/^(claude-)?opus/.test(m)) [input, output, cached] = [5, 25, 0.5]
-  else if (/^(claude-)?sonnet-5-[56]/.test(m)) [input, output, cached] = [2, 10, 0.1]
-  else if (/^(claude-)?sonnet-5(?:-|$)/.test(m)) [input, output, cached] = [2, 10, 0.2]
-  else if (/^(claude-)?sonnet/.test(m)) [input, output, cached] = [3, 15, 0.3]
-  else if (/^(claude-)?haiku-5-5/.test(m)) {
-    longInput = t.input + t.cacheRead + t.cacheWrite > 100_000
-    ;[input, output, cached] = longInput ? [0.5, 2.5, 0.05] : [0.1, 0.5, 0.01]
-  } else if (/^(claude-)?haiku/.test(m)) [input, output, cached] = [1, 5, 0.1]
-  else if (/^gpt-/.test(m)) {
+  let input: number, output: number, cached: number
+  // Family and version, without a date or a [1m] after them.
+  const claude = /^(?:claude-)?((?:fable|mythos|opus|sonnet|haiku)-\d+(?:-\d{1,2})?)(?![\d.])/.exec(m)?.[1]
+  if (claude) {
+    const price = claude === 'haiku-5-5' && t.input + t.cacheRead + t.cacheWrite > 100_000 ? HAIKU_LONG : CLAUDE[claude]
+    if (!price) return undefined
+    ;[input, output, cached] = price
+  } else if (/^gpt-/.test(m)) {
     const prices: Record<string, [number, number, number]> = {
       'gpt-6-luna': [0.1, 0.5, 0.01], 'gpt-6-sol': [2, 10, 0.2], 'gpt-6-astra': [10, 50, 1],
       'gpt-6.1-sol': [2, 10, 0.1], 'gpt-6.1-terra': [1, 5, 0.05], 'gpt-6.2-sol': [2, 10, 0.1], 'gpt-6.2-astra': [8, 40, 0.4],

@@ -91,6 +91,15 @@ describe('jarvis', () => {
     assert.match(seen, /board/)
   })
 
+  it('gives the brain no words of a chat on a local model', async () => {
+    const s = hub({ live: [{ sessionId: 'b', cwd: '/w/claude-mods', label: 'Cache layer', prompt: 'write to Anna', file: '/w/claude-mods/anna.md', limits: [], at: NOW }] })
+    s.chats = s.chats.map(c => (c.sessionId === 'b' ? { ...c, ai: 'codex', nemotron: 'local:nemotron-3.5-bolt:e2b' } : c))
+    let seen = ''
+    await jarvis(s, 'why is it slow', [], async (_q, ctx) => { seen = ctx; return '' }, NOW)
+    assert.match(seen, /a chat on a local model/)
+    assert.doesNotMatch(seen, /Cache layer|Anna|anna/)
+  })
+
   it('says when Ask the brain is off instead of calling it', async () => {
     const s = hub()
     s.controls.switchboard.askBrain = false

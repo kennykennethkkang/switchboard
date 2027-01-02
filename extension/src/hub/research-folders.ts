@@ -211,6 +211,9 @@ export function researchState(root: string) {
   }
 }
 
+/** The reports Organize sorts: the unfiled ones, or all. What came from a chat on a local model (stays) is not sent. */
+export const toOrganize = (state: ReturnType<typeof researchState>, all: boolean, stays: (sessionId: string) => boolean) => state.research.filter(x => (all || !x.folder) && !stays(x.sessionId))
+
 export function organizePrompt(state: ReturnType<typeof researchState>, rows = state.research): string {
   const reports = rows.map((item, index) => `${index + 1}. ${JSON.stringify(item.question)} | ${JSON.stringify(item.project ?? '')} | ${JSON.stringify(item.summary.slice(0, 200))}`).join('\n')
   return [

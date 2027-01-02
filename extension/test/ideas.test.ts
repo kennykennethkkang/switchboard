@@ -63,6 +63,46 @@ describe('ideas file', () => {
     fs.rmSync(dir, { recursive: true })
   })
 
+  it('an idea from before the mark stays here when its chat was local, or is not known and a local chat ran then', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ideas-')), file = path.join(dir, 'ideas.json'), cards = path.join(dir, 'cards.json')
+    const THEN = Date.UTC(2026, 11, 28), shop = path.resolve('/p/shop')
+    const idea = (id: string, more: object) => ({ id, title: id, status: 'new' as const, at: THEN, updatedAt: THEN, ...more })
+    const MIN = 60_000, local = 'local:nemotron-3.5-bolt:e2b', DAY = 24 * 60 * MIN
+    // Codex ids say when the chat began. History has its end, the live list its last write.
+    const v7 = (at: number) => at.toString(16).padStart(12, '0').replace(/^(.{8})(.{4})$/, '$1-$2') + '-7000-8000-000000000000'
+    const pay = { name: 'Pay', nemotron: local, sessionId: v7(THEN - 60 * MIN), archivedAt: THEN + 60 * MIN }
+    const hosted = [{ name: 'Cart', nemotron: 'nvidia:nemotron-3.5-lightning-30b-a3b', startedAt: 1, archivedAt: THEN + DAY }, { name: 'Menu', startedAt: 1, archivedAt: THEN + DAY }, {}]
+    const chats: NonNullable<ReturnType<NonNullable<Parameters<typeof shownIdeas>[3]>>> = [pay, ...hosted]
+    // Rows this version cannot read: only an edit may drop them.
+    const odd = [{ id: 'newer', title: 'N', status: 'paused', at: THEN, updatedAt: THEN }, { id: 'number', title: 'N', status: 'new', note: 5, at: THEN, updatedAt: THEN }]
+    const shown = (list: ReturnType<typeof idea>[], known: typeof chats = chats) => {
+      const was = JSON.stringify([...list, ...odd])
+      fs.writeFileSync(file, was)
+      const held = shownIdeas([{ name: 'shop', path: shop }], file, cards, () => known).filter(i => i.local).map(i => i.id)
+      assert.equal(fs.readFileSync(file, 'utf8'), was, 'a read writes nothing')
+      return held
+    }
+    const list = [idea('local', { from: 'Pay', at: THEN - 2 * DAY }), idea('unknown', { from: 'Gone' }), idea('hosted', { from: 'Cart' }), idea('claude', { from: 'Menu' }),
+      idea('nameless', { project: 'shop' }), idea('folder', { project: shop })]
+    assert.deepEqual(shown(list), ['local', 'unknown', 'nameless', 'folder'])
+    assert.deepEqual(shown(list, hosted), [])
+    assert.deepEqual(shown(list, []), [])
+    // Five minutes on both sides.
+    const edges = [-66, -64, 64, 66].flatMap(m => [idea('none' + m, { at: THEN + m * MIN }), idea('gone' + m, { from: 'Gone', at: THEN + m * MIN })])
+    const inside = ['none-64', 'gone-64', 'none64', 'gone64']
+    assert.deepEqual(shown(edges), inside)
+    assert.deepEqual(shown(edges, [{ nemotron: local, startedAt: THEN - 60 * MIN, archivedAt: THEN + 60 * MIN }]), inside)
+    assert.deepEqual(shown(edges, [{ nemotron: local, sessionId: pay.sessionId, updatedAt: THEN + 60 * MIN }]), inside)
+    // With no start known only the end counts.
+    assert.deepEqual(shown(edges, [{ nemotron: local, archivedAt: THEN + 60 * MIN }]), ['none64', 'gone64'])
+    // A local and a hosted chat of one name: no telling which.
+    assert.deepEqual(shown([idea('twins', { from: 'Pay' }), idea('claude', { from: 'Menu' })], [...chats, { name: 'Pay' }]), ['twins'])
+    // Once every idea of a local chat gets the mark by its id, no time or name says more.
+    const LATE = Date.UTC(2027, 0, 20)
+    assert.deepEqual(shown([idea('late', { from: 'Pay', at: LATE }), idea('hand', { project: 'Old App', at: LATE })], [{ ...pay, archivedAt: LATE + DAY }]), [])
+    fs.rmSync(dir, { recursive: true })
+  })
+
   it('an idea keeps its card when it goes to the Plan', () => {
     for (const i of [{ title: 'Show the total' }, { title: 'Show the total', note: 'under 640 px' }, { title: 'Show the total', note: 'one\ntwo', link: 'https://example.com/a' }]) {
       const [row] = addAsked({ version: 1, todo: [], removed: {} }, { text: ideaText(i) }, 1).todo

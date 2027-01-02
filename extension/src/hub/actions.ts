@@ -33,21 +33,21 @@ import { awsBinary, browserEnv, chromeCall, chromeChoice, deleteAwsProfile, logi
 import { SHELL, ask, shellQuote, chainBase, codexArgs, codexCommand, scriptBody, scriptLine, chainVersion, freshPrompt, inWorkspace, labelNote, newChatCommand, nextChainName, projectName, repoTop, stillRunning, ultracodeFlags } from './projects'
 import { codePath, codeRoot } from './code-files'
 import { insideCwd, libraryInventory, projectInventory, safeFile } from './local'
-import { addWorktree, fixUpDue, fixUpPrompt, noteFixUp, pidAlive, realOf, type GitResult } from './git'
+import { addWorktree, fixUpDue, fixUpPrompt, git, noteFixUp, pidAlive, realOf, type GitResult } from './git'
 import { writeJsonAtomic } from '../fs-utils'
 import { createLogger } from '../logger'
 import { seedHistory } from './prompt-history'
-import { CONTAINER_SETTINGS, DATA, containerPrefix, defaultConfigFile, hasOwnConfig } from './devcontainer'
+import { CONTAINER_SETTINGS, DATA, containerPrefix, defaultConfigFile, hasOwnConfig, openBox } from './devcontainer'
 import { saveGroup } from './split'
 import { matchCodexStarts, readChains, recordArchive, recordChain, type CodexStart } from './chains'
 import { RC_NAME, rcRunning, rcRunningNow, rcServerCommand } from './sessions'
 import { titleFor } from './title'
 import { todoTitle } from './todo-title'
-import { heldLabel, moveTodoChat, projectOf, todoEnv, type RunLabel } from './todo'
+import { heldLabel, knowList, moveTodoChat, projectOf, todoEnv, type RunLabel } from './todo'
 import { codexTrust, trustFolder, trustedWindowRoots } from './trust'
 import { openChatTerminal, tags } from './terminals'
 import { launchFlags } from './terminal-tags'
-import { BRING_PLAN, KEY_ENV, setupState, setupSteps, type SetupStep, type SetupKit } from './setup'
+import { BRING_PLAN, KEY_ENV, setupPlan, setupState, setupSteps, type SetupStep, type SetupKit } from './setup'
 import { withMissing } from './devices'
 import { CHROME_NOTE, FLAGGED, chatSettings, cleanProfile, clearIndefinite, defaultProfile, handoffSettings, indefiniteOn, nameNote, saveProfile, savedProfile, startProfile, syncIndefinite, toolsNote, uiSdkNote } from './tools'
 import { jevStart, noCodeMode, readPrecedence, saveSmartStart, withGoal } from './smart-tools'
@@ -134,6 +134,8 @@ export function sweepTemp(dir = os.tmpdir(), now = Date.now()): void {
     try { if (now - fs.statSync(f).mtimeMs > 86_400_000) fs.rmSync(f, { force: true }) } catch { /* gone already */ }
   }
 }
+/** Only he may read it: /tmp is shared on Linux. */
+const OWN = { mode: 0o600, flag: 'wx' }
 let swept = false
 const tempFile = (ext: string) => {
   if (!swept) { swept = true; sweepTemp() }
@@ -143,13 +145,13 @@ const tempFile = (ext: string) => {
 const messageFile = (text: string) => {
   if (!text.trim()) return undefined
   const file = tempFile('txt')
-  fs.writeFileSync(file, text.trim())
+  fs.writeFileSync(file, text.trim(), OWN)
   return file
 }
 // The full command goes in a file that removes itself; only a short line is typed (scriptLine).
 const typed = (command: string) => {
   const file = tempFile(SHELL === 'posix' ? 'sh' : 'ps1')
-  fs.writeFileSync(file, scriptBody(file, command, SHELL))
+  fs.writeFileSync(file, scriptBody(file, command, SHELL), OWN)
   return scriptLine(file, SHELL)
 }
 /** A research chat's system note (research mode skips the finishing steps). */
@@ -339,7 +341,7 @@ export async function newChat(folder: string, text: string | undefined, remote: 
   if (run?.research) {
     try { where = run.workbench ? ensureWorkbench() : ensureResearchRoot() } catch (err) { return `could not make the research folder (${(err as Error).message})` }
   }
-  const inputs = newChatInputs(want, () => resolveRun(want, text, folder, run, !!todo), () => goal ? titleFor(goal, isLocal(run?.model) ? undefined : quickAsk) : Promise.resolve(project.name))
+  const inputs = newChatInputs(want, () => resolveRun(want, text, folder, run, !!todo), () => goal ? titleFor(goal, isLocal(run?.model) ? undefined : quickAsk({ kind: 'title', project: project.name })) : Promise.resolve(project.name))
   const setup = inputs.toolPick(async () => {
     const inv = hub.get().installed.length ? await chatInventory(where) : []
     const start = startProfile(inv, tools)
@@ -408,6 +410,9 @@ export async function newChat(folder: string, text: string | undefined, remote: 
     const box = run?.container ? top ?? repoTop(cwd) : undefined
     if (run?.container && !box) throw new Error('A container chat needs a git repo')
     if (box && hasOwnConfig(box)) void vscode.window.showInformationMessage("This repo's devcontainer.json is not used: container chats run with permissions bypassed, so they always use Switchboard's own container")
+    const kept = box && openBox(box)
+    if (kept) void vscode.window.showInformationMessage(`A container chat made commits in a submodule that this repo does not have. They are in ${kept}. To get them, run git fetch in the submodule, from its folder in there`)
+    if (box) await knowList(box)
     const prefix = box ? containerPrefix({ repo: box, cwd, override: defaultConfigFile() }) : undefined
     const fx = ultracodeFlags({ effort: picked.effort, ultracode: picked.ultracode, settings: box ? CONTAINER_SETTINGS : settings })
     const message = picked.ultrathink ? withUltrathink(text ?? '') : text ?? ''
@@ -727,7 +732,7 @@ export const escTerm = (chat: ChatRow) => {
 /** Esc ends the turn there. An idle chat would take it as something else, so only for a working one. */
 export const escTurn = (t: vscode.Terminal) => inTurn(t, async () => { queued.delete(t); t.sendText('\x1b', false); await beat(1000) })
 
-/** Opens one of a chat's changed files against HEAD; only a file in its listed changes, inside its folder. */
+/** Opens a listed file inside the chat's folder against the base shown in Changes. */
 export async function openDiff(sessionId: string, file: string): Promise<string | undefined> {
   const c = hub.get().changes
   const f = c?.sessionId === sessionId ? c.files.find(x => x.path === file) : undefined
@@ -742,9 +747,10 @@ export async function openDiff(sessionId: string, file: string): Promise<string 
   const api = (ext?.isActive ? ext.exports : await ext?.activate())?.getAPI(1)
   if (!api) { if (f.status !== 'deleted') await vscode.window.showTextDocument(right, { preview: true }); return api ? undefined : `${editor.name}'s Git extension is off` }
   await api.openRepository?.(vscode.Uri.file(c.cwd))
-  const left = api.toGitUri(right, 'HEAD')
+  const base = c.since?.base ?? 'HEAD'
+  const left = api.toGitUri(right, base)
   if (f.status === 'deleted') await vscode.window.showTextDocument(left, { preview: true })
-  else await vscode.commands.executeCommand('vscode.diff', left, right, `${file} (HEAD vs working tree)`)
+  else await vscode.commands.executeCommand('vscode.diff', left, right, `${file} (${base.slice(0, 7)} vs working tree)`)
   return undefined
 }
 
@@ -857,7 +863,7 @@ export async function restartInPlace(t: vscode.Terminal, c: ChatRow): Promise<vo
 
 /** A name git does not have yet: the name, then name-2 up to name-9. */
 async function freeBranch(cwd: string, name: string): Promise<string> {
-  const taken = (b: string) => new Promise<boolean>(resolve => execFile('git', ['rev-parse', '--verify', '--quiet', `refs/heads/${b}`], { cwd, windowsHide: true }, err => resolve(!err)))
+  const taken = async (b: string) => (await git(cwd, ['rev-parse', '--verify', '--quiet', `refs/heads/${b}`])).ok
   for (let i = 1; i <= 9; i++) {
     const b = i === 1 ? name : `${name}-${i}`
     if (!(await taken(b))) return b
@@ -968,13 +974,14 @@ export async function runSetup(ext: string, noKey = false, extra?: Missing, skip
   const own = JSON.parse(fs.readFileSync(path.join(ext, 'kit', 'setup.json'), 'utf8')) as SetupKit
   const kit = extra ? withMissing(own, extra, skip) : own
   const steps = setupSteps(kit, { ...setupState(os.homedir()), key21st: !!key.trim(), modsDir: path.join(ext, 'kit', 'mods'), skillsDir: path.join(ext, 'kit', 'skills'), keys: hub.get().signIns.keys })
-  const plan = extra ? BRING_PLAN : path.join(os.tmpdir(), 'switchboard-setup.json')
+  const plan = extra ? BRING_PLAN : setupPlan('setup')
   shareKitWithHermes() // no-op without ~/.hermes
   return startSetup(ext, plan, steps, 'Switchboard setup', key)
 }
 
 export function startSetup(ext: string, plan: string, steps: SetupStep[], name: string, key = '') {
-  fs.writeFileSync(plan, JSON.stringify(steps))
+  fs.mkdirSync(path.dirname(plan), { recursive: true, mode: 0o700 })
+  fs.writeFileSync(plan, JSON.stringify(steps), { mode: 0o600 })
   vscode.window.terminals.find(t => t.name === name)?.dispose()
   const t = vscode.window.createTerminal({ name, cwd: os.homedir(), env: key.trim() ? { [KEY_ENV]: key.trim() } : undefined })
   tags.own(t)

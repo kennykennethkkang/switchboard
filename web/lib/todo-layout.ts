@@ -1,7 +1,7 @@
 // Pure parts of the to-do panel; statusOf in todo-view.ts says where an item stands.
-import type { TickedItem, TodoItem, TodoList, TodoProof } from './hub-types'
+import type { HubState, TickedItem, TodoItem, TodoList, TodoProof } from './hub-types'
 import { inside, isYours, ordered } from './todo'
-import { recentDone, statusOf, titleOf, waitOf, type Status, type Wait } from './todo-view'
+import { holdsItem, recentDone, shownProjects, statusOf, titleOf, waitOf, type Status, type Wait } from './todo-view'
 
 export const DAY = 86_400_000
 
@@ -34,6 +34,14 @@ export function splitA({ open, inbox }: Rows) {
   }
 }
 
+/** Each project Plan shows, its rows by section. Snoozes live in the panel, so a snoozed suggestion still counts here. */
+export const planRows = (hub: Pick<HubState, 'todos' | 'chats' | 'starting'>, folder: string | undefined, now: number) => {
+  const todos = hub.todos ?? {}
+  return shownProjects(todos, folder, now).map(f => ({ f, a: splitA(rowsOf(todos[f] ?? { todo: [] }, id => holdsItem(hub, id), now, () => false)), done: recentDone(todos[f], now).length }))
+}
+/** Every open item on Plan, for its count in the side bar. */
+export const planCount = (hub: Parameters<typeof planRows>[0], now: number) => planRows(hub, undefined, now).reduce((n, { a }) => n + Object.values(a).flat().length, 0)
+
 /** Collapsed sections, as stored; anything unreadable opens them all. */
 export const closedOf = (raw: string | null): string[] => {
   try { const v = JSON.parse(raw ?? '[]'); return Array.isArray(v) ? v.filter(x => typeof x === 'string') : [] } catch { return [] }
@@ -42,8 +50,10 @@ export const toggled = (list: string[], k: string) => (list.includes(k) ? list.f
 
 /** What a waiting row says: the label, and a sentence for the detail. day formats a date. */
 export function waitText(w: Wait, day: (at: number) => string): { label: string; detail?: string } {
+  const came = `This item came from another computer${w.fromOrigin === 'box' ? ' or a container chat' : ''}.`
   switch (w.why) {
-    case 'ok': return { label: 'Needs your OK', detail: 'A chat asked for your go-ahead before this runs.' }
+    case 'ok': return { label: 'Needs your OK', detail: w.noCheck ? `${came} This repo is not on GitHub, so Switchboard cannot check who can push to it. Choose Approve and run to start this one, or Only I can push here to let them all run.`
+      : w.fromOrigin ? `${came} Choose Approve and run to start it.` : 'A chat asked for your go-ahead before this runs.' }
     case 'date': return { label: `Starts ${day(w.until ?? 0)}`, detail: 'Auto-run leaves it until then. Start anyway runs it now.' }
     case 'stopped': return { label: 'Stopped', detail: 'Its chat ended before it finished.' }
     case 'you': return { label: 'Your step', detail: 'Only you can do this one.' }

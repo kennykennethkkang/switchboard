@@ -10,7 +10,7 @@ import assert from 'node:assert/strict'
 import * as os from 'node:os'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import { CONTINUE, HubService, PAUSE_CONTINUE, continueText, pauseText } from '../src/hub/hub-service'
+import { CONTINUE, hub as shared, HubService, PAUSE_CONTINUE, continueText, pauseText } from '../src/hub/hub-service'
 import { askedText } from '../src/hub/progress'
 import { commandProblem, handleHub as route, handleHubRequest, type HubReply } from '../src/hub/routes'
 import { board, suggest } from '../src/hub/brain'
@@ -222,6 +222,17 @@ describe('brain routes', () => {
     assert.equal(seen, '')
   })
 
+  it('sends no question of a chat on a local model to Claude', async () => {
+    const hub = new HubService()
+    seed(hub)
+    shared.set({ chats: [{ pid: 0, sessionId: 'loc', name: 'Pay', cwd: '/a', link: '', live: true, why: [], ai: 'codex', nemotron: 'local:nemotron-3.5-bolt:e2b' }] })
+    try {
+      const ask = (session: string) => handleHub(hub, 'GET', `/hub/ask?cwd=/a&session=${session}&q=my%20pay&token=${hub.token}`, '', async q => q)
+      assert.equal((await ask('loc'))?.body, 'This chat runs on a local model, so its words stay on this computer.')
+      assert.equal((await ask('x'))?.body, 'my pay')
+    } finally { shared.set({ chats: [] }) }
+  })
+
   it('suggests a dev server that stopped, until it is back', () => {
     const hub = new HubService()
     const dev = { pid: 1, command: 'next dev', port: 3000, folder: '/a' }
@@ -393,7 +404,7 @@ describe('hub state and command routes', () => {
     const post = (token: string, c: unknown) => (handleHub(h, 'POST', `/hub/command?token=${token}`, JSON.stringify(c)) as { status: number }).status
     const panelOnly = [{ type: 'hub-deploy', path: '/p' }, { type: 'hub-deploy-auto', path: '/p', on: true },
       { type: 'hub-approve', sessionId: 's1' }, { type: 'hub-open-url', url: 'https://example.com' }, { type: 'hub-git', path: '/p', op: 'push' }, { type: 'hub-device', id: 'd1', allow: true },
-      { type: 'hub-env-setup', folder: '/p' }, { type: 'hub-tool-add', repo: 'a/b' }, { type: 'hub-auto-merge', repo: '/p', on: true }, { type: 'hub-update-reload' }]
+      { type: 'hub-env-setup', folder: '/p' }, { type: 'hub-tool-add', repo: 'a/b' }, { type: 'hub-auto-merge', repo: '/p', on: true }, { type: 'hub-todo-only', path: '/p', on: true }, { type: 'hub-update-reload' }]
     // Before the panel sets it, nothing passes as the panel.
     assert.deepEqual(panelOnly.map(c => post(h.token, c)), panelOnly.map(() => 403))
     assert.equal(post('', { type: 'hub-aws-check' }), 403)
@@ -426,6 +437,7 @@ describe('hub state and command routes', () => {
       { type: 'hub-news-read', ids: ['chat:s'], upTo: 123 },
       { type: 'hub-news-clear', ids: ['chat:s'], upTo: 123 },
       { type: 'hub-answer', sessionId: 's', askId: 'q', choice: [0] },
+      { type: 'hub-todo-answer', path: '/p', id: 'a', q: 'Which color?', a: 'Blue' },
       { type: 'hub-budget', sessionId: 's', gate: 'pnpm test' },
       { type: 'hub-learn', id: 'rule', ok: true },
       { type: 'hub-spend', key: 'openrouter', mode: 'ask' },

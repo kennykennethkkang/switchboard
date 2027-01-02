@@ -10,7 +10,7 @@ import * as os from 'os'
 import * as path from 'path'
 import { codexRolloutFile, recentSessionDirs } from '../codex-session-watcher'
 import { isCodexRoleRun } from '../codex-rollout-parser'
-import { readChains, withChains } from './chains'
+import { readArchive, readChains, withChains } from './chains'
 import { withoutBrief } from './progress'
 import { CODEX_NO_UPDATE, SHELL, codexArgs, newChatCommand, noteTo, shellQuote, type Shell } from './projects'
 import { keyStatus } from './keys'
@@ -384,8 +384,16 @@ export async function savedNemotron(id: string) {
 export const keptNemotron = (s: Record<'chats' | 'archive' | 'starred', { sessionId: string; nemotron?: string }[]>, id: string) =>
   [...s.chats, ...s.archive, ...s.starred].find(c => c.sessionId === id && c.nemotron)?.nemotron
 
+let filed = { key: '', ids: new Set<string>() }
+/** The local chats in archive.json, read again when it changed: the hub's own History is empty until a page reads it. */
+function filedLocal(): Set<string> {
+  const file = path.join(os.homedir(), '.claude', 'switchboard', 'archive.json'), st = fs.statSync(file, { throwIfNoEntry: false }), key = `${file}:${st?.mtimeMs}:${st?.size}`
+  if (key !== filed.key) filed = { key, ids: new Set(readArchive(file).filter(a => isLocal(a.nemotron)).map(a => a.sessionId)) }
+  return filed.ids
+}
+
 /** A chat on a local model: nothing Switchboard runs by itself may send its text to another AI. */
-export const staysHere = (s: Parameters<typeof keptNemotron>[0], id: string) => isLocal(keptNemotron(s, id))
+export const staysHere = (s: Parameters<typeof keptNemotron>[0], id: string) => isLocal(keptNemotron(s, id)) || filedLocal().has(id)
 
 const codexMissing = () => fs.existsSync(process.env.CODEX_HOME || path.join(os.homedir(), '.codex')) ? 'CLI not installed: npm i -g @openai/codex' : 'Not set up'
 /** The largest NVIDIA card's memory in GB. A Mac has none, so nothing is run there. */

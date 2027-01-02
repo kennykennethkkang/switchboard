@@ -19,6 +19,8 @@ import { holdForLoad } from './load'
 import { pausePct, type PauseAt } from './pause-at'
 import { probeMemory } from './probe'
 import { projectName, repoTop } from './projects'
+import { redact } from './redact'
+import { allowed, noteSent } from './sent'
 import { saveSnapshot } from './snapshots'
 import { claudeBinary } from './setup'
 import { cliCall } from './windows'
@@ -183,12 +185,16 @@ export function leanArgs(claude = path.join(os.homedir(), '.claude'), mcpFile = 
   if (sb) { fs.mkdirSync(path.dirname(mcpFile), { recursive: true }); fs.rmSync(mcpFile, { force: true }); fs.writeFileSync(mcpFile, JSON.stringify({ mcpServers: { switchboard: sb } }), { mode: 0o600 }) }
   return ['--settings', JSON.stringify({ enabledPlugins: off }), '--strict-mcp-config', ...(sb ? ['--mcp-config', mcpFile] : [])]
 }
-const realRun: Runner = (args, cwd) => new Promise(done => {
-  const call = cliCall(claudeBinary(), [...leanArgs(), ...args])
+export const realRun: Runner = (args, cwd) => new Promise(done => {
+  // Turned off while the run before this one went on.
+  if (!allowed('learn')) return done(1)
+  const at = args.indexOf('-p') + 1, text = redact(args[at])
+  const call = cliCall(claudeBinary(), [...leanArgs(), ...args.slice(0, at), text, ...args.slice(at + 1)])
   const c = spawn(call.cmd, call.args, { windowsVerbatimArguments: call.windowsVerbatimArguments, windowsHide: true, cwd, stdio: 'ignore', env: learnEnv() })
-  const t = setTimeout(() => c.kill(), RUN_MS)
-  c.on('error', () => { clearTimeout(t); done(1) })
-  c.on('exit', code => { clearTimeout(t); done(code ?? 1) })
+  const failed = noteSent({ kind: 'learn', to: 'claude', text })
+  const t = setTimeout(() => c.kill(), RUN_MS), end = (code: number) => { clearTimeout(t); if (code) failed(); done(code) }
+  c.on('error', () => end(1))
+  c.on('exit', code => end(code ?? 1))
 })
 
 // Transcripts can hold injected text, so no blanket bypass: dontAsk denies whatever the allow list leaves out,

@@ -6,6 +6,7 @@ import * as path from 'path'
 import { execFileSync } from 'child_process'
 import { createLogger } from '../logger'
 import { tryLock, writeJsonAtomic } from '../fs-utils'
+import { boxRan, gitProblem } from './git-dir'
 import { compareVersions, hasVersion, pickReleaseAssets, shouldPull } from './updater-pure'
 import { hub } from './hub-service'
 
@@ -66,12 +67,16 @@ function contextVscode(_context: vscode.ExtensionContext): typeof vscode {
 }
 
 function git(repo: string, args: string[]): string {
+  const bad = gitProblem(repo)
+  if (bad) throw new Error(bad)
   return execFileSync('git', args, { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 30_000, windowsHide: true }).trim()
 }
 
-function syncClaudeMods(): void {
+export function syncClaudeMods(): void {
   const repo = path.join(os.homedir(), 'Documents', 'GitHub', 'claude-mods')
   if (!fs.existsSync(repo)) return
+  // The pull and the setup after it would run files that chat could write.
+  if (boxRan(repo)) { log.info('Skipped claude-mods pull: a container chat ran there, so pull it by hand'); return }
   try {
     if (git(repo, ['rev-parse', '--is-inside-work-tree']) !== 'true') return
     const clean = !git(repo, ['status', '--porcelain'])

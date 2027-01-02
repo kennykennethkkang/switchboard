@@ -12,7 +12,7 @@ import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import { TypedEventEmitter } from '../typed-event-emitter'
-import { addAsk, dropAsk, dropHeld, finishedJobs, LIMITS, settle, step, TOOLS_MAX } from './progress'
+import { addAsk, askText, dropAsk, dropHeld, finishedJobs, LIMITS, settle, step, TOOLS_MAX } from './progress'
 import { chainVersion } from './projects'
 import { afterMark, BACK_MS, claimReopen, cutOff, KEEP_MS, readOpen, waitingFolders, type OpenChat } from './cut-off'
 import { endedOnLimit, limitReset, pauseDue, printRun, resumeOrder } from './limit-pause'
@@ -37,7 +37,7 @@ import type { AiId, Ask, CacheKeep, ChatLink, ChatUnlink, ChatProgress, ChatRow,
 import { isTabCommand } from './window-tabs'
 import { lastTurn, missedHook, turnOver, type LastTurn } from './true-state'
 import { transcriptOf } from './sessions'
-import { recoverAsk, screenAsk } from './recover-ask'
+import { codexPlan, openPlan, recoverAsk, screenAsk } from './recover-ask'
 import { liveScreen } from './screen'
 
 const log = createLogger('Hub')
@@ -115,6 +115,11 @@ const tailOf = (file: unknown): string => {
     fs.readSync(fd, b, 0, n, size - n)
     return b.toString('utf8')
   } catch { return '' } finally { if (fd !== undefined) fs.closeSync(fd) }
+}
+/** The plan a Codex Stop ended on. shortcut: reads the last 64 KB, so a plan over about 30 KB is missed; read further back if one is. */
+const planEnd = (payload: Record<string, unknown>) => {
+  const plan = payload.hook_event_name === 'Stop' && typeof payload.turn_id === 'string' ? codexPlan(tailOf(payload.transcript_path), payload.turn_id) : undefined
+  return plan ? { codex_plan: plan } : {}
 }
 // SessionEnd reasons that mean the user ended it, not the limit.
 const QUITS = new Set(['clear', 'logout', 'prompt_input_exit'])
@@ -234,7 +239,7 @@ export class HubService {
   private readonly closings = new Set<string>()
   private readonly closingRead = new Map<string, number>()
   /** A waiting chat's last question recovery: its transcript size then, when, and what it found there. */
-  private readonly recoverTried = new Map<string, { size: number; at: number; ask?: Ask }>()
+  private readonly recoverTried = new Map<string, { size: number; at: number; ask?: Ask; plan?: string }>()
   /** Refused Approves, one JSON line each, so the reason survives a reload. Set by keepRetries; none: not kept. */
   approveLog?: string
   // Handoffs held while the full chat still has subagents running.
@@ -517,10 +522,12 @@ export class HubService {
   }
 
   /** The pause's row in Notifications and its phone notice, once per machine: every window runs the same pause. */
-  private ringPause(resumed: boolean, p = this.state.pause): void {
+  private ringPause(resumed: boolean | 'ended', p = this.state.pause): void {
     if (!p) return
     const dir = this.limitsFile && path.dirname(this.limitsFile)
     if (dir) try { pauseNews(p, resumed, dir) } catch (err) { log.warn('Pause not in Notifications:', err) }
+    // He pressed Cancel himself.
+    if (resumed === 'ended') return
     const sb = this.limitSwitches()
     if (sb.phone && !inQuiet(sb.quietHours, Date.now())) phonePause(p, resumed, dir)
   }
@@ -532,7 +539,7 @@ export class HubService {
 
   /** Resume now (true) or cancel: either way the pause lifts and stays off until this reset. */
   endPause(resume: boolean, now = Date.now()): void {
-    if (resume) this.ringPause(true)
+    this.ringPause(resume || 'ended')
     this.resumed = laterOf(this.resumed, this.resumedNow(this.state.pause, this.state.limitsKept?.windows, now))
     for (const [id, r] of this.retries) if (r.paused && !r.ai) { if (resume) r.due = now; else this.retries.delete(id) }
     this.saveRetries()
@@ -585,7 +592,7 @@ export class HubService {
 
   /** endPause for the Codex pause; what it resumed stays in codex-limits.json. */
   endCodexPause(resume: boolean, now = Date.now()): void {
-    if (resume) this.ringPause(true, this.state.codexPause)
+    this.ringPause(resume || 'ended', this.state.codexPause)
     this.codexResumed = laterOf(this.codexResumed, this.resumedNow(this.state.codexPause, this.state.codexKept, now))
     for (const [id, r] of this.retries) if (r.paused && r.ai === 'codex') { if (resume) r.due = now; else this.retries.delete(id) }
     this.saveRetries()
@@ -734,7 +741,7 @@ export class HubService {
     const cp = this.state.codexPause, held = !!cp?.chats.some(c => c.sessionId === id) && now < (cp.resumeAt ?? Infinity)
     // A stopped chat gets no continue at the reset, so the pause must not refuse its tools either.
     if (held && payload.hook_event_name === 'SwitchboardStopped') { this.state = { ...this.state, codexPause: { ...cp!, chats: cp!.chats.filter(c => c.sessionId !== id) } }; this.saveCodex(now) }
-    const next = step(was, { ...this.withEnded(payload, was), paused: held || this.state.pause?.chats.some(c => c.sessionId === id) }, now)
+    const next = step(was, { ...this.withEnded(payload, was), ...planEnd(payload), paused: held || this.state.pause?.chats.some(c => c.sessionId === id) }, now)
     const rest = this.state.progress.filter(p => p.sessionId !== id)
     // A `claude -p` run (panel voters, benches) is no chat row: resuming it would leave an idle terminal. A phone chat is a row.
     const printOnly = () => !this.state.chats.some(c => c.sessionId === id) && printRun(tailOf(payload.transcript_path))
@@ -767,7 +774,11 @@ export class HubService {
     const pick = closingPick(payload)
     if (pick && typeof payload.tool_use_id === 'string') this.closings.add(payload.tool_use_id)
     if (pick && !mirror && this.takeClosing(id, payload, was, now, tapped)) { this.closeAtStop.add(id); this.approvedChat.fire(id) }
-    return !mirror && next && next.state !== (was?.state ?? 'working') ? { from: was?.state, to: next } : undefined
+    if (mirror || !next) return undefined
+    if (next.state !== (was?.state ?? 'working')) return { from: was?.state, to: next }
+    // A question that comes while an older one still counts as open moves no state.
+    const added = payload.hook_event_name === 'PreToolUse' && next.state === 'needs-you' ? next.asks?.find(a => a.kind === 'question' && !was?.asks?.some(b => b.id === a.id)) : undefined
+    return added && { from: was?.state, to: { ...next, question: askText(added), ask: added } }
   }
 
   /** Records the answer to a closing question; true when it approves the chat. */
@@ -824,14 +835,14 @@ export class HubService {
       try { size = fs.statSync(file).size } catch { /* no transcript */ }
       const tried = this.recoverTried.get(c.sessionId)
       if (p && tried?.size === size && now - tried.at < 30_000) continue
-      let transcriptAsk = tried?.size === size ? tried.ask : undefined
+      let transcriptAsk = tried?.size === size ? tried.ask : undefined, plan = tried?.size === size ? tried.plan : undefined
       if (tried?.size !== size) {
         try {
           const fd = fs.openSync(file, 'r'), n = Math.min(size, 1 << 20), buf = Buffer.alloc(n)
-          try { fs.readSync(fd, buf, 0, n, size - n); transcriptAsk = recoverAsk(buf.toString('utf8'), c.waitingFor) } finally { fs.closeSync(fd) }
+          try { fs.readSync(fd, buf, 0, n, size - n); const tail = buf.toString('utf8'); transcriptAsk = recoverAsk(tail, c.waitingFor); plan = openPlan(tail) } finally { fs.closeSync(fd) }
         } catch { /* no transcript */ }
       }
-      this.recoverTried.set(c.sessionId, { size, at: now, ask: transcriptAsk })
+      this.recoverTried.set(c.sessionId, { size, at: now, ask: transcriptAsk, plan })
       void liveScreen(c.sessionId).catch(() => undefined).then(snap => {
         const current = this.state.progress.find(x => x.sessionId === c.sessionId)
         if (current?.ask || this.state.chats.some(x => x.sessionId === c.sessionId && (!x.live || x.status !== 'waiting'))) return
@@ -839,7 +850,7 @@ export class HubService {
         const ask = transcriptAsk?.kind === 'question' ? transcriptAsk : visibleAsk ? { ...visibleAsk, id: `${visibleAsk.id}_${now.toString(36)}` } : transcriptAsk
         // Nothing new to show: the card already says it waits in its terminal.
         if (!ask && current?.state === 'needs-you') return
-        const recovered = ask ? { ...payload, recovered_ask: ask } : payload
+        const recovered = ask ? { ...payload, recovered_ask: ask, ...(plan ? { plan } : {}) } : payload
         if (!p) this.hook(recovered, now, true)
         else this.missedHook.fire({ payload: recovered, mirror: !this.owned.has(c.sessionId) })
       })

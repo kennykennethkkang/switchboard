@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { CrowdLive, LocalModel, MirofishState } from './hub-types'
-import { crowdStory, liveHeadline, localModelStory, mfRunning, mirofishStory } from './live-story'
+import { crowdStory, localModelStory, mfRunning, mirofishStory } from './live-story'
 
 const crowd = (over: Partial<CrowdLive> = {}): CrowdLive => ({ run: 'r', startedAt: 0, lastAt: 50_000, items: 2000, done: 1340, ended: false, votes: [{ label: 'List', n: 402 }, { label: 'Map', n: 188 }], noPreference: 80, feed: [], ...over })
 const sim = (over: Partial<MirofishState> = {}): MirofishState => ({ simId: 's', step: 'rounds', round: 7, rounds: 10, percent: 70, etaMs: 460_000, reportReady: false, ...over })
@@ -43,20 +43,13 @@ test('mirofish: rounds, report, stalled, topic', () => {
   assert.match(s.line, /people so far mostly talk about "map"/)
 })
 
-test('headline sums up the runs', () => {
-  assert.equal(liveHeadline(sim(), crowd()), '2 tests running. Crowd: List ahead. MiroFish: report in about 8 min.')
-  assert.equal(liveHeadline(undefined, crowd({ stopped: true })), 'Nothing running. Crowd: stopped.')
-  assert.equal(liveHeadline(undefined, undefined, 2), 'Nothing running. 2 saved reports to read.')
-})
-
 test('crowd: a stopped run lowercases the joined verdict, but not an option name', () => {
   assert.match(crowdStory(crowd({ stopped: true, votes: [{ label: 'List', n: 8 }, { label: 'Map', n: 2 }] })).line, /So far: too early to say, only 10 picks so far\.$/)
   assert.match(crowdStory(crowd({ stopped: true })).line, /So far: List is clearly ahead/)
 })
 
-test('headline: a report that gave up is not a running test', () => {
+test('a report that gave up is not a running test', () => {
   const failed = sim({ step: 'done', reportReady: true, reportGaveUp: true, reportError: 'came back empty' })
-  assert.equal(liveHeadline(failed), 'Nothing running. MiroFish: the report hit a problem.')
   assert.equal(mfRunning(failed), false)
   assert.equal(mfRunning(sim({ step: 'report', reportGaveUp: true })), false)
   assert.equal(mfRunning(sim()), true)

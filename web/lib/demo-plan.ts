@@ -12,9 +12,10 @@ const CARDS: Record<string, ItemCard> = {
   dt7: card('Make the receipts export match what accounting asked for', 'feature', 'm', 2, 'The file has one row per receipt now. Accounting needs one row per item, with tax and refunds apart.', { area: ['receipts page'] }),
   dt14: card('Review five merged memory notes', 'check', 's', 1, 'Five notes were joined by a script. A look over them keeps wrong facts out.'),
   dt16: card('Write the release note for the receipts export', 'release', 's', 1),
-  dt17: card('Try a darker theme for the outfit cards', 'feature', 's', 1, 'The cards look washed out next to dark photos.'),
+  dt17: card('Try a darker theme for the outfit cards', 'feature', 's', 1, 'The cards look washed out next to dark photos.', { asks: [{ q: 'How dark should the cards be?', options: ['Dark gray', 'Black'], best: 'Dark gray' }, { q: 'Who sees the darker cards first?', options: ['Only me', 'Everyone'], best: 'Only me' }] }),
+  dm1: card('Add a reviewer for each kind of project', 'feature', 's', 2, 'Changes get checked by whoever is free now. After this, each kind of project names who checks it.', { asks: [{ q: 'Which changes should get a reviewer?', options: ['Only big ones', 'Every change'], best: 'Only big ones' }, { q: 'What should the reviewer do with a small problem?', options: ['Fix it', 'Tell the chat', 'Write it down for later'], best: 'Tell the chat' }, { q: 'Where should the reviewer leave its notes?', options: ['In the chat', 'In a file'], best: 'In the chat' }] }),
   dk4: card('Add a test for refunds that cross midnight', 'check', 's', 2, 'A refund after midnight may land on the wrong day. A test shows if it does.'),
-  da1: card('Rebuild the VS Code package and reload', 'release', 's', 2, 'The last fixes are not in the installed version yet.'),
+  da1: card('Rebuild the VS Code package and reload', 'release', 's', 2, 'The last fixes are not in the installed version yet.', { asks: [{ q: 'Which version number should it get?', options: ['The next small one', 'Keep the same'], best: 'The next small one' }, { q: 'Who reloads the open window?', options: ['The chat', 'I will do it'], best: 'I will do it' }] }),
   da3: card('Add dark mode to the settings page', 'feature', 's', 2, 'Settings is the only page that stays white at night.'),
 }
 export const demoCarded = (todos: Record<string, TodoList>): Record<string, TodoList> => {

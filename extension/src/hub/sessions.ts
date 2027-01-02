@@ -109,12 +109,19 @@ export async function rcRunningNow(platform: NodeJS.Platform = process.platform,
 
 const alive = (pid: number) => { try { process.kill(pid, 0); return true } catch (e) { return (e as NodeJS.ErrnoException).code === 'EPERM' } }
 
-async function readFiles(dir: string): Promise<Record<string, unknown>[]> {
+export async function readSessionFiles(dir: string): Promise<Record<string, unknown>[]> {
+  const box = dir !== DIR
+  if (box && !(await fs.promises.lstat(dir).catch(() => undefined))?.isDirectory()) return []
   const names = await fs.promises.readdir(dir).catch(() => [] as string[])
   const files: Record<string, unknown>[] = []
   for (const n of names) {
     if (!/^\d+\.json$/.test(n)) continue
-    try { files.push(JSON.parse(await fs.promises.readFile(path.join(dir, n), 'utf8'))) } catch { /* mid-write */ }
+    const file = path.join(dir, n)
+    try {
+      if (box && !(await fs.promises.lstat(file)).isFile()) continue
+      const flag = fs.constants.O_RDONLY | (box ? fs.constants.O_NOFOLLOW ?? 0 : 0)
+      files.push(JSON.parse(await fs.promises.readFile(file, { encoding: 'utf8', flag })))
+    } catch { /* mid-write */ }
   }
   return files
 }
@@ -133,7 +140,7 @@ const liveBoxes = () => {
 
 export async function readChats(): Promise<ChatRow[]> {
   // Claude in a container writes its session file to DATA/sessions (CLAUDE_CONFIG_DIR) with a pid from in there.
-  const [files, box] = await Promise.all([readFiles(DIR), readFiles(path.join(DATA, 'sessions'))])
+  const [files, box] = await Promise.all([readSessionFiles(DIR), readSessionFiles(path.join(DATA, 'sessions'))])
   const live = box.length ? await liveBoxes() : new Set<string>()
   return chatRows([...files, ...box.map(f => ({ ...f, container: true }))], (pid, f) => f.container === true ? live.has(`${f.cwd}\n${pid}`) : alive(pid), Date.now(), hasTranscript)
 }

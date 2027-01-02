@@ -7,10 +7,11 @@ import { execFile } from 'child_process'
 import * as fs from 'fs'
 import * as path from 'path'
 import { promisify } from 'util'
+import { gitProblem } from './git-dir'
 
 export const GUARD_MARK = '# switchboard-git-guard'
 const HOOKS = ['pre-commit', 'pre-push']
-const SCRIPT = `#!/bin/sh
+export const GUARD = `#!/bin/sh
 ${GUARD_MARK}: chats leave commits and pushes to Kenneth. Switchboard rewrites this file.
 if [ -n "$CLAUDECODE$CLAUDE_CODE_SESSION_ID$SWITCHBOARD_CHAT" ]; then
   echo "Refused: Kenneth commits and pushes himself. Leave the work modified." >&2
@@ -23,6 +24,7 @@ const read = (f: string) => { try { return fs.readFileSync(f, 'utf8') } catch { 
 
 /** The repo's shared hooks dir (a worktree's main repo), or undefined when not a repo or core.hooksPath points elsewhere. */
 async function hooksDir(root: string): Promise<string | undefined> {
+  if (gitProblem(root)) return undefined
   try {
     // config exits 1 when unset
     if (await git(root, ['config', 'core.hooksPath']).catch(() => '')) return undefined
@@ -41,7 +43,7 @@ export async function installGuard(root: string): Promise<string | undefined> {
     if (fs.lstatSync(f, { throwIfNoEntry: false })?.isSymbolicLink()) continue
     const now = read(f)
     if (now !== undefined && !now.includes(GUARD_MARK)) continue
-    if (now !== SCRIPT) fs.writeFileSync(f, SCRIPT)
+    if (now !== GUARD) fs.writeFileSync(f, GUARD)
     fs.chmodSync(f, 0o755)
   }
   return dir

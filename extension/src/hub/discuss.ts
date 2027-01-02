@@ -1,5 +1,7 @@
 // A discussion between the two AIs: the chat's own asks the other one, headless, in the chat's folder.
 import { spawn as nodeSpawn } from 'child_process'
+import { projectName } from './projects'
+import { sendOut } from './sent'
 import { claudeBinary } from './setup'
 
 export type Ai = 'claude' | 'codex'
@@ -35,13 +37,19 @@ export function summaryOf(reply: string): string {
   return `Agreed on: ${pick('Agreed')}\nDisagreed on: ${pick('Disagreed')}`
 }
 
-/** A plain reason for a CLI that failed. */
-export function failureText(ai: Ai, output: string, timedOut = false): string {
+const ROLE_LINE = /^(?:user|assistant|system|codex|claude|thinking)$/i
+const ERROR_LINE = /^(?:\[?\d\S*\s+)?\W*(?:(?:stream|api)\s+)?(?:error|fatal)\b/i
+
+/** A plain reason for a CLI that failed, read off its error lines, else its last two: Codex repeats the prompt and what it read before them. */
+export function failureText(ai: Ai, output: string, timedOut = false, prompt = ''): string {
   if (timedOut) return `${ai} timed out (${TURN_MS / 60_000} min); try a smaller question.`
+  const asked = prompt.split('\n').map(l => l.trim()), quoted = asked.map(l => l.replace(/^(?:Question|Context): /, '')).filter(l => l.length > 11)
+  const lines = output.split('\n').map(l => l.trim()).filter(l => l && !ROLE_LINE.test(l) && !asked.includes(l) && (ERROR_LINE.test(l) || !quoted.some(q => l.includes(q)))), errors = lines.filter(l => ERROR_LINE.test(l))
+  const why = (errors.length ? errors : lines).slice(-2).join(' ')
+  if (/usage limit|rate limit|hit your|quota|\b429\b|too many requests/i.test(why)) return `${ai} hit its usage limit; try again when it resets.`
   const login = ai === 'codex' ? 'codex login' : 'claude, then /login'
-  if (/not logged in|not signed in|log ?in|sign ?in|unauthorized|401|authentication/i.test(output)) return `${ai} is signed out; sign in with ${login}.`
-  if (/usage limit|rate limit|hit your|quota|429|too many requests/i.test(output)) return `${ai} hit its usage limit; try again when it resets.`
-  return `${ai} failed: ${output.trim().split('\n').filter(Boolean).slice(-2).join(' ').slice(0, 300) || 'no output'}`
+  if (/not logged in|not signed in|log ?in|sign ?in|unauthorized|\b401\b|authentication/i.test(why)) return `${ai} is signed out; sign in with ${login}.`
+  return `${ai} failed: ${why.slice(0, 300) || 'no output'}`
 }
 
 export async function discuss(input: DiscussInput, run: Spawn): Promise<DiscussResult> {
@@ -53,12 +61,12 @@ export async function discuss(input: DiscussInput, run: Spawn): Promise<DiscussR
   const turns: Turn[] = []
   const show = () => turns.map(t => `${t.ai}:\n${t.text}`).join('\n\n')
   for (let i = 0; i < total; i++) {
-    const ai = i % 2 === 0 ? other : mine
+    const ai = i % 2 === 0 ? other : mine, prompt = turnPrompt(ai, input.question, turns, i === total - 1, input.context)
     try {
-      const reply = (await run(ai, turnPrompt(ai, input.question, turns, i === total - 1, input.context), input.cwd)).trim()
+      const reply = (await run(ai, prompt, input.cwd)).trim()
       turns.push({ ai, text: reply })
     } catch (err) {
-      const e = failureText(ai, String((err as Error).message ?? err), err instanceof SpawnTimeout)
+      const e = failureText(ai, String((err as Error).message ?? err), err instanceof SpawnTimeout, prompt)
       return { turns, text: `${show()}${turns.length ? '\n\n' : ''}Discussion stopped: ${e}`, error: e }
     }
   }
@@ -71,13 +79,13 @@ export const cliArgs = (ai: Ai): [string, string[]] => ai === 'codex'
   : [claudeBinary(), ['-p', '--no-session-persistence', '--setting-sources', 'project', '--strict-mcp-config', '--tools', 'Read,Grep,Glob']]
 
 /** The real thing: the prompt on stdin, the reply on stdout. */
-export const runCli: Spawn = (ai, prompt, cwd) => new Promise((resolve, reject) => {
+export const runCli: Spawn = (ai, prompt, cwd) => sendOut({ kind: 'discuss', to: ai, project: projectName(cwd), text: prompt }, text => new Promise((resolve, reject) => {
   const [cmd, args] = cliArgs(ai)
   const child = nodeSpawn(cmd, args, { cwd, env: { ...process.env, CLAUDE_CODE_CHILD_SESSION: '1', CLAUDE_CODE_PROMPT_CACHE_TTL: '5m' }, stdio: ['pipe', 'pipe', 'pipe'] })
   let out = '', err = '', timedOut = false
   const timer = setTimeout(() => { timedOut = true; child.kill('SIGKILL') }, TURN_MS)
-  child.stdout.on('data', d => { out += d })
-  child.stderr.on('data', d => { err += d })
+  child.stdout.setEncoding('utf8').on('data', d => { out += d })
+  child.stderr.setEncoding('utf8').on('data', d => { err += d })
   child.on('error', e => { clearTimeout(timer); reject(e) })
   child.on('close', code => {
     clearTimeout(timer)
@@ -86,5 +94,5 @@ export const runCli: Spawn = (ai, prompt, cwd) => new Promise((resolve, reject) 
     reject(new Error(`${err}\n${out}`.trim() || `exit ${code}`))
   })
   child.stdin.on('error', () => {})
-  child.stdin.end(prompt)
-})
+  child.stdin.end(text)
+}))

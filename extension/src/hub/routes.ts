@@ -13,6 +13,7 @@
  * GET  /hub/flowmap ?cwd=: that project's Flow map (flowmap.ts), built on demand and cached (token in the x-switchboard-token header or the query)
  * GET  /hub/runs    ?session=&role=: that role's runs in that chat for the node drawer (runs.ts), redacted (token in the x-switchboard-token header or the query)
  * GET  /hub/usage   30 days of Claude and Codex tokens and list-price cost (usage.ts), cached a minute (token in the x-switchboard-token header or the query)
+ * GET  /hub/cleared the notifications cleared in the last 14 days (news.ts) (token in the x-switchboard-token header or the query)
  * GET  /hub/chat/outputs     ?session=: what that chat produced (chat-view.ts), redacted (token in the x-switchboard-token header or the query)
  * GET  /hub/code/files ?root=, /hub/code/file ?root=&path=, /hub/code/search ?root=&q=&case=1&word=1&regex=1: a known folder's files (code-files.ts)
  * GET  /hub/chat/transcript  ?session=&before=: 50 messages ending before byte before (token in the x-switchboard-token header or the query)
@@ -50,9 +51,11 @@ import { CODEX_EFFORTS, CODEX_MODELS, roleModelOk } from './roles'
 import { questionAsk } from './progress'
 import { answerQuestion, closeQuestion, openQuestion, questionOf, waitQuestion } from './questions'
 import { phoneAsk } from './phone'
-import { BODY_MAX, CLEAN_MAX, isLocalChat, okId, okMax, startChecks, todoTool, type TodoCall } from './todo'
+import { ANSWER_MAX, ASK_MAX } from './item-asks'
+import { BODY_MAX, CLEAN_MAX, isLocalChat, LOCAL_STAYS, okId, okMax, startChecks, todoTool, type TodoCall } from './todo'
 import { toolOn } from './tools'
 import { projectId, readGraph, recall, recentGraph, type MemoryGraph } from './graph'
+import { readCleared } from './news'
 import { offerResearch } from './research'
 import { LIBRARY, readResearch } from './research-library'
 import { inQuiet } from './tell'
@@ -66,6 +69,8 @@ import { buildFlowMap, flowChatDirs, flowLabels, flowRoots, withLimits } from '.
 import { codeGet, UNKNOWN_FOLDER } from './code-files'
 import { readGroups, splitAsks } from './split'
 import { readRuns, type RunDetail } from './runs'
+import { answerSent } from './sent'
+import { ALL_SENT, OWN_SENT, SENT_ID, type SentAsk } from './sent-kinds'
 import { usageHistory } from './history'
 import { stateJson } from './state-json'
 import { isTestProfile } from './test-lab'
@@ -123,7 +128,9 @@ const validOpts: Check = v => obj(v) && Object.keys(v).every(k => Object.hasOwn(
 const validProof = opt(v => Array.isArray(v) && v.every(p => obj(p) && num(p.check) && oneOf('met', 'unmet', 'unknown')(p.state) && opt(str)(p.how)))
 const whenFields: Record<string, Check> = { parked: opt(oneOf(true)), after: opt(okId), notBefore: opt(v => num(v) && (v as number) > 0 && (v as number) <= 8.64e15) }
 const validWhen: Check = v => obj(v) && Object.keys(v).every(k => Object.hasOwn(whenFields, k) && whenFields[k](v[k]))
-export const SWITCHBOARD_KEYS: SwitchboardKey[] = ['hooks', 'statusBar', 'idleMinutes', 'brief', 'askBrain', 'syncRules', 'accessNote', 'autoStart', 'autoFix', 'autoResume', 'stopServers', 'name', 'askClaude', 'claudeMode', 'askCodex', 'codexMode', 'keepApp', 'hardenBuild', 'pauseAt', 'pauseAtFiveHour', 'learn', 'oneWindow', 'showBrowsers', 'toasts', 'notices', 'noticeSpot', 'phoneWhen', 'quietHours', 'phone', 'smartModelSwitch', 'codexFirst', 'mainAi', 'nemotronModel', 'codexModel', 'codexEffort', 'autoPick', 'autoMerge', 'codeWorktrees']
+export const SWITCHBOARD_KEYS: SwitchboardKey[] = ['hooks', 'statusBar', 'idleMinutes', 'brief', 'askBrain', 'syncRules', 'accessNote', 'autoStart', 'autoFix', 'autoResume', 'stopServers', 'name', 'askClaude', 'claudeMode', 'askCodex', 'codexMode', 'keepApp', 'hardenBuild', 'pauseAt', 'pauseAtFiveHour', 'learn', 'oneWindow', 'showBrowsers', 'toasts', 'notices', 'noticeSpot', 'phoneWhen', 'quietHours', 'askAgain', 'phone', 'smartModelSwitch', 'codexFirst', 'mainAi', 'nemotronModel', 'codexModel', 'codexEffort', 'autoPick', 'autoMerge', 'codeWorktrees', 'sentOff']
+
+const sentId: Check = v => typeof v === 'string' && SENT_ID.test(v)
 
 /** Every field of every hub command, as protocol.ts declares it; the runner trusts these types. */
 const SHAPES: { [T in HubCommand['type']]: { [K in Exclude<keyof Extract<HubCommand, { type: T }>, 'type'>]-?: Check } } = {
@@ -175,6 +182,10 @@ const SHAPES: { [T in HubCommand['type']]: { [K in Exclude<keyof Extract<HubComm
   'hub-toggle': { kind: oneOf('mod', 'plugin', 'skill'), name: str, enabled: bool },
   'hub-setting': { key: oneOf(...SETTING_KEYS), value: any(bool, num, str, oneOf(null)) },
   'hub-switchboard': { key: oneOf(...SWITCHBOARD_KEYS), value: any(bool, num, str, oneOf(null)) },
+  'hub-sent-list': { reqId: str, kind: opt(oneOf(...ALL_SENT)), before: opt(sentId) },
+  'hub-sent-text': { reqId: str, id: sentId },
+  'hub-sent-clear': { reqId: str },
+  'hub-sent-switch': { kind: oneOf(...OWN_SENT), on: bool },
   'hub-compact': { sessionId: str },
   'hub-pause': { action: oneOf('resume', 'cancel'), ai: opt(oneOf('codex')) },
   'hub-hand-to': { sessionId: str },
@@ -195,6 +206,7 @@ const SHAPES: { [T in HubCommand['type']]: { [K in Exclude<keyof Extract<HubComm
   'hub-loop-seen': { id: str },
   'hub-news-read': { ids: newsIds, upTo: num, unread: opt(oneOf(true)) },
   'hub-news-clear': { ids: newsIds, upTo: num, back: opt(oneOf(true)) },
+  'hub-news-later': { id: str, until: opt(num) },
   'hub-loop-review': { id: str, n: v => Number.isInteger(v), review: oneOf('good', 'change') },
   'hub-stage': { path: str, run: str, n: num, status: oneOf('done', 'redo') },
   'hub-escalation-reset': { project: str, role: str, files: paths },
@@ -291,6 +303,7 @@ const SHAPES: { [T in HubCommand['type']]: { [K in Exclude<keyof Extract<HubComm
   'hub-draft-commit': { sessionId: str },
   'hub-todo-add': { path: str, text: upTo(BODY_MAX), opts: opt(validOpts), when: opt(validWhen), next: opt(oneOf(true)), local: opt(oneOf(true)) },
   'hub-todo-edit': { path: str, id: str, text: upTo(BODY_MAX), opts: opt(any(oneOf(null), validOpts)) },
+  'hub-todo-answer': { path: str, id: okId, q: upTo(ASK_MAX), a: any(oneOf(null), upTo(ANSWER_MAX)) },
   'hub-todo-remove': { path: str, id: str },
   'hub-todo-restore': { path: str, id: str },
   'hub-todo-accept': { path: str, id: str },
@@ -298,6 +311,7 @@ const SHAPES: { [T in HubCommand['type']]: { [K in Exclude<keyof Extract<HubComm
   'hub-todo-move': { path: str, ids: v => Array.isArray(v) && v.length > 0 && v.length <= 500 && v.every(x => typeof x === 'string') },
   'hub-todo-run': { path: str, ids: v => Array.isArray(v) && v.length > 0 && v.length <= 50 && v.every(x => typeof x === 'string'), to: opt(str), ...startFields },
   'hub-todo-sync': { path: str, on: bool },
+  'hub-todo-only': { path: upTo(1000), on: bool },
   'hub-todo-pilot': { path: str, on: opt(bool), paused: opt(bool), max: opt(okMax), smart: opt(bool) },
   'hub-todo-sort': { path: str },
   'hub-todo-organize': { path: str },
@@ -322,14 +336,15 @@ export function commandProblem(c: unknown): string | undefined {
 
 // Kenneth's clicks only. Every chat's mods get the hubToken from the window files, so these take panel.secret (the app, another window).
 // hub-sweep-approve stays open: the ask server sends it, and Kenneth confirms it in a modal (sweep.ts confirmApprove).
-// hub-env-setup writes saved keys into a project's env file, hub-tool-add installs a repo, hub-auto-merge merges into main, hub-update-reload cuts off every chat.
+// hub-env-setup writes saved keys into a project's env file, hub-tool-add installs a repo, hub-auto-merge merges into main, hub-todo-only lets items from elsewhere run, hub-update-reload cuts off every chat.
 // hub-dev-start and hub-todo-run stay open: a chat can run a dev server or start a peer chat (todo_add) on its own.
-const PANEL_ONLY = new Set([
+export const PANEL_ONLY = new Set([
   'hub-git', 'hub-deploy', 'hub-deploy-auto', 'hub-key-save', 'hub-key-test', 'hub-key-remove', 'hub-keys-send', 'hub-keys-take', 'hub-keys-cancel', 'hub-setting', 'hub-approve', 'hub-open-url', 'hub-device', 'hub-devices-out',
-  'hub-env-setup', 'hub-tool-add', 'hub-auto-merge', 'hub-update-reload', 'hub-old-versions', 'hub-research-reveal', 'hub-research-pdf', 'hub-test-local',
-  'hub-answer', 'hub-budget', 'hub-learn', 'hub-spend', 'hub-switchboard', 'hub-adjust-apply', 'hub-adjust-undo', 'hub-chat-tools', 'hub-toggle', 'hub-setup', 'hub-sync-bring', 'hub-models-get', 'hub-sync-off', 'hub-rules-sync',
+  'hub-env-setup', 'hub-tool-add', 'hub-auto-merge', 'hub-todo-only', 'hub-update-reload', 'hub-old-versions', 'hub-research-reveal', 'hub-research-pdf', 'hub-test-local',
+  'hub-answer', 'hub-todo-answer', 'hub-budget', 'hub-learn', 'hub-spend', 'hub-switchboard', 'hub-adjust-apply', 'hub-adjust-undo', 'hub-chat-tools', 'hub-toggle', 'hub-setup', 'hub-sync-bring', 'hub-models-get', 'hub-sync-off', 'hub-rules-sync',
   'hub-login-app-add', 'hub-login-app-delete', 'hub-login-add', 'hub-login-open', 'hub-login-agent', 'hub-login-delete',
-  'hub-aws-add', 'hub-aws-login', 'hub-aws-delete', 'hub-health-fix', 'hub-loop', 'hub-stop', 'hub-loop-seen', 'hub-loop-review', 'hub-news-read', 'hub-news-clear', 'hub-snapshot-restore', 'hub-open-file',
+  'hub-aws-add', 'hub-aws-login', 'hub-aws-delete', 'hub-health-fix', 'hub-loop', 'hub-stop', 'hub-loop-seen', 'hub-loop-review', 'hub-news-read', 'hub-news-clear', 'hub-news-later', 'hub-snapshot-restore', 'hub-open-file',
+  'hub-sent-list', 'hub-sent-text', 'hub-sent-clear', 'hub-sent-switch',
 ])
 
 // The header keeps the token out of URLs; ?token= stays for older windows and mods. A header, when sent, is the only one read.
@@ -344,7 +359,7 @@ export const handleHubRequest = (hub: HubService, req: { method?: string; url?: 
 export const ranReply = (r: boolean | string): HubReply => (typeof r === 'string' ? { status: 400, body: r } : { status: r ? 204 : 400, body: '' })
 
 /** Only /hub/ask, /hub/holds, /hub/graph, /hub/recall, /hub/runs and /hub/usage answer later; `ask`, `todo`, `graph`, `runs` and `usage` are swapped in tests so none spends, writes or reads ~/.claude. */
-export function handleHub(hub: HubService, method: string | undefined, url: string | undefined, body: string, ask = askBrain, todo: (c: TodoCall & { cwd: string }) => Promise<string> = todoTool, graph: (s: ReturnType<HubService['get']>) => Promise<MemoryGraph> = readGraph, runs: (session: string, role: string) => Promise<RunDetail[]> = readRuns, chat: ChatReads = CHAT, token?: string, split: (text: string) => Promise<string[]> = t => splitAsks(t, quickAsk), cli: Spawn = runCli, usage: () => Promise<UsageReport> = () => usageHistory.report(), tidy: (text: string) => Promise<{ text: string; note?: string; unknown?: string[] }> = t => tidyMessage(t, quickAsk, hub.get().projects.map(p => p.name))): HubReply | Promise<HubReply> | undefined {
+export function handleHub(hub: HubService, method: string | undefined, url: string | undefined, body: string, ask = askBrain, todo: (c: TodoCall & { cwd: string }) => Promise<string> = todoTool, graph: (s: ReturnType<HubService['get']>) => Promise<MemoryGraph> = readGraph, runs: (session: string, role: string) => Promise<RunDetail[]> = readRuns, chat: ChatReads = CHAT, token?: string, split: (text: string) => Promise<string[]> = t => splitAsks(t, quickAsk({ kind: 'split' })), cli: Spawn = runCli, usage: () => Promise<UsageReport> = () => usageHistory.report(), tidy: (text: string) => Promise<{ text: string; note?: string; unknown?: string[] }> = t => tidyMessage(t, quickAsk({ kind: 'tidy' }), hub.get().projects.map(p => p.name))): HubReply | Promise<HubReply> | undefined {
   const u = new URL(url ?? '/', 'http://127.0.0.1')
   const sent = tokenOf(u, token)
   if (u.pathname !== '/hub' && !u.pathname.startsWith('/hub/')) return undefined
@@ -383,7 +398,8 @@ export function handleHub(hub: HubService, method: string | undefined, url: stri
     const q = u.searchParams.get('q')?.trim()
     if (!asks) return text('Ask the brain is off in Switchboard, Controls.')
     if (!q) return { status: 400, body: '' }
-    return ask(q, askContext(hub.get(), cwd, hub.stopped())).then(text)
+    if (isLocalChat(u.searchParams.get('session') ?? '')) return text(LOCAL_STAYS)
+    return ask(q, askContext(hub.get(), cwd, hub.stopped()), { chat: u.searchParams.get('session') || undefined, project: projectName(cwd) }).then(text)
   }
 
   // The browser and phone panel's hub-split: the asks come back in the reply.
@@ -449,6 +465,11 @@ export function handleHub(hub: HubService, method: string | undefined, url: stri
     const session = u.searchParams.get('session'), role = u.searchParams.get('role')
     if (!session || !role) return { status: 400, body: 'session and role are needed' }
     return runs(session, role).then(r => ({ status: 200, body: JSON.stringify(r), contentType: 'application/json' }), err => ({ status: 400, body: (err as Error).message }))
+  }
+
+  if (method === 'GET' && u.pathname === '/hub/cleared') {
+    if (!hub.isToken(sent)) return { status: 403, body: '' }
+    return { status: 200, body: JSON.stringify(readCleared()), contentType: 'application/json' }
   }
 
   if (method === 'GET' && u.pathname === '/hub/usage') {
@@ -528,6 +549,9 @@ export function handleHub(hub: HubService, method: string | undefined, url: stri
     if (!panel && obj(c) && PANEL_ONLY.has(String(c.type))) return { status: 403, body: 'only the Switchboard panel or app sends that' }
     const problem = commandProblem(c)
     if (problem) return { status: 400, body: problem }
+    // The browser and phone panel's twins of hub-sent-result.
+    const asks = c as SentAsk
+    if (asks.type === 'hub-sent-list' || asks.type === 'hub-sent-text' || asks.type === 'hub-sent-clear') return answerSent(asks).then(json)
     try {
       const r = hub.runner(c as { type: string })
       return r instanceof Promise ? r.then(ranReply, err => ({ status: 500, body: (err as Error).message })) : ranReply(r)
@@ -641,6 +665,7 @@ export function handleHub(hub: HubService, method: string | undefined, url: stri
     if (!obj(b) || typeof b.question !== 'string' || !b.question.trim() || b.question.length > 4000 || typeof b.cwd !== 'string' || !b.cwd
       || !ai(b.from) || (b.with !== undefined && !ai(b.with)) || (b.rounds !== undefined && typeof b.rounds !== 'number')
       || (b.context !== undefined && (typeof b.context !== 'string' || b.context.length > 8000))) return { status: 400, body: 'question, cwd, from (claude or codex), optional with, rounds, context' }
+    if (typeof b.session === 'string' && isLocalChat(b.session)) return { status: 200, body: JSON.stringify({ turns: [], text: LOCAL_STAYS }), contentType: 'application/json' }
     const input = { question: b.question, cwd: b.cwd, from: b.from as Ai, with: b.with as Ai | undefined, rounds: b.rounds as number | undefined, context: b.context as string | undefined }
     return discuss(input, cli).then(r => ({ status: 200, body: JSON.stringify(r), contentType: 'application/json' }), err => ({ status: 500, body: (err as Error).message }))
   }

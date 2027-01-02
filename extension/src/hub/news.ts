@@ -4,11 +4,13 @@ import * as path from 'node:path'
 import { isRecord, readJsonOr, withLock, writeJsonAtomic } from '../fs-utils'
 import { redact } from './brain'
 import type { HubService } from './hub-service'
-import { plainText } from './progress'
-import type { ChatProgress, LimitPause, News } from './types'
+import { needKeys, offIds, sameRow } from './later'
+import { askText, plainText } from './progress'
+import type { ChatProgress, HubState, Later, LimitPause, News } from './types'
 
 const FILE = path.join(os.homedir(), '.claude', 'switchboard', 'news.json')
-const KEEP = 100, KEEP_MS = 14 * 24 * 3_600_000
+const LATER = path.join(path.dirname(FILE), 'later.json')
+const HOUR = 3_600_000, KEEP = 100, KEEP_MS = 14 * 24 * HOUR
 type Row = News & { cleared?: true }
 const kinds: News['kind'][] = ['done', 'ask', 'stuck', 'signin', 'loop', 'merge', 'research', 'day', 'pause']
 
@@ -48,13 +50,22 @@ function valid(r: unknown): r is Row {
     (r.login === undefined || (isRecord(r.login) && typeof r.login.app === 'string' && typeof r.login.id === 'string')) &&
     (r.told === undefined || ['page', 'desk', 'phone', 'list'].includes(r.told as string)) &&
     (r.read === undefined || typeof r.read === 'boolean') && (r.cleared === undefined || r.cleared === true) &&
+    (r.again === undefined || Number.isFinite(r.again)) &&
     (r.n === undefined || (Number.isSafeInteger(r.n) && Number(r.n) > 0)) &&
     (r.was === undefined || (Array.isArray(r.was) && r.was.every(w => isRecord(w) && typeof w.text === 'string' && Number.isFinite(w.at))))
 }
 
 function load(file: string): Row[] {
   const list = readJsonOr(file)
-  return Array.isArray(list) ? list.filter(valid).slice(0, KEEP) : []
+  return Array.isArray(list) ? list.filter(valid).slice(0, KEEP * 3) : []
+}
+
+/** Cleared rows have a KEEP of their own, and one he put off stays. */
+function capped(rows: Row[], file: string): Row[] {
+  if (rows.length <= KEEP) return rows
+  const off = new Set(readLater(path.join(path.dirname(file), 'later.json')).map(l => l.id))
+  let live = 0, gone = 0
+  return rows.filter(r => r.cleared ? ++gone <= KEEP : ++live <= KEEP || off.has(r.id))
 }
 
 function recent(rows: Row[], now: number): Row[] {
@@ -70,6 +81,10 @@ export function readNews(file = FILE, now = Date.now()): News[] {
     return recent(cache.rows, now).filter(r => !r.cleared)
   } catch { return [] }
 }
+
+/** What he cleared in the last 14 days. */
+export const readCleared = (file = FILE, now = Date.now()): News[] =>
+  recent(load(file), now).flatMap(({ cleared, ...r }) => cleared ? [r] : [])
 
 function change(file: string, edit: (rows: Row[]) => Row[]): void {
   withLock(file + '.lock', () => {
@@ -90,7 +105,7 @@ export function addNews(event: Omit<News, 'was' | 'n'>, file = FILE): { row: New
       row.was = [{ text: old.text, at: old.at }, ...(old.was ?? [])].slice(0, 5)
       row.n = (old.n ?? 1) + 1
     }
-    return [row, ...rows.filter(r => r.id !== row.id)].slice(0, KEEP)
+    return capped([row, ...rows.filter(r => r.id !== row.id)], file)
   })
   return again ? undefined : { row, ...(before ? { old: before } : {}) }
 }
@@ -99,12 +114,12 @@ export function toldNews(row: Pick<News, 'id' | 'at'>, told: News['told'], file 
   change(file, rows => rows.map(r => r.id === row.id && r.at === row.at ? { ...r, told } : r))
 }
 
-/** A usage pause, or its end. Every window runs the pause; dir (the switchboard folder) makes it one row. */
-export function pauseNews(p: LimitPause, resumed: boolean, dir: string, now = Date.now()): void {
+/** A usage pause, or its end ('ended': he cancelled it). Every window runs the pause; dir (the switchboard folder) makes it one row. */
+export function pauseNews(p: LimitPause, resumed: boolean | 'ended', dir: string, now = Date.now()): void {
   const ai = p.kind.startsWith('codex_') ? 'Codex' : 'Claude'
   const end = p.resumeAt === undefined ? undefined : new Date(p.resumeAt)
   const until = (at: number) => end ? ` until ${end.toLocaleString('en-US', { ...(end.toDateString() === new Date(at).toDateString() ? {} : { weekday: 'short' }), hour: 'numeric', minute: '2-digit' })}` : ''
-  const id = `pause:${ai}`, file = path.join(dir, 'news.json'), text = (at: number) => resumed ? 'The pause is over. Paused chats go on.' : `Close to the limit, so chats wait${until(at)}.`
+  const id = `pause:${ai}`, file = path.join(dir, 'news.json'), text = (at: number) => resumed === 'ended' ? 'You ended the pause. Chats go on, and the ones it stopped wait for you.' : resumed ? 'The pause is over. Paused chats go on.' : `Close to the limit, so chats wait${until(at)}.`
   // Another window can be minutes behind, on the other side of midnight too.
   const last = load(file).find(r => r.id === id)
   if (last && last.text === text(last.at) && now - last.at < 3_600_000) return
@@ -117,6 +132,64 @@ export function markNews(ids: string[], upTo: number, unread = false, file = FIL
 
 export function clearNews(ids: string[], upTo: number, back = false, file = FILE): void {
   change(file, rows => rows.map(r => r.at <= upTo && ids.includes(r.id) ? { ...r, cleared: back ? undefined : true } : r))
+}
+
+const validLater = (l: unknown): l is Later => isRecord(l) && typeof l.id === 'string' && Number.isFinite(l.until) && Number.isFinite(l.at) && Array.isArray(l.of) && l.of.every(k => typeof k === 'string')
+
+/** What he put off. One whose time came while the Mac slept stays until a window tells it. */
+export function readLater(file = LATER, now = Date.now()): Later[] {
+  const list = readJsonOr(file)
+  return Array.isArray(list) ? list.filter(validLater).filter(l => now - l.until < KEEP_MS) : []
+}
+/** Both files read fresh: another window may have just written one. */
+const fresh = (hub: HubState, dir: string, now: number): HubState => ({ ...hub, news: readNews(path.join(dir, 'news.json'), now), later: readLater(path.join(dir, 'later.json'), now) })
+
+/** Puts a Needs you row off until then, or brings it back with no time. Says why it cannot. */
+export function putOff(hub: HubState, id: string, until?: number, file = LATER, now = Date.now()): string | undefined {
+  if (until !== undefined && !(until > now && until <= now + 48 * HOUR)) return 'pick a time in the next two days'
+  const of = until === undefined ? [] : needKeys(fresh(hub, path.dirname(file), now)).get(id)
+  if (!of) return 'that is already settled'
+  withLock(file + '.lock', () => {
+    const rest = readLater(file, now).filter(l => l.id !== id)
+    writeJsonAtomic(file, until === undefined ? rest : [...rest, { id, until, at: now, of }])
+  })
+}
+
+type Window = Pick<HubService, 'get' | 'owns'>
+// After a reload no window owns a chat that only waits, so another one takes its turn.
+const AGAIN_MS = 10 * 60_000, DAY_MS = 864e5, OTHERS_MS = 60_000
+const turn = (hub: Window, id: string) => !id.startsWith('chat:') || hub.owns(id.slice(5)) ? 0 : OTHERS_MS
+
+/** The put off rows whose time is here and that still wait. Taken out of the file, so one window tells each. */
+export function dueLater(hub: Window, file = LATER, now = Date.now()): string[] {
+  const due = (l: Later) => now - l.until >= turn(hub, l.id), h = hub.get()
+  // A window that just opened knows no chat yet, and would take a row out as settled.
+  if (!h.chats.length && !h.progress.length || !readLater(file, now).some(due)) return []
+  let back: Later[] = []
+  withLock(file + '.lock', () => {
+    const rows = readLater(file, now)
+    back = rows.filter(due)
+    if (back.length) writeJsonAtomic(file, rows.filter(l => !due(l)))
+  })
+  const s = fresh(hub.get(), path.dirname(file), now), keys = needKeys(s)
+  return back.filter(l => sameRow(s, l, keys)).map(l => l.id)
+}
+
+/** Questions that waited ten minutes, marked as told again, so one window tells each once. */
+export function dueAgain(hub: Window, file = FILE, now = Date.now()): News[] {
+  const s = fresh(hub.get(), path.dirname(file), now), off = offIds(s, now)
+  const due = (r: News): boolean => {
+    const p = r.kind === 'ask' && !r.again && !off.has(r.id) ? s.progress.find(x => x.sessionId === r.chat) : undefined
+    return p?.state === 'needs-you' && !p.limited && now - r.at >= AGAIN_MS + turn(hub, r.id) && now - r.at < DAY_MS &&
+      [p.question ?? 'Needs you', ...(p.asks ?? []).map(askText)].some(q => newsText(q, r.title) === r.text)
+  }
+  if (!s.news?.some(due)) return []
+  let out: Row[] = []
+  change(file, rows => {
+    out = rows.filter(r => !r.cleared && due(r)).map(r => ({ ...r, at: now, again: r.at, read: undefined, told: undefined }))
+    return [...out, ...rows.filter(r => !out.some(o => o.id === r.id))]
+  })
+  return out
 }
 
 /** Turns a chat's question or finish read once the chat moves on. A panel answer can do that before the next hook. */

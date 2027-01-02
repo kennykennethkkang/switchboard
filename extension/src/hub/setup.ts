@@ -33,8 +33,10 @@ export function appInstall(id: string, platform: NodeJS.Platform) {
   if (platform === 'win32' && app.winget) return ['winget', 'install', '--id', app.winget, '--exact', '--source', 'winget', '--no-upgrade']
 }
 
+/** Not in the temp folder: the runner runs what a plan says, and on Linux anyone can write there. */
+export function setupPlan(name: string) { return path.join(os.homedir(), '.claude', 'switchboard', 'setup', `${name}.json`) }
 /** Bring over's own plan, so a plain Set up run does not end it. */
-export const BRING_PLAN = path.join(os.tmpdir(), 'switchboard-bring.json')
+export const BRING_PLAN = setupPlan('bring')
 /** Whether the Bring over started at since is still at it: the runner leaves its pid beside the plan. The terminal gets a minute to start it. */
 export function setupRuns(since: number, plan = BRING_PLAN, now = Date.now()): boolean {
   let pid: string | undefined

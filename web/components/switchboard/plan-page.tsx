@@ -1,8 +1,7 @@
 'use client'
 import { createContext, useEffect, useState, type ReactNode } from 'react'
 import type { HubState } from '@/lib/hub-types'
-import { rowsOf, splitA } from '@/lib/todo-layout'
-import { holdsItem, recentDone, shownProjects } from '@/lib/todo-view'
+import { planRows } from '@/lib/todo-layout'
 import { baseName } from '@/lib/path'
 import { planAddAction, planTabOf, type PlanTab } from '@/lib/plan-view'
 import { PageStats, Seg } from './page-kit'
@@ -11,6 +10,8 @@ import './plan-page.css'
 
 /** True in the narrow layout: every to-do section shows open, whatever was folded before. */
 export const ForceOpen = createContext(false)
+/** The open tab in the narrow layout. */
+export const TabCtx = createContext<PlanTab | undefined>(undefined)
 export const PLAN_TAB_KEY = 'switchboard.plan.tab'
 
 /** Narrow screens get the tabs layout; the hook follows a resize. */
@@ -31,12 +32,9 @@ export function PlanPage({ hub, folder, todo, today, jev }: { hub: HubState; fol
   useEffect(() => {
     if (tabReady) try { localStorage.setItem(PLAN_TAB_KEY, tab) } catch { /* storage blocked: tab lasts until reload */ }
   }, [tab, tabReady])
-  const now = Date.now(), todos = hub.todos ?? {}
-  const live = (id?: string) => holdsItem(hub, id)
-  // Snoozes live in the panel, so a snoozed suggestion still counts here.
-  const per = shownProjects(todos, folder, now).map(f => { const d = rowsOf(todos[f] ?? { todo: [] }, live, now, () => false); return { f, a: splitA(d), done: recentDone(todos[f], now).length } })
+  const per = planRows(hub, folder, Date.now())
   const sum = (k: 'decide' | 'running' | 'queue' | 'waiting' | 'stopped') => per.reduce((n, p) => n + p.a[k].length, 0)
-  const n = { decide: sum('decide'), running: sum('running'), queue: sum('queue') + sum('waiting'), stopped: sum('stopped'), done: per.reduce((x, p) => x + p.done, 0) }
+  const n = { decide: sum('decide'), running: sum('running'), queue: sum('queue') + sum('waiting') + sum('stopped'), done: per.reduce((x, p) => x + p.done, 0) }
 
   // The per-project Done folds open on the Done tab.
   useEffect(() => { if (b && tab === 'done') document.querySelectorAll<HTMLDetailsElement>('.pl-b details[data-sec="done"]').forEach(d => { d.open = true }) }, [b, tab, n.done])
@@ -61,7 +59,7 @@ export function PlanPage({ hub, folder, todo, today, jev }: { hub: HubState; fol
   const cur: PlanTab = tab === 'running' || tab === 'stopped' ? 'queue' : tab
   const stats = <PageStats label="Plan numbers" items={[
     { label: 'Needs you', value: n.decide, tone: n.decide ? 'yellow' : undefined, onClick: () => go('decide') },
-    { label: 'Queued or waiting', value: n.queue, onClick: () => b || sum('queue') ? go('queue') : reveal('waiting') },
+    { label: 'Queued or waiting', value: n.queue, onClick: () => b || sum('queue') ? go('queue') : reveal(sum('waiting') ? 'waiting' : 'stopped') },
     { label: 'Running from to-do', value: n.running, tone: n.running ? 'blue' : undefined, onClick: () => go('running') },
     { label: 'Done this week', value: n.done, tone: n.done ? 'green' : undefined, onClick: () => go('done') },
   ]} />
@@ -88,7 +86,7 @@ export function PlanPage({ hub, folder, todo, today, jev }: { hub: HubState; fol
     </div>
     <style>{css}</style>
     {tn[cur] === 0 && <p className="pl-empty">{cur === 'queue' ? 'Nothing in the queue.' : cur === 'done' ? 'Nothing done this week.' : 'Nothing needs you.'}</p>}
-    {todo && <div id="hub-todo" className="pl-todo"><ForceOpen.Provider value>{todo}</ForceOpen.Provider></div>}
+    {todo && <div id="hub-todo" className="pl-todo"><ForceOpen.Provider value><TabCtx.Provider value={cur}>{todo}</TabCtx.Provider></ForceOpen.Provider></div>}
     <div className="pl-pair">{rail}</div>
   </div>
 }

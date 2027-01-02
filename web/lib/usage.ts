@@ -22,11 +22,13 @@ export function inRange(report: UsageReport, range: Range, ai: Ai = 'all', now =
   const end = localDay(now), count = range === 'today' ? 1 : range === '7d' ? 7 : 30, from = daysBack(end, count - 1)
   return report.rows.filter(r => r.day >= from && r.day <= end && (ai === 'all' || r.ai === ai))
 }
-export type UsageTotals = UsageTokens & { calls: number; searches: number; costUsd: number; savedUsd: number; tokens: number; split: UsageRow['split'] }
+export type UsageTotals = UsageTokens & { calls: number; searches: number; costUsd: number; savedUsd: number; tokens: number; split: UsageRow['split']; unpriced?: true }
 export function totals(rows: UsageRow[]): UsageTotals {
   const sum = rows.reduce((a, r) => { a.input += r.input; a.output += r.output; a.cacheRead += r.cacheRead; a.cacheWrite += r.cacheWrite; a.thinking += r.thinking; a.calls += r.calls; a.searches += r.searches; a.costUsd += r.costUsd; a.savedUsd += r.savedUsd; a.split.input += r.split.input; a.split.output += r.split.output; a.split.cacheRead += r.split.cacheRead; a.split.cacheWrite += r.split.cacheWrite; a.split.search += r.split.search; return a }, { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, thinking: 0, calls: 0, searches: 0, costUsd: 0, savedUsd: 0, split: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, search: 0 } })
-  return { ...sum, tokens: sum.input + sum.output + sum.cacheRead + sum.cacheWrite }
+  return { ...sum, tokens: sum.input + sum.output + sum.cacheRead + sum.cacheWrite, ...(rows.some(r => r.unpriced) ? { unpriced: true } : {}) }
 }
+/** An amount from u in dollars. Empty when none of its models has a list price, since $0.00 would read as free. */
+export const priceText = (u: Pick<UsageTotals, 'costUsd' | 'unpriced'>, amount = u.costUsd) => (u.unpriced && !u.costUsd ? '' : usd(amount))
 export function priorTotals(report: UsageReport, range: Range, ai: Ai = 'all', now = report.at): UsageTotals | undefined {
   const count = range === 'today' ? 1 : range === '7d' ? 7 : 30, currentStart = daysBack(localDay(now), count - 1), start = daysBack(currentStart, count)
   if (start < report.from) return undefined
@@ -40,6 +42,14 @@ export function usageChange(now: number, was: number | undefined, when: string) 
   const d = ratio - 1
   return Math.abs(d) < 0.01 ? `same as ${when}` : `${d > 0 ? 'up' : 'down'} ${Math.round(Math.abs(d) * 100)}% on ${when}`
 }
+/** usageChange for two totals; nothing when a model with no list price is in either, since its share is missing from the figure. */
+export const costChange = (now: UsageTotals, was: UsageTotals | undefined, when: string) => (now.unpriced || was?.unpriced ? undefined : usageChange(now.costUsd, was?.costUsd, when))
+/** What the work of both is worth, in a sentence; nothing when neither has a figure. */
+export function worthText(claude: UsageTotals, codex: UsageTotals, when: string): string | undefined {
+  if (claude.costUsd + codex.costUsd <= 0) return undefined
+  const [a, b] = [claude, codex].map(u => priceText(u))
+  return a && b ? `Claude's work is worth ${a} ${when}, Codex's ${b}.` : a ? `Claude's work is worth ${a} ${when}. Codex's has no list price.` : `Codex's work is worth ${b} ${when}. Claude's has no list price.`
+}
 export function byDay(report: UsageReport, range: Range, ai: Ai = 'all', now = report.at) {
   const count = range === 'today' ? 1 : range === '7d' ? 7 : 30, end = localDay(now), start = daysBack(end, count - 1), rows = inRange(report, range, ai, now)
   return Array.from({ length: count }, (_, i) => {
@@ -51,7 +61,7 @@ export function groupBy(rows: UsageRow[], key: 'model' | 'project' | 'role' | 'a
   const all = totals(rows)
   const map = new Map<string, UsageRow[]>()
   for (const row of rows) map.set(row[key], [...(map.get(row[key]) ?? []), row])
-  return [...map].map(([name, group]) => ({ key: name, name, ...totals(group), share: all.costUsd ? totals(group).costUsd / all.costUsd : 0, ...(group.some(r => r.unpriced) ? { unpriced: true as const } : {}) })).sort((a, b) => b.costUsd - a.costUsd)
+  return [...map].map(([name, group]) => ({ key: name, name, ...totals(group), share: all.costUsd ? totals(group).costUsd / all.costUsd : 0 })).sort((a, b) => b.costUsd - a.costUsd)
 }
 export function topChats(report: UsageReport, range: Range, ai: Ai = 'all', now = report.at) {
   const rangeRows = inRange(report, range, ai, now), days = new Set(rangeRows.map(r => r.day))

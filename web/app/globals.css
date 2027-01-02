@@ -125,84 +125,6 @@
   }
 }
 
-/* Glass card effect */
-.glass-card {
-  background: rgba(10, 15, 30, 0.7);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(100, 200, 255, 0.15);
-  border-radius: 8px;
-  padding: 12px;
-  box-shadow:
-    0 0 20px rgba(0, 0, 0, 0.3),
-    inset 0 1px 0 rgba(100, 200, 255, 0.08);
-}
-
-.glass-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(100, 200, 255, 0.15),
-    transparent
-  );
-  border-radius: 8px 8px 0 0;
-  pointer-events: none;
-}
-
-/* Glass card inputs */
-.glass-card input,
-.glass-card textarea,
-.glass-card select {
-  background: rgba(100, 200, 255, 0.05) !important;
-  border: 1px solid rgba(100, 200, 255, 0.15) !important;
-  color: #aaeeff !important;
-  font-family: monospace;
-}
-
-.glass-card input::placeholder,
-.glass-card textarea::placeholder {
-  color: rgba(102, 204, 255, 0.3);
-}
-
-.glass-card input:focus,
-.glass-card textarea:focus {
-  border-color: rgba(102, 204, 255, 0.3) !important;
-  outline: none;
-  box-shadow: 0 0 8px rgba(102, 204, 255, 0.1);
-}
-
-/* Custom scrollbar for glass cards */
-.glass-card ::-webkit-scrollbar {
-  width: 4px;
-}
-
-.glass-card ::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.glass-card ::-webkit-scrollbar-thumb {
-  background: rgba(100, 200, 255, 0.15);
-  border-radius: 2px;
-}
-
-.glass-card ::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 200, 255, 0.25);
-}
-
-/* Hide scrollbar but keep scroll functionality */
-.scrollbar-hide {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-.scrollbar-hide::-webkit-scrollbar {
-  display: none;
-}
 /* Switchboard's colors: the Raycast dark set (docs/design/raycast-DESIGN.md), and a light set
    when VS Code's theme is light or, outside VS Code, when the system is. Every color the
    orbit canvas reads is a 6-digit hex, so it can mix its own alphas. */
@@ -469,7 +391,7 @@ button.hub-done:active > span { transform: scale(0.9); }
 .hub-scrim { position: fixed; inset: 0; z-index: 50; background: color-mix(in srgb, var(--hub-canvas) 55%, transparent); display: grid; justify-items: center; align-items: start; padding: 12vh 16px 16px; }
 .hub-palette { width: min(480px, 100%); background: var(--hub-card); border: 1px solid var(--hub-hair-strong); border-radius: 10px; box-shadow: var(--hub-shadow-pop); overflow: hidden; }
 .hub-palette > input { width: 100%; box-sizing: border-box; padding: 12px 14px; border: 0; border-bottom: 1px solid var(--hub-hair); background: transparent; color: var(--hub-ink); font: 400 14px/1.4 var(--hub-mono); }
-.hub-palette > input:focus-visible { outline: none; }
+.hub-palette > input:focus-visible { outline: 2px solid var(--ion); outline-offset: -2px; }
 .hub-palette > ul { list-style: none; margin: 0; padding: 4px 0; max-height: 50vh; overflow-y: auto; }
 .hub-palette li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 14px; cursor: pointer; color: var(--hub-body); }
 @media (pointer: coarse) { .hub-palette li { min-height: 44px; box-sizing: border-box; } }
@@ -772,19 +694,6 @@ button.hub-done:active > span { transform: scale(0.9); }
 @media (prefers-reduced-motion: reduce) { .mem button { transition: none; } }
 /* Memory: the flat map by default, the calm 3D canvas at ?mem=3d. Both follow the hub theme. */
 .mem[data-opt] .mem-filters button[aria-pressed='false'] > i { box-shadow: inset 0 0 0 1.5px var(--hub-ash); }
-.mem-atlas { position: absolute; inset: 0; touch-action: none; cursor: grab; background: var(--hub-canvas); -webkit-user-select: none; user-select: none; }
-.mem-atlas[data-drag] { cursor: grabbing; }
-.mem-atlas svg { display: block; overflow: hidden; }
-.mem-atlas :is(.mem-atlas-world, .mem-atlas-text) { transform-origin: 0 0; }
-.mem-cluster circle { fill: var(--hub-surface); stroke: var(--hub-hair); stroke-width: 1px; vector-effect: non-scaling-stroke; }
-.mem-cluster[data-on] circle { stroke: var(--hub-hair-strong); }
-.mem-cluster, .mem-dot, .mem-name, .mem-atlas path { transition: opacity 160ms ease; }
-.mem-dot, .mem-cluster, .mem-cluster-name { cursor: pointer; }
-.mem-cluster-name { font: 500 13px/1 var(--hub-sans); letter-spacing: 0.2px; fill: var(--hub-ink); }
-.mem-cluster-name tspan { font-weight: 400; fill: var(--hub-mute); font-variant-numeric: tabular-nums; }
-/* A canvas-colored halo under each name keeps it legible over lines. */
-.mem-name { font-family: var(--hub-sans); font-weight: 400; fill: var(--hub-body); paint-order: stroke; stroke: var(--hub-canvas); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
-.mem-name[data-on] { font-weight: 500; fill: var(--hub-ink); }
 .mem-zoom { position: absolute; right: 16px; bottom: 16px; z-index: 2; display: grid; gap: 1px; padding: 3px; border-radius: 10px; border: 1px solid var(--hub-hair); background: var(--hub-surface); box-shadow: var(--hub-shadow-pop); }
 .mem-zoom .hub-btn.icon { border: 0; background: none; color: var(--hub-mute); }
 @media (hover: hover) and (pointer: fine) { .mem-zoom .hub-btn.icon:hover { background: var(--hub-elev); color: var(--hub-ink); } }
@@ -807,7 +716,7 @@ button.hub-done:active > span { transform: scale(0.9); }
   .mem[data-picked] .mem-zoom { display: none; }
 }
 @media (pointer: coarse) { .mem-issues button { min-height: 44px; } }
-@media (prefers-reduced-motion: reduce) { .mem-cluster, .mem-dot, .mem-name, .mem-atlas path, .mem-issues button { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .mem-issues button { transition: none; } }
 
 /* Busy: a 2px bar up top while a command is out, and a pulse on the button that sent it. */
 .hub-busy-bar {
@@ -945,7 +854,7 @@ button.hub-done:active > span { transform: scale(0.9); }
   .hub-top .hub-btn:not(.primary) { padding: 0; width: 44px; justify-content: center; display: inline-flex; align-items: center; }
   .hub-top .hub-limits { order: 9; width: 100%; margin-left: 0; }
   /* New chat as a thumb pill 12px above the 48px usage strip */
-  .hub-top .hub-new { position: fixed; right: 16px; bottom: calc(var(--nav-h, 52px) + 60px + var(--notes-h, 0px) + env(safe-area-inset-bottom)); z-index: 7; min-height: 48px; padding-inline: 18px; border-radius: 99px; box-shadow: var(--hub-shadow-pop); }
+  .hub-top .hub-new { position: fixed; right: 16px; bottom: calc(var(--nav-h, 52px) + 60px + env(safe-area-inset-bottom)); z-index: 7; min-height: 48px; padding-inline: 18px; border-radius: 99px; box-shadow: var(--hub-shadow-pop); }
   .hub-stuck { padding: 8px 12px; }
   .hub-stuck-acts, .hub-stuck .hub-approve { flex-basis: 100%; }
   .hub-stuck .hub-approve > span:last-child { margin-left: 0 !important; }

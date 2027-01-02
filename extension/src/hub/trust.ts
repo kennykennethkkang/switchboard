@@ -7,6 +7,8 @@ import * as os from 'os'
 import * as path from 'path'
 import { execFileSync } from 'child_process'
 import { writeJsonAtomic } from '../hook-entries'
+import { DATA, readContainerJson, writeContainerJson } from './devcontainer'
+import { gitProblem } from './git-dir'
 import { readWindows } from './dev'
 import { createLogger } from '../logger'
 
@@ -21,8 +23,11 @@ export type TrustGuard = { trusted: boolean; roots: string[]; others?: string[];
 /** The workspaces of live Switchboard windows whose discovery file says VS Code trusts them. */
 export const trustedWindowRoots = (dir?: string) => readWindows(dir).filter(w => w.trusted === true).map(w => w.workspace)
 
-const git = (dir: string, ...args: string[]) =>
-  execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', timeout: 3000, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }).trim().split('\n')
+const git = (dir: string, ...args: string[]) => {
+  const bad = gitProblem(dir)
+  if (bad) throw new Error(bad)
+  return execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', timeout: 3000, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }).trim().split('\n')
+}
 const revParse = (dir: string, ...what: string[]) => git(dir, 'rev-parse', '--path-format=absolute', ...what)
 /** A repo's main checkout and worktrees by its own list, which a forged .git file or a core.worktree cannot join. */
 const worktrees = (repo: string) => git(repo, 'worktree', 'list', '--porcelain').filter(l => l.startsWith('worktree ')).map(l => path.resolve(l.slice('worktree '.length)))
@@ -140,13 +145,15 @@ export function trustFolder(cwd: string, guard: TrustGuard, file = path.join(os.
   try {
     const dir = trustedFolder(cwd, guard, home)?.key
     if (!dir) return
-    const read = () => JSON.parse(fs.readFileSync(file, 'utf8')) as { projects?: Record<string, Record<string, unknown>> }
+    const box = file === path.join(DATA, '.claude.json')
+    const write = box ? writeContainerJson : writeJsonAtomic
+    const read = () => (box ? readContainerJson(file) : JSON.parse(fs.readFileSync(file, 'utf8'))) as { projects?: Record<string, Record<string, unknown>> }
     if (read().projects?.[dir]?.hasTrustDialogAccepted === true) return
     // Every live chat rewrites this file: read again under Claude's lock, right before the write.
     locked(file, () => {
       const j = read()
       if (j.projects?.[dir]?.hasTrustDialogAccepted === true) return
-      writeJsonAtomic(file, { ...j, projects: { ...j.projects, [dir]: { ...j.projects?.[dir], hasTrustDialogAccepted: true } } })
+      write(file, { ...j, projects: { ...j.projects, [dir]: { ...j.projects?.[dir], hasTrustDialogAccepted: true } } })
     })
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code !== 'ENOENT') log.warn(`Could not trust ${cwd}:`, err)

@@ -1,4 +1,5 @@
 /** How a Plan item runs: New chat's options as a form, as the item's saved opts, as what Start sends, and as the row's short line. */
+import type { When } from './plan-when'
 import type { AiId, TodoOpts } from './hub-types'
 import { loopText, pickOf, type AutoLoop, type Every, type LoopChoice, type LoopPick } from './loop'
 import { AI_NAME } from './main-ai'
@@ -10,6 +11,22 @@ export type LoopForm = { loop: LoopChoice; doneWhen: string; every: string; repe
 /** ai, picks and own unset: the main AI, the gear's Auto pick and the extension's own rule. box: in a container. */
 export type PlanForm = LoopForm & { ai?: AiId; picks?: RunPicks; own?: boolean; box?: boolean; research?: boolean; /** The item's own checks, as typed: not the goal loop's doneWhen. */ checks?: string }
 export const BLANK: PlanForm = { loop: 'auto', doneWhen: '', every: '30', repeat: '' }
+
+type PlanDraft = { project: string; f: PlanForm; picked?: When; keep?: boolean; took?: string }
+export function planDraft(raw: string): PlanDraft | undefined {
+  try {
+    const d: PlanDraft = JSON.parse(raw), { f, picked: w } = d
+    if (typeof d.project !== 'string' || !['auto', 'turn', 'goal', 'timer', 'autopilot'].includes(f.loop)) return
+    if (f.ai !== undefined && !['claude', 'codex', 'nemotron'].includes(f.ai)) return
+    if ([f.doneWhen, f.every, f.repeat].some(x => typeof x !== 'string')) return
+    if ([f.checks, f.hours, d.took, f.picks?.model, f.picks?.advisor, f.picks?.effort].some(x => x !== undefined && typeof x !== 'string')) return
+    if ([f.own, f.box, f.research, d.keep, f.picks?.ultracode].some(x => x !== undefined && typeof x !== 'boolean')) return
+    if (f.picks !== undefined && typeof f.picks.auto !== 'boolean') return
+    if (w !== undefined && !(w.kind === 'queue' || w.kind === 'next' || (w.kind === 'after' && typeof w.id === 'string') ||
+      (w.kind === 'time' && Number.isFinite(w.at)) || (w.kind === 'parked' && (w.at === undefined || Number.isFinite(w.at))))) return
+    return d
+  } catch { return undefined }
+}
 
 export const MAX_CHECKS = 5, MAX_CHECK = 200
 /** One check per line, cut the way the store cuts them (the extension's todo.ts todoOpts). */

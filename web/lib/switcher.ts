@@ -8,9 +8,9 @@ import { archiveChains, projectName, splitVersion } from './archive'
 import { almostDone } from './look'
 import { CODER_PAGES, type Page } from './route'
 import { GUIDE } from './guide'
-import { BLOCKS, SETTING_NAMES, SIMPLE_ROWS, keywordHit } from './gear-rows'
+import { BLOCKS, SENT_NAMES, SETTING_NAMES, SIMPLE_ROWS, keywordHit } from './gear-rows'
 
-export type Command = { id: string; label: string; group: 'Go to' | 'Do' | 'Settings' | 'How to'; hint?: string; keywords?: string }
+export type Command = { id: string; label: string; group: 'Go to' | 'Do' | 'Settings' | 'Privacy' | 'How to'; hint?: string; keywords?: string }
 
 export type SwitchItem =
   | { kind: 'live'; id: string; name: string; version: number; state: ChatState; almost?: boolean; chip?: string; /** Working, but something in it looks stuck (chatShown). */ stuck?: true }
@@ -41,7 +41,7 @@ export function switcherItems(cards: Cards, archive: ArchivedChat[], commands: C
   ))
   const history: SwitchItem[] = archiveChains(archive).flatMap(c => c.versions.map(v => ({ kind: 'history' as const, id: v.sessionId, chain: `${c.latest.cwd}\n${c.origin}`, name: c.origin, version: v.version, sub: `${projectName(c.latest)} · ${new Date(v.archivedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` })))
   const cmd = (g: Command['group']): SwitchItem[] => commands.filter(c => c.group === g).map(c => ({ kind: 'command', ...c }))
-  return [...cmd('Go to'), ...live, ...cmd('Do'), ...history, ...cmd('Settings'), ...cmd('How to')]
+  return [...cmd('Go to'), ...live, ...cmd('Do'), ...history, ...cmd('Settings'), ...cmd('Privacy'), ...cmd('How to')]
 }
 
 const words = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
@@ -51,6 +51,7 @@ export function helpCommands(coder: boolean): Command[] {
   return [
     ...SETTING_NAMES.map((label): Command => ({ id: `set:${label}`, label, group: 'Settings', hint: hint(!SIMPLE_ROWS.includes(label)), keywords: words(label) })),
     ...BLOCKS.map((b): Command => ({ id: `set:${b.label}`, label: b.label, group: 'Settings', hint: hint(b.coder), keywords: words(`${b.label} ${b.words}`) })),
+    ...SENT_NAMES.map((k): Command => ({ id: `sent:${k.kind}`, label: k.label, group: 'Privacy', keywords: words(k.words) })),
     ...GUIDE.map((s): Command => ({ id: `how:${hint(s.coder) ? 'coder-view:' : ''}${s.id}`, label: s.title, group: 'How to', hint: hint(s.coder), keywords: words(`${s.title} ${s.text}`) })),
   ]
 }
@@ -98,7 +99,7 @@ export function rankItems(items: SwitchItem[], q: string): { item: SwitchItem; h
     const tight = hits[hits.length - 1] - hits[0] === hits.length - 1
     return (tight ? (hits[0] === 0 ? 0 : 1) : 2) * 1000 + hits[0]
   }
-  const left: Partial<Record<Command['group'], number>> = { Settings: HELP_MAX, 'How to': HELP_MAX }
+  const left: Partial<Record<Command['group'], number>> = { Settings: HELP_MAX, Privacy: HELP_MAX, 'How to': HELP_MAX }
   const helpOf = (item: SwitchItem) => item.kind === 'command' && left[item.group] !== undefined ? item.group : null
   const rank = (item: SwitchItem): { hits: number[]; s: number } | null => {
     const hits = matchName(item.kind === 'command' ? item.label : item.name, q)

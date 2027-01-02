@@ -12,7 +12,8 @@ import type { AgentEvent, SessionInfo, ConnectionStatus } from './bridge-types'
 import { LOOP_MODES, type LoopPick, type SmartLoop } from './loop'
 import type { Tidied } from '../../extension/src/hub/tidy'
 import type { IdeaOp } from '../../extension/src/hub/ideas'
-import type { AiId, ApiKeyName, ChatProfile, Choice, GitOp, HubState, SettingKey, SmartMode, SmartTunedKind, SwitchboardKey, TestProfile, TodoOpts, TodoStart } from './hub-types'
+import type { SentAnswer, SentAsk, SentKind, SentPage, SentText } from '../../extension/src/hub/sent-kinds'
+import type { AiId, ApiKeyName, ChatProfile, Choice, GitOp, HubState, News, SettingKey, SmartMode, SmartTunedKind, SwitchboardKey, TestProfile, TodoOpts, TodoStart } from './hub-types'
 import { applyDelta } from './hub-share'
 import { sendSlices } from './attach'
 import type { MemoryGraph } from './memory-graph'
@@ -86,6 +87,8 @@ export type HubCommand =
   /** upTo: the newest at the page showed, so one that came in since stays as it is. unread, back: the way back. */
   | { type: 'hub-news-read'; ids: string[]; upTo: number; unread?: true }
   | { type: 'hub-news-clear'; ids: string[]; upTo: number; back?: true }
+  /** Puts a Needs you row off until then; with no time it comes back now. */
+  | { type: 'hub-news-later'; id: string; until?: number }
   | { type: 'hub-loop-review'; id: string; /** The item's place in the end's items. */ n: number; review: 'good' | 'change' }
   | { type: 'hub-stage'; path: string; run: string; n: number; status: 'done' | 'redo' }
   | { type: 'hub-escalation-reset'; project: string; role: string; files: string[] }
@@ -103,6 +106,12 @@ export type HubCommand =
   | ({ type: 'hub-idea' } & IdeaOp)
   /** Finds ideas that are built, doubled or out of date: HubState.ideaOffers. */
   | { type: 'hub-ideas-check' }
+  /** What leaves this computer: the list, one text, or an empty list; answered by hub-sent-result with the same reqId. before: the last id shown. */
+  | { type: 'hub-sent-list'; reqId: string; kind?: SentKind; before?: string }
+  | { type: 'hub-sent-text'; reqId: string; id: string }
+  | { type: 'hub-sent-clear'; reqId: string }
+  /** One kind of text on or off; only the kinds marked own in sent-kinds.ts. */
+  | { type: 'hub-sent-switch'; kind: SentKind; on: boolean }
   /** Tidy a message box's text for Claude; answered by hub-tidy-result with the same reqId. */
   | { type: 'hub-tidy'; reqId: string; text: string }
   /** Teach Tidy what a word means; an empty meaning means never ask about it again. */
@@ -205,6 +214,8 @@ export type HubCommand =
   | { type: 'hub-draft-commit'; sessionId: string }
   | { type: 'hub-todo-add'; path: string; /** As typed, line breaks and all. */ text: string; opts?: TodoOpts; when?: TodoStart; /** Goes on top of the queue. */ next?: true; /** From a chat on a local model. */ local?: true }
   | { type: 'hub-todo-edit'; path: string; id: string; text: string; /** null clears them; left out keeps them. */ opts?: TodoOpts | null }
+  /** One question of an item: an option, his own words, or null for the chat decides. */
+  | { type: 'hub-todo-answer'; path: string; id: string; q: string; a: string | null }
   | { type: 'hub-todo-remove'; path: string; id: string }
   /** Puts back an item a chat ticked off. */
   | { type: 'hub-todo-restore'; path: string; id: string }
@@ -215,6 +226,7 @@ export type HubCommand =
   /** Items and their open prerequisites, in a new chat or sent to a running one (to). */
   | { type: 'hub-todo-run'; path: string; ids: string[]; to?: string; /** Any pick here replaces the item's own opts whole; none: the item's own, else Claude. */ ai?: AiId; worktree?: boolean; container?: boolean; loop?: LoopPick; /** The run's own picks (picker.ts fills what is unset while auto is not false): Claude model alias, effort level, ultracode (at xhigh it is --effort ultracode), no auto pick, start in the research folder with the research note. */ model?: string; effort?: 'low' | 'medium' | 'high' | 'xhigh' | 'max'; ultracode?: boolean; /** Claude only: --advisor, a model Claude consults mid-task. */ advisor?: string; auto?: boolean; research?: boolean }
   | { type: 'hub-todo-sync'; path: string; on: boolean }
+  | { type: 'hub-todo-only'; path: string; on: boolean }
   | { type: 'hub-todo-replace'; path: string; remote: string }
   /** The project's autopilot: on runs the next item by itself, paused holds new starts. */
   | { type: 'hub-todo-pilot'; path: string; on?: boolean; paused?: boolean; max?: number; smart?: boolean }
@@ -247,7 +259,7 @@ export type HubCommand =
 const COMMAND_WAIT: Partial<Record<HubCommand['type'], number>> = {
   'hub-git': 8000, 'hub-sweep': 8000, 'hub-sweep-fix': 8000, 'hub-sweep-approve': 8000, 'hub-jarvis': 8000,
   'hub-voice': 8000, 'hub-harden': 8000, 'hub-key-test': 8000, 'hub-aws-check': 8000, 'hub-setup': 8000,
-  'hub-rules-sync': 8000, 'hub-todo-sync': 8000, 'hub-search': 8000, 'hub-changes': 8000, 'hub-kit-export': 8000, 'hub-sync-sign-in': 8000, 'hub-sync-now': 8000, 'hub-sync-off': 8000, 'hub-sync-bring': 8000, 'hub-models-get': 8000, 'hub-keys-send': 8000, 'hub-keys-take': 8000, 'hub-keys-cancel': 8000, 'hub-update-check': 8000,
+  'hub-rules-sync': 8000, 'hub-todo-sync': 8000, 'hub-todo-only': 8000, 'hub-search': 8000, 'hub-changes': 8000, 'hub-kit-export': 8000, 'hub-sync-sign-in': 8000, 'hub-sync-now': 8000, 'hub-sync-off': 8000, 'hub-sync-bring': 8000, 'hub-models-get': 8000, 'hub-keys-send': 8000, 'hub-keys-take': 8000, 'hub-keys-cancel': 8000, 'hub-update-check': 8000,
 }
 export const commandWait = (command: HubCommand) => COMMAND_WAIT[command.type] ?? 1200
 
@@ -281,6 +293,7 @@ class VSCodeBridge {
   private uploads = new Map<string, (m: UploadAck) => void>()
   private researchReads = new Map<string, (m: { body?: string; problem?: string }) => void>()
   private graphs = new Map<string, (m: { graph?: MemoryGraph; problem?: string }) => void>()
+  private clearedLists = new Map<string, (m: { cleared: News[] }) => void>()
   private runLists = new Map<string, (m: { runs?: RunDetail[]; problem?: string }) => void>()
   private usageReports = new Map<string, (m: { usage?: UsageReport; problem?: string }) => void>()
   private flowMaps = new Map<string, (m: { map?: FlowMap; problem?: string }) => void>()
@@ -288,6 +301,7 @@ class VSCodeBridge {
   private codeReads = new Map<string, (m: CodeAnswer) => void>()
   private splits = new Map<string, (asks: string[]) => void>()
   private tidies = new Map<string, (r: Tidied) => void>()
+  private sentAsks = new Map<string, (r: SentAnswer) => void>()
   /** False while VS Code keeps this view alive but hidden (sidebar collapsed, tab in the background). */
   shown = true
 
@@ -391,6 +405,9 @@ class VSCodeBridge {
       case 'graph':
         this.graphs.get(data.id)?.(data)
         break
+      case 'cleared':
+        this.clearedLists.get(data.id)?.(data)
+        break
       case 'runs':
         this.runLists.get(data.id)?.(data)
         break
@@ -411,6 +428,9 @@ class VSCodeBridge {
         break
       case 'hub-tidy-result':
         this.tidies.get(data.reqId)?.(data)
+        break
+      case 'hub-sent-result':
+        this.sentAsks.get(data.reqId)?.(data)
         break
       case 'hub-voice-level':
         for (const cb of this.levelListeners) cb(data.level)
@@ -556,11 +576,37 @@ class VSCodeBridge {
     const kept = (): Tidied => ({ text, note: 'Tidy did not answer in time, so your text is kept.' })
     if (!this.isVSCode) {
       return fetch('/hub/tidy', { method: 'POST', headers: { 'X-Switchboard': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ text }), signal: AbortSignal.timeout(30_000) })
-        .then(r => (r.ok ? r.json() : null)).then(j => (typeof j?.text === 'string' ? { text: j.text, ...(LOOP_MODES.includes(j.loop) && { loop: j.loop }), ...(typeof j.note === 'string' && { note: j.note }), ...(Array.isArray(j.unknown) && { unknown: j.unknown.filter((w: unknown) => typeof w === 'string') }), ...(Array.isArray(j.learned) && { learned: j.learned.filter((w: unknown) => typeof w === 'string') }) } : kept()), kept)
+        .then(r => (r.ok ? r.json() : null)).then(j => (typeof j?.text === 'string' ? { text: j.text, ...(LOOP_MODES.includes(j.loop) && { loop: j.loop }), ...(typeof j.note === 'string' && { note: j.note }), ...(typeof j.offer === 'string' && { offer: j.offer }), ...(Array.isArray(j.unknown) && { unknown: j.unknown.filter((w: unknown) => typeof w === 'string') }), ...(Array.isArray(j.learned) && { learned: j.learned.filter((w: unknown) => typeof w === 'string') }) } : kept()), kept)
     }
-    const result = this.request(this.tidies, reqId, 30_000, kept, m => ({ text: m.text, ...(m.loop && { loop: m.loop }), ...(m.note && { note: m.note }), ...(m.unknown?.length && { unknown: m.unknown }), ...(m.learned?.length && { learned: m.learned }) }))
+    const result = this.request(this.tidies, reqId, 30_000, kept, m => ({ text: m.text, ...(m.loop && { loop: m.loop }), ...(m.note && { note: m.note }), ...(m.offer && { offer: m.offer }), ...(m.unknown?.length && { unknown: m.unknown }), ...(m.learned?.length && { learned: m.learned }) }))
     this.sendHub({ type: 'hub-tidy', reqId, text })
     return result
+  }
+
+  private askSent(ask: SentAsk): Promise<SentAnswer> {
+    const slow = (): SentAnswer => ({ problem: 'The editor did not answer' })
+    if (!this.isVSCode) {
+      return fetch('/hub/command', { method: 'POST', headers: { 'X-Switchboard': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(ask), signal: AbortSignal.timeout(20_000) })
+        .then(async r => (r.ok ? await r.json() as SentAnswer : { problem: await r.text() || 'The editor did not answer' })).catch(slow)
+    }
+    const result = this.request(this.sentAsks, ask.reqId, 20_000, slow, m => m)
+    this.sendHub(ask)
+    return result
+  }
+
+  /** What Switchboard sent off this computer, newest first, 200 a page (before: the last id shown), or why not. */
+  sentList(ask: { kind?: SentKind; before?: string } = {}): Promise<SentPage | string> {
+    return this.askSent({ type: 'hub-sent-list', reqId: Math.random().toString(36).slice(2), ...ask }).then(r => r.page ?? r.problem ?? 'no list')
+  }
+
+  /** One sent text, or why not. */
+  sentText(id: string): Promise<SentText | string> {
+    return this.askSent({ type: 'hub-sent-text', reqId: Math.random().toString(36).slice(2), id }).then(r => r.text ?? r.problem ?? 'no text')
+  }
+
+  /** Empties the list; the empty page, or why not. */
+  sentClear(): Promise<SentPage | string> {
+    return this.askSent({ type: 'hub-sent-clear', reqId: Math.random().toString(36).slice(2) }).then(r => r.page ?? r.problem ?? 'no list')
   }
 
   /** cwd's Flow map from the extension, or why not. A big project's first build can take a while. */
@@ -568,6 +614,14 @@ class VSCodeBridge {
     const id = Math.random().toString(36).slice(2)
     const result = this.request(this.flowMaps, id, 60_000, () => 'The editor did not answer', m => m.map ?? m.problem ?? 'no map')
     this.postToExtension({ type: 'flowmap-get', id, cwd })
+    return result
+  }
+
+  /** What he cleared from Notifications in the last 14 days. */
+  cleared(): Promise<News[] | string> {
+    const id = Math.random().toString(36).slice(2)
+    const result = this.request<News[] | string, { cleared: News[] }>(this.clearedLists, id, 20_000, () => 'The editor did not answer', m => m.cleared)
+    this.postToExtension({ type: 'cleared-get', id })
     return result
   }
 

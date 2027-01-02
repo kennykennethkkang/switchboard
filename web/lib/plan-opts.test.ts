@@ -3,7 +3,7 @@ import test from 'node:test'
 import type { AiId, TodoOpts } from './hub-types'
 import { autoLoop } from './loop'
 import type { RunPicks } from './model-effort'
-import { BLANK, checkLines, formOf, handLoop, loopFor, optsLine, optsOf, splitAttached, type PlanForm } from './plan-opts'
+import { BLANK, planDraft, checkLines, formOf, handLoop, loopFor, optsLine, optsOf, splitAttached, type PlanForm } from './plan-opts'
 import { withAttached } from './attach'
 
 const AUTO: RunPicks = { auto: true }
@@ -108,4 +108,11 @@ test('attached files come back out of a saved message', () => {
   assert.deepEqual(splitAttached(withAttached('One\n\n- two', paths)), { text: 'One\n\n- two', paths })
   assert.deepEqual(splitAttached(withAttached('', paths)), { text: '', paths })
   assert.deepEqual(splitAttached('Attached files:\n- /a\nand more'), { text: 'Attached files:\n- /a\nand more', paths: [] })
+})
+
+test('Plan restores explicit picks and ignores damaged drafts', () => {
+  const draft = { project: '/a', f: { ...BLANK, ai: 'codex', picks: { auto: false, effort: 'high' }, own: false, checks: 'Test it' }, picked: { kind: 'after', id: 'a' } }
+  assert.deepEqual(planDraft(JSON.stringify(draft)), draft)
+  for (const raw of ['', '{', 'null', '{}', JSON.stringify({ ...draft, f: { ...BLANK, checks: 3 } }), JSON.stringify({ ...draft, picked: { kind: 'after' } })])
+    assert.equal(planDraft(raw), undefined)
 })

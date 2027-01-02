@@ -337,9 +337,9 @@ export function LivePage({ mirofish, localModels, crowd, reports = [], sourceChe
   const resN = (mfOver(mirofish) ? 1 : 0) + (crowd && !crowdLive(crowd) ? 1 : 0) + Math.min(reports.length, 3) + done.length + ended.length
   const stats = <PageStats label="Live summary" items={[
     { label: 'Running now', value: running, tone: running ? 'blue' : undefined, hint: running ? undefined : 'all quiet', onClick: () => setTab('run') },
-    { label: 'MiroFish reports', value: reports.length, onClick: () => setTab('rep') },
+    { label: 'MiroFish reports', value: reports.length, hint: 'How simulated users reacted to a design', onClick: () => setTab('rep') },
     { label: 'Source checks', value: sourceChecks?.length ?? 0 },
-    { label: 'Auto picks kept', value: kept !== undefined ? `${kept}%` : 'none yet', tone: kept !== undefined && kept >= 80 ? 'green' : undefined, hint: nAll ? `you kept ${kept}% of ${nAll.toLocaleString('en-US')}` : undefined, onClick: () => setTab('smart') },
+    { label: 'Choices you kept', value: kept !== undefined ? `${kept}%` : 'none yet', tone: kept !== undefined && kept >= 80 ? 'green' : undefined, hint: nAll ? `Of ${nAll.toLocaleString('en-US')} automatic choices` : 'Choices made for you', onClick: () => setTab('smart') },
   ]} />
 
   return (

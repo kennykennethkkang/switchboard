@@ -16,7 +16,7 @@ export type RunDispatch = { at: number; role: string; title?: string; brief: str
 export type RunDetail = {
   id: string; role: string; title?: string; model?: string; startedAt: number; endedAt: number; finished: boolean
   brief: string; report?: RunReport; reportText?: string; files: RunFile[]; calls: RunCall[]; callCount: number
-  loops: RunLoop[]; tokens: RunTokens; costUsd?: number; file: string; dispatches?: RunDispatch[]
+  loops: RunLoop[]; tokens: RunTokens; costUsd?: number; unpriced?: true; file: string; dispatches?: RunDispatch[]
 }
 
 /** role 'lead' gives one run: the chat's own transcript. */
@@ -28,6 +28,11 @@ export async function loadRuns(sessionId: string, role: string, f: typeof fetch 
   } catch {
     return downReason(undefined)
   }
+}
+
+export function costText(run: Pick<RunDetail, 'costUsd' | 'unpriced'>): string | undefined {
+  if (run.costUsd === undefined) return run.unpriced && 'no list price for its model'
+  return `about $${run.costUsd.toFixed(2)}${run.unpriced ? ', not counting a model with no list price' : ''}`
 }
 
 export type Kind = 'read' | 'search' | 'edit' | 'run' | 'other'

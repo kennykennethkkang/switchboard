@@ -61,8 +61,8 @@ export function ShipTrees({ repo, only, globalOff, send, onPick }: {
   const auto = !globalOff && repo.auto
   return (
     <Sec id="sp-trees" title={only ? 'Merge this worktree' : 'Worktrees'} count={only ? undefined : repo.trees.length}
-      note={`${auto ? `Each one merges into ${into} about 2 minutes after its chat ends, as uncommitted changes.` : globalOff ? 'Auto merge is off for every repo in Settings. Merge them here.' : 'Auto merge is off for this repo. Merge them here.'}${repo.branch && !/^(main|master)$/.test(repo.branch) ? ` Merges go to ${repo.branch}, this folder's branch; to merge into main, switch the branch on the Git card first.` : ''}`}
-      actions={<Switch label={`Auto merge for ${repo.name}`} text="Auto merge" on={auto} disabled={globalOff} onChange={on => send({ type: 'hub-auto-merge', repo: repo.id, on })} />}>
+      note={`A worktree is a separate copy of the project on its own branch. ${auto ? `Each one merges into ${into} about 2 minutes after its chat ends, as uncommitted changes.` : repo.boxed ? 'Nothing merges by itself here: a chat in a container worked in this repo, and the checks would run its files on this computer. Look at the changes, then merge them here.' : globalOff ? 'Auto merge is off for every repo in Settings. Merge them here.' : 'Auto merge is off for this repo. Merge them here.'}${repo.branch && !/^(main|master)$/.test(repo.branch) ? ` Merges go to ${repo.branch}, this folder's branch; to merge into main, switch the branch on the Git card first.` : ''}`}
+      actions={<Switch label={`Auto merge for ${repo.name}`} text="Auto merge" on={auto} disabled={globalOff || !!repo.boxed} onChange={on => send({ type: 'hub-auto-merge', repo: repo.id, on })} />}>
       {trees.length > 0 && <ul role="list" className="sp-trees">
         {trees.map(t => {
           const s = treeState(t, repo.merging), label = s.can === 'queue' ? 'Merge when it ends' : `Merge into ${into}`
@@ -84,7 +84,7 @@ export function ShipTrees({ repo, only, globalOff, send, onPick }: {
           )
         })}
       </ul>}
-      {!trees.length && <p className="sp-empty">No worktrees here. A chat started with Own worktree shows up in this list.</p>}
+      {!trees.length && <p className="sp-empty">No worktrees here. Chats started with Separate copy of the project appear here.</p>}
       {!only && ready.length > 1 && <div className="sp-all-wrap" onKeyDown={e => { if (e.key === 'Escape' && ask === 'all') close() }}>
         <button type="button" className="hub-btn sm sp-all" aria-disabled={busy || undefined} aria-expanded={ask === 'all'} onClick={e => { if (!busy) open('all')(e) }}>Merge all {ready.length} into {into}</button>
         {confirm('all', `Merge ${ready.length} worktrees into ${into}? The repo's checks run after each one, and one that breaks them is undone and kept. Nothing is committed or pushed.`, 'Merge all')}

@@ -7,7 +7,8 @@ import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import assert from 'node:assert/strict'
-import { cleanSummary, digest, PROMPT_MAX, summarize, summaryArgs, summaryPrompt } from '../src/hub/summary'
+import { cleanSummary, codexDigest, digest, PROMPT_MAX, showSummary, summarize, summaryArgs, summaryPrompt } from '../src/hub/summary'
+import { hub } from '../src/hub/hub-service'
 
 const user = (text: string, extra = {}) => JSON.stringify({ type: 'user', message: { role: 'user', content: text }, ...extra })
 const said = (text: string) => JSON.stringify({ type: 'assistant', message: { content: [{ type: 'text', text }] } })
@@ -27,6 +28,20 @@ describe('digest', () => {
   it('drops system reminders inside a prompt and survives partial lines', () => {
     const d = digest(`{"type":"user"\n${user('fix it <system-reminder>noise</system-reminder> now')}`)
     assert.equal(d.first, 'fix it  now')
+  })
+})
+
+const codex = (payload: object) => JSON.stringify({ type: 'response_item', payload })
+const typed = (text: string) => codex({ type: 'message', role: 'user', content: [{ type: 'input_text', text }] })
+const replied = (text: string) => codex({ type: 'message', role: 'assistant', content: [{ type: 'output_text', text }] })
+
+describe('codexDigest', () => {
+  it('reads a Codex rollout: the words typed, without the brief, tool output or what Codex puts in', () => {
+    const lines = [JSON.stringify({ type: 'session_meta', payload: { id: 'x' } }), typed('<environment_context>\n<cwd>/w</cwd>\n</environment_context>'),
+      typed('Switchboard brief for Shop. Ask the hub_ask tool for more.\nDev site: http://localhost:3000\n\nBuild the cart page'), replied('first answer'),
+      codex({ type: 'function_call', name: 'shell', arguments: '{"command":"cat SECRET"}' }), codex({ type: 'function_call_output', output: 'SECRET TOOL OUTPUT' }),
+      ...Array.from({ length: 5 }, (_, i) => typed(`follow up ${i}`)), replied('All done, tests pass'), '{"type":"response_item","pay']
+    assert.deepEqual(codexDigest(lines.join('\n')), { first: 'Build the cart page', recent: ['follow up 1', 'follow up 2', 'follow up 3', 'follow up 4'], last: 'All done, tests pass' })
   })
 })
 
@@ -86,11 +101,31 @@ describe('summarize', () => {
     assert.equal(s.calls(), 3)
   })
 
+  it('sums up a Codex chat from its rollout, past long instructions at the top', async () => {
+    const s = setup(), rollout = path.join(path.dirname(s.file), 'rollout.jsonl'), filler = codex({ type: 'function_call_output', output: 'y'.repeat(4000) })
+    fs.writeFileSync(rollout, [JSON.stringify({ type: 'session_meta', payload: { id: 'x', base_instructions: 'i'.repeat(100_000) } }), typed('Add a summary button'), ...Array(300).fill(filler), replied('Added it')].join('\n'))
+    const asked: string[] = []
+    const r = await summarize('c1', false, 'Chat', [], { ...s.deps, file: async () => undefined, codex: async id => { asked.push(id); return rollout } })
+    assert.deepEqual([r.text, r.error, asked], ['Summary 1.', undefined, ['c1']])
+  })
+
+  it('a chat on a local model gets none: its words would go to Claude', async () => {
+    hub.set({ chats: [{ pid: 0, sessionId: 'loc', name: 'Pay', cwd: '/w', link: '', live: true, why: [], ai: 'codex', nemotron: 'local:nemotron-3.5-bolt:e2b' }] })
+    try {
+      await showSummary('loc')
+      assert.deepEqual(hub.get().summaries?.loc, { error: 'This chat runs on a local model, so its words stay on this computer.' })
+    } finally { hub.set({ chats: [], summaries: {} }) }
+  })
+
   it('reports a missing transcript and a failed run without caching', async () => {
     const s = setup()
     assert.match((await summarize('s1', false, 'Chat', [], { ...s.deps, file: async () => undefined })).error!, /transcript/)
     const bad = await summarize('s1', false, 'Chat', [], { ...s.deps, run: async () => { throw new Error('boom\nstack') } })
-    assert.equal(bad.error, 'Summary failed: boom')
+    assert.equal(bad.error, 'Claude could not answer. Ask again.')
+    const why = async (e: object) => (await summarize('s1', false, 'Chat', [], { ...s.deps, run: async () => { throw Object.assign(new Error('claude -p the whole prompt'), e) } })).error
+    assert.equal(await why({ stdout: 'Claude AI usage limit reached|1798790000' }), 'Claude is at its limit. Ask again later.')
+    assert.equal(await why({ stderr: 'API Error: 500 {"type":"error"}' }), 'Claude could not answer. Ask again.')
+    assert.equal(await why({ killed: true }), 'Claude took too long. Ask again.')
     assert.equal((await summarize('s1', false, 'Chat', [], s.deps)).text, 'Summary 1.')
   })
 })

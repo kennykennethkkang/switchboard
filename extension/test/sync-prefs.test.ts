@@ -30,6 +30,24 @@ test('runSync: an idea deleted on one computer stays deleted, one edited since s
   fs.rmSync(root, { recursive: true, force: true })
 })
 
+test('runSync: an idea marked local on one computer keeps the mark when the other edited it', async () => {
+  const { root, a, b } = twoPrefs('mark')
+  a.put('ideas.json', [{ id: '1', updatedAt: 1 }]); await a.sync(); await b.sync()
+  a.put('ideas.json', [{ id: '1', updatedAt: 1, local: true }]); b.put('ideas.json', [{ id: '1', title: 'edited', updatedAt: 2 }])
+  await b.sync(); await a.sync(); await b.sync()
+  for (const c of [a, b]) assert.deepEqual(c.get('ideas.json'), [{ id: '1', title: 'edited', updatedAt: 2, local: true }])
+  fs.rmSync(root, { recursive: true, force: true })
+})
+
+test('runSync: an idea deleted on one computer stays deleted when the other only marked it local', async () => {
+  const { root, a, b } = twoPrefs('markdel')
+  a.put('ideas.json', [{ id: '1' }, { id: 'x', updatedAt: 1 }]); await a.sync(); await b.sync()
+  a.put('ideas.json', [{ id: '1' }]); b.put('ideas.json', [{ id: '1' }, { id: 'x', updatedAt: 1, local: true }, { id: 'b' }])
+  await a.sync(); await b.sync(); await a.sync()
+  for (const c of [a, b]) assert.deepEqual(ids(c.get('ideas.json')), ['1', 'b'])
+  fs.rmSync(root, { recursive: true, force: true })
+})
+
 test('runSync: a settings file cut short is not sent, and comes back from the other computers', async () => {
   const { root, bare, a, b } = twoPrefs('cut')
   a.put('ideas.json', [{ id: '1' }]); a.put('vocab.json', { words: { x: 'X' } }); await a.sync(); await b.sync()
@@ -54,6 +72,20 @@ test('runSync: a new computer that synced first does not reset the switches of t
   // From then on a change back to the default counts.
   a.put('controls.json', { autoStart: true, mainAi: null, pauseAt: 99, phone: true }); await a.sync(); await b.sync()
   assert.deepEqual(b.get('controls.json'), { autoStart: true, mainAi: null, pauseAt: 99, phone: true })
+  fs.rmSync(root, { recursive: true, force: true })
+})
+
+test('runSync: a kind of text turned off on either computer stays off', async () => {
+  const { root, a, b } = twoPrefs('sent-off', { sentOff: '' })
+  const off = (c: typeof a) => c.get('controls.json').sentOff, set = (c: typeof a, sentOff: string) => c.put('controls.json', { sentOff })
+  // The first sync of a second computer takes nothing back.
+  set(b, 'plan,title'); await b.sync(); set(a, 'tidy'); await a.sync(); await b.sync()
+  assert.deepEqual([off(a), off(b)], ['plan,tidy,title', 'plan,tidy,title'])
+  // Both change it between two syncs: on again counts, and so does off.
+  set(a, 'plan,tidy'); set(b, 'plan,route,tidy,title'); await a.sync(); await b.sync(); await a.sync()
+  assert.deepEqual([off(a), off(b)], ['plan,route,tidy', 'plan,route,tidy'])
+  set(a, ''); await a.sync(); await b.sync()
+  assert.equal(off(b), '')
   fs.rmSync(root, { recursive: true, force: true })
 })
 

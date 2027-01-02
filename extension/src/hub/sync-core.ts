@@ -71,15 +71,16 @@ export function rekey(kind: KeyedKind, text: string, map: (k: string) => string)
 /** A settings file cut short by a crash: it must not travel. */
 const broken = (b: Buffer, kind?: KeyedKind) => { try { const j = JSON.parse(b.toString('utf8')); return kind === 'ideas' ? !Array.isArray(j) : j === null } catch { return true } }
 
-type Idea = { id: string; updatedAt?: number }
-/** Two computers' ideas as one list: of one edited on both the later edit, and none that one side deleted and the other left alone. base '' for none. */
+type Idea = { id: string; updatedAt?: number; local?: true }
+/** Two computers' ideas as one list: of one edited on both the later edit, with the local mark of either, and none that one side deleted and the other left alone or only marked. base '' for none. */
 function allIdeas(repo: string, here: string, base: string): string {
+  const unmarked = (i?: Idea) => i && JSON.stringify({ ...i, local: undefined })
   const by = (t: string) => new Map((JSON.parse(t) as Idea[]).map(i => [i.id, i]))
   const r = by(repo), l = by(here), had = by(base || '[]')
   const all = [...new Set([...r.keys(), ...l.keys()])].flatMap(id => {
     const a = r.get(id), b = l.get(id)
-    if (a && b) return [(b.updatedAt ?? 0) > (a.updatedAt ?? 0) ? b : a]
-    return JSON.stringify(a ?? b) === JSON.stringify(had.get(id)) ? [] : [(a ?? b)!]
+    if (a && b) return [{ ...((b.updatedAt ?? 0) > (a.updatedAt ?? 0) ? b : a), ...(a.local || b.local ? { local: true as const } : {}) }]
+    return unmarked(a ?? b) === unmarked(had.get(id)) ? [] : [(a ?? b)!]
   })
   return JSON.stringify(all, null, 2) + '\n'
 }
@@ -111,11 +112,18 @@ function joinRounds(repo: string, here: string, base: string): string {
   }).join('\n\n') + '\n'
 }
 
-/** Two computers' switches, each by itself: one the repo's side left alone takes this computer's. base '' for a first sync, where one at its default counts as left alone. */
+const offList = (v: unknown) => new Set(typeof v === 'string' ? v.split(',').filter(Boolean) : [])
+/** Two computers' switches, each by itself: one the repo's side left alone takes this computer's. base '' for a first sync, where one at its default counts as left alone.
+ * sentOff holds many switches: a kind turned off on either side stays off, until one that had it turns it on. */
 function joinSwitches(repo: string, here: string, base: string, defaults: Record<string, unknown>): string {
   const r = JSON.parse(repo), l = JSON.parse(here), was = base ? JSON.parse(base) : undefined
   const left = (k: string) => JSON.stringify(r[k]) === JSON.stringify(was ? was[k] : defaults[k] ?? null)
-  return JSON.stringify({ ...r, ...Object.fromEntries(Object.entries(l).filter(([k]) => (!was && !(k in r)) || left(k))) }, null, 2) + '\n'
+  const all = { ...r, ...Object.fromEntries(Object.entries(l).filter(([k]) => (!was && !(k in r)) || left(k))) }
+  if (r.sentOff && l.sentOff || was?.sentOff) {
+    const a = offList(r.sentOff), b = offList(l.sentOff), had = offList(was?.sentOff)
+    all.sentOff = [...new Set([...a, ...b])].filter(k => (a.has(k) && b.has(k)) || !had.has(k)).sort().join()
+  }
+  return JSON.stringify(all, null, 2) + '\n'
 }
 
 /** own: made on this computer, so it is only ever sent. send: what may leave this computer; undefined holds the file back. */
@@ -246,7 +254,7 @@ const NOTES = /^notes\//
 const only = (kind: RegExp, o: Record<string, string> = {}) => Object.fromEntries(Object.entries(o).filter(([f]) => kind.test(f)))
 /** The token for GitHub alone, through env so it never shows in a process list. */
 export const authEnv = (token: string) => ({ GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'http.https://github.com/.extraHeader', GIT_CONFIG_VALUE_0: `Authorization: Basic ${Buffer.from(`x-access-token:${token}`).toString('base64')}` })
-export type SyncOpts = { repoDir: string; remote: string; authEnv?: Record<string, string>; map: Mapping; stateFile: string; backupDir: string; host: string; now?: () => Date; /** Settings files that are a copy of something used elsewhere, each with what puts the text that came in to use, if any did; false when it could not. */ apply?: Record<string, (text?: string) => Promise<boolean>> }
+export type SyncOpts = { repoDir: string; remote: string; authEnv?: Record<string, string>; map: Mapping; stateFile: string; backupDir: string; host: string; now?: () => Date; /** Told what a push is about to send; call what it gives back when the push failed. */ sending?: (files: string) => () => void; /** Settings files that are a copy of something used elsewhere, each with what puts the text that came in to use, if any did; false when it could not. */ apply?: Record<string, (text?: string) => Promise<boolean>> }
 /** held: files that stayed here for a key in them. failed: those that could not be opened, left for the next run. badNames: see portable. */
 export type SyncResult = { pushed: number; pulled: number; merged: number; removed: number; committed: boolean; held: string[]; failed: string[]; badNames: string[] }
 
@@ -489,7 +497,10 @@ export async function runSync(o: SyncOpts, retry = true): Promise<SyncResult> {
       const from = (await git(['rev-parse', 'origin/main'])).trim()
       save({ ...state, dirs: { ...state.dirs, ...now }, remote: o.remote, lastCommit: state.lastCommit ?? from, files: { ...state.files, ...Object.fromEntries(got) }, at: { ...state.at, ...Object.fromEntries([...got.keys()].map(f => [f, from])) } })
     }
+    const names = o.sending && await git(['-c', 'core.quotePath=false', ...(remoteHas ? ['diff', '--name-status', '--no-renames', 'origin/main', 'HEAD'] : ['ls-tree', '-r', '--name-only', 'HEAD'])]).catch(() => '')
+    const failed = o.sending?.(names || '')
     try { await git(['push', '-q', '--no-verify', 'origin', 'HEAD:main'], true) } catch (err) {
+      failed?.()
       if (retry) return runSync(o, false)
       throw err
     }

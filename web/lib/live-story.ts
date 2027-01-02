@@ -80,17 +80,3 @@ export function localModelStory(model: LocalModel, now = Date.now()): string {
 
 /** Still moving: rounds or report under way, not stalled, report not given up. */
 export const mfRunning = (m: MirofishState) => m.step !== 'done' && !m.stalled && !m.reportGaveUp
-
-/** One sentence for the top of the page: how many runs are live and where each stands. */
-export function liveHeadline(m?: MirofishState, c?: CrowdLive, reports = 0): string {
-  const ms = m && mfRunning(m) ? mirofishStory(m) : undefined
-  const cs = c && !c.ended && !c.stopped ? crowdStory(c) : undefined
-  const n = (ms ? 1 : 0) + (cs ? 1 : 0)
-  const parts = [n ? `${n} test${n === 1 ? '' : 's'} running.` : 'Nothing running.']
-  const crowdPart = c && (cs ?? crowdStory(c))
-  if (crowdPart) parts.push(`Crowd: ${crowdPart.short}.`)
-  const mfPart = m && (ms ?? mirofishStory(m))
-  if (mfPart) parts.push(`MiroFish: ${mfPart.short}.`)
-  if (!n && !c && !m && reports) parts.push(`${reports} saved report${reports === 1 ? '' : 's'} to read.`)
-  return parts.join(' ')
-}

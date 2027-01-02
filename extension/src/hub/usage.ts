@@ -134,7 +134,10 @@ export class UsageScanner {
         // A resumed or forked chat's file repeats the calls of the chat before it.
         const seen = calls.get(id)
         if (seen) { seen.own ||= mine; continue }
-        calls.set(id, { at, own: mine, usd: costOf(model, { input, output, cacheRead, cacheWrite, thinking }, { cacheWrite5m: write5m || undefined, cacheWrite1h: write1h || undefined, searches, speed }) ?? 0 })
+        const usd = costOf(model, { input, output, cacheRead, cacheWrite, thinking }, { cacheWrite5m: write5m || undefined, cacheWrite1h: write1h || undefined, searches, speed })
+        // Counted as free, a model with no list price would make the share wrong.
+        if (usd === undefined) return undefined
+        calls.set(id, { at, own: mine, usd })
       }
     }
     let run = 0, open = 0

@@ -48,9 +48,9 @@ function Shot({ sessionId, path, demo }: { sessionId: string; path: string; demo
   )
 }
 
-function Sec({ title, count, tone, open, children }: { title: string; count?: number | string; tone?: Tone; open?: boolean; children: ReactNode }) {
+function Sec({ title, count, tone, open, children, id }: { id?: string; title: string; count?: number | string; tone?: Tone; open?: boolean; children: ReactNode }) {
   return (
-    <details className="cl-sec" open={open} data-tone={tone}>
+    <details id={id} className="cl-sec" open={open} data-tone={tone}>
       <summary><Chev /><span>{title}</span>{count !== undefined && <small>{count}</small>}</summary>
       <div className="cl-sec-b">{children}</div>
     </details>
@@ -116,7 +116,13 @@ function Short({ s }: { s: Story }) {
       <ul className="cl-chips" aria-label="Health">
         {s.tests.runs > 0 && chip(s.tests.tone, 'Tests', s.tests.failing ? `${s.tests.failing} of ${s.tests.runs} failing` : `${s.tests.runs} passing`)}
         {chip(s.errors ? 'bad' : 'ok', 'Errors', String(s.errors))}
-        {chip('none', 'Files', String(s.files))}
+        {s.files ? <li><button type="button" className="hub-link" aria-controls="cl-files" onClick={() => {
+          const files = document.querySelector<HTMLDetailsElement>('#cl-files')
+          if (!files) return
+          files.open = true
+          files.querySelector('summary')?.focus()
+          files.scrollIntoView({ block: 'start' })
+        }}>Files <b>{s.files}</b></button></li> : chip('none', 'Files', '0')}
         {s.questions.total > 0 && chip(s.questions.open ? 'warn' : 'ok', 'Questions', s.questions.open ? `${s.questions.open} still open` : 'all answered')}
       </ul>
       {!s.needs.length && <p className="cl-clear">Nothing needs you.</p>}
@@ -150,7 +156,7 @@ function Outputs({ o, sessionId, demo, copy }: { o: ChatOutputs; sessionId: stri
           <li key={i} data-open={!q.answer || undefined}><b>{q.question}</b><p>{q.answer ?? 'No answer recorded'}</p></li>
         ))}</ul>
       </Sec>}
-      {o.files.length > 0 && <Sec title="Files changed" count={o.files.length}><Files files={o.files} /></Sec>}
+      {o.files.length > 0 && <Sec id="cl-files" title="Files changed" count={o.files.length}><Files files={o.files} /></Sec>}
       {o.shots.length > 0 && <div className="cl-grp"><h3>Screenshots <small>{o.shots.length}</small></h3>
         <div className="cl-shots">{[...o.shots].reverse().map(p => <Shot key={p} sessionId={sessionId} path={p} demo={demo} />)}</div>
       </div>}

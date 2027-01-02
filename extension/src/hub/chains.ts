@@ -72,7 +72,7 @@ export const idleHandedOff = (chats: ChatRow[], closing: Set<string>, now = Date
 export type CodexStart = { key: string; cwd: string; real?: string; name?: string; at: number }
 
 /** When a Codex chat was created, from its id (UUID version 7); undefined for any other id. */
-const bornAt = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-7/i.test(id) ? parseInt(id.slice(0, 8) + id.slice(9, 13), 16) : undefined
+export const bornAt = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-7/i.test(id) ? parseInt(id.slice(0, 8) + id.slice(9, 13), 16) : undefined
 
 /**
  * Which started terminals are now known by session id: a Codex row in the same folder, under the same first message (nameOf, not the display name),

@@ -37,6 +37,9 @@ export function limitReset(text: string, now = Date.now()): number | undefined {
   return at
 }
 
+export const clock = (at: number) => { const d = new Date(at), h = d.getHours(); return `${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}` }
+export const clockDay = (at: number, now: number) => { const d = new Date(at); return `${clock(at)}${d.toDateString() === new Date(now).toDateString() ? '' : ` on ${d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}`}` }
+
 // A Codex chat stopped on its limit waits on Codex up to this long; a longer or unknown wait hands it to Claude.
 export const CLAUDE_AFTER_MS = 60 * 60_000
 

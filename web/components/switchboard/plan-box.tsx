@@ -13,7 +13,7 @@ import { WhenPicker } from './plan-when'
 import { useDismiss, useEscape } from './use-popover'
 import './plan-box.css'
 
-function modelText({ ai, picks: p, hub }: PlanRun): string {
+function modelText({ ai, picks: p }: PlanRun): string {
   if (ai === 'nemotron') return p.model ? modelName(p.model) : 'its saved model'
   const by = p.advisor && ai === 'claude' ? `, ${modelName(p.advisor)} advising` : ''
   if (p.auto) return `model picked per task${by}`

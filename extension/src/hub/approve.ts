@@ -62,6 +62,8 @@ function replyText(r: unknown): string {
 }
 
 type Pick = (typeof APPROVE_OPTIONS)[number]
+/** His pick; Send back can carry a reason after a colon (sendBackChoice in web/lib/approve.ts). */
+const pickOf = (said: string): Pick | undefined => /^Send back: \S/.test(said) ? 'Send back' : APPROVE_OPTIONS.find(o => o === said)
 
 function sbAskPick(payload: Record<string, unknown>): Pick | undefined {
   const qs = (payload.tool_input as { questions?: unknown } | undefined)?.questions
@@ -70,7 +72,7 @@ function sbAskPick(payload: Record<string, unknown>): Pick | undefined {
   for (const q of qs) {
     const { question, options } = (q ?? {}) as { question?: unknown; options?: unknown }
     if (!Array.isArray(options) || !isClosing(question, options.map(o => (o as { label?: unknown })?.label))) continue
-    const hit = APPROVE_OPTIONS.find(o => lines.includes(`"${question}": ${o}`))
+    const start = `"${question}": `, hit = lines.filter(l => l.startsWith(start)).map(l => pickOf(l.slice(start.length))).find(Boolean)
     if (hit) return hit
   }
   return undefined
@@ -90,7 +92,7 @@ export function closingPick(payload: Record<string, unknown>): Pick | undefined 
     const a = answers[question as string] ?? answers[(q as { id?: string }).id ?? '']
     // Codex wraps an answer as { answers: [label] }.
     const picked = String((typeof a === 'object' && a ? (a as { answers?: unknown[] }).answers?.[0] : a) ?? '').trim()
-    const hit = APPROVE_OPTIONS.find(o => o === picked)
+    const hit = pickOf(picked)
     if (hit) return hit
   }
   return undefined

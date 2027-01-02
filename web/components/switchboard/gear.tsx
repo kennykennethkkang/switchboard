@@ -9,7 +9,7 @@ import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { useFlash } from '@/hooks/use-flash'
 import type { HubState, SettingKey, SwitchboardKey } from '@/lib/hub-types'
 import { editorName } from '@/lib/editor'
-import { BLOCKS, SIMPLE_ROWS, chatGroups, clockHour, benchPrompt, blockHits, gearRows, modelsLine, pauseEdit, pauseValue, sweepBadge, sweptNow } from '@/lib/gear-rows'
+import { BLOCKS, SENT_NAMES, SIMPLE_ROWS, chatGroups, clockHour, benchPrompt, blockHits, gearRows, keywordHit, modelsLine, pauseEdit, pauseValue, rowHit, sweepBadge, sweptNow } from '@/lib/gear-rows'
 import { withFamilies } from '@/lib/model-effort'
 import { AI_NAME, aiChoices, nemotronModels, nemotronNote, nemotronPick, startAi } from '@/lib/main-ai'
 import { nemotronLabel, type NemotronRef } from '@/lib/nemotron'
@@ -27,6 +27,7 @@ import { pausePct } from '../../../extension/src/hub/pause-at'
 import { advancedRows, raiseLine, raisesFor } from '@/lib/stages-ui'
 import { localLine } from '@/lib/sync-devices'
 import { LocalModels, SyncDevices } from './sync-devices'
+import { WhatLeaves } from './sent-page'
 import './gear.css'
 
 export function Switch({ on, onChange, label, text, disabled }: { on: boolean; onChange: (next: boolean) => void; label: string; text?: string; disabled?: boolean }) {
@@ -58,10 +59,10 @@ const CODEX_EFFORTS: Array<[string, string]> = [['default', 'Default'], ['low', 
 const EFFORTS: Array<[string, string]> = [['default', 'Model default'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['xhigh', 'Extra high'], ['max', 'Max']]
 const IDLE: Array<[string, string]> = [['5', 'After 5 min'], ['15', 'After 15 min'], ['30', 'After 30 min'], ['60', 'After 1 h'], ['never', 'Never']]
 
-const SECTIONS = ['Chats', 'Models', 'Accounts', 'Integrations', 'Installed'] as const
+const SECTIONS = ['Chats', 'Privacy', 'Models', 'Accounts', 'Integrations', 'Installed'] as const
 export type Section = typeof SECTIONS[number]
 // Simple view: these sections and rows only; Coder view shows them all.
-const SIMPLE_SECTIONS: readonly Section[] = ['Chats', 'Accounts', 'Installed']
+const SIMPLE_SECTIONS: readonly Section[] = ['Chats', 'Privacy', 'Accounts', 'Installed']
 // Simple view names; Coder view keeps the section names.
 const SIMPLE_NAMES: Partial<Record<Section, string>> = { Chats: 'General', Accounts: 'Sign-ins' }
 // group: rows the panel sets apart under their own heading.
@@ -143,12 +144,13 @@ function Sweep({ hub, send }: { hub: HubState; send: (c: HubCommand) => void }) 
   )
 }
 
-export function Gear({ hub, send, problem, start = 'Chats', find = '', folder }: { hub: HubState; send: (c: HubCommand) => void; problem?: { text: string; at: number; for?: HubCommand } | null; start?: Section; /** Opens on this block, else on a search for it. */ find?: string; folder?: string }) {
+export function Gear({ hub, send, problem, start = 'Chats', find = '', folder, demo }: { demo?: boolean; hub: HubState; send: (c: HubCommand) => void; problem?: { text: string; at: number; for?: HubCommand } | null; start?: Section; /** Opens on this block or sent:<kind>, else on a search for it. */ find?: string; folder?: string }) {
   const ed = editorName(hub)
   const sb = hub.controls.switchboard
   const coder = sb.coderView === true
   const block = BLOCKS.find(b => b.label === find && b.to && (coder || !b.coder))
-  const [q, setQ] = useState(block ? '' : find)
+  const [kind, setKind] = useState(() => SENT_NAMES.find(k => find === `sent:${k.kind}`)?.kind)
+  const [q, setQ] = useState(block || kind ? '' : find)
   const [at, setAt] = useState<Section>(block?.to ?? start)
   // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the pick that opened this page
   useEffect(() => { if (block) showBlock(block.label) }, [])
@@ -231,9 +233,9 @@ export function Gear({ hub, send, problem, start = 'Chats', find = '', folder }:
       control: <Switch label="Learn automatically" on={sb.learn !== false} onChange={next => own('learn', next)} /> },
     { section: 'Chats', label: 'Stop dev servers and close tabs when a chat ends', hint: 'When a chat ends for good, the dev servers and test browsers it started stop too. On macOS the Chrome tabs it opened close once it finishes, ends, or gets the answer that named the page; one you are looking at waits. Never port 3000 or 3131, a chat waiting out a usage limit, or anything another live chat uses.',
       control: <Switch label="Stop dev servers and close tabs when a chat ends" on={sb.stopServers !== false} onChange={next => own('stopServers', next)} /> },
-    { section: 'Chats', label: 'Merge worktrees automatically', hint: 'About 2 minutes after a worktree\'s chat ends, its work goes into the branch that repo is on, as uncommitted changes. The repo\'s checks run after each one, and one that breaks them is undone and kept. One missed by that (a reload, a failed check) is tried again after 15 minutes with no new chat. Never commits or pushes. Ship has the same switch per repo.',
+    { section: 'Chats', label: 'Merge worktrees automatically', hint: 'A worktree is a separate copy of the project. About 2 minutes after a worktree\'s chat ends, its work goes into the branch that repo is on, as uncommitted changes. The repo\'s checks run after each one, and one that breaks them is undone and kept. One missed by that (a reload, a failed check) is tried again after 15 minutes with no new chat. Never commits or pushes. Ship has the same switch per repo.',
       control: <Switch label="Merge worktrees automatically" on={sb.autoMerge !== false} onChange={next => own('autoMerge', next)} /> },
-    { section: 'Chats', label: 'Code chats in their own worktree', hint: 'A new Claude chat whose task reads as code work (fix, build, add, a UI change) starts in .claude/worktrees on its own branch, even when nothing else runs in the project. To-do runs do too. Off: only a second chat in a busy project gets one. New chat can untick it per chat under More options.',
+    { section: 'Chats', label: 'Code chats in their own worktree', hint: 'A new Claude chat whose task reads as code work (fix, build, add, a UI change) starts in a separate copy of the project on its own branch, even when nothing else runs in the project. To-do runs do too. Off: only a second chat in a busy project gets one. New chat can untick it per chat under More options.',
       control: <Switch label="Code chats in their own worktree" on={sb.codeWorktrees !== false} onChange={next => own('codeWorktrees', next)} /> },
     { section: 'Chats', label: 'Show agent browsers', hint: 'Browsers agents drive through Playwright open in a window you can see. Off runs them headless, so nothing lands on your screen. Applies to chats started after the change.',
       control: <Switch label="Show agent browsers" on={sb.showBrowsers === true} onChange={next => own('showBrowsers', next)} /> },
@@ -241,6 +243,8 @@ export function Gear({ hub, send, problem, start = 'Chats', find = '', folder }:
       control: <Pick label="Notices on this computer" options={[['system', 'System notification'], ['toast', `${ed} pop-up`], ['status', `${ed} status bar`], ['off', 'Bell only']]} value={sb.notices ?? (sb.toasts === true ? 'toast' : 'system')} onChange={v => own('notices', v)} /> },
     { section: 'Chats', label: 'Notices on your phone', hint: 'Needs Phone alerts turned on in the phone app. Away means no key or mouse on this computer for 3 minutes.',
       control: <Pick label="Notices on your phone" options={[['away', 'When I am away'], ['always', 'Always'], ['never', 'Never']]} value={sb.phoneWhen ?? 'away'} onChange={v => own('phoneWhen', v)} /> },
+    { section: 'Chats', label: 'Tell me again after 10 minutes', hint: 'A question you have not answered by then is told one more time, with how long it waits. In quiet hours that waits until they end, and a row you put off is left alone.',
+      control: <Switch label="Tell me again after 10 minutes" on={sb.askAgain !== false} onChange={next => own('askAgain', next)} /> },
     { section: 'Chats', label: 'Quiet hours', hint: 'No calls, no phone notices and no pop-ups then: news waits under the bell. A stuck chat or a sign-in that runs out still shows on this computer, without a sound.',
       control: <Pick label="Quiet hours" options={[['', 'Off'], ...[...new Set(['21-7', '22-7', '22-8', '23-8', '0-8', ...(sb.quietHours ? [sb.quietHours] : [])])].map((q): [string, string] => [q, q.split('-').map(clockHour).join(' to ')])]} value={sb.quietHours ?? ''} onChange={v => own('quietHours', v || null)} /> },
     { section: 'Chats', label: 'Where pop-ups show', hint: `Where ${ed} puts every pop-up, from Switchboard and other extensions. Top right keeps them clear of the terminal and chat input.`,
@@ -338,10 +342,11 @@ export function Gear({ hub, send, problem, start = 'Chats', find = '', folder }:
 
   const lists = gearRows(hub, query)
   const shown = [coderRow, ...(coder ? rows : rows.filter(r => SIMPLE_ROWS.includes(r.label)))]
-  const isHit = (row: Row) => `${row.label} ${row.hint ?? ''} ${row.section}`.toLowerCase().includes(query)
+  const isHit = (row: Row) => rowHit(row, query)
   const hits = query ? shown.filter(isHit) : []
   const more = query ? [...rows.filter(r => !shown.includes(r) && isHit(r)), ...blockHits(query).filter(b => b.coder && !coder)].map(r => r.label) : []
   const blocks = blockHits(query).filter(b => coder || !b.coder)
+  const kinds = SENT_NAMES.filter(k => keywordHit(k.words, query))
   const listHits = query ? lists.filter(l => l.match) : []
 
   const installed = (only = lists) => (
@@ -363,6 +368,7 @@ export function Gear({ hub, send, problem, start = 'Chats', find = '', folder }:
   )
 
   const body = (s: Section) => {
+    if (s === 'Privacy') return <WhatLeaves hub={hub} send={send} demo={demo} land={kind} />
     if (s === 'Accounts') return <SignIns hub={hub} send={send} problem={problem} simple={!coder} />
     const local = hub.localSetup && localLine(hub.localSetup, !vscodeBridge?.isVSCode && !onMac())
     if (s === 'Installed') return (
@@ -427,10 +433,10 @@ export function Gear({ hub, send, problem, start = 'Chats', find = '', folder }:
   return (
     <section aria-label="Settings" className="hub-settings">
       <nav aria-label="Settings sections" className="hub-set-nav">
-        <input type="search" className="hub-search" aria-label="Find a setting" placeholder="Find a setting" value={q} onChange={e => setQ(e.target.value)} />
+        <input type="search" className="hub-search" aria-label="Find a setting" placeholder="Find a setting" value={q} onChange={e => { setQ(e.target.value); setKind(undefined) }} />
         <div>
           {sections.map(s => (
-            <button key={s} type="button" aria-current={!query && pane === s ? 'page' : undefined} onClick={() => { setAt(s); setQ('') }}>{nameOf(s)}</button>
+            <button key={s} type="button" aria-current={!query && pane === s ? 'page' : undefined} onClick={() => { setAt(s); setQ(''); setKind(undefined) }}>{nameOf(s)}</button>
           ))}
         </div>
       </nav>
@@ -440,10 +446,12 @@ export function Gear({ hub, send, problem, start = 'Chats', find = '', folder }:
               {hits.map(r => <Line key={r.label} row={r} pane={nameOf(r.section)} />)}
               {blocks.map(b => <Line key={b.label} row={{ section: b.to ?? 'Chats', label: b.label, hint: b.hint,
                 control: b.to ? <button type="button" className="hub-btn" onClick={() => { setAt(b.to!); setQ(''); showBlock(b.label) }}>Open</button> : null }} />)}
+              {kinds.map(k => <Line key={k.kind} pane={nameOf('Privacy')} row={{ section: 'Privacy', label: k.label, hint: k.hint,
+                control: <button type="button" className="hub-btn" onClick={() => { setAt('Privacy'); setQ(''); setKind(k.kind) }}>Open</button> }} />)}
               {more.length > 0 && <Line row={{ section: 'Chats', label: `${more.length} more in the Coder view`, hint: `${more.join(', ')}. The Simple view leaves these settings out. The switch is at the top of General.`,
                 control: <button type="button" className="hub-btn" onClick={() => send({ type: 'hub-coder-view', on: true })}>Turn on Coder view</button> }} />}
               {listHits.length > 0 && <><h4 style={sub}>Installed</h4>{installed(listHits)}</>}
-              {!hits.length && !more.length && !blocks.length && !listHits.length && <p role="status" style={{ color: 'var(--hub-ash)', margin: '8px 0' }}>No setting matches "{q.trim()}". Find looks through chats, pages and commands.</p>}
+              {!hits.length && !more.length && !blocks.length && !kinds.length && !listHits.length && <p role="status" style={{ color: 'var(--hub-ash)', margin: '8px 0' }}>No setting matches "{q.trim()}". Find looks through chats, pages and commands.</p>}
             </>
           : body(pane)}
         {!query && pane === 'Integrations' && !!hub.spend?.length && <p style={{ color: 'var(--hub-ash)', margin: '16px 0 0', fontSize: 13 }}>Spend limits for paid tools are on <a href="#usage" className="hub-link">Usage</a>.</p>}

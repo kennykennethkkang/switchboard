@@ -56,6 +56,22 @@ it('ideas get cards like to-do items do, never one from a local chat or a done o
   assert.equal(readIdeas()[0].title, 'footer: sum() of cart')
 })
 
+it('asks nothing about an idea a local chat left before the mark', async () => {
+  const at = Date.UTC(2026, 11, 28), list = () => [idea('a', 'Pay for Anna', { project: shop, from: 'Pay', at }), idea('b', 'Gift cards', { project: shop, at }), idea('c', 'Gift card page', { project: shop, at })]
+  hub.set({ chats: [{ pid: 0, sessionId: 'loc', name: 'Pay', cwd: '/w/shop', link: '', live: true, why: [], ai: 'codex', nemotron: 'local:nemotron-3.5-bolt:e2b' }] })
+  try {
+    writeIdeas(list())
+    hub.set({ ideas: shownIdeas(hub.get().projects) })
+    const seen: string[] = [], ask = async (p: string) => { seen.push(p); return '' }
+    await cardTick(free, 1000, ask)
+    await cardTick(free, 12_000, ask)
+    await checkIdeas(free, ask)
+    assert.equal(seen.length, 2)
+    assert.ok(seen.every(p => /Gift cards/.test(p) && !/Anna/.test(p)))
+  } finally { hub.set({ chats: [] }) }
+  assert.deepEqual(readIdeas(), list())
+})
+
 it('the check command takes nothing', () => {
   assert.equal(commandProblem({ type: 'hub-ideas-check' }), undefined)
 })

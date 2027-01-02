@@ -553,6 +553,19 @@ describe('proxyHub to-do', () => {
     } finally { phone.close() }
   })
 
+  it('keeps a letter whole when the network cuts it in two', async () => {
+    hops.length = 0
+    const body = Buffer.from(JSON.stringify({ type: 'hub-send', sessionId: 's1', text: '안녕' })), cut = body.indexOf('안') + 1
+    const status = await new Promise<number>((ok, fail) => {
+      const r = http.request({ host: '127.0.0.1', port, method: 'POST', path: '/hub/command', headers: { Host: `127.0.0.1:${port}`, 'X-Switchboard': '1', Origin: `http://127.0.0.1:${port}`, 'Content-Type': 'application/json' } }, x => { x.resume(); ok(x.statusCode ?? 0) })
+      r.on('error', fail)
+      r.write(body.subarray(0, cut))
+      setTimeout(() => r.end(body.subarray(cut)), 60)
+    })
+    assert.equal(status, 204)
+    assert.equal(JSON.parse(hops.at(-1)!.body).text, '안녕')
+  })
+
   it('hands the to-do lists, ticked and sync included, to every path', async () => {
     for (const host of hosts()) {
       const r = await call(host, 'GET', '/hub/state')
@@ -596,6 +609,8 @@ describe('proxyHub to-do', () => {
     hops.length = 0; tokens.length = 0
     assert.equal((await call(`127.0.0.1:${port}`, 'GET', '/hub/usage?token=evil&x=1')).status, 204)
     assert.deepEqual([hops.map(h => h.url), tokens], [['/hub/usage'], ['tok']])
+    assert.equal((await call(`127.0.0.1:${port}`, 'GET', '/hub/cleared?token=evil')).status, 204)
+    assert.equal(hops.at(-1)!.url, '/hub/cleared')
   })
 
   it('passes the chat view reads on with only their own fields, GET only', async () => {

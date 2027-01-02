@@ -48,7 +48,7 @@ export function usePlanForm({ hub, upload, folder, text, setText, from, paths = 
   const run = usePlanRun(hub, folder, body.trim(), from), files = useAttach(upload, folder)
   useEffect(() => { if (paths.length) files.restore(paths.map((path, i) => ({ key: -1 - i, name: baseName(path), size: 0, progress: 1, path }))) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const msg = withAttached(body, files.paths), over = msg.length - MAX_MESSAGE
-  return { ...run, text, setText, files, msg, over, ready: !!msg && !files.busy && over <= 0, when: picked ?? read?.when ?? QUEUE, setWhen, phrase: read?.phrase, keepWords: () => setKeep(true), offer: read ? undefined : found?.when, takeOffer: () => setTook(found?.phrase), clear: () => { run.clear(); files.clear(); setWhen(undefined) } }
+  return { ...run, picked, keep, took, setTook, text, setText, files, msg, over, ready: !!msg && !files.busy && over <= 0, when: picked ?? read?.when ?? QUEUE, setWhen, phrase: read?.phrase, keepWords: () => setKeep(true), offer: read ? undefined : found?.when, takeOffer: () => setTook(found?.phrase), clear: () => { run.clear(); files.clear(); setWhen(undefined) } }
 }
 export type Form = ReturnType<typeof usePlanForm>
 

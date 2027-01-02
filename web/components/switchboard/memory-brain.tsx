@@ -1,7 +1,7 @@
 'use client'
 
 /** Brain panels round the memory map: a stats strip under the bar, a deck under the map (timeline, rules from corrections, vault) and a ticker of the newest changes. */
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { GROUPS, type GraphNode, type MemoryGraph } from '@/lib/memory-graph'
 import { ago } from '@/lib/memory-graph'
 import { brainStats, logRows, newestFeedback, perDay, tickerItems, vaultSummary, when } from '@/lib/memory-brain'

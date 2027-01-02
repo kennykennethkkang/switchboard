@@ -8,11 +8,24 @@ import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import { ask, askMode } from '../src/hub/projects'
-import { chatRows, newer, RC_NAME, rcInList, rcName, rcPattern, rcRunning, rcRunningNow, rcServerCommand, rcTargets } from '../src/hub/sessions'
+import { readSessionFiles, chatRows, newer, RC_NAME, rcInList, rcName, rcPattern, rcRunning, rcRunningNow, rcServerCommand, rcTargets } from '../src/hub/sessions'
 
 askMode.file = path.join(os.tmpdir(), `ask-mode-${process.pid}.json`)
 const NOW = 1_800_000_000_000
 const base = { pid: 1, sessionId: 's1', cwd: '/u/Armasu', status: 'idle', version: '2.1.310', kind: 'interactive', updatedAt: NOW - 60_000 }
+
+it('ignores links to session files and session folders', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-sessions-'))
+  try {
+    const folder = path.join(dir, 'sessions')
+    fs.mkdirSync(folder)
+    fs.writeFileSync(path.join(folder, '1.json'), JSON.stringify(base))
+    fs.symlinkSync(path.join(folder, '1.json'), path.join(folder, '2.json'))
+    fs.symlinkSync(folder, path.join(dir, 'linked'), 'dir')
+    assert.deepEqual(await readSessionFiles(folder), [base])
+    assert.deepEqual(await readSessionFiles(path.join(dir, 'linked')), [])
+  } finally { fs.rmSync(dir, { recursive: true, force: true }) }
+})
 
 describe('chatRows', () => {
   it('keeps one row per session, the running one, when a killed chat left its file behind', () => {

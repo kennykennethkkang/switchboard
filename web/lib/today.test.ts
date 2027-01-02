@@ -23,6 +23,7 @@ test('a chat that finished yesterday is not done today; no usage means no number
   const now = Date.UTC(2026, 9, 28, 15)
   const card = { chat: { sessionId: 'a', name: 'Old', cwd: '/u/x' }, progress: { state: 'done' as const, at: now - 2 * 86_400_000 } }
   const t = todayView([card], [], now)
+  assert.deepEqual(todayView([card], [], now, [], undefined, () => true).approve, [])
   assert.deepEqual(t.done, [])
   assert.deepEqual(t.approve, ['Old'])
   assert.equal(t.tokens, undefined)

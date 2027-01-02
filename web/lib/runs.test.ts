@@ -1,13 +1,20 @@
 /** The node drawer's labels: tool kinds, status tones, durations, token counts and a role's own time left. */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { clockDur, count, kindOf, roleLeft, runState, statusTone, type RunDetail } from './runs'
+import { clockDur, costText, count, kindOf, roleLeft, runState, statusTone, type RunDetail } from './runs'
 import type { ChatProgress } from './hub-types'
 
 const MIN = 60e3
 
 test('kindOf: reads, searches, edits and runs, like the Lanes ticks', () => {
   assert.deepEqual(['Read', 'Grep', 'Edit', 'Write', 'Bash', 'mcp__x__y', 'Agent'].map(kindOf), ['read', 'search', 'edit', 'edit', 'run', 'run', 'other'])
+})
+
+test('costText: says so when a model of the run has no list price', () => {
+  assert.equal(costText({ costUsd: 0.416 }), 'about $0.42')
+  assert.equal(costText({ costUsd: 0.416, unpriced: true }), 'about $0.42, not counting a model with no list price')
+  assert.equal(costText({ unpriced: true }), 'no list price for its model')
+  assert.equal(costText({}), undefined)
 })
 
 test('statusTone: blocked beats concerns beats done', () => {

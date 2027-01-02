@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { demoApply, demoChat, demoCode, DEMO_CODE_ROOT, demoFx, demoHub, demoRunDetails, demoSplit, demoTick, demoUpload } from './hub-demo'
+import { planShown } from './ask'
 import { startAi } from './main-ai'
 import type { HubState, TodoItem } from './hub-types'
 
@@ -10,6 +11,16 @@ test('a demo New chat puts a working chat on top, named from the goal', () => {
   assert.equal(h.chats[0].cwd, '/Users/k/Documents/GitHub/Armasu')
   assert.equal(h.progress[0].sessionId, h.chats[0].sessionId)
   assert.equal(h.progress[0].state, 'working')
+})
+
+test('the demo plan approval has a plan to read, gone once it is answered', () => {
+  const of = (h: HubState) => h.progress.find(p => p.sessionId === 'd-select')!
+  const h = demoHub(), p = of(h)
+  assert.match(planShown(p) ?? '', /^## /)
+  assert.match(p.planText!, /^\d\. /m)
+  const after = of(demoApply(h, { type: 'hub-answer', sessionId: 'd-select', askId: p.ask!.id, choice: [0] }))
+  assert.deepEqual([after.state, after.planText], ['working', undefined])
+  assert.equal(of(demoApply(h, { type: 'hub-stop', sessionId: 'd-select' })).planText, undefined)
 })
 
 test('demoTick adds a tool call to the working chat, keeps them, and turns the roles', () => {

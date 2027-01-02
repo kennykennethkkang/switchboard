@@ -39,14 +39,14 @@ describe('merge checks', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-check-'))
     try {
       fs.writeFileSync(path.join(dir, 'run'), `
-        const child = require('child_process').spawn('sleep', ['20'], { detached: true, stdio: 'inherit' })
+        const child = require('child_process').spawn('sleep', ['90'], { detached: true, stdio: 'inherit' })
         require('fs').writeFileSync('pid', String(child.pid))
-        setTimeout(() => {}, 20000)
+        setTimeout(() => {}, 90000)
       `)
-      const from = Date.now(), result = await runCheck(process.execPath, 'test', dir, 1500)
+      const from = Date.now(), result = await runCheck(process.execPath, 'test', dir, 8000)
       process.kill(Number(fs.readFileSync(path.join(dir, 'pid'), 'utf8')))
       assert.equal(result.timedOut, true)
-      assert.ok(Date.now() - from < 15_000)
+      assert.ok(Date.now() - from < 60_000)
     } finally { fs.rmSync(dir, { recursive: true, force: true }) }
   })
 

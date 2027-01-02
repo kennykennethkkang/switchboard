@@ -3,7 +3,7 @@
  */
 import * as fs from 'fs'
 import * as path from 'path'
-import { autoMergeOn, git, mergeBusy, mergeNote, mergeStep, realOf, status, worktreesOf } from './git'
+import { autoMergeOn, boxedRepo, git, mergeBusy, mergeNote, mergeStep, realOf, status, worktreesOf } from './git'
 import type { ShipRepo } from './types'
 
 const count = async (root: string, args: string[]) => Number((await git(root, ['rev-list', '--count', ...args])).out.trim()) || 0
@@ -23,7 +23,7 @@ async function readOne(root: string, live: (wt: string) => boolean): Promise<Shi
   }))
   const note = mergeNote(root), busy = mergeBusy(root), step = busy ? mergeStep(root) : undefined
   return {
-    id: root, name: path.basename(root), ...(s.branch ? { branch: s.branch } : {}), files: s.files.length, ahead, behind: s.behind, auto: autoMergeOn(root), trees: trees.flat(),
+    id: root, name: path.basename(root), ...(s.branch ? { branch: s.branch } : {}), files: s.files.length, ahead, behind: s.behind, auto: autoMergeOn(root), ...(boxedRepo(root) ? { boxed: true as const } : {}), trees: trees.flat(),
     ...(busy ? { merging: true } : {}), ...(step ? { step } : {}), ...(note ? { merge: { text: note.text, ok: note.ok, at: note.at } } : {}),
   }
 }

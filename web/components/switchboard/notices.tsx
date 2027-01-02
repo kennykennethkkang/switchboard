@@ -1,10 +1,11 @@
 'use client'
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react'
-import type { HubState } from '@/lib/hub-types'
-import { canUndoDid, didAdd, didRead, filterNotices, groupNotices, inPlace, needCount, TOPICS, unreadCount, when, type Did, type Group, type Notice, type Topic } from '@/lib/notices'
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react'
+import type { HubState, News } from '@/lib/hub-types'
+import { canUndoDid, clearedNotices, didAdd, didRead, filterNotices, groupNotices, inPlace, laterNotices, listCount, needCount, TOPICS, unreadCount, when, type Did, type Group, type Notice, type Topic } from '@/lib/notices'
 import { saysItself } from '@/lib/said'
 import { readStore, writeStore } from '@/lib/store'
 import type { HubCommand } from '@/lib/vscode-bridge'
+import { LaterPick, LaterRows } from './later'
 import { NoticeOpen, opensHere, useAnswers, type OpenProps } from './notice-open'
 import { Seg } from './page-kit'
 import './notices.css'
@@ -18,6 +19,8 @@ export type NoticesProps = {
   /** Does the row's next step. */
   onNext: (n: Notice) => void
   did: Did[]; onSee: (d: Did) => void; seeWord: (d: Did) => string | undefined
+  /** What he cleared, or why it did not load. */
+  cleared: () => Promise<News[] | string>
 }
 
 /** What your presses did, across reloads. */
@@ -91,6 +94,20 @@ function Empty({ filtered, onAll }: { filtered: boolean; onAll: () => void }) {
   </div>
 }
 
+function ClearedRows({ hub, send, cleared, now, onPut }: Pick<NoticesProps, 'hub' | 'send' | 'cleared'> & { now: number; /** The row goes, so the focus moves first. */ onPut: () => void }) {
+  const [got, setGot] = useState<News[] | string>(), ask = useRef(cleared)
+  ask.current = cleared
+  // Asked again when a row is cleared or put back, here or in another window.
+  useEffect(() => { let on = true; void ask.current().then(r => { if (on) setGot(r) }); return () => { on = false } }, [hub.news])
+  if (got === undefined) return <p className="nt-wait" role="status">Loading</p>
+  if (typeof got === 'string') return <div className="nt-empty"><h3>Could not load these</h3><p>{got}</p></div>
+  if (!got.length) return <div className="nt-empty"><h3>Nothing cleared</h3><p>What you clear stays here for 14 days.</p></div>
+  return <ul role="list" className="nt-did">{clearedNotices(got, hub).map(n => <li key={n.id}>
+    <span><b>{n.title}</b><q>{n.text}</q><small>{[n.project !== n.title && n.project, when(n.at!, now)].filter(Boolean).join(' · ')}</small></span>
+    <button type="button" className="hub-btn sm" aria-label={`Put back: ${n.title}`} onClick={() => { onPut(); send({ type: 'hub-news-clear', ids: [n.id], upTo: n.at!, back: true }) }}>Put back</button>
+  </li>)}</ul>
+}
+
 function DidRows({ did, hub, send, onSee, seeWord, now, onLeave }: Pick<NoticesProps, 'did' | 'hub' | 'send' | 'onSee' | 'seeWord'> & { now: number; onLeave?: () => void }) {
   if (!did.length) return <div className="nt-empty"><h3>Nothing yet</h3><p>What you press in Switchboard is kept here: the last 30, with Undo while it still works.</p></div>
   return <ul role="list" className="nt-did">{did.map(d => {
@@ -107,7 +124,7 @@ function DidRows({ did, hub, send, onSee, seeWord, now, onLeave }: Pick<NoticesP
 export function NoticePanel({ onClose, at, strip, loops, problem, ...p }: NoticesProps & OpenProps & { /** The row that opens with it. */ at?: string; onClose: () => void }) {
   const { hub, send, rows, coder, onNext, did } = p
   const dlg = useRef<HTMLDialogElement>(null), top = useRef<HTMLHeadingElement>(null)
-  const [tab, setTab] = useState<'you' | 'did'>('you'), [filter, setFilter] = useState<Filter>({})
+  const [tab, setTab] = useState<'you' | 'cleared' | 'did'>('you'), [filter, setFilter] = useState<Filter>({})
   const [openedAt] = useState(() => Date.now())
   useEffect(() => {
     dlg.current?.showModal()
@@ -124,6 +141,7 @@ export function NoticePanel({ onClose, at, strip, loops, problem, ...p }: Notice
   const seen = useRef<string[]>([])
   const needs = inPlace(rows.filter(r => r.group === 'needs'), seen.current)
   const shown = filterNotices([...needs, ...rows.filter(r => r.group !== 'needs')], filter), fresh = shown.some(r => r.group === 'needs') ? unreadCount(shown) : 0
+  const groups = groupNotices(shown), put = <LaterRows rows={filterNotices(laterNotices(hub, now), filter)} send={send} now={now} />
   const said = did[0]?.at > openedAt ? did[0] : undefined
   const [open, setOpen] = useState<string | undefined>(at), answers = useAnswers(strip, problem)
   const leave = (then: () => void) => { dlg.current?.close(); then(); document.getElementById('hub-main')?.focus({ preventScroll: true }) }
@@ -157,11 +175,8 @@ export function NoticePanel({ onClose, at, strip, loops, problem, ...p }: Notice
     head?.focus({ preventScroll: true })
   }
   // Focus moves on first, so it is not lost with the row.
-  const clear = (n: Notice, li: Element | null) => {
-    const to = (li?.nextElementSibling ?? li?.previousElementSibling)?.querySelector<HTMLElement>('.nt-x')
-    ;(to ?? top.current)?.focus()
-    send(clearOne(n))
-  }
+  const moveOn = (li: Element | null | undefined, to: string) => ((li?.nextElementSibling ?? li?.previousElementSibling)?.querySelector<HTMLElement>(to) ?? top.current)?.focus()
+  const clear = (n: Notice, li: Element | null) => { moveOn(li, '.nt-x'); send(clearOne(n)) }
   return (
     <dialog ref={dlg} className="nt-panel" aria-labelledby="nt-title" onClose={onClose} onClick={e => { if (e.target === dlg.current) dlg.current?.close() }}>
       <div className="nt-in" onKeyDown={keys}>
@@ -170,14 +185,15 @@ export function NoticePanel({ onClose, at, strip, loops, problem, ...p }: Notice
           <button type="button" className="hub-btn icon nt-close" aria-label="Close notifications" onClick={() => dlg.current?.close()}><Ic d="close" size={14} /></button>
         </header>
         <div className="nt-tools">
-          <Seg value={tab} label="Show" onChange={setTab} options={[['you', 'For you', rows.length], ['did', 'You did', did.length]]} />
+          <Seg value={tab} label="Show" onChange={setTab} options={[['you', 'For you', listCount(rows)], ['cleared', 'Cleared'], ['did', 'You did', did.length]]} />
           {tab === 'you' && <span className="nt-picks"><Filters rows={rows} value={filter} onChange={setFilter} /></span>}
           {tab === 'you' && fresh > 0 && <button type="button" className="hub-btn sm nt-jump" aria-label={`Go to the ${fresh} new`} onClick={toNew}>{fresh} new<span aria-hidden> ↓</span></button>}
         </div>
         <div className="nt-scroll">
           {tab === 'did' ? <DidRows {...p} now={now} onLeave={() => dlg.current?.close()} />
-            : !shown.length ? <Empty filtered={rows.length > 0} onAll={() => setFilter({})} />
-            : groupNotices(shown).map(g => <GroupBox key={g.group} group={g.group} title={g.title} rows={g.rows} send={send} back={top}>
+            : tab === 'cleared' ? <ClearedRows hub={hub} send={send} cleared={p.cleared} now={now} onPut={() => top.current?.focus()} />
+            : <>{!groups.some(g => g.group === 'needs') && put}{!shown.length ? <Empty filtered={rows.length > 0} onAll={() => setFilter({})} />
+            : groups.map(g => <Fragment key={g.group}><GroupBox group={g.group} title={g.title} rows={g.rows} send={send} back={top}>
               {g.rows.map(n => {
                 const next = nextWord(n, coder), here = opensHere(n), on = here && open === n.id, a = answers.of(n)
                 return <li key={n.id} className="nt-item" data-new={g.group === 'new' || undefined} data-on={on || undefined}>
@@ -185,16 +201,18 @@ export function NoticePanel({ onClose, at, strip, loops, problem, ...p }: Notice
                     <Mark n={n} />
                     <span className="nt-body">
                       <span className="nt-title"><b>{n.title}</b> <small>{[n.project !== n.title && n.project, n.at && when(n.at, now), (n.n ?? 0) > 1 && `${n.n} times`].filter(Boolean).join(' · ')}</small></span>
-                      <span className="nt-text">{a.state === 'sent' ? 'Answered, waiting for the chat.' : a.state === 'failed' || a.state === 'late' ? 'Your answer did not get there.' : n.text}{n.also ? <em> And {n.also} more {n.also === 1 ? 'thing' : 'things'}.</em> : null}</span>
+                      <span className="nt-text">{a.state === 'sent' ? 'Answered, waiting for the chat.' : a.state === 'failed' || a.state === 'late' ? 'Your answer did not get there.' : n.text}</span>
+                      {n.also ? <span className="nt-also">And {n.also} more {n.also === 1 ? 'thing' : 'things'}.</span> : null}
                     </span>
                     {next && <span className="nt-next">{on ? 'Close' : next}</span>}
                   </button>
+                  {n.group === 'needs' && <LaterPick id={n.id} title={n.title} send={send} onPick={() => moveOn(rowOf(n.id)?.closest('li'), '.nt-row')} />}
                   {on && <NoticeOpen n={n} hub={hub} send={send} answer={a} now={now} onAnswered={() => answered(n)} onChat={() => leave(() => onNext(n))}
                     strip={{ ...strip, onJump: id => leave(() => strip.onJump(id)) }} loops={{ ...loops, onOpen: id => leave(() => loops.onOpen(id)) }} />}
                   {n.group === 'news' && <button type="button" className="nt-x" aria-label={`Clear ${n.title}`} title="Clear" onClick={e => clear(n, e.currentTarget.closest('li'))}><Ic d="close" size={12} /></button>}
                 </li>
               })}
-            </GroupBox>)}
+            </GroupBox>{g.group === 'needs' && put}</Fragment>)}</>}
         </div>
         <div role="status" className="nt-undo">{said && <><span>{said.text}</span>{said.undo?.type !== 'hub-unarchive' && canUndoDid(said, hub) && <button type="button" className="hub-btn sm" onClick={() => { top.current?.focus(); send(said.undo!) }}>Undo</button>}</>}</div>
       </div>

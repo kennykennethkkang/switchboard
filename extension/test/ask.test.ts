@@ -356,7 +356,7 @@ describe('ask-server', () => {
       assert.match((await s.next(m => m.id === 3)).result.content[0].text, /Agreed on: a/)
       const post = seen.find(r => r.url?.startsWith('/hub/discuss'))!
       assert.equal(post.url, '/hub/discuss?token=tok')
-      assert.deepEqual(JSON.parse(post.body), { question: 'Map or array?', cwd: home, from: 'claude', rounds: 2 })
+      assert.deepEqual(JSON.parse(post.body), { question: 'Map or array?', cwd: home, from: 'claude', session: 'sess1', rounds: 2 })
       s.send({ id: 4, method: 'tools/call', params: { name: 'discuss', arguments: {} } })
       assert.equal((await s.next(m => m.id === 4)).result.isError, true)
     } finally { s.child.kill(); srv.close() }

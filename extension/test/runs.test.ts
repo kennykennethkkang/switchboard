@@ -35,6 +35,17 @@ describe('parseRun', () => {
     assert.ok(Math.abs((r.costUsd ?? 0) - 0.00426) < 1e-9)
   })
 
+  it('says when a model in the run has no list price', () => {
+    const cost = (...models: string[]) => {
+      const text = models.map((model, i) => JSON.stringify({ type: 'assistant', timestamp: '2026-10-31T10:00:00.000Z', message: { id: `m${i}`, model, content: [], usage: model === '<synthetic>' ? { input_tokens: 0, output_tokens: 0 } : { input_tokens: 1_000_000, output_tokens: 0 } } })).join('\n')
+      const d = parseRun(text, META, 'a2', '/x/agent-a2.jsonl', '/w')
+      return [d.costUsd, d.unpriced]
+    }
+    assert.deepEqual(cost('claude-opus-5-5', '<synthetic>'), [4, undefined])
+    assert.deepEqual(cost('claude-opus-5-5', 'claude-opus-99'), [4, true])
+    assert.deepEqual(cost('claude-opus-99'), [undefined, true])
+  })
+
   it('lists every tool call with its target, oldest first', () => {
     assert.deepEqual(r.calls.map(c => c.tool), ['Read', 'Edit', 'Write', 'Edit', 'Bash'])
     assert.equal(r.calls[0].target, 'app/a.ts')

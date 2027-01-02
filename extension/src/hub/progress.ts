@@ -7,6 +7,7 @@ import { createHash } from 'crypto'
 import * as fs from 'fs'
 import * as path from 'path'
 import { foldPathCase } from '../fs-utils'
+import { redact } from './redact'
 import { describeJob } from './mac-load'
 import { displayPath, insidePath } from './windows'
 import { questionBucket, readLearned, readSettings, RECOMMENDED, smartPick, stripRecommended, type Stats } from './smart-select'
@@ -188,6 +189,7 @@ export function askedQuestion(text: string): string | undefined {
 const ITEM = /^\s*(?:[-*+]|\d+[.)])\s+(.*)$/
 // A whole section that only says so is empty; an item that merely opens with "Nothing" is real.
 const NONE = /^\(?(none|nothing|n\/a|no (open |remaining |more )?(items?|tasks?|work))\)?[.!]?$/i
+const EMPTY_LEFT = /^(?:none|nothing)(?: left| remaining)?(?: to do)?(?: for this chat| here)?(?:[.,;:]\s*(?:all )?(?:\d+ )?(?:tests|checks) (?:pass(?:ed)?|(?:are )?green))?[.!]?$/i
 const REPORT_ITEM = 2000, REPORT_MAX = 12
 // The whole label first: "Left (needs you)" and "Left for you" are the user's steps too. Done and Left go by the first word.
 const YOU = 'for you|needs you|your steps|left for you|left \\(needs you\\)'
@@ -239,7 +241,8 @@ export function standup(text: string): Report | undefined {
     else if (t && at && /^\s/.test(line) && out[at].length) out[at][out[at].length - 1] = cut(`${out[at][out[at].length - 1]} ${t}`, REPORT_ITEM)!
     else if (t && !t.endsWith(':')) at = null
   }
-  for (const k of ['done', 'left'] as const) if (out[k].length === 1 && NONE.test(out[k][0])) out[k] = []
+  if (out.done.length === 1 && NONE.test(out.done[0])) out.done = []
+  out.left = out.left.filter(t => !NONE.test(t) && !EMPTY_LEFT.test(t))
   out.you = out.you.filter(t => !emptyYou(t))
   const { you, ...rest } = out
   return found ? { ...rest, ...(you.length ? { you } : {}) } : undefined
@@ -438,10 +441,20 @@ const ASKED_ITEM = 200, ASKED_MAX = 8
 /** StopFailure errors that clear up by waiting; hub-service.ts retries these after the reset. */
 export const LIMITS = new Set(['rate_limit'])
 const LIMIT_TEXT = 'Paused: usage limit. It continues by itself after the limit resets.'
-const NO_ASK = { question: undefined, ask: undefined, asks: undefined, plan: undefined }
+const NO_ASK = { question: undefined, ask: undefined, asks: undefined, plan: undefined, planText: undefined }
 const PLAN_READY = 'Plan ready for your approval'
+// Every window and phone polls the state, so a plan stops here.
+const PLAN_MAX = 8000
+/** A plan to read before approving: keys out, a long one cut at a line end with its code block closed. */
+function planOf(v: unknown): string | undefined {
+  const t = redact(str(v) ?? '')
+  if (t.length <= PLAN_MAX) return t || undefined
+  const head = t.slice(0, PLAN_MAX), end = head.lastIndexOf('\n')
+  const cut = end > PLAN_MAX / 2 ? head.slice(0, end) : head.replace(/\s\S*$/, ''), open = (cut.match(/^\s*```/gm)?.length ?? 0) % 2
+  return `${cut}${open ? '\n```' : ''}\n\nThe rest of the plan is in the chat's terminal.`
+}
 const planOpen = (p: ChatProgress) => !!p.plan && [...(p.tools ?? [])].reverse().find(t => t.role === 'lead')?.tool === 'ExitPlanMode'
-const askText = (a: Ask) => a.kind === 'question' ? a.questions![0].question : a.kind === 'select' ? a.preview ?? a.tool : `${a.codex ? 'Codex' : 'Claude'} needs your permission to use ${a.tool}`
+export const askText = (a: Ask) => a.kind === 'question' ? a.questions![0].question : a.kind === 'select' ? a.preview ?? a.tool : `${a.codex ? 'Codex' : 'Claude'} needs your permission to use ${a.tool}`
 /** The terminal shows waiting prompts one at a time, oldest first; ask is that one. */
 function withAsks(p: ChatProgress, asks: Ask[]): ChatProgress {
   const q = asks.slice(-MAX_ASKS)
@@ -520,7 +533,7 @@ export function step(prev: ChatProgress | undefined, payload: Payload, now: numb
     const before = { ...prev, roles: prev.roles.map(r => r === row ? { ...r, codex: codexRun } : r) }
     if (!call) return before
     const reduced = step(before, { ...payload, agent_id: row.id, agent_type: roleRun, codex_run: undefined }, now)
-    return reduced && { ...reduced, state: prev.state, question: prev.question, ask: prev.ask, asks: prev.asks, waiting: prev.waiting, plan: prev.plan }
+    return reduced && { ...reduced, state: prev.state, question: prev.question, ask: prev.ask, asks: prev.asks, waiting: prev.waiting, plan: prev.plan, planText: prev.planText }
   }
   if (event === 'SessionEnd') return undefined
   // A score can land after its chat ended; it says nothing runs.
@@ -583,7 +596,8 @@ export function step(prev: ChatProgress | undefined, payload: Payload, now: numb
       // Its choices change with the mode, so the card takes them off the screen (hub-service trueUp), never a fixed list.
       if (tool === 'ExitPlanMode') {
         const subs = pendingAsks(p).filter(a => a.sub), plan = str(payload.tool_use_id) ?? String(now)
-        return subs.length ? withAsks({ ...p, plan }, subs) : { ...p, state: 'needs-you', ...NO_ASK, question: PLAN_READY, plan }
+        const own = { plan, planText: planOf(input.plan) }
+        return subs.length ? withAsks({ ...p, ...own }, subs) : { ...p, state: 'needs-you', ...NO_ASK, question: PLAN_READY, ...own }
       }
       // The lead moved on, so its own prompts are done; a subagent's still wait. In Code Mode calls
       // made by code (repl_ ids) and polls keep coming while a question is open; its PostToolUse or the next prompt ends it.
@@ -630,14 +644,14 @@ export function step(prev: ChatProgress | undefined, payload: Payload, now: numb
         p.ended = endedAt(p, over, now)
       }
       // A call ending is the answer to the prompt it raised: same tool_use_id (a question) or same tool and input.
-      if (!sub && payload.tool_name === 'ExitPlanMode') delete p.plan
+      if (!sub && payload.tool_name === 'ExitPlanMode') { delete p.plan; delete p.planText }
       const asks = pendingAsks(p), id = str(payload.tool_use_id)
       const key = `.${callKey(str(payload.tool_name) ?? '', payload.tool_input)}`
       const i = asks.findIndex(a => a.id === id || a.id.endsWith(key))
       if (i < 0) return sub ? p : asks.length ? p : { ...p, state: 'working', question: undefined, waiting: undefined }
       const left = asks.filter((_, n) => n !== i)
       // The plan dialog was queued behind a subagent's prompt; it shows now.
-      if (!left.length && asks[i].sub && planOpen(p)) return { ...p, state: 'needs-you', ...NO_ASK, question: PLAN_READY, plan: p.plan }
+      if (!left.length && asks[i].sub && planOpen(p)) return { ...p, state: 'needs-you', ...NO_ASK, question: PLAN_READY, plan: p.plan, planText: p.planText }
       return withAsks(p, left)
     }
     case 'PermissionRequest': {
@@ -674,6 +688,9 @@ export function step(prev: ChatProgress | undefined, payload: Payload, now: numb
       // A Code Mode question (repl_ id) stays on screen after its script and turn end; its PostToolUse or the next prompt ends it.
       const held = pendingAsks(p).filter(a => a.kind === 'question' && !a.sub && a.id.startsWith('repl_'))
       if (held.length) return withAsks({ ...q, waiting: undefined }, held)
+      // Codex ends the turn on its plan and then asks in the terminal whether to build it.
+      const planText = planOf(payload.codex_plan)
+      if (planText) return { ...q, state: 'needs-you', question: PLAN_READY, planText, finishing: undefined, waiting: undefined }
       // Anything still running keeps the chat working, wrapping up, whatever the message said.
       if (q.running || q.jobs) return { ...q, state: 'working', waiting: true }
       // A turn that ends asking in plain text waits on Kenneth like a prompt does.
@@ -716,10 +733,10 @@ export function step(prev: ChatProgress | undefined, payload: Payload, now: numb
       return { ...p, state: 'idle', ...NO_ASK, finishing: undefined }
     case 'SwitchboardStopped':
       return { ...stopped(p), ...NO_ASK, limited: undefined }
-    case 'SwitchboardWaiting':
-      return payload.recovered_ask && typeof payload.recovered_ask === 'object'
-        ? addAsk({ ...p, state: 'needs-you', question: str(payload.message) }, payload.recovered_ask as Ask)
-        : { ...p, state: 'needs-you', question: str(payload.message) }
+    case 'SwitchboardWaiting': {
+      const q: ChatProgress = { ...p, state: 'needs-you', question: str(payload.message), planText: planOf(payload.plan) ?? p.planText }
+      return payload.recovered_ask && typeof payload.recovered_ask === 'object' ? addAsk(q, payload.recovered_ask as Ask) : q
+    }
     default:
       return p
   }

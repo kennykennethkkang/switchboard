@@ -85,8 +85,8 @@ export function PlanLine({ folder, list: saved, pilot, ops }: { folder: string; 
   const land = (t: TodoItem, d: Drop) => {
     if (d.k === 'after') ops.setWhen(folder, t, { kind: 'after', id: d.id })
     else if (d.k === 'park') ops.setWhen(folder, t, { kind: 'parked' })
-    else if (d.k === 'order') { ops.order(folder, moveIds(line, todo, t.id, d.at), whenOf(t, now).kind === 'queue' ? [] : [t.id]); ops.say(`${dropWords(line, todo, t.id, d, now)}.`) }
-    else ops.say(`${dropWords(line, todo, t.id, d, now)}.`)
+    else if (d.k === 'order') { ops.order(folder, moveIds(line, todo, t.id, d.at), whenOf(t, now).kind === 'queue' ? [] : [t.id]); ops.say(`${dropWords(todo, t.id, d, now)}.`) }
+    else ops.say(`${dropWords(todo, t.id, d, now)}.`)
   }
   const drop = () => {
     const d = drag?.d, t = todo.find(x => x.id === drag?.id)
@@ -201,7 +201,7 @@ export function PlanLine({ folder, list: saved, pilot, ops }: { folder: string; 
       tray.length > 1 && <button type="button" className="hub-btn sm" onClick={() => ops.start([{ folder, now: [], next: [...line.next.map(s => s.r.t.id), ...tray] }])}>Queue all {tray.length}</button>)}</div>}
     {drag && <>
       {drag.mark !== undefined && <div className="pln-mark" data-set={drag.d?.k === 'after' || undefined} style={{ top: drag.mark }} aria-hidden />}
-      <div ref={ghost} className="pln-ghost" aria-hidden><b>{titleOf(todo.find(t => t.id === drag.id) ?? { text: '' })}</b><span data-no={!drag.d || undefined}>{dropWords(line, todo, drag.id, drag.d, now)}</span></div>
+      <div ref={ghost} className="pln-ghost" aria-hidden><b>{titleOf(todo.find(t => t.id === drag.id) ?? { text: '' })}</b><span data-no={!drag.d || undefined}>{dropWords(todo, drag.id, drag.d, now)}</span></div>
     </>}
   </div>
 }

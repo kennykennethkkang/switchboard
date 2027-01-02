@@ -1,5 +1,7 @@
 import type { HubState, Installed, SweepRecord } from './hub-types'
 import { pausePct, type PauseAt } from '../../extension/src/hub/pause-at'
+import { ALL_SENT, type SentKind } from '../../extension/src/hub/sent-kinds'
+import { KIND_WORDS } from './sent'
 
 /** tips: each name's description, same order as names. */
 export type GearRow = { label: string; hint: string; names: string[]; tips: (string | undefined)[]; match: boolean }
@@ -72,24 +74,45 @@ export const keywordHit = (words: string, q: string) => !!q && ` ${words}`.inclu
 
 export const HEALTH_HINT = 'Windows, phone app, sync, hooks, sign-ins, mods, local models and disk space.'
 
+/** What people type for a row whose own words lack it. */
+export const ROW_WORDS: Record<string, string> = {
+  'Notices on this computer': 'notifications alerts sounds popups banners',
+  'Notices on your phone': 'notifications alerts sounds push',
+  'Quiet hours': 'notifications alerts sounds mute silence night',
+  'Where pop-ups show': 'notifications notices alerts popups',
+  'Push to your phone': 'notifications alerts sounds',
+  'Notify when a chat needs input': 'notifications notices alerts sounds',
+  'Phone mode': 'notifications alerts',
+  'Phone alerts': 'notifications notices sounds push',
+}
+/** Whether a settings search q (lower case) finds a row: any part of its own text, or the start of one of its words. */
+export const rowHit = (r: { label: string; hint?: string; section: string }, q: string) => `${r.label} ${r.hint ?? ''} ${r.section}`.toLowerCase().includes(q) || keywordHit(ROW_WORDS[r.label] ?? '', q)
+
 /** Settings blocks that are not rows, so search has to know them by name. to: the section to open; none, it sits under every page. coder: Simple view leaves it out. */
-export const BLOCKS: Array<{ label: string; coder?: true; hint: string; to?: 'Accounts' | 'Installed' | 'Integrations' | 'Chats'; words: string }> = [
+export const BLOCKS: Array<{ label: string; coder?: true; hint: string; to?: 'Accounts' | 'Installed' | 'Integrations' | 'Chats' | 'Privacy'; words: string }> = [
   { label: 'Accounts', to: 'Accounts', hint: 'AWS profiles, web app logins, and which ones each project uses.', words: 'accounts sign-ins sign in signin logins login aws web apps chrome projects' },
   { label: 'API keys', coder: true, to: 'Accounts', hint: 'Keys kept in a project\'s env file, and the AI sign-ins.', words: 'api keys key openrouter env secrets ai sign-ins sign in' },
   { label: 'Local models', to: 'Installed', hint: 'See which models run here and download the ones you need.', words: 'models ollama nemotron qwen gemma download drafts ratings' },
-  { label: 'Sync', to: 'Installed', hint: 'Your other computers, what this one lacks, and Bring over.', words: 'sync github second other computer device move keys bring over' },
+  { label: 'Sync', to: 'Installed', hint: 'Your other computers, what this one lacks, and Bring over.', words: 'sync github second other computer device move keys bring over backup back up' },
   { label: 'Installed', coder: true, to: 'Installed', hint: 'Every role, skill, plugin, mod and MCP server on this computer.', words: 'installed tools roles skills plugins mods mcp servers' },
   { label: 'Sweep', coder: true, to: 'Installed', hint: 'Scans plugins and skills; Fix in a chat, Rescan and Approve for the flagged ones.', words: 'sweep scan skillspector review flagged approve rescan safety' },
   { label: 'Set up', to: 'Installed', hint: 'Installs the plugins, mods, MCP servers, rules and roles Switchboard works with.', words: 'set up setup install kit' },
-  { label: 'Export kit', coder: true, to: 'Installed', hint: 'Roles, skills, plugins and mods as one folder to copy to another computer.', words: 'export kit copy folder another mac windows computer' },
+  { label: 'Export kit', coder: true, to: 'Installed', hint: 'Roles, skills, plugins and mods as one folder to copy to another computer.', words: 'export kit copy folder another mac windows computer backup back up' },
   { label: 'Add a plugin or skill', coder: true, to: 'Installed', hint: 'A GitHub repo, swept before it is added.', words: 'add plugin skill github repo install' },
-  { label: 'Spend limits', coder: true, to: 'Integrations', hint: 'Monthly caps on paid tools, on the Usage page.', words: 'spend limits cap monthly paid dollars budget' },
+  { label: 'Spend limits', coder: true, to: 'Integrations', hint: 'Monthly caps on paid tools, on the Usage page.', words: 'spend limits cap monthly paid dollars budget costs money prices' },
   { label: 'Check health', to: 'Chats', hint: HEALTH_HINT, words: 'check health doctor fix hooks diagnose disk space storage' },
+  { label: 'What leaves this computer', to: 'Privacy', hint: 'Every text Switchboard sends by itself: what, when and to whom, with a switch for each kind.', words: 'what leaves this computer privacy private sent send sends data texts shared claude codex jev openrouter bland github tracking' },
   { label: 'Loops and Autopilot', hint: 'Not a setting: open a chat on Chats and pick one under its title, with how long it may run.', words: 'loops autopilot goal timer proactive run indefinitely rounds' },
+  { label: 'Light and dark', hint: 'Not a setting: Switchboard follows the light or dark look of the device you read it on.', words: 'light dark theme mode colors appearance' },
   { label: 'About and credits', hint: 'At the bottom of every settings page.', words: 'about credits licenses license thanks' },
 ]
 /** The blocks a settings search q (lower case) hits. */
 export const blockHits = (q: string) => BLOCKS.filter(b => keywordHit(`${b.label.toLowerCase()} ${b.words}`, q))
+
+// Other words people type for a kind.
+const KIND_ALSO: Partial<Record<SentKind, string>> = { title: 'chat titles', pick: 'auto pick', learn: 'learn automatically', push: 'phone notices notifications', todo: 'to-do list', lab: 'crowd a/b test mirofish vote', jarvis: 'questions', call: 'call me bland' }
+/** Each kind on What leaves this computer, for both searches. */
+export const SENT_NAMES = ALL_SENT.map(kind => ({ kind, label: KIND_WORDS[kind].name, hint: KIND_WORDS[kind].what, words: `${KIND_WORDS[kind].name.toLowerCase()} ${KIND_ALSO[kind] ?? ''}` }))
 
 /** What Models > Test models types into its new chat. */
 export const benchPrompt = 'Run the model-bench skill: benchmark each role on the current Claude models, then show me the results and a recommended model per role.'
@@ -117,12 +140,12 @@ export const clockHour = (h: string) => `${Number(h) % 12 || 12} ${Number(h) < 1
 // The Chats pane's headings and the rows under each; a row in no list (Advanced mode for one project) joins Advanced.
 const CHAT_GROUPS: Array<[string, string[]]> = [
   ['Chats', ['Continue at usage limit', 'Auto resume after usage limit', 'Pause near the limit', 'Auto-start chats', 'Claude chat permissions', 'Codex chat permissions', 'Main AI', 'Nemotron model', 'Your name', 'Hide done chats', 'Fresh branch for new chats', 'Brief for new chats']],
-  ['Notices', ['Notices on this computer', 'Notices on your phone', 'Quiet hours', 'Where pop-ups show', 'Push to your phone', 'Notify when a chat needs input']],
+  ['Notices', ['Notices on this computer', 'Notices on your phone', 'Tell me again after 10 minutes', 'Quiet hours', 'Where pop-ups show', 'Push to your phone', 'Notify when a chat needs input']],
   ['Windows and phone', ['Phone mode', 'Phone alerts', 'Keep phone access in Apple Notes', 'Show agent browsers', 'One window', 'Keep Switchboard app running']],
   ['Advanced', ['Fix stuck items', 'Learn automatically', 'Stop dev servers and close tabs when a chat ends', 'Test anti-copy hardening (experimental)', 'Old Switchboard versions']],
 ]
 /** Simple view shows these rows only. */
-export const SIMPLE_ROWS = ['Your name', 'Main AI', 'Nemotron model', 'Continue at usage limit', 'Auto resume after usage limit', 'Pause near the limit', 'Notices on this computer', 'Notices on your phone', 'Quiet hours', 'Phone mode', 'Phone alerts', 'Updates']
+export const SIMPLE_ROWS = ['Your name', 'Main AI', 'Nemotron model', 'Continue at usage limit', 'Auto resume after usage limit', 'Pause near the limit', 'Notices on this computer', 'Notices on your phone', 'Tell me again after 10 minutes', 'Quiet hours', 'Phone mode', 'Phone alerts', 'Updates']
 /** The settings Find offers by name; Settings' own search has them all. */
 export const SETTING_NAMES = [...CHAT_GROUPS.flatMap(([, rows]) => rows), 'Updates']
 export function chatGroups<T extends { label: string }>(rows: T[]) {

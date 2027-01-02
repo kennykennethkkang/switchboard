@@ -773,6 +773,48 @@ test('ExitPlanMode waits for its on-screen choices and Codex Stop ends on a ques
   assert.equal(codex?.question, 'Should I continue?')
 })
 
+const PLAN = '# Add a bell\n\n1. Draw the icon\n2. Wire the count'
+test('a plan approval carries its plan until it is answered', () => {
+  const p = step(undefined, ev('PreToolUse', { tool_name: 'ExitPlanMode', tool_use_id: 'plan1', tool_input: { plan: PLAN } }), 1)!
+  assert.equal(p.planText, PLAN)
+  const choices = { id: 'screen_1', kind: 'select', tool: 'Plan approval', preview: 'Would you like to proceed?', options: ['Yes', 'No'] }
+  const asked = step(p, ev('SwitchboardWaiting', { message: 'Waiting for you', recovered_ask: choices }), 2)!
+  assert.equal(asked.ask?.id, 'screen_1')
+  assert.equal(asked.planText, PLAN)
+  assert.equal(step(asked, ev('PostToolUse', { tool_name: 'ExitPlanMode', tool_use_id: 'plan1' }), 3)?.planText, undefined)
+  assert.equal(step(asked, ev('UserPromptSubmit', { prompt: 'Change step 2' }), 3)?.planText, undefined)
+  // The hook was missed: the plan comes with the choices, from the transcript.
+  assert.equal(step(undefined, ev('SwitchboardWaiting', { message: 'Waiting for you', recovered_ask: choices, plan: PLAN }), 1)?.planText, PLAN)
+})
+
+test('a plan waits behind a subagent prompt and keeps its text', () => {
+  const sub = run([ev('SessionStart'), ev('PermissionRequest', { ...PERM, agent_id: 'a1' }), ev('PreToolUse', { tool_name: 'ExitPlanMode', tool_use_id: 'plan2', tool_input: { plan: PLAN } })])!
+  assert.equal(sub.ask?.sub, true)
+  const after = step(sub, ev('PostToolUse', { agent_id: 'a1', tool_name: 'Bash', tool_input: PERM.tool_input }), 3)!
+  assert.equal(after.question, 'Plan ready for your approval')
+  assert.equal(after.planText, PLAN)
+})
+
+test('a plan loses its keys, and a long one is cut at a line and says so', () => {
+  const key = `gh${'p'}_${'a1'.repeat(18)}`
+  const text = (plan: unknown) => step(undefined, ev('PreToolUse', { tool_name: 'ExitPlanMode', tool_use_id: 'p', tool_input: { plan } }), 1)?.planText
+  assert.equal(text(`Use ${key} here`), 'Use [removed] here')
+  assert.equal(text(undefined), undefined)
+  const long = text(Array.from({ length: 900 }, (_, i) => `- step ${i} of the plan`).join('\n'))!
+  assert.ok(long.length < 8200)
+  assert.match(long, /\n- step \d+ of the plan\n\nThe rest of the plan is in the chat's terminal\.$/)
+  // One long paragraph is cut in it, not thrown away.
+  assert.ok(text(`# Plan\n\n${'word '.repeat(4000)}`)!.length > 7000)
+  const code = text(`\`\`\`\n${'x = 1\n'.repeat(3000)}\`\`\``)!
+  assert.equal(code.match(/^\`\`\`/gm)?.length, 2)
+})
+
+test('a Codex turn that ends on a plan waits on you, until the next prompt', () => {
+  const p = step(undefined, { ...ev('Stop', { last_assistant_message: 'Here is what I would do.', turn_id: 't1', codex_plan: PLAN }), ai: 'codex' }, 2)!
+  assert.deepEqual([p.state, p.question, p.planText], ['needs-you', 'Plan ready for your approval', PLAN])
+  assert.equal(step(p, ev('UserPromptSubmit', { prompt: 'Implement the plan.' }), 3)?.planText, undefined)
+})
+
 test('hub-answer: one option index per question', () => {
   assert.equal(commandProblem({ type: 'hub-answer', sessionId: 's', askId: 'a', choice: [0] }), undefined)
   for (const choice of [[], [-1], [1.5], ['1'], [0, 0, 0, 0, 0], 0]) assert.match(commandProblem({ type: 'hub-answer', sessionId: 's', askId: 'a', choice }) ?? '', /choice/)
@@ -1116,6 +1158,36 @@ test('standup: Done and Left items from bold lines, headings or labels; an empty
   const many = standup(`**Done**\n${Array.from({ length: 20 }, () => `- ${'x'.repeat(300)}`).join('\n')}`)!
   assert.equal(many.done.length, 12)
   assert.equal(many.done[0].length <= 2000, true)
+})
+
+test('Left skips empty status lines and keeps work starting with None or Nothing', () => {
+  const rows: [string, boolean][] = [
+    ['None for this chat. All 42 tests pass.', false],
+    ['Nothing left, all checks green.', false],
+    ['None.', false],
+    ['(none)', false],
+    ['Nothing left.', false],
+    ['Nothing left to do.', false],
+    ['None for this chat', false],
+    ['None, all tests passed.', false],
+    ['NONE. All checks are green.', false],
+    ['Nothing remaining. Tests pass.', false],
+    ['Nothing to do here.', false],
+    ['No open items.', false],
+    ['None of the phone checks ran yet', true],
+    ['Nothing works offline', true],
+    ['None of the tests pass.', true],
+    ['Nothing left except the phone checks.', true],
+    ['None for this chat. Fix the flaky test.', true],
+    ['Nothing left, but check the build.', true],
+    ['Nothing in the queue starts', true],
+    ['None yet, rerun tests.', true],
+    ['Nothing left to do until the merge.', true],
+    ['None. All tests fail.', true],
+    ['Check the phone layout', true],
+  ]
+  for (const [line, keep] of rows) assert.deepEqual(standup('Left: ' + line)?.left, keep ? [line] : [], line)
+  assert.deepEqual(standup('Left:\n- Nothing left.\n- Run QA')?.left, ['Run QA'])
 })
 
 test('standup: a For you section holds the user\'s own steps; Left (needs you) and Left for you are too', () => {

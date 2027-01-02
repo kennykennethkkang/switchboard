@@ -65,7 +65,7 @@ function ShipDeploy({ d, send }: { d?: Deploy; send: (c: HubCommand) => void }) 
   )
 }
 
-function Detail({ hub, cards, pick, onPick, onChat, phone, send, dev, terminals, tracker, changes, git }: Props & { pick: Pick }) {
+function Detail({ hub, cards, pick, onPick, onChat, send, dev, terminals, tracker, changes, git }: Props & { pick: Pick }) {
   const { repo: row, tree } = pick
   const id = tree?.id ?? row.id
   const ch = hub.changes?.sessionId === id ? hub.changes : null

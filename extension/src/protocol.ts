@@ -1,4 +1,4 @@
-import type { AiId, ApiKeyName, ChatProfile, Choice, GitOp, HubState, SettingKey, SmartMode, SmartTunedKind, SwitchboardKey, TestProfile, TodoOpts, TodoStart } from './hub/types'
+import type { AiId, ApiKeyName, ChatProfile, Choice, GitOp, HubState, News, SettingKey, SmartMode, SmartTunedKind, SwitchboardKey, TestProfile, TodoOpts, TodoStart } from './hub/types'
 import type { MemoryGraph } from './hub/graph'
 import type { RunDetail } from './hub/runs'
 import type { UsageReport } from './hub/usage'
@@ -8,6 +8,7 @@ import type { ChatOutputs, ChatTranscript } from './hub/chat-view'
 import type { ScreenSnap } from './hub/screen'
 import type { LoopMode, LoopPick, SmartLoop } from './hub/loop'
 import type { IdeaOp } from './hub/ideas'
+import type { SentAnswer, SentKind } from './hub/sent-kinds'
 /**
  * Message protocol between VS Code extension host and webview.
  *
@@ -70,8 +71,10 @@ export type ExtensionToWebviewMessage =
   | { type: 'hub-voice-level'; level: number }
   /** The asks hub-split found, same reqId; [text] on timeout or error. */
   | { type: 'hub-split-result'; reqId: string; asks: string[] }
-  /** hub-tidy's answer, same reqId: the tidied text, or the text kept with a note saying why. */
-  | { type: 'hub-tidy-result'; reqId: string; text: string; loop?: LoopMode; note?: string; unknown?: string[]; learned?: string[] }
+  /** hub-tidy's answer, same reqId: the tidied text, or the text kept with a note saying why and the version held back (offer). */
+  | { type: 'hub-tidy-result'; reqId: string; text: string; loop?: LoopMode; note?: string; offer?: string; unknown?: string[]; learned?: string[] }
+  /** hub-sent-list, hub-sent-text and hub-sent-clear's answer, same reqId. */
+  | ({ type: 'hub-sent-result'; reqId: string } & SentAnswer)
   /** The view was hidden or shown: a hidden view stops its animation (VS Code keeps it alive but sets no document.hidden). */
   | { type: 'hub-visible'; visible: boolean }
   /** One 'upload-chunk' is on disk; the webview sends the next only after this. */
@@ -83,6 +86,8 @@ export type ExtensionToWebviewMessage =
   /** The answer to runs-get. */
   | { type: 'runs'; id: string; runs?: RunDetail[]; problem?: string }
   | { type: 'usage'; id: string; usage?: UsageReport; problem?: string }
+  /** The answer to cleared-get. */
+  | { type: 'cleared'; id: string; cleared: News[] }
   /** The answer to flowmap-get. */
   | { type: 'flowmap'; id: string; map?: FlowMap; problem?: string }
   /** The answer to code-get. */
@@ -116,6 +121,8 @@ export type WebviewToExtensionMessage =
   /** The node drawer asks for a role's runs in a chat; answered by 'runs' with the same id. */
   | { type: 'runs-get'; id: string; sessionId: string; role: string }
   | { type: 'usage-get'; id: string }
+  /** Notifications asks for what was cleared in the last 14 days; answered by 'cleared' with the same id. */
+  | { type: 'cleared-get'; id: string }
   /** The Flow map asks for cwd's map; answered by 'flowmap' with the same id. */
   | { type: 'flowmap-get'; id: string; cwd: string }
   /** The Code page lists, reads or searches a folder; answered by 'code' with the same id. */
@@ -186,6 +193,12 @@ export type WebviewToExtensionMessage =
   | ({ type: 'hub-idea' } & IdeaOp)
   /** Finds ideas that are built, doubled or out of date: HubState.ideaOffers. */
   | { type: 'hub-ideas-check' }
+  /** What leaves this computer: the list, one text, or an empty list; answered by hub-sent-result with the same reqId. before: the last id shown. */
+  | { type: 'hub-sent-list'; reqId: string; kind?: SentKind; before?: string }
+  | { type: 'hub-sent-text'; reqId: string; id: string }
+  | { type: 'hub-sent-clear'; reqId: string }
+  /** One kind of text on or off; only the kinds marked own in sent-kinds.ts. */
+  | { type: 'hub-sent-switch'; kind: SentKind; on: boolean }
   /** Tidy a message box's text for Claude; answered by hub-tidy-result with the same reqId. */
   | { type: 'hub-tidy'; reqId: string; text: string }
   /** Teach Tidy what a word means; an empty meaning means never ask about it again. */
@@ -203,6 +216,8 @@ export type WebviewToExtensionMessage =
   /** upTo: the newest at the page showed, so one that came in since stays as it is. unread, back: the way back. */
   | { type: 'hub-news-read'; ids: string[]; upTo: number; unread?: true }
   | { type: 'hub-news-clear'; ids: string[]; upTo: number; back?: true }
+  /** Puts a Needs you row off until then; with no time it comes back now. */
+  | { type: 'hub-news-later'; id: string; until?: number }
   | { type: 'hub-loop-review'; id: string; /** The item's place in the end's items. */ n: number; review: 'good' | 'change' }
   /** Looks good or Redo on one stage of an Advanced mode run (a folder under <path>/.switchboard/stages). */
   | { type: 'hub-stage'; path: string; run: string; n: number; status: 'done' | 'redo' }
@@ -333,6 +348,8 @@ export type WebviewToExtensionMessage =
   | { type: 'hub-draft-commit'; sessionId: string }
   | { type: 'hub-todo-add'; path: string; /** As typed, line breaks and all. */ text: string; opts?: TodoOpts; when?: TodoStart; /** Goes on top of the queue. */ next?: true; /** From a chat on a local model. */ local?: true }
   | { type: 'hub-todo-edit'; path: string; id: string; text: string; /** null clears them; left out keeps them. */ opts?: TodoOpts | null }
+  /** One question of an item: an option, his own words, or null for the chat decides. */
+  | { type: 'hub-todo-answer'; path: string; id: string; q: string; a: string | null }
   | { type: 'hub-todo-remove'; path: string; id: string }
   /** Puts back an item a chat ticked off. */
   | { type: 'hub-todo-restore'; path: string; id: string }
@@ -343,6 +360,7 @@ export type WebviewToExtensionMessage =
   /** Items and their open prerequisites, in a new chat or sent to a running one (to). */
   | { type: 'hub-todo-run'; path: string; ids: string[]; to?: string; /** Any pick here replaces the item's own opts whole; none: the item's own, else Claude. */ ai?: AiId; worktree?: boolean; container?: boolean; loop?: LoopPick; /** The run's own picks (picker.ts fills what is unset while auto is not false): Claude model alias, effort level, ultracode (at xhigh it is --effort ultracode), no auto pick, start in the research folder with the research note. */ model?: string; effort?: 'low' | 'medium' | 'high' | 'xhigh' | 'max'; ultracode?: boolean; /** Claude only: --advisor, a model Claude consults mid-task. */ advisor?: string; auto?: boolean; research?: boolean }
   | { type: 'hub-todo-sync'; path: string; on: boolean }
+  | { type: 'hub-todo-only'; path: string; on: boolean }
   | { type: 'hub-todo-pilot'; path: string; on?: boolean; paused?: boolean; max?: number; smart?: boolean }
   /** Smart order: sorts the project's queue once, now. */
   | { type: 'hub-todo-sort'; path: string }

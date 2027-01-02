@@ -56,8 +56,8 @@ export function serveStatic(req: http.IncomingMessage, res: http.ServerResponse,
   const url = new URL(req.url || '/', 'http://x').pathname
 
   if (url === '/' || url === '/index.html') {
-    // No framing: another site could overlay the page and steal clicks.
-    res.writeHead(200, { 'Content-Type': 'text/html', 'X-Frame-Options': 'DENY', 'Content-Security-Policy': "frame-ancestors 'none'" })
+    // No framing: another site could overlay the page and steal clicks. No opener: a site that opened this tab could post a made up state into it.
+    res.writeHead(200, { 'Content-Type': 'text/html', 'X-Frame-Options': 'DENY', 'Cross-Origin-Opener-Policy': 'same-origin', 'Content-Security-Policy': "frame-ancestors 'none'" })
     res.end(HTML_SHELL)
     return
   }

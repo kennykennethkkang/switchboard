@@ -29,7 +29,7 @@ export const HEAT = [
 /** One word for how hard it works, and one sentence on what does it and for which chat. */
 export function headline(l: MacLoad): { word: string; tone: 'ok' | 'warm' | 'hot'; line: string } {
   const share = l.busy / l.cores, s = bySeries(l.by)
-  const [word, tone] = share >= 0.9 ? ['Flat out', 'hot'] as const : share >= 0.6 ? ['Working hard', 'warm'] as const : share >= 0.25 ? ['Busy', 'ok'] as const : ['Calm', 'ok'] as const
+  const [word, tone] = share >= 0.9 ? ['Very busy', 'hot'] as const : share >= 0.6 ? ['Working hard', 'warm'] as const : share >= 0.25 ? ['Busy', 'ok'] as const : ['Calm', 'ok'] as const
   const top = [...SERIES].sort((a, b) => s[b.id] - s[a.id])[0], [id, most = 0] = Object.entries(l.chats).sort((a, b) => b[1] - a[1])[0] ?? []
   if (l.blind) return { word, tone, line: `${cores(l.busy)} of ${l.cores} cores in use. Switchboard can't see what runs on this system yet.` }
   if (share < 0.25) return { word, tone, line: `${cores(l.busy)} of ${l.cores} cores in use. Nothing big runs.` }
@@ -43,7 +43,7 @@ export const OLD_MS = 4 * 60e3
 export function hotLine(l: MacLoad | undefined, now: number): string | undefined {
   if (!l || now - l.at > OLD_MS) return undefined
   const last = l.hour.slice(-4), full = last.length === 4 && now - last[0].at <= OLD_MS && last.every(p => p.busy >= 0.9 * l.cores), hot = (l.heat ?? 0) >= 2
-  return full || hot ? `This computer is ${hot ? 'hot' : 'flat out'}. ${headline(l).line}` : undefined
+  return full || hot ? `This computer is ${hot ? 'hot' : 'very busy'}. ${headline(l).line}` : undefined
 }
 
 /** What Live says before the first numbers. version: of the window behind the page; one before 0.21.319 never sends any. */

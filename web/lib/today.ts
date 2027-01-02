@@ -11,13 +11,13 @@ const dayKey = (ms: number) => { const d = new Date(ms); return `${d.getFullYear
 const nameOf = (c: Card) => c.chat.name || projectName(c.chat) || c.chat.sessionId.slice(0, 8)
 
 /** tokens: today's input, output and cache writes from the usage history (cache reads would dwarf them). */
-export function todayView(cards: Card[], history: DayUsage[], now = Date.now(), archive: ArchivedChat[] = [], stuck?: StuckItem[]): Today {
+export function todayView(cards: Card[], history: DayUsage[], now = Date.now(), archive: ArchivedChat[] = [], stuck?: StuckItem[], off: (id: string) => boolean = () => false): Today {
   const day = dayKey(now)
   const usage = history.find(d => d.day === day)
   return {
     done: archive.filter(a => a.approvedAt && dayKey(a.approvedAt) === day).map(a => a.name || a.origin),
-    approve: cards.filter(c => c.progress?.state === 'done').map(nameOf),
-    needs: cards.filter(c => c.progress?.state === 'needs-you').map(c => ({ name: nameOf(c), question: c.progress?.question, ...(c.progress?.ask?.kind === 'question' && c.progress.ask.options.length ? { choices: true as const } : {}) })),
+    approve: cards.filter(c => c.progress?.state === 'done' && !off(c.chat.sessionId)).map(nameOf),
+    needs: cards.filter(c => c.progress?.state === 'needs-you' && !off(c.chat.sessionId)).map(c => ({ name: nameOf(c), question: c.progress?.question, ...(c.progress?.ask?.kind === 'question' && c.progress.ask.options.length ? { choices: true as const } : {}) })),
     working: cards.filter(c => isBusy(chatShown(c.progress as Parameters<typeof chatShown>[0], stuck, c.chat.sessionId))).map(nameOf),
     tokens: usage && usage.written + usage.io > 0 ? usage.written + usage.io : undefined,
   }

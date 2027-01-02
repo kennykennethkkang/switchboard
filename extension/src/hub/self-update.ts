@@ -9,6 +9,7 @@ import * as os from 'os'
 import * as path from 'path'
 import { createLogger } from '../logger'
 import { tryLock } from '../fs-utils'
+import { boxRan, gitProblem } from './git-dir'
 import { idle as isIdle } from './idle'
 import { markReloading } from './dev'
 
@@ -89,6 +90,8 @@ export function onSwitchboard(folders: string[]): boolean {
 
 /** git in dir, no shell; rejects on a non-zero exit or after the timeout. */
 export const gitIn = (dir: string) => (args: string[]) => new Promise<string>((ok, fail) => {
+  const bad = gitProblem(dir) ?? (boxRan(dir) ? 'a container chat ran in this repo, so pull it by hand' : undefined)
+  if (bad) return fail(new Error(bad))
   execFile('git', args, { cwd: dir, timeout: 60_000, windowsHide: true }, (err, out) => (err ? fail(err) : ok(String(out))))
 })
 

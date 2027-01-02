@@ -16,12 +16,16 @@ import { phoneChange, pushText } from './phone'
 import { hasPhone, sendPush } from './web-push'
 import { desktopNotice, doneText, fillDraftBox, fillRepos, notifyStep, indefiniteText, todayText, trendText, type Box } from './progress'
 import { codexFirst } from './ais'
-import { addNews, newsTitle, readNews, toldNews } from './news'
+import { addNews, dueAgain, dueLater, newsTitle, readLater, readNews, toldNews } from './news'
+import { stampedChats } from './approve'
+import { waitsFor } from './later'
+import { createLogger } from '../logger'
 import { projectName } from './projects'
 import { editorApp, installNotifier, sendNotice } from './notifier'
 import { inQuiet, isAway, isWatched, placeFor } from './tell'
 import type { ChatProgress, ChatState, DailyTrend, News, StuckItem } from './types'
 
+const log = createLogger('Notices')
 const titleOf = (p: ChatProgress) => hub.get().chats.find(c => c.sessionId === p.sessionId)?.name ?? p.cwd.split(/[\\/]/).pop() ?? 'A chat'
 
 type Event = Omit<News, 'at' | 'title' | 'told' | 'read' | 'was' | 'n'> & {
@@ -50,7 +54,7 @@ function nameFor(event: Event): string {
 
 /** Keeps the event in the list, then tells it in one place. */
 function tell(event: Event, at = Date.now()): void {
-  const { what, warn, urgent, noPhone, known, act, call, title: _t, ...rest } = event, chat = hub.get().chats.find(c => c.sessionId === event.chat)
+  const { what, warn: _w, urgent: _u, noPhone: _p, known, act: _a, call, title: _t, ...rest } = event, chat = hub.get().chats.find(c => c.sessionId === event.chat)
   let row: News = { ...rest, title: nameFor(event), at, ...(chat && !event.cwd ? { cwd: chat.cwd } : {}), ...(known ? { read: true, told: 'list' as const } : {}) }
   try {
     const kept = addNews(row)
@@ -61,14 +65,18 @@ function tell(event: Event, at = Date.now()): void {
     // A loop's end and its chat's last Done come together.
     if (kept.old && at - kept.old.at < SAME_MS && [row.kind, kept.old.kind].sort().join() === 'done,loop') return
   } catch { /* not kept, still told */ }
-  if (known) return
+  if (!known) deliver(row, event)
+}
+
+/** Tells a kept row in one place. text: what it says there, when not the row's own. */
+function deliver(row: News, { what, warn, urgent, noPhone, act, call }: Pick<Event, 'what' | 'warn' | 'urgent' | 'noPhone' | 'act' | 'call'>, text = row.text): void {
   const send = async (again: boolean) => {
     const sb = hub.get().controls.switchboard
     const to = placeFor({ watching: isWatched(), away: await isAway().catch(() => undefined), phone: !noPhone && hasPhone(), when: sb.phoneWhen, quiet: inQuiet(sb.quietHours, Date.now()), urgent })
     // It had its minute on a page in front of him.
     if (again && to.place === 'page') return
-    if (to.push) void sendPush(`${row.title} ${what}`, row.text, row.chat && row.kind !== 'research' ? { chat: row.chat } : { notice: row.id })
-    const told = to.place === 'desk' && !desk(row, what, !!warn, to.sound, act) ? 'list' : to.place
+    if (to.push) void sendPush(`${row.title} ${what}`, text, row.chat && row.kind !== 'research' ? { chat: row.chat } : { notice: row.id })
+    const told = to.place === 'desk' && !desk({ ...row, text }, what, !!warn, to.sound, act) ? 'list' : to.place
     try { toldNews(row, told); hub.set({ news: readNews() }) } catch { /* the page shows no note for it */ }
     if (told === 'page') setTimeout(() => { if (open()) void send(true) }, WAIT_MS)
   }
@@ -127,15 +135,48 @@ export function notify(change: { from?: ChatState; to: ChatProgress }): void {
   const n = notifyStep(notified.get(p.sessionId), p)
   if (n.key === undefined) notified.delete(p.sessionId)
   else notified.set(p.sessionId, n.key)
-  if (!n.show) return
+  if (n.show) tellChat(p)
+}
+
+/** back: a question he put off, told as new; it gets no second call. */
+function tellChat(p: ChatProgress, back = false): void {
   // A usage pause rings once for all its chats.
-  const calls = !!hub.get().controls.switchboard.phone && !(p.limited && hub.get().pause) && !inQuiet(hub.get().controls.switchboard.quietHours, Date.now())
+  const calls = !back && !!hub.get().controls.switchboard.phone && !(p.limited && hub.get().pause) && !inQuiet(hub.get().controls.switchboard.quietHours, Date.now())
   const push = pushText(p, hub.get().archive.find(a => a.sessionId === p.sessionId)?.approvedAt)
-  const row = { id: `chat:${p.sessionId}`, chat: p.sessionId, cwd: p.cwd, noPhone: calls, ...(calls ? { call: () => phoneChange(p, titleOf(p)) } : {}) }
+  const old = back && p.state === 'needs-you' ? readNews().find(r => r.id === `chat:${p.sessionId}`) : undefined
+  const row = { id: `chat:${p.sessionId}`, chat: p.sessionId, cwd: p.cwd, ...(old ? { again: old.again ?? old.at } : {}), noPhone: calls, ...(calls ? { call: () => phoneChange(p, titleOf(p)) } : {}) }
   if (p.state === 'done') {
     fillBoxes(p)
     tell({ ...row, kind: 'done', what: 'is done', text: doneText(p), known: !push, act: toChat(p.sessionId) })
   } else if (p.state === 'needs-you') tell({ ...row, kind: 'ask', what: p.limited ? 'is paused' : push ? 'waits for your Approve' : 'asks you', text: p.question ?? 'Needs you', warn: true, act: toChat(p.sessionId, p.limited ? 'Show' : 'Answer') })
+}
+
+/** A row he put off, told as new when its time comes. */
+function tellBack(id: string): void {
+  const s = hub.get(), chat = id.startsWith('chat:') ? id.slice(5) : undefined
+  const p = s.progress.find(x => x.sessionId === chat), stuck = s.stuck?.find(i => i.sessionId === chat), loop = s.loopEnds?.find(e => e.sessionId === chat && !e.seen && e.you.length)
+  if (p?.state === 'needs-you' || p?.state === 'done') return tellChat(p, true)
+  if (stuck) return notifyStuck(stuck)
+  const row = { id, ...(chat ? { chat, act: toChat(chat) } : {}) }, out = readNews().find(n => n.id === id && n.kind === 'signin')
+  if (loop) tell({ ...row, cwd: loop.cwd, kind: 'loop', what: 'ended its run', text: `${loop.you.length} ${loop.you.length === 1 ? 'step' : 'steps'} for you` })
+  else if (out) tell({ id, kind: 'signin', aws: out.aws, login: out.login, title: out.title, what: 'needs a sign-in', text: out.text, warn: true, urgent: true })
+  else if (!chat) tell({ ...row, kind: 'research', title: 'A better rule to try', what: 'is ready', text: 'Look at it on Home' })
+  else if (s.repo?.sessionId === chat && s.repo.ci?.conclusion === 'failure') tell({ ...row, kind: 'stuck', what: 'has failed checks', text: 'The checks on GitHub failed', warn: true })
+  else tell({ ...row, kind: 'research', what: 'has an offer', text: 'A research report could settle this' })
+}
+
+/** Rows whose time is here, and questions that got no answer. In quiet hours the questions wait until those end. */
+export function noticeTick(): void {
+  try {
+    const back = dueLater(hub)
+    if (back.length) hub.set({ later: readLater(), news: readNews() })
+    back.forEach(tellBack)
+    const sb = hub.get().controls.switchboard
+    if (sb.askAgain === false || inQuiet(sb.quietHours, Date.now())) return
+    const rows = dueAgain(hub), closing = new Set(stampedChats(hub.get().progress))
+    if (rows.length) hub.set({ news: readNews() })
+    for (const r of rows) deliver(r, { what: closing.has(r.chat!) ? 'waits for your Approve' : 'asks you', warn: true, act: toChat(r.chat!, 'Answer') }, `${waitsFor(r.at - r.again!)}: ${r.text}`)
+  } catch (err) { log.warn('Notices not looked at:', err) }
 }
 
 /** One notice per stuck item; the hub hands each over once (unseenStuck, dueFix). fixed: auto-fix acted on it. */

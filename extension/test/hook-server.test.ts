@@ -192,6 +192,15 @@ test('POST /hub/discuss runs the discussion with the token, checks its shape, an
   assert.equal(r.status, 200)
   assert.match(JSON.parse(r.body).text, /Agreed on: all/)
   assert.deepEqual(seen, ['codex@/p'])
+  // A chat on a local model: its question stays here.
+  hub.set({ chats: [{ pid: 0, sessionId: 'loc', name: 'Pay', cwd: '/w', link: '', live: true, why: [], ai: 'codex', nemotron: 'local:nemotron-3.5-bolt:e2b' }] })
+  try {
+    const local = (await post({ ...good, from: 'codex', session: 'loc' })) as { status: number; body: string }
+    assert.deepEqual([local.status, JSON.parse(local.body)], [200, { turns: [], text: 'This chat runs on a local model, so its words stay on this computer.' }])
+    assert.equal(seen.length, 1)
+    await post({ ...good, session: 'hosted' })
+    assert.equal(seen.length, 2)
+  } finally { hub.set({ chats: [] }) }
 })
 
 test('an off-topic typed prompt gets an additionalContext hint; related prompts, subagents and mirrors get none', async () => {

@@ -32,7 +32,7 @@ import { hub } from './hub/hub-service'
 import { staysHere } from './hub/ais'
 import { archiveRow, readArchive, recordArchive } from './hub/chains'
 import { watchQuestions } from './hub/news'
-import { dailySummary, fillBoxes, notify, notifyResearchDone } from './hub/notify'
+import { dailySummary, fillBoxes, noticeTick, notify, notifyResearchDone } from './hub/notify'
 import { onSwitchboard, pendingReload, readBuild, RECHECK_MS } from './hub/self-update'
 import { idle, watchActivity } from './hub/idle'
 import { keepQuestions } from './hub/questions'
@@ -47,7 +47,7 @@ import { noteTab } from './hub/tabs'
 import type { ChatProgress, ChatState } from './hub/types'
 import { saveResearch, wireWatcherToPanel } from './session-runtime'
 import { smartHook } from './hub/smart-tools'
-import { ResearchCapture, captureSaved, type Captured } from './hub/research-capture'
+import { HalfReports, ResearchCapture, captureSaved, wholeReport, type Captured } from './hub/research-capture'
 import { LIBRARY, bindResearchAsk, linkResearchPdfs, listResearch, pdfPaths, pdfStamps, pdfsWritten, readResearch, removeResearchAsk } from './hub/research-library'
 import { autoFileResearch, listFolders, researchState } from './hub/research-folders'
 import { researchTarget, stripResearchInstructions } from './hub/research-question'
@@ -58,23 +58,24 @@ import type { AgentRuntime } from './session-runtime'
 
 const log = createLogger('ClaudeRuntime')
 const researchCapture = new ResearchCapture()
+const halves = new HalfReports()
 
-/** A finished research run from the hooks: saved once across windows, then listed and noticed. */
-function keepResearch(c: Captured): void {
+/** A research run from the hooks: saved once across windows and listed, then noticed when its report is whole. ended: the chat closed on a half one. */
+function keepResearch(c: Captured, ended = false): void {
   try {
     const chat = hub.get().chats.find(x => x.sessionId === c.sessionId)?.name ?? 'chat'
     const { item, created, updated } = captureSaved(c, { root: LIBRARY, projects: hub.get().projects.map(p => p.path), chat, scrub: redact })
-    removeDraft(path.join(RESEARCH_ROOT, '.drafts'), c.sessionId)
+    const whole = wholeReport(c.answer), now = ended || halves.ready(c, created)
+    if (whole) removeDraft(path.join(RESEARCH_ROOT, '.drafts'), c.sessionId)
     const waiting = pdfsWaiting.get(c.sessionId)
     if (item && waiting) { pdfsWaiting.delete(c.sessionId); if (linkResearchPdfs(LIBRARY, item.id, waiting) && !created) hub.set(researchState(LIBRARY)) }
-    if (updated) hub.set(researchState(LIBRARY))
-    if (!created || !item) return
-    hub.set(researchState(LIBRARY))
-    if (c.addsTo === item.id && item.project) {
+    if (created || updated) hub.set(researchState(LIBRARY))
+    if ((now || (updated && whole)) && item && c.addsTo === item.id && item.project) {
       try { saveResearchMemory(item.project, { question: item.question, answer: readResearch(LIBRARY, item.id), chat, date: new Date().toISOString().slice(0, 10) }, redact) }
       catch (err) { log.warn('Research memory save failed:', err) }
     }
-    if (item.id !== c.addsTo && listFolders(LIBRARY).auto && !staysHere(hub.get(), c.sessionId)) void autoFileResearch(LIBRARY, item, quickAsk).then(() => hub.set(researchState(LIBRARY))).catch(err => log.warn('Research organize failed:', err))
+    if (!now || !item) return
+    if (item.id !== c.addsTo && listFolders(LIBRARY).auto && !staysHere(hub.get(), c.sessionId)) void autoFileResearch(LIBRARY, item, quickAsk({ kind: 'research', chat: c.sessionId, ...(item.project ? { project: path.basename(item.project) } : {}) })).then(() => hub.set(researchState(LIBRARY))).catch(err => log.warn('Research organize failed:', err))
     notifyResearchDone(item.question, item.id, c.sessionId, c.cwd, item.id === c.addsTo)
   } catch (err) { log.warn('Research save failed:', err) }
 }
@@ -165,11 +166,12 @@ export async function startClaudeRuntime(
   context.subscriptions.push(watcher)
 
   const summary = setInterval(() => dailySummary(), 10 * 60_000)
+  const notices = setInterval(() => noticeTick(), 15_000)
   const running = { version: context.extension.packageJSON.version as string, build: readBuild(context.extensionPath) }
   context.subscriptions.push(...watchActivity(vscode))
   holdForUpdate(() => !!updateHere(context, running).key)
   const reload = setInterval(() => reloadIfUpdated(context, running), RECHECK_MS)
-  context.subscriptions.push({ dispose: () => { clearInterval(summary); clearInterval(reload) } })
+  context.subscriptions.push({ dispose: () => { clearInterval(summary); clearInterval(notices); clearInterval(reload) } })
 
   // Route hook events → panel, but filter out events the watcher already owns
   if (hookPort !== HOOK_SERVER_NOT_STARTED) {
@@ -194,6 +196,7 @@ export async function startClaudeRuntime(
         const target = researchTarget(prompt)
         if (target && typeof payload.session_id === 'string') bindResearchAsk(LIBRARY, payload.session_id, target, stripResearchInstructions(prompt.replace(/^\/(?:[\w-]+:)?deep-research\b\s*/, '')))
       } else if (payload.hook_event_name === 'SessionEnd' && typeof payload.session_id === 'string') {
+        for (const half of halves.ended(payload.session_id)) keepResearch(half, true)
         removeResearchAsk(LIBRARY, payload.session_id)
         removeDraft(path.join(RESEARCH_ROOT, '.drafts'), payload.session_id)
       }

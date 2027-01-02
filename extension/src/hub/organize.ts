@@ -38,7 +38,8 @@ export function changeNote(file: string, text: string, now: number, written: num
   return { left, changed }
 }
 
-const data = (s: string, max: number) => s.replace(/[<>|\s\x00-\x1f\x7f]+/g, ' ').trim().slice(0, max)
+/** One line with no tag and no column mark, so it ends neither a tagged block nor a row. */
+export const data = (s: string, max: number) => s.replace(/[<>|\s\x00-\x1f\x7f]+/g, ' ').trim().slice(0, max)
 export function organizePrompt(rows: Row[], system: string, now: number, state: string[] = []): string {
   return `${taskList(rows, system, now, state)}
 Write one line per change only: number | verdict | proof number or - | why in 3 to 10 plain words

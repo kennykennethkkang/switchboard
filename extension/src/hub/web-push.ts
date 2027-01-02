@@ -7,6 +7,8 @@ import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import { readJsonOr } from '../fs-utils'
+import { redact } from './redact'
+import { allowed, noteSent } from './sent'
 
 export const PUSH_DIR = path.join(os.homedir(), '.claude', 'switchboard')
 
@@ -78,20 +80,24 @@ export async function sendPush(title: string, body: string, opts: { chat?: strin
   try {
     const dir = opts.dir ?? PUSH_DIR
     const list = subs(dir)
-    if (!list.length) return
+    if (!list.length || !allowed('push')) return
+    title = redact(title); body = redact(body)
     const v = vapidKeys(dir)
     const send = opts.fetch ?? (globalThis.fetch as unknown as Fetch)
     const payload = Buffer.from(JSON.stringify({ title, body, chat: opts.chat, notice: opts.notice }))
-    const gone = new Set<string>()
+    const gone = new Set<string>(), failed = noteSent({ kind: 'push', to: 'phone', chat: opts.chat, text: `${title}\n${body}` }, opts.dir && path.join(dir, 'sent'))
+    let got = false
     await Promise.all(list.map(async s => {
       try {
         const r = await send(s.endpoint, { method: 'POST', body: encrypt(payload, s.keys.p256dh, s.keys.auth), headers: {
           Authorization: `vapid t=${vapidJwt(s.endpoint, v)}, k=${v.publicKey}`,
           'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '3600', Urgency: 'high',
         } })
+        if (r.status < 300) got = true
         if (r.status === 404 || r.status === 410) gone.add(s.endpoint)
       } catch { /* this phone missed it */ }
     }))
+    if (!got) failed()
     // Reread: a phone may have subscribed while these were in flight.
     if (gone.size) saveSubs(dir, subs(dir).filter(s => !gone.has(s.endpoint)))
   } catch { /* no keys dir or a bad file: no push */ }

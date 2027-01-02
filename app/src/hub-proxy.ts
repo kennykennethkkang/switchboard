@@ -1,5 +1,5 @@
 /**
- * The standalone app's way to the hub: /hub/state, /hub/voice (GET, and a phone's clip POSTed), /hub/graph, /hub/runs, /hub/chat/* (the screen read and typed keys too), /hub/command, /hub/split and /hub/upload are passed to
+ * The standalone app's way to the hub: /hub/state, /hub/voice (GET, and a phone's clip POSTed), /hub/graph, /hub/runs, /hub/cleared, /hub/chat/* (the screen read and typed keys too), /hub/command, /hub/split and /hub/upload are passed to
  * a VS Code window's hook server, found through ~/.claude/switchboard/*.json, with
  * the window's token added here so it never reaches the browser. Only the app's
  * own page may call it: a custom header (no form can send one), the same Origin
@@ -363,13 +363,14 @@ export function stateDelta(etag: string, raw: Buffer, base: string, patches = fa
 export async function proxyHub(req: http.IncomingMessage, res: http.ServerResponse, port: number, workspace: string, lan?: Lan, list = windows, panel = () => keptSecret(PANEL_SECRET), stateMs = STATE_MS): Promise<void> {
   let u: URL
   try { u = new URL(req.url ?? '/', 'http://x') } catch { res.writeHead(400).end(); return }
-  const route = req.method === 'GET' && u.pathname === '/hub/state' ? 'state' : req.method === 'GET' && u.pathname === '/hub/voice' ? 'voice' : req.method === 'GET' && u.pathname === '/hub/graph' ? 'graph' : req.method === 'GET' && u.pathname === '/hub/runs' ? 'runs' : req.method === 'GET' && u.pathname === '/hub/usage' ? 'usage' : req.method === 'GET' && u.pathname === '/hub/flowmap' ? 'flowmap'
+  const route = req.method === 'GET' && u.pathname === '/hub/state' ? 'state' : req.method === 'GET' && u.pathname === '/hub/voice' ? 'voice' : req.method === 'GET' && u.pathname === '/hub/graph' ? 'graph' : req.method === 'GET' && u.pathname === '/hub/runs' ? 'runs' : req.method === 'GET' && u.pathname === '/hub/usage' ? 'usage' : req.method === 'GET' && u.pathname === '/hub/cleared' ? 'cleared' : req.method === 'GET' && u.pathname === '/hub/flowmap' ? 'flowmap'
     : req.method === 'GET' && (CHAT_READS.has(u.pathname) || CODE_READS.has(u.pathname)) ? u.pathname.slice('/hub/'.length) : req.method === 'POST' && u.pathname === '/hub/command' ? 'command' : req.method === 'POST' && u.pathname === '/hub/chat/keys' ? 'chat/keys'
     : req.method === 'POST' && u.pathname === '/hub/upload' ? 'upload' : req.method === 'POST' && u.pathname === '/hub/voice' ? 'clip' : req.method === 'POST' && u.pathname === '/hub/split' ? 'split' : undefined
   if (!route || !allowed(req.headers, port, lan)) { res.writeHead(route ? 403 : 404).end(); return }
   if (route === 'upload') return proxyUpload(req, res, u, workspace, list)
   if (route === 'clip') return proxyClip(req, res, workspace, list)
   let body = ''
+  req.setEncoding('utf8')
   for await (const chunk of req) {
     body += chunk
     if (body.length > MAX_BODY) { res.writeHead(413).end(); return }

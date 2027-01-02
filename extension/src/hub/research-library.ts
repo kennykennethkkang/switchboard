@@ -14,8 +14,8 @@ import { replaceFile, withLock } from '../fs-utils'
 import { createLogger } from '../logger'
 import type { HubState } from './types'
 import { RESEARCH_ROOT } from './research'
-import { minutesIn } from './research-question'
-import { checkReport } from './research-check'
+import { ADDED, minutesIn } from './research-question'
+import { checkReport, linesOutsideCode, SOURCE_NUMBER, sourceSection, sourcesOf, type Source, type SourceSection } from './research-check'
 
 export type ResearchItem = NonNullable<HubState['research']>[number]
 export const LIBRARY = RESEARCH_ROOT
@@ -42,7 +42,7 @@ const atomic = (file: string, text: string) => {
   }
 }
 
-export type ResearchRun = { question: string; answer: string; chat: string; sessionId: string; project?: string; date: string; at: number; minutes?: number }
+export type ResearchRun = { question: string; answer: string; chat: string; sessionId: string; project?: string; date: string; at: number; minutes?: number; again?: true }
 
 const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim()
 
@@ -413,52 +413,6 @@ async function checkLinks(file: string): Promise<void> {
   }, LOCK_MS)
 }
 
-type Source = { n: number; url: string; line: string }
-const URL_RE = /https?:\/\/[^\s)\]>"']+/
-type SourceSection = { start: number; end: number; heading: string; bodyStart: number; body: string }
-
-function linesOutsideCode(text: string): Array<{ start: number; end: number; line: string }> {
-  const lines: Array<{ start: number; end: number; line: string }> = []
-  let offset = 0, fence = ''
-  for (const line of text.match(/[^\n]*(?:\n|$)/g) ?? []) {
-    if (!line && offset === text.length) continue
-    const value = line.replace(/\n$/, '')
-    const marker = value.match(/^\s*(`{3,}|~{3,})/)
-    if (!fence && marker) fence = marker[1][0]
-    else if (fence && new RegExp(`^\\s*${fence}{3,}\\s*$`).test(value)) fence = ''
-    else if (!fence) lines.push({ start: offset, end: offset + value.length, line: value })
-    offset += line.length
-  }
-  return lines
-}
-
-function sourceSection(text: string): SourceSection | undefined {
-  const headings = linesOutsideCode(text).flatMap(({ start, end, line }) => {
-    const match = line.match(/^(#{1,6})\s+Sources(?::|\s+\(\d+\))?\s*$/)
-    return match ? [{ start, end, heading: line }] : []
-  })
-  const heading = headings.at(-1)
-  if (!heading) return undefined
-  const bodyStart = heading.end + (text[heading.end] === '\n' ? 1 : 0)
-  const nextHeading = linesOutsideCode(text).find(({ start, line }) => start >= bodyStart && /^#{1,6}\s+[^\s#][^\n]*$/.test(line))
-  const end = nextHeading?.start ?? text.length
-  return { ...heading, bodyStart, end, body: text.slice(bodyStart, end) }
-}
-
-function parseSource(line: string): Source | undefined {
-  // Reports write "- [1] Title https://..." or "- [1] [Title](https://...)", and may add a note after the link.
-  const url = line.match(URL_RE)?.[0]
-  return url ? { n: Number(line.match(/^\s*[-*]?\s*\[(\d+)\]/)?.[1] ?? 0), url, line } : undefined
-}
-
-function sourcesOf(text: string): Source[] {
-  const block = sourceSection(text)?.body ?? ''
-  return linesOutsideCode(block).flatMap(({ line }) => {
-    const source = parseSource(line)
-    return source ? [source] : []
-  })
-}
-
 function maxCitation(text: string): number {
   return linesOutsideCode(text).reduce((max, { line }) => {
     for (const match of line.matchAll(/\[(\d+)\](?!\()/g)) max = Math.max(max, Number(match[1]))
@@ -485,12 +439,19 @@ function answerBody(text: string, section?: SourceSection): string {
   return body.replace(/^#\s+[^\n]*\n+/, '').trim()
 }
 
-/** Adds one claimed follow-up to its original report; the run claim is retained in frontmatter. */
-export function addToResearch(root: string, id: string, r: ResearchRun, scrub: (s: string) => string = s => s): { item?: ResearchItem; created: boolean } {
+/** body without the last part this question added. */
+function withoutPart(body: string, question: string): string {
+  const lines = linesOutsideCode(body), from = lines.filter(({ line }) => line.startsWith('## ') && line.slice(3).match(ADDED)?.[2] === question).at(-1)
+  if (!from) return body
+  return body.slice(0, from.start) + body.slice(lines.find(({ start, line }) => start > from.start && /^#{1,2}\s/.test(line))?.start ?? body.length)
+}
+
+/** Adds one claimed follow-up to its original report; the run claim is retained in frontmatter. again: the run wrote one before, which this replaces. */
+export function addToResearch(root: string, id: string, r: ResearchRun, scrub: (s: string) => string = s => s): { item?: ResearchItem; created: boolean; updated?: boolean } {
   return withLock(path.join(root, '.add.lock'), () => appendRun(root, id, r, scrub), LOCK_MS)
 }
 
-function appendRun(root: string, id: string, r: ResearchRun, scrub: (s: string) => string): { item?: ResearchItem; created: boolean } {
+function appendRun(root: string, id: string, r: ResearchRun, scrub: (s: string) => string): { item?: ResearchItem; created: boolean; updated?: boolean } {
   const question = scrub(oneLine(r.question)).slice(0, 300), answer = scrub(r.answer.trim())
   const claim = claimFile(root, r.sessionId, question, answer)
   if (!claimRun(root, r.sessionId, question, answer)) {
@@ -501,7 +462,7 @@ function appendRun(root: string, id: string, r: ResearchRun, scrub: (s: string) 
   try {
     const file = locate(root, id), text = fs.readFileSync(file, 'utf8'), head = text.match(/^---\n[\s\S]*?\n---\n\n?/)?.[0]
     if (!head) throw new Error('Not a saved research run')
-    const body = text.slice(head.length), oldSection = sourceSection(body), followSection = sourceSection(answer), oldSources = sourcesOf(body), newSources = sourcesOf(answer)
+    const saved = text.slice(head.length), body = r.again ? withoutPart(saved, question) : saved, replaced = body !== saved, oldSection = sourceSection(body), followSection = sourceSection(answer), oldSources = sourcesOf(body), newSources = sourcesOf(answer)
     const nums = new Map<string, number>(), remap = new Map<number, number>()
     let next = Math.max(0, ...oldSources.map(s => s.n), maxCitation(body)) + 1
     oldSources.forEach(s => nums.set(s.url, s.n || next++))
@@ -518,12 +479,12 @@ function appendRun(root: string, id: string, r: ResearchRun, scrub: (s: string) 
     for (const source of newSources) {
       if (writtenUrls.has(source.url)) continue
       writtenUrls.add(source.url)
-      appended.push(source.n ? source.line.replace(/^\s*(?:[-*]\s*)?\[\d+\]/, `- [${nums.get(source.url)}]`) : `- [${nums.get(source.url)}] ${source.url}`)
+      appended.push(source.n ? source.line.replace(SOURCE_NUMBER, `- [${nums.get(source.url)}]`) : `- [${nums.get(source.url)}] ${source.url}`)
     }
     const parsedFollowLines = new Set(newSources.map(source => source.line))
     if (followSection) {
       for (const line of followSection.body.split('\n')) {
-        if (line.trim() && !parsedFollowLines.has(line) && !oldSources.some(source => source.line === line)) appended.push(line)
+        if (line.trim() && !parsedFollowLines.has(line) && !oldSection?.body.split('\n').includes(line)) appended.push(line)
       }
     }
     const sourceBlock = oldSection
@@ -560,7 +521,7 @@ function appendRun(root: string, id: string, r: ResearchRun, scrub: (s: string) 
     const original = parse(id, text)
     if (!claims.size && original) claims.add(claimName(original.sessionId, original.question, body.trim()))
     claims.add(path.basename(claim))
-    const at = r.at, n = Number(head.match(/^added: (\d+)$/m)?.[1] ?? 0) + 1
+    const at = r.at, n = Number(head.match(/^added: (\d+)$/m)?.[1] ?? 0) + (replaced ? 0 : 1)
     let updated = head.replace(/^sources: .*$/m, `sources: ${nums.size}`)
     for (const [key, value] of [['added', String(n)], ['addedAt', String(at)], ['claims', JSON.stringify([...claims])]]) {
       const line = new RegExp(`^${key}: .*\\n`, 'm')
@@ -572,7 +533,7 @@ function appendRun(root: string, id: string, r: ResearchRun, scrub: (s: string) 
     try { setSeen(root, id, false) } catch {}
     removeResearchAsk(root, r.sessionId)
     const item = listResearch(root).find(x => x.id === id)
-    return { item, created: true }
+    return replaced ? { item, created: false, updated: true } : { item, created: true }
   } catch (err) {
     if (!written) fs.rmSync(claim, { force: true })
     throw err

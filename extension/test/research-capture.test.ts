@@ -5,7 +5,7 @@ import * as fs from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
 import { minutesIn, stripResearchInstructions } from '../src/hub/research-question'
-import { RESEARCH_DONE, ResearchCapture, captureSaved, looksLikeAnswer, transcriptReply } from '../src/hub/research-capture'
+import { HalfReports, RESEARCH_DONE, ResearchCapture, captureSaved, looksLikeAnswer, transcriptReply, wholeReport } from '../src/hub/research-capture'
 import { addResearchAsk, bindResearchAsk, listResearch, saveResearch } from '../src/hub/research-library'
 import { moveResearch } from '../src/hub/research-folders'
 
@@ -60,6 +60,98 @@ describe('ResearchCapture', () => {
     // No report anywhere: nothing saved.
     c.hook({ session_id: 'none', hook_event_name: 'UserPromptSubmit', prompt: '/deep-research Nothing?' })
     assert.equal(c.hook({ session_id: 'none', hook_event_name: 'Stop', last_assistant_message: 'Still looking.' }, () => '', () => '## Outline only'), undefined)
+  })
+
+  it('a half written draft is no report, and the run waits for the real one', () => {
+    const c = new ResearchCapture(), stop = (reply: string, draft: string) => c.hook({ session_id: 'half', hook_event_name: 'Stop', last_assistant_message: reply }, () => '', () => draft)
+    c.hook({ session_id: 'half', hook_event_name: 'UserPromptSubmit', prompt: '/deep-research Which solid electrolyte wins?' })
+    for (const draft of ['**Answer:**\n\n## Findings\n\n## Sources\n', '## Findings\n- Sulfides react with moisture.\n\n## Sources\n', '**Answer:** Sulfides lead.\n\n## Findings\n- One.\n\n## Sources\n', '## Sources\n- [1] [Paper](https://example.com/a)\n'])
+      assert.equal(stop('Two researchers are still out.', draft), undefined, draft)
+    assert.equal(stop('Done.', REPORT)?.answer, REPORT)
+  })
+
+  it('a later, fuller report of the same run is captured too, a thinner one is not', () => {
+    const c = new ResearchCapture(), stop = (reply: string, draft = '') => c.hook({ session_id: 'late', hook_event_name: 'Stop', last_assistant_message: reply }, () => '', () => draft)
+    c.hook({ session_id: 'late', hook_event_name: 'UserPromptSubmit', prompt: '/deep-research Which solid electrolyte wins?' })
+    assert.equal(stop('## Findings\nSulfides so far, two researchers are out.')?.question, 'Which solid electrolyte wins?')
+    assert.equal(stop('## Findings\nSulfides.'), undefined)
+    assert.deepEqual([stop(REPORT)?.question, stop('## Findings\nThe PDF of the report is built and it is on the Research page now.')], ['Which solid electrolyte wins?', undefined])
+    // A short reply over a whole draft: the draft is the report.
+    const fuller = REPORT.replace('Sulfides react', 'Sulfides and halides react')
+    assert.equal(stop('**Answer:** Sulfides. The full report is in the draft.', fuller)?.answer, fuller)
+    c.hook({ session_id: 'late', hook_event_name: 'UserPromptSubmit', prompt: 'thanks, now fix the login bug' })
+    assert.equal(stop(REPORT), undefined)
+  })
+
+  it('a finished report is replaced only by a finished one that holds at least as much', () => {
+    const full = (n: number, sources = 2, answer = 'Sulfides lead.') => `**Answer:** ${answer}\n\n## Findings\n${'- Sulfides react [1].\n'.repeat(n)}\n## Sources\n${Array.from({ length: sources }, (_, i) => `- [${i + 1}] Lab https://example.com/${i}\n`).join('')}`
+    const then = (first: string, second: string) => {
+      const c = new ResearchCapture(), stop = (reply: string) => c.hook({ session_id: 'r', hook_event_name: 'Stop', last_assistant_message: reply }, () => '', () => '')
+      c.hook({ session_id: 'r', hook_event_name: 'UserPromptSubmit', prompt: '/deep-research Which electrolyte?' })
+      assert.equal(stop(first)?.answer, first)
+      return stop(second)?.answer
+    }
+    for (const [less, why] of [[full(1), 'findings'], [full(6, 1), 'sources'], ['**Answer:** Done.\n\n## Sources\n- [1] https://example.com/0\n- [2] https://example.com/1\n', 'a wrap-up']]) assert.equal(then(full(6), less), undefined, why)
+    for (const more of [full(6), full(9), full(6, 3), full(6, 2, 'Oxides lead.')]) assert.equal(then(full(6), more), more)
+    // Fewer, longer findings are fine in a report at least half again as long with as many sources.
+    const long = (sources: number) => full(2, sources).replace('- Sulfides react [1].', `${'Sulfides react with moisture. '.repeat(12)}[1]\n`)
+    assert.deepEqual([then(full(6), long(3)), then(full(6), long(1))], [long(3), undefined])
+    const prose = `**Answer:** Sulfides lead.\n\n${'They react with moisture. '.repeat(40)}\n\n## Sources\n- [1] https://example.com/0\n`
+    assert.equal(then(prose, '**Answer:** See above.\n\n## Sources\n- [1] https://example.com/0\n'), undefined)
+  })
+
+  it('a report is finished with its answer on the next line or under its own heading', () => {
+    const rest = '\n\n## Findings\n- Sulfides react [1].\n\n## SOURCES:\n1. Lab https://example.com/a\n'
+    for (const answer of ['**Answer:** Sulfides.', '**Answer:**\nSulfides.', '**Answer**:\n\nSulfides.', '## Answer\nSulfides.', '# Cells\n\n### Answer:\n\nSulfides.']) assert.equal(wholeReport(answer + rest), true, answer)
+    for (const answer of ['**Answer:** to come', '**Answer:** TBD', '**Answer:** *pending*', '**Answer:** ...', '**Answer:** \u2026', '**Answer:**\nIn progress.', '## Answer\n_To be written_', '**Answer:** to come (two researchers are out)']) assert.equal(wholeReport(answer + rest), false, answer)
+    for (const answer of ['**Answer:** Pending cases fell by half.', '**Answer:** \uB124, \uB9DE\uC2B5\uB2C8\uB2E4.', '**Answer:** To come out ahead, pick sulfides.']) assert.equal(wholeReport(answer + rest), true, answer)
+    for (const answer of ['**Answer:**', '**Answer:**\n\n**Confidence:** high', '## Answer', '# Cells']) assert.equal(wholeReport(answer + rest), false, answer)
+    assert.equal(wholeReport('## Answer\nSulfides.\n\n## Sources\n- to come\n'), false)
+  })
+
+  it('Ask more: a later report of the same run replaces the part that run added', () => {
+    const root = dir('more'), rep = (n: number, url: string) => `**Answer:** Part ${n}.\n\n## Findings\n${'- It costs more [1].\n'.repeat(n)}\n## Sources\n- [1] Lab ${url}\n`
+    const first = saveResearch(root, { question: 'Which cell?', answer: rep(2, 'https://example.com/a'), chat: 'c', sessionId: 'one', date: '2026-12-31', at: 1 }).item!
+    const c = new ResearchCapture(), prompt = (q: string) => c.hook({ session_id: 'two', hook_event_name: 'UserPromptSubmit', prompt: `/deep-research ${q}\n\n[adds to research: ${first.id}]` })
+    const stop = (reply: string) => { const r = c.hook({ session_id: 'two', hook_event_name: 'Stop', last_assistant_message: reply }, () => '', () => ''); return r && captureSaved(r, { root, projects: [], chat: 'c' }) }
+    prompt('And the cost?')
+    assert.equal(stop('**Answer:**\n\n## Findings\n- half bit\n\n## Sources\n- to follow\n')?.created, true)
+    assert.deepEqual([stop(rep(3, 'https://example.com/b'))?.updated, stop(rep(4, 'https://example.com/b'))?.created], [true, false])
+    const text = () => fs.readFileSync(path.join(root, first.id), 'utf8'), count = (re: RegExp) => (text().match(re) ?? []).length
+    assert.deepEqual([count(/^## Added/gm), count(/half bit/g), count(/Part 3/g), count(/Part 4/g), count(/Part 2/g), count(/^## Sources$/gm), count(/^- to follow$/gm)], [1, 0, 0, 1, 1, 1, 1], text())
+    assert.match(text(), /It costs more \[2\]\.[\s\S]*- \[2\] Lab https:\/\/example\.com\/b/)
+    assert.equal(listResearch(root)[0].added?.n, 1)
+    // The same question asked again is a new run, so it adds its own part.
+    prompt('And the cost?')
+    stop(rep(5, 'https://example.com/c'))
+    assert.deepEqual([count(/^## Added/gm), count(/Part 4/g), count(/Part 5/g), listResearch(root)[0].added?.n], [2, 1, 1, 2])
+  })
+
+  it('a half report waits with its notice until the finished one, or until the chat ends, and runs once', () => {
+    const c = (answer: string, sessionId = 's', question = 'Q') => ({ sessionId, question, answer })
+    const half = '**Answer:** (to come)\n\n## Sources\n- [1] T https://example.com/a', done = half.replace('(to come)', 'Use SQLite.')
+    const h = new HalfReports()
+    assert.equal(h.ready(c(half), true), false)
+    assert.equal(h.ready(c(half + ' more'), false), false)
+    assert.equal(h.ready(c(done), false), true)
+    assert.equal(h.ready(c(done + ' more'), false), false)
+    assert.deepEqual(h.ended('s'), [])
+    // The whole report first, or a save another window made.
+    assert.equal(h.ready(c(done, 'x'), true), true)
+    assert.equal(h.ready(c(half, 'y'), false), false)
+    assert.deepEqual([h.ended('x'), h.ended('y')], [[], []])
+    // The chat ends on the half one.
+    h.ready(c(half, 'z'), true); h.ready(c(half, 'z', 'Other'), true); h.ready(c(half, 'w'), true)
+    assert.deepEqual(h.ended('z'), [c(half, 'z'), c(half, 'z', 'Other')])
+    assert.deepEqual([h.ended('z'), h.ended('w').length], [[], 1])
+  })
+
+  it('the later report replaces the earlier one in the library', () => {
+    const root = dir('lib'), c = new ResearchCapture()
+    c.hook({ session_id: 'swap', hook_event_name: 'UserPromptSubmit', prompt: '/deep-research Which electrolyte?' })
+    for (const last_assistant_message of ['## Findings\nSulfides so far.', REPORT]) captureSaved(c.hook({ session_id: 'swap', hook_event_name: 'Stop', last_assistant_message })!, { root, projects: [], chat: 'c' })
+    assert.equal(listResearch(root).length, 1)
+    assert.match(fs.readFileSync(path.join(root, listResearch(root)[0].id), 'utf8'), /Sulfides lead on conductivity/)
   })
 
   it('drops the Depth chip prefix from the saved question', () => {

@@ -1,0 +1,16 @@
+/* Questions of a Plan item (paq-), in Smart start and in the item's details. */
+.paq-item { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; padding: 2px 0 10px; }
+.paq { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; }
+.paq .paq-q { margin: 0; font: 500 13px/1.45 var(--hub-sans); color: var(--hub-ink); overflow-wrap: anywhere; }
+.paq-picks { display: flex; flex-wrap: wrap; gap: 6px; }
+.paq-pick { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; max-width: 100%; box-sizing: border-box; margin: 0; padding: 6px 10px; border: 1px solid var(--hub-hair-strong); border-radius: 8px; background: none; color: var(--hub-body); font: 400 13px/1.3 var(--hub-sans); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.paq-pick[aria-pressed='true'] { border-color: var(--hub-blue); background: color-mix(in srgb, var(--hub-blue) 12%, transparent); color: var(--hub-ink); }
+.paq-pick:focus-visible { outline: 2px solid var(--hub-blue); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .paq-pick:hover { color: var(--hub-ink); background: color-mix(in srgb, currentColor 6%, transparent); } .paq-pick[aria-pressed='true']:hover { background: color-mix(in srgb, var(--hub-blue) 16%, transparent); } }
+.paq-best { font: 400 12px/1.3 var(--hub-sans); color: var(--hub-mute); }
+.paq-own { box-sizing: border-box; width: 100%; max-width: 440px; }
+@media (pointer: coarse), (max-width: 760px) { .paq-pick { align-items: center; min-height: 44px; } .paq-own { min-height: 44px; font-size: 16px; max-width: none; } }
+.tdx-more .paq-item { padding-top: 6px; }
+/* Under the words of the row it belongs to. */
+.psb-panel .paq-item { padding-left: 26px; }
+@media (max-width: 760px) { .psb-panel .paq-item { padding-left: 0; } }

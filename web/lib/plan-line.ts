@@ -108,7 +108,7 @@ export function stepIds(line: Line, todo: TodoItem[], id: string, dir: -1 | 1): 
 
 export const nth = (n: number) => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`
 /** The line shown while dragging. */
-export function dropWords(line: Line, todo: TodoItem[], id: string, d: Drop | undefined, now: number): string {
+export function dropWords(todo: TodoItem[], id: string, d: Drop | undefined, now: number): string {
   const t = (x: string) => todo.find(o => o.id === x)
   if (!d) return 'Let go to leave it as it is'
   if (d.k === 'first') return `Runs first, ${titleOf(t(d.id)!)} needs it`

@@ -1,6 +1,6 @@
 'use client'
 
-// A chat's loop (Turn, Goal, Autopilot, Timer, Proactive), its time and cost line, and Refine now, under its title.
+// A chat's loop (Turn, Goal, Autopilot, Timer, Proactive), its time and cost line, and Save lessons, under its title.
 import { useEffect, useId, useRef, useState, type PointerEvent } from 'react'
 import type { ChatProfile, ChatRow } from '@/lib/hub-types'
 import { projectName, splitVersion } from '@/lib/archive'
@@ -24,12 +24,12 @@ export const MODES: Array<[LoopMode, string, string]> = [
   ['goal', 'Goal', 'Keeps going until the goal is met'],
   ['autopilot', 'Autopilot', 'Improves the app on its own until time is up or you stop it'],
   ['timer', 'Timer', 'Sends a prompt on an interval while the chat is open'],
-  ['proactive', 'Proactive', 'A cloud routine: runs on a schedule or a GitHub event, even with this Mac off'],
+  ['proactive', 'Cloud routine', 'A cloud routine: runs on a schedule or a GitHub event, even with this Mac off'],
 ]
 const AUTO: [LoopChoice, string, string] = ['auto', 'Auto', 'Picks one of these from your message']
 /** The hover card per loop: what it is for, when it stops, and an example. */
 export const LOOP_INFO: Record<LoopChoice, { use: string; stops: string; example: string }> = {
-  auto: { use: 'Any message. It reads what you ask for: Turn, unless the chat should keep going (Goal), work on its own (Autopilot), check back (Timer) or, in Claude, run on a schedule (Proactive). Writing about autopilot does not start it.', stops: 'Like the mode it picks, shown below before you start. Click a mode to pick it yourself; each mode you change and each chat you approve teaches it.', example: 'Fix the login bug until all tests pass: Goal' },
+  auto: { use: 'Any message. It reads what you ask for: Turn, unless the chat should keep going (Goal), work on its own (Autopilot), check back (Timer) or, in Claude, run on a schedule (Cloud routine). Writing about autopilot does not start it.', stops: 'Like the mode it picks, shown below before you start. Click a mode to pick it yourself; each mode you change and each chat you approve teaches it.', example: 'Fix the login bug until all tests pass: Goal' },
   turn: { use: 'Questions, fixes and steps you want to look at before the next one.', stops: 'When it answers. You send the next message.', example: 'Why does the build fail on Windows?' },
   goal: { use: 'Long jobs with a clear finish: tests to pass, a score to reach, a list to clear.', stops: "When the goal file's check passes, the gate command exits 0, or a time or cost limit is hit.", example: 'Get Lighthouse to 90 or more on every page' },
   autopilot: { use: 'Leaving the app to get better while you are away: it fixes bugs and adds small features in rounds and never asks you anything.', stops: 'When the time you picked is up or you switch it off: it finishes the item it is on and what belongs to it, runs the checks and releases once. End now stops it at its current reply.', example: 'Run autopilot for 5 hours, or until I stop it' },
@@ -44,10 +44,12 @@ export const saidFor = (text: string) => { const run = runTime(wanted(text)); re
 export const runFor = (v: string) => (v ? { hours: Number(v) } : {})
 export const PROACTIVE_NOTE = "Made with /schedule in a new Claude chat. It runs in Anthropic's cloud, hourly at most or on GitHub events, and uses your plan."
 
-/** The Turn / Goal / Autopilot / Timer / Proactive buttons (Auto first with auto); hover or keyboard focus shows the mode's card. */
+/** The Turn / Goal / Autopilot / Timer / Cloud routine buttons (Auto first with auto); hover or keyboard focus shows the mode's card. */
 export function LoopSeg<M extends LoopChoice>({ value, on, onPick, label: name, only, auto }: { value: M; /** The loop that runs now, while another one's form is open. */ on?: LoopMode; onPick: (m: M) => void; label: string; only?: LoopMode[]; auto?: boolean }) {
   const [tip, setTip] = useState<LoopChoice>()
-  useEscape(!!tip, () => setTip(undefined))
+  const trigger = useRef<HTMLButtonElement>(null)
+  const close = () => { trigger.current?.focus({ preventScroll: true }); setTip(undefined) }
+  useEscape(!!tip, close)
   const id = useId()
   const list = [...(auto ? [AUTO] : []), ...MODES.filter(([m]) => !only || only.includes(m))]
   const shown = tip && list.find(([m]) => m === tip)
@@ -59,15 +61,18 @@ export function LoopSeg<M extends LoopChoice>({ value, on, onPick, label: name, 
     setTip(m && m === picked.current ? undefined : m)
   }
   return (
-    <span className="hub-tip-at" style={{ width: 'fit-content' }} onPointerLeave={mouse(undefined)}>
+    <span className="hub-tip-at" style={{ width: 'fit-content' }} onPointerLeave={mouse(undefined)} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setTip(undefined) }}>
       <span style={{ ...label, display: 'block' }}>{name}</span>
       <div role="group" aria-label={name} className="cv-seg">
-        {list.map(([m, text]) => <button key={m} type="button" title={`${text}: ${LOOP_INFO[m].use}`} aria-pressed={value === m} aria-describedby={tip === m ? id : undefined} onClick={() => { setTip(undefined); picked.current = m; onPick(m as M) }} data-on={on === m || undefined}
-          onPointerEnter={mouse(m)} onFocus={e => { if (e.currentTarget.matches(':focus-visible')) setTip(m) }} onBlur={() => setTip(undefined)}>{text}{on === m && <span className="sr-only"> (on now)</span>}</button>)}
+        {list.map(([m, text]) => <button key={m} ref={tip === m ? trigger : undefined} type="button" title={`${text}: ${LOOP_INFO[m].use}`} aria-pressed={value === m} aria-describedby={tip === m ? id : undefined} onClick={() => { setTip(undefined); picked.current = m; onPick(m as M) }} data-on={on === m || undefined}
+          onPointerEnter={mouse(m)} onFocus={e => { if (e.currentTarget.matches(':focus-visible')) setTip(m) }}>{text}{on === m && <span className="sr-only"> (on now)</span>}</button>)}
       </div>
-      {shown && <div id={id} role="tooltip" className="hub-tip" style={{ width: 'min(360px, calc(100vw - 32px))' }}>
+      {shown && <div id={id} role="group" aria-label={`${shown[1]} help`} className="hub-tip" style={{ width: 'min(360px, calc(100vw - 32px))' }}>
         <div style={{ display: 'grid', gap: 6, padding: 12, borderRadius: 10, fontSize: 13, color: 'var(--hub-body)', background: 'var(--hub-elev)', border: '1px solid var(--hub-hair-strong)', boxShadow: 'var(--hub-shadow-pop)' }}>
-          <b style={{ fontWeight: 500, color: 'var(--hub-ink)' }}>{shown[1]}: {shown[2]}</b>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'start' }}>
+            <b style={{ fontWeight: 500, color: 'var(--hub-ink)' }}>{shown[1]}: {shown[2]}</b>
+            <button type="button" className="hub-btn sm" onClick={close}>Close</button>
+          </div>
           <dl style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '6px 10px', margin: 0 }}>
             {([['For', 'use'], ['Stops', 'stops'], ['Example', 'example']] as const).map(([t, k]) => <div key={k} style={{ display: 'contents' }}>
               <dt style={{ ...label, lineHeight: '19px' }}>{t}</dt><dd style={{ margin: 0, color: k === 'example' ? 'var(--hub-mute)' : undefined }}>{LOOP_INFO[shown[0]][k]}</dd>
@@ -167,7 +172,7 @@ export function ChatLoop({ chat, profile, branch, send }: { chat: ChatRow; profi
       </div>}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
         <LoopSeg value={view} on={active === 'turn' ? undefined : active} onPick={pick} label="Loop" />
-        <button type="button" className="hub-btn" onClick={() => send({ type: 'hub-refine', sessionId: id })} title="Runs the aar skill on this chat now, then it carries on">Refine now</button>
+        <button type="button" className="hub-btn" onClick={() => send({ type: 'hub-refine', sessionId: id })} title="The chat notes what it learned for later chats, then carries on">Save lessons</button>
       </div>
       <LoopBar chat={chat} profile={profile} branch={branch} send={send} />
       {view === 'turn' && <p style={mute}>{MODES[0][2]}.</p>}

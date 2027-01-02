@@ -2,20 +2,34 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useFlash } from '@/hooks/use-flash'
 import type { Ask, ChatLink, ChatRow, Choice, DoneCheck, LearnReady, StuckItem } from '@/lib/hub-types'
+import { ApprovalPlan } from './approval-plan'
 import { CheckStamp } from './approve'
+import { WhyLine } from './later'
+import { isClosing, sendBackChoice } from '@/lib/approve'
 import type { HubCommand } from '@/lib/vscode-bridge'
 import { heldId, heldText } from './look'
 import { PlainReply } from './plain-reply'
 import { diagnosis, forHow, plainStuck, stuckReason, stuckTone, usage } from '@/lib/stuck'
 
 /** A chat waiting on you. ask: the terminal prompt, answered here when it is one plain pick. check: the done-check stamp, sent only for the closing question. */
-export type NeedRow = { sessionId: string; question?: string; ask?: Ask; at?: number; check?: DoneCheck; /** Why the extension would refuse an Approve now (approveBlock). */ block?: string }
+export type NeedRow = { sessionId: string; question?: string; ask?: Ask; /** The plan its answer approves. */ plan?: string; at?: number; check?: DoneCheck; /** Why the extension would refuse an Approve now (approveBlock). */ block?: string }
 /** A red check on the shown repo: failed CI or tests. */
 export type FailRow = { sessionId: string; what: string; url?: string }
 
 /** The buttons a row answers with in place: a permission's options, or a lone single-select question's; [] sends you to the chat. */
 export const oneClick = (a?: Ask): string[] => !a ? [] : a.kind !== 'question' ? a.options
   : a.questions?.length === 1 && !a.questions[0].multiSelect ? a.questions[0].options : []
+
+/** The answers in place, then children. Send back on the closing question takes a reason along. */
+function Options({ r, simple, onAnswer, children }: { r: NeedRow; simple?: boolean; onAnswer: (choice: Choice) => void; children: ReactNode }) {
+  const [why, setWhy] = useState(''), closing = !!r.ask?.questions?.some(isClosing), sendBack = () => onAnswer(sendBackChoice(why))
+  const held = (o: string) => o === 'Approve' && r.block
+  return <>
+    {oneClick(r.ask).map((o, i) => <button key={i} type="button" className="hub-btn sm hub-stuck-opt" disabled={!!held(o)} title={held(o) ? heldText(r.block!, simple) : undefined} aria-describedby={held(o) ? heldId(r.sessionId) : undefined} onClick={() => closing && i === 1 ? sendBack() : onAnswer([i])}>{o}</button>)}
+    {children}
+    {closing && oneClick(r.ask).length > 0 && <WhyLine value={why} onChange={setWhy} onEnter={sendBack} />}
+  </>
+}
 
 /**
  * Needs you: chats asking, stuck work and red checks in one strip. Every row answers in place or jumps to its chat. bare: no heading, the Now lane has its own.
@@ -41,23 +55,24 @@ export function StuckStrip({ stuck = [], needs = [], fails = [], approvals = [],
   if (!n) return null
   const now = Date.now()
   const jump = (id: string, label = 'Open chat') => <button type="button" className="hub-btn sm" aria-label={`${label}: ${name(id)}`} onClick={() => onJump(id)}>{label}</button>
-  const askRow = (r: NeedRow) => (
+  const askRow = (r: NeedRow) => { const reply = jump(r.sessionId, oneClick(r.ask).length ? (simple ? 'Reply in chat' : 'Other answer in chat') : 'Answer in chat'); return (
     <li key={`ask-${r.sessionId}`} data-tone="red" style={rule(r.sessionId)}>
       <i aria-hidden />
       <span className="hub-stuck-text">
         <span className="hub-stuck-who">{r.ask?.sub ? 'A subagent in ' : ''}<b>{name(r.sessionId)}</b> {r.ask?.kind === 'permission' ? 'asks to run' : 'asks'}</span>
         <span className="hub-stuck-q">{r.question || r.ask?.questions?.[0]?.question || r.ask?.tool || 'Waiting for you'}{(r.ask?.questions?.length ?? 0) > 1 && <span className="hub-stuck-meta"> · and {r.ask!.questions!.length - 1} more</span>}</span>
+        {r.plan && <ApprovalPlan text={r.plan} />}
         <CheckStamp check={r.check} wrap simple={simple} />
         {r.block && oneClick(r.ask).includes('Approve') && <span className={simple ? 'hub-stuck-who' : 'hub-stuck-meta'} id={heldId(r.sessionId)} role="status" style={{ color: 'var(--hub-red)' }}>{heldText(r.block, simple)}</span>}
         {r.ask?.preview && r.ask.preview !== r.question && <span className="hub-stuck-meta"><code>{r.ask.preview}</code></span>}
       </span>
       <span className="hub-stuck-acts">
-        {oneClick(r.ask).map((o, i) => <button key={i} type="button" className="hub-btn sm hub-stuck-opt" disabled={o === 'Approve' && !!r.block} title={o === 'Approve' && r.block ? heldText(r.block, simple) : undefined} aria-describedby={o === 'Approve' && r.block ? heldId(r.sessionId) : undefined} onClick={() => onAnswer(r.sessionId, r.ask!.id, [i])}>{o}</button>)}
+        {r.ask && <Options key={r.ask.id} r={r} simple={simple} onAnswer={choice => onAnswer(r.sessionId, r.ask!.id, choice)}>{reply}</Options>}
         {!r.ask && r.question && <PlainReply question={r.question} revision={r.at} onSend={text => send({ type: 'hub-send', sessionId: r.sessionId, text })} />}
-        {jump(r.sessionId, oneClick(r.ask).length ? (simple ? 'Reply in chat' : 'Other answer in chat') : 'Answer in chat')}
+        {!r.ask && reply}
       </span>
     </li>
-  )
+  ) }
   const okRow = (id: string) => (
     <li key={`ok-${id}`} data-tone="yellow" style={rule(id)}>
       <i aria-hidden />

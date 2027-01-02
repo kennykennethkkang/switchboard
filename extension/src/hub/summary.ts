@@ -6,17 +6,23 @@ import { execFile } from 'child_process'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
+import { codexTranscriptLine } from '../codex-rollout-parser'
+import { codexRolloutFile } from '../codex-session-watcher'
 import { writeJsonAtomic } from '../hook-entries'
-import { quickAskArgs } from './brain'
+import { quickAskArgs, whyFailed, type About } from './brain'
 import { transcriptFile } from './chat-view'
 import { hub } from './hub-service'
 import { learnEnv } from './learn'
+import { withoutBrief } from './progress'
+import { sendOut } from './sent'
 import { claudeBinary } from './setup'
+import { isLocalChat, LOCAL_STAYS } from './todo'
 import { cliCall } from './windows'
 import type { ChatSummary, TaskRow } from './types'
 
 export const PROMPT_MAX = 12_000
-const HEAD = 64 * 1024, TAIL = 512 * 1024
+// A Codex rollout has long instructions before the first prompt.
+const HEAD = 512 * 1024, TAIL = 512 * 1024
 const RUN_MS = 90_000
 const RECENT = 4
 const FILE = path.join(os.homedir(), '.claude', 'switchboard', 'summaries.json')
@@ -42,6 +48,13 @@ export function digest(transcript: string): Digest {
     else if (e.type === 'user' && !t.startsWith('<')) prompts.push(t)
   }
   return { first: prompts[0] ?? '', recent: prompts.slice(1).slice(-RECENT), last }
+}
+
+/** The same from a Codex rollout. */
+export function codexDigest(rollout: string): Digest {
+  const said = rollout.split('\n').flatMap(codexTranscriptLine), of = (role: string) => said.filter(m => m.role === role).map(m => m.text)
+  const prompts = of('you').map(t => withoutBrief(t).trim()).filter(Boolean)
+  return { first: prompts[0] ?? '', recent: prompts.slice(1).slice(-RECENT), last: of('claude').at(-1) ?? '' }
 }
 
 const cut = (s: string, n: number) => s.length > n ? `${s.slice(0, n)}...` : s
@@ -73,15 +86,15 @@ export const cleanSummary = (s: string) => s.trim().replace(DASH, ', ')
 
 export type Runner = (args: string[]) => Promise<string>
 // A cwd under the OS temp dir, so the run never counts as a chat in any project.
-export const realRun: Runner = async args => {
+export const realRun = (about: About): Runner => args => sendOut({ ...about, to: 'claude', text: args[args.length - 1] }, async text => {
   const cwd = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'switchboard-summary-'))
   try {
-    const call = cliCall(claudeBinary(), args)
+    const call = cliCall(claudeBinary(), [...args.slice(0, -1), text])
     return await new Promise((resolve, reject) => execFile(call.cmd, call.args, { windowsVerbatimArguments: call.windowsVerbatimArguments, windowsHide: true, cwd, timeout: RUN_MS, maxBuffer: 1 << 20, env: learnEnv() },
       // err.message starts with the whole argv, prompt included; stderr says what went wrong.
-      (err, stdout, stderr) => err ? reject(new Error(err.killed ? 'timed out' : stderr.trim().split('\n')[0] || stdout.trim().split('\n')[0] || `claude exited ${err.code}`)) : resolve(stdout)))
+      (err, stdout, stderr) => err ? reject(Object.assign(new Error(err.killed ? 'timed out' : stderr.trim().split('\n')[0] || stdout.trim().split('\n')[0] || `claude exited ${err.code}`), { killed: err.killed, stdout, stderr })) : resolve(stdout)))
   } finally { void fs.promises.rm(cwd, { recursive: true, force: true }) }
-}
+})
 
 async function readEnds(file: string, size: number): Promise<string> {
   if (size <= HEAD + TAIL) return fs.promises.readFile(file, 'utf8')
@@ -98,17 +111,17 @@ async function readEnds(file: string, size: number): Promise<string> {
 type Cache = Record<string, { key: string; text: string; at: number }>
 const readCache = (f: string): Cache => { try { return JSON.parse(fs.readFileSync(f, 'utf8')) as Cache } catch { return {} } }
 
-export type Deps = { file?: (id: string) => Promise<string | undefined>; run?: Runner; cache?: string }
+export type Deps = { file?: (id: string) => Promise<string | undefined>; codex?: Deps['file']; run?: Runner; cache?: string }
 /** One chat's summary: the cache when the transcript has not grown since, else a new run. Never throws. */
 export async function summarize(sessionId: string, refresh: boolean, name: string, tasks: Pick<TaskRow, 'subject' | 'status'>[], deps: Deps = {}): Promise<ChatSummary> {
-  const { file = transcriptFile, run = realRun, cache = FILE } = deps
+  const { file = transcriptFile, codex = codexRolloutFile, run = realRun({ kind: 'summary', chat: sessionId }), cache = FILE } = deps
   try {
-    const f = await file(sessionId)
+    const claude = await file(sessionId), f = claude ?? await codex(sessionId)
     if (!f) return { error: 'No transcript for this chat yet.' }
     const st = await fs.promises.stat(f), key = String(st.size)
     const all = readCache(cache), hit = all[sessionId]
     if (!refresh && hit?.key === key) return { text: hit.text, at: hit.at }
-    const text = cleanSummary(await run(summaryArgs(summaryPrompt(name, digest(await readEnds(f, st.size)), tasks))))
+    const text = cleanSummary(await run(summaryArgs(summaryPrompt(name, (claude ? digest : codexDigest)(await readEnds(f, st.size)), tasks))))
     if (!text) return { error: 'Summary came back empty.' }
     const at = Date.now()
     const kept = Object.entries({ ...readCache(cache), [sessionId]: { key, text, at } }).sort((x, y) => y[1].at - x[1].at).slice(0, KEEP)
@@ -116,16 +129,17 @@ export async function summarize(sessionId: string, refresh: boolean, name: strin
     writeJsonAtomic(cache, Object.fromEntries(kept))
     return { text, at }
   } catch (err) {
-    return { error: `Summary failed: ${String((err as Error).message ?? err).split('\n')[0]}` }
+    return { error: whyFailed(err) }
   }
 }
 
 const running = new Set<string>()
 /** hub-summary: busy first, then the text or the error, in hub.summaries. */
 export async function showSummary(sessionId: string, refresh = false): Promise<void> {
+  const put = (s: ChatSummary) => hub.set({ summaries: { ...hub.get().summaries, [sessionId]: s } })
+  if (isLocalChat(sessionId)) return put({ error: LOCAL_STAYS })
   if (running.has(sessionId)) return
   running.add(sessionId)
-  const put = (s: ChatSummary) => hub.set({ summaries: { ...hub.get().summaries, [sessionId]: s } })
   const s = hub.get()
   const name = s.chats.find(c => c.sessionId === sessionId)?.name ?? ''
   const tasks = s.progress.find(p => p.sessionId === sessionId)?.tasks ?? []

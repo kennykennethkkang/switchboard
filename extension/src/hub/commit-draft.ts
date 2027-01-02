@@ -91,7 +91,7 @@ export function cleanDraft(raw: string): string {
 export type Draft = { text?: string; error?: string }
 /** One repo's message, or why there is none. Never throws. */
 export async function draftCommit(root: string, deps: { run?: Runner } = {}): Promise<Draft> {
-  const { run = realRun } = deps
+  const { run = realRun({ kind: 'commit', project: path.basename(root) }) } = deps
   try {
     const g = await gather(root)
     if (!g.files.length) return { error: 'Nothing to commit here.' }

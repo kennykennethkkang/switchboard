@@ -38,7 +38,7 @@ export function useShortcuts({ go, onNew, enabled }: { go: (page: Page) => void;
   useEffect(() => {
     if (!enabled) return
     const down = (e: KeyboardEvent) => {
-      if (isTypingTarget(e.target) || e.altKey || e.ctrlKey || e.metaKey || e.repeat) return
+      if (isTypingTarget(e.target) || document.querySelector('dialog:modal') || e.altKey || e.ctrlKey || e.metaKey || e.repeat) return
       const key = e.key.toLowerCase()
       if (prefix.current) {
         clearTimeout(timer.current)

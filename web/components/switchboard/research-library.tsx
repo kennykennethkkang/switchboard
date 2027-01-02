@@ -62,11 +62,15 @@ export function ResearchLibrary({ onChat, hub }: { onChat?: (sessionId: string) 
   const [railRef, railKeys] = useArrows('.rl-rail-btn')
   const [listRef, listKeys] = useArrows('button.rl-row')
   // One pane at a time scrolls the document: a report opens at its top, and Back returns to the same place in the list.
-  const listY = useRef(0), main = useRef<HTMLDivElement>(null)
+  const lastStep = useRef(step), listY = useRef(0), main = useRef<HTMLDivElement>(null)
+  const focusReport = () => main.current?.querySelector<HTMLElement>('.rl-report h2')?.focus({ preventScroll: true })
   useLayoutEffect(() => {
     main.current?.scrollTo(0, 0)
     window.scrollTo(0, step === 'list' ? listY.current : 0)
-  }, [step, s.sel])
+    if (step === 'reader') focusReport()
+    else if (lastStep.current === 'reader') listRef.current?.querySelector<HTMLElement>('.rl-row[aria-current="true"]')?.focus({ preventScroll: true })
+    lastStep.current = step
+  }, [step, s.sel, liveId, listRef])
   useEffect(() => { if (s.read) { setStep('reader'); set({ read: undefined }) } }, [s.read])
   if (!s.ready) return null
   const flat = !s.folders
@@ -110,7 +114,7 @@ export function ResearchLibrary({ onChat, hub }: { onChat?: (sessionId: string) 
         <Note s={s} />
         <ul className="rl-list">
           {drafts.map(d => <DraftRow key={d.sessionId} d={d} on={d.sessionId === liveId} onPick={() => { listY.current = window.scrollY; setPinned(d.sessionId); setStep('reader') }} />)}
-          {list.map(r => <Row key={r.id} r={r} s={s} current={live ? false : undefined} showFolder={!flat && view === ALL} onPick={() => { listY.current = window.scrollY; setPinned(null); pick(r.id); setStep('reader') }} />)}
+          {list.map(r => <Row key={r.id} r={r} s={s} current={live ? false : undefined} showFolder={!flat && view === ALL} onPick={() => { listY.current = window.scrollY; setPinned(null); pick(r.id); setStep('reader'); if (step === 'reader' && r.id === s.sel) focusReport() }} />)}
         </ul>
         {!list.length && !drafts.length && <p className="rl-empty">{view === ARCHIVED ? 'Nothing archived.' : shown.length ? 'Nothing in this folder yet. Drag a report onto it or use Move.' : 'No research here yet. Ask a chat to research something and the report lands here.'}</p>}
       </div>

@@ -636,7 +636,7 @@ export class TranscriptParser {
 
   /** Emit message events for pre-existing transcript entries (catch-up on session detection).
    *  Only emits the last user message (the current turn), not the full history. */
-  emitCatchUpEntries(entries: TranscriptEntry[], session: WatchedSession, sessionId: string): void {
+  emitCatchUpEntries(entries: TranscriptEntry[], sessionId: string): void {
     // Find the last user entry; that's the current turn
     let lastUserIndex = -1
     for (let i = entries.length - 1; i >= 0; i--) {

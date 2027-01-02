@@ -1,12 +1,22 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import type { TodoItem, TodoList } from './hub-types'
+import type { HubState, TodoItem, TodoList } from './hub-types'
 import { titleOf } from './todo-view'
-import { rowsOf, splitA, decides, closedOf, toggled, waitText, snoozeTo, snoozed, liveSnoozes, splitKnown, checksOf, metText, unproven, DAY } from './todo-layout'
+import { planCount, planRows, rowsOf, splitA, decides, closedOf, toggled, waitText, snoozeTo, snoozed, liveSnoozes, splitKnown, checksOf, metText, unproven, DAY } from './todo-layout'
 
 const now = 100 * DAY, no = () => false
 const item = (id: string, more: Partial<TodoItem> = {}): TodoItem => ({ id, text: `do ${id}`, at: 1, ...more })
 const ids = (rows: Array<{ t: TodoItem }>) => rows.map(r => r.t.id)
+
+it('planCount is every open item Plan shows, whatever project is picked', () => {
+  const todos = { '/a': { todo: [item('r'), item('s', { stopped: true }), item('y', { why: 'you' }), item('run', { chat: 'live' })], suggested: [item('s1')] }, '/b': { todo: [item('d', { notBefore: now + DAY })], ticked: [{ id: 'x', text: 'x', at: now }] }, '/c': { todo: [] } }
+  const hub = { todos, chats: [{ sessionId: 'live', live: true }] } as unknown as HubState
+  assert.equal(planCount(hub, now), 6)
+  const rows = planRows(hub, '/b', now)
+  assert.deepEqual(rows.map(p => p.f).sort(), ['/a', '/b'])
+  assert.equal(rows.reduce((n, p) => n + Object.values(p.a).flat().length, 0), planCount(hub, now))
+  assert.equal(planCount({ chats: [] } as unknown as HubState, now), 0)
+})
 
 describe('rowsOf', () => {
   const list: TodoList = {
@@ -19,6 +29,20 @@ describe('rowsOf', () => {
     assert.deepEqual(r.open.map(x => [x.t.id, x.status, x.wait?.why]), [['r', 'ready', undefined], ['s', 'waiting', 'stopped'], ['ok', 'waiting', 'ok'], ['d', 'waiting', 'date'], ['y', 'waiting', 'you'], ['run', 'running', undefined]])
     assert.deepEqual(ids(r.inbox), ['s1', 's2'])
     assert.deepEqual(r.done.map(t => t.id), ['x'])
+  })
+  it('explains why a synced item needs a press here', () => {
+    const remote = item('x', { needsOk: true, fromOrigin: true })
+    const row = rowsOf({ todo: [remote] }, live, now, no).open[0]
+    assert.ok(decides(row))
+    assert.match(waitText(row.wait!, String).detail ?? '', /another computer/i)
+    assert.equal(row.wait!.noCheck, undefined)
+    const boxed = { todo: [item('x', { needsOk: true, fromOrigin: 'box' as const })] }
+    assert.match(waitText(rowsOf(boxed, live, now, no).open[0].wait!, String).detail ?? '', /^This item came from another computer or a container chat\. Choose Approve/)
+    assert.match(waitText(rowsOf({ ...boxed, sync: { state: 'synced', only: false } }, live, now, no).open[0].wait!, String).detail ?? '', /or a container chat\. This repo is not on GitHub/)
+    const far = rowsOf({ todo: [remote, item('mine', { needsOk: true })], sync: { state: 'synced', optIn: true, only: false } }, live, now, no).open
+    assert.match(waitText(far[0].wait!, String).detail ?? '', /not on GitHub.*cannot check who can push.*Only I can push here/)
+    assert.deepEqual(far.map(r => r.wait!.noCheck), [true, undefined])
+    assert.equal(rowsOf({ todo: [remote], sync: { state: 'synced', only: true } }, live, now, no).open[0].wait!.noCheck, undefined)
   })
   it('a snoozed suggestion leaves the inbox', () => {
     assert.deepEqual(ids(rowsOf(list, live, now, id => id === 's1').inbox), ['s2'])

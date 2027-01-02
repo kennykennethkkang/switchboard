@@ -2,20 +2,24 @@
  * Per-project to-do lists: merging, the finish rules, and the hidden ref against temp repos
  * with a temp bare remote. Never touches a real repo.
  */
-import { describe, it, before, after } from 'node:test'
+import { describe, it, before, after, type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
 import * as crypto from 'crypto'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
-import { execFileSync } from 'child_process'
-import { addTodo, askFor, afterEnd, afterFinish, backInChat, laterOnly, parseKept, clearGone, editTodo, emptyDoc, finishPrompt, hostId, mergeDocs, moveChat, ownerRepo, putBack, parseDoneIds, readDoc, readOptIn, removeItem, setOptIn, startTodo, storeFor, syncDoc, syncMode, todoFinished, todoEnded, updateDoc, withLock, TODO_REF, remoteSeen, replaceRemote, runOrder, runMessage, toolStep, mentions, restoreTicked, projectOf, finishItem, parseDoc, whyLeft, acceptSuggestion, dismissSuggestion, addMissed, approvedMissed, chatApproved, chatEnded, chatFinished, chatMissed, chatResumed, clearGoneChats, dropped, autoStartPlan, claimItems, claimRemote, claimTodo, prune, junkPath, extraTodoFolders, loadLocalTodos, tickShipped, optInFile, moveTodo, setPilot, runLabel, heldLabel, todoEnv, upcoming, START_GRACE_MS, holdReason , TodoStore , shortOf } from '../src/hub/todo'
+import { execFile, execFileSync, type ExecFileException, type ExecFileOptions } from 'child_process'
+import { bindSent } from '../src/hub/sent'
+import { SentOff } from '../src/hub/sent-kinds'
+import { changeTodo, knowList, setGh, setOnlyMe, unapproved, soleWriter, loadTodos, addTodo, askFor, afterEnd, afterFinish, backInChat, laterOnly, parseKept, clearGone, editTodo, emptyDoc, finishPrompt, hostId, mergeDocs, moveChat, ownerRepo, putBack, parseDoneIds, readDoc, readOptIn, removeItem, setOptIn, startTodo, storeFor, syncDoc, syncMode, todoFinished, todoEnded, updateDoc, withLock, TODO_REF, remoteSeen, replaceRemote, runOrder, runMessage, toolStep, mentions, restoreTicked, projectOf, finishItem, parseDoc, whyLeft, acceptSuggestion, dismissSuggestion, addMissed, approvedMissed, chatApproved, chatEnded, chatFinished, chatMissed, chatResumed, clearGoneChats, dropped, autoStartPlan, claimItems, claimRemote, claimTodo, prune, junkPath, extraTodoFolders, loadLocalTodos, tickShipped, optInFile, moveTodo, setPilot, runLabel, heldLabel, todoEnv, upcoming, START_GRACE_MS, holdReason , TodoStore , shortOf } from '../src/hub/todo'
 import { commandProblem, handleHub } from '../src/hub/routes'
-import { git } from '../src/hub/git'
+import { git, setGitRunner } from '../src/hub/git'
+import { boxOf } from '../src/hub/git-dir'
+import { openBox } from '../src/hub/devcontainer'
 import { approvedFields } from '../src/hub/approve'
 import { archiveRow, recordArchive } from '../src/hub/chains'
 import { HubService, hub } from '../src/hub/hub-service'
-import type { ChatProgress, TodoDoc, TodoItem } from '../src/hub/types'
+import type { ChatProgress, TodoDoc, TodoItem, TodoPilot } from '../src/hub/types'
 
 // The host id lands in a temp HOME, never the real ~/.claude.
 const HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-home-'))
@@ -29,15 +33,13 @@ it('a finished chat on a local Nemotron model asks no other AI about its work', 
   const was = hub.get()
   try {
     hub.set({ chats: [{ sessionId: 'mac', ai: 'codex', nemotron: 'local:nemotron-3.5-bolt:e2b', cwd: '/p' }, { sessionId: 'far', ai: 'codex', nemotron: 'nvidia:nemotron-a', cwd: '/p' }] as never, archive: [{ sessionId: 'closed', ai: 'codex', nemotron: 'local:nemotron-3.5-bolt:e2b', cwd: '/p', project: 'p' }] as never })
-    const other = askFor('unknown')
-    for (const id of ['mac', 'closed']) {
-      assert.notEqual(askFor(id), other)
-      assert.equal(await askFor(id)('private text', 1), '')
-    }
-    assert.equal(askFor('far'), other)
+    // Off, so a chat that does ask Claude says so and nothing runs.
+    bindSent(() => ({ sentOff: 'plan' }))
+    for (const id of ['mac', 'closed']) assert.equal(await askFor(id)('private text', 1), '')
+    for (const id of ['far', 'unknown']) await assert.rejects(askFor(id)('text', 1), SentOff)
     const p = chat({ sessionId: 'mac', report: { done: ['a'], left: ['Fix old A', 'Fix old B'] } })
     assert.deepEqual(await laterOnly(p, askFor('mac')), ['Fix old A', 'Fix old B'], 'its Left lines all stay')
-  } finally { hub.set({ chats: was.chats, archive: was.archive }) }
+  } finally { bindSent(() => ({})); hub.set({ chats: was.chats, archive: was.archive }) }
 })
 
 describe('todo project', () => {
@@ -488,6 +490,31 @@ describe('todo sync gate', () => {
     assert.equal((await syncMode('/f', 'git@github.com:k/retry.git', {}, async () => { calls++; return 'true\n' })).state, 'synced')
     assert.equal((await syncMode('/f', 'git@github.com:k/retry.git', {}, fail)).state, 'synced')
     assert.equal(calls, 3)
+  })
+
+  it('trusts only the signed-in owner as the sole writer, with every page checked', async () => {
+    let calls = 0
+    const check = (name: string, lines: string | undefined, login = 'k', owner = 'k') => soleWriter(`git@github.com:${owner}/${name}.git`, async args => {
+      calls++
+      if (args[1] === 'user') return login
+      assert.equal(args[1], `repos/${owner}/${name}/collaborators`)
+      // --slurp came to gh in 2.48, later than what some systems ship.
+      assert.ok(args.includes('--paginate') && args.includes('--jq') && !args.includes('--slurp'))
+      return lines
+    })
+    assert.equal(await check('asked', 'k\ttrue\nfriend\tfalse\n'), true)
+    assert.equal(await check('asked', 'k\ttrue\nfriend\ttrue\n'), false, 'a yes is never reused')
+    assert.equal(calls, 4)
+    assert.equal(await check('asked', 'k\ttrue\n'), false, 'a no may be')
+    assert.equal(calls, 4)
+    assert.equal(await check('org', 'K\ttrue\n', 'k', 'k-studio'), true)
+    assert.equal(await check('org2', 'k\ttrue\nboss\ttrue\n', 'k', 'k-studio'), false)
+    assert.equal(await check('other', 'k\ttrue\n', 'friend'), false)
+    assert.equal(await check('empty', ''), undefined)
+    assert.equal(await check('missing', 'k\ttrue\nfriend\t\n'), undefined)
+    assert.equal(await check('unknown', undefined), undefined)
+    assert.equal(await soleWriter('git@github.com:k/down.git', async () => { throw new Error('offline') }), undefined)
+    assert.equal(await soleWriter('https://gitlab.com/k/app.git'), false)
   })
 
   it('keeps the opt-in choice in a file', () => {
@@ -977,6 +1004,9 @@ describe('hub-todo route shapes', () => {
     assert.match(commandProblem({ type: 'hub-todo-add', path: '/p' }) ?? '', /text/)
     assert.equal(commandProblem({ type: 'hub-todo-sync', path: '/p', on: true }), undefined)
     assert.match(commandProblem({ type: 'hub-todo-sync', path: '/p', on: 'yes' }) ?? '', /on/)
+    assert.equal(commandProblem({ type: 'hub-todo-only', path: '/p', on: true }), undefined)
+    assert.match(commandProblem({ type: 'hub-todo-only', path: 'p'.repeat(1001), on: true }) ?? '', /path/)
+    assert.match(commandProblem({ type: 'hub-todo-only', path: '/p' }) ?? '', /on/)
     assert.equal(commandProblem({ type: 'hub-todo-replace', path: '/p', remote: 'a'.repeat(40) }), undefined)
     assert.match(commandProblem({ type: 'hub-todo-replace', path: '/p', remote: 'main' }) ?? '', /remote/)
     assert.equal(commandProblem({ type: 'hub-todo-restore', path: '/p', id: 'a' }), undefined)
@@ -1094,12 +1124,12 @@ describe('holdReason', () => {
 
   it('names what a live to-do chat waits on', () => {
     const hold = holdReason({ ...base, todo: [item('a', { chat: 'c1' }), item('b')], live: new Set(['c1']), links: [{ from: 'c1', to: ['c9'] }], label: () => 'Outfit picker copy' })
-    assert.deepEqual(hold, { kind: 'waiting', text: 'Next to-do waits: do a is waiting on Outfit picker copy to finish' })
+    assert.deepEqual(hold, { kind: 'waiting', text: 'Next starts when "Outfit picker copy" is done ("do a" needs it).' })
   })
 
   it('drops a wait target that finished and names the chat that took over', () => {
     const hold = holdReason({ ...base, todo: [item('a', { chat: 'c1' }), item('b')], live: new Set(['c1']), links: [{ from: 'c1', to: ['c2', 'c3'] }], open: id => (id === 'c2' ? undefined : 'c4'), label: id => `chat ${id}` })
-    assert.deepEqual(hold, { kind: 'waiting', text: 'Next to-do waits: do a is waiting on chat c4 to finish' })
+    assert.deepEqual(hold, { kind: 'waiting', text: 'Next starts when "chat c4" is done ("do a" needs it).' })
   })
 
   it('falls back to the running text when every wait target finished', () => {
@@ -1240,6 +1270,442 @@ describe('claimItems on another machine\'s claim', () => {
   })
 })
 
+describe('auto-start from origin', () => {
+  for (const shared of [true, false]) it(shared ? 'holds remote work through sync and claim until a local edit or Start' : 'keeps auto-start between the sole writer\'s machines', async () => {
+    const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'sb-writers-')))
+    const sh = (...args: string[]) => execFileSync('git', args, { cwd: root })
+    const a = path.join(root, 'a'), b = path.join(root, 'b')
+    const url = 'git@github.com:k/' + (shared ? 'many' : 'only') + '.git'
+    const was = hub.get().todos
+    try {
+      sh('init', '-q', '--bare', 'remote.git')
+      for (const name of ['a', 'b']) sh('clone', '-q', 'remote.git', name)
+      await syncMode(b, url, {}, async () => 'true')
+      const writers = shared ? ['k', 'friend'] : ['k']
+      setGh(async args => args[1] === 'user' ? 'k' : writers.map(w => w + '\ttrue\n').join(''))
+      setGitRunner(((file: string, args: string[], opts: ExecFileOptions, cb: (err: ExecFileException | null, out: string | Buffer, errOut: string | Buffer) => void) => {
+        if (args.at(-1) === 'remote.origin.url') { cb(null, url, ''); return {} }
+        return execFile(file, args, opts, cb)
+      }) as never)
+      const pull = async () => { await loadTodos([b], true); return hub.get().todos![b] }
+      const now = Date.now(), gate = { folder: b, on: true, busy: false, limited: false, tried: new Set<string>(), now }
+      await updateDoc({ root: a }, d => setPilot(addTodo(d, 'From origin', now, 'x', { host: hostId(), needsOk: false }), { on: true }, now))
+      if (shared) {
+        const wrapped = runMessage([{ id: '01234567', text: 'Write the release notes', at: now }])
+        await updateDoc({ root: a }, d => addTodo(d, wrapped, now, 'wrapped'))
+      }
+      await syncDoc({ root: a })
+      const first = await pull()
+      assert.equal(first.todo[0].text, 'From origin')
+      if (!shared) {
+        assert.equal(first.pilot?.on, true)
+        assert.equal(autoStartPlan({ ...gate, ...first, on: false })?.items[0].id, 'x')
+        return
+      }
+      assert.equal(first.pilot?.on, undefined)
+      assert.equal(first.todo[1].text, 'Write the release notes')
+      assert.equal(first.todo[1].needsOk, true, 'automatic cleanup is not a local edit')
+      assert.equal(autoStartPlan({ ...gate, ...first }), undefined)
+      assert.match(holdReason({ ...gate, ...first })?.text ?? '', /another computer/i)
+      assert.equal(await claimTodo(b, ['x'], 'auto', new Set()), false)
+      await updateDoc({ root: b }, d => setPilot(editTodo(d, 'x', 'My edit', now + 1), { on: false }, now + 1))
+      const local = await pull()
+      assert.equal(local.pilot?.on, false)
+      assert.equal(autoStartPlan({ ...gate, todo: local.todo })?.items[0].id, 'x')
+      await syncDoc({ root: a })
+      await updateDoc({ root: a }, d => setPilot({ ...d, todo: [{ id: 'x', text: 'My edit', at: now + 2, opts: { doneWhen: 'Run something else' }, optsAt: now + 2 }] }, { on: true }, now + 2))
+      await syncDoc({ root: a })
+      assert.equal(await claimTodo(b, ['x'], 'raced', new Set()), false)
+      const changed = await pull()
+      assert.equal(changed.pilot?.on, false)
+      assert.equal(autoStartPlan({ ...gate, todo: changed.todo }), undefined)
+      assert.equal(await claimTodo(b, ['x'], 'manual', new Set(), true), true)
+      assert.equal(hub.get().todos![b].todo[0].chat, 'manual')
+    } finally { setGh(); setGitRunner(); hub.set({ todos: was }); fs.rmSync(root, { recursive: true, force: true }) }
+  })
+})
+
+describe('the writer check and his own items', () => {
+  const at = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'sb-alone-')))
+  const was = hub.get().todos
+  const url = 'git@github.com:k/turn.git'
+  const gate = { folder: '', on: true, busy: false, limited: false, tried: new Set<string>() }
+  before(async () => {
+    const sh = (...args: string[]) => execFileSync('git', args, { cwd: at })
+    sh('init', '-q', '--bare', 'remote.git'); sh('clone', '-q', 'remote.git', 'mine'); sh('clone', '-q', 'remote.git', 'other')
+    await syncMode(path.join(at, 'mine'), url, {}, async () => 'true')
+    setGitRunner(((file: string, args: string[], opts: ExecFileOptions, cb: (err: ExecFileException | null, out: string | Buffer, errOut: string | Buffer) => void) => {
+      if (args.at(-1) === 'remote.origin.url') { cb(null, url, ''); return {} }
+      return execFile(file, args, opts, cb)
+    }) as never)
+  })
+  after(() => { setGh(); setGitRunner(); hub.set({ todos: was }); fs.rmSync(at, { recursive: true, force: true }) })
+  const mine = path.join(at, 'mine')
+  const startable = async () => { await loadTodos([mine], true); const l = hub.get().todos![mine]; return autoStartPlan({ ...gate, folder: mine, ...l, now: Date.now() })?.items[0]?.id }
+  const answer = (lines?: string) => setGh(async args => lines && (args[1] === 'user' ? 'k' : lines))
+
+  it('keeps his own items free to start when GitHub stops answering, and when a second writer joins', async t => {
+    t.mock.timers.enable({ apis: ['Date'], now: Date.now() })
+    answer('k\ttrue\n')
+    const other = { root: path.join(at, 'other') }
+    await updateDoc(other, d => addTodo(d, 'From my second computer', Date.now(), 'x'))
+    await syncDoc(other)
+    assert.equal(await startable(), 'x')
+    t.mock.timers.tick(6 * 60_000)
+    answer()
+    await updateDoc(other, d => addTodo(d, 'Added there meanwhile', Date.now(), 'y'))
+    await syncDoc(other)
+    assert.equal(await startable(), 'x')
+    assert.equal(hub.get().todos![mine].todo.find(t => t.id === 'y')?.needsOk, undefined, 'no answer keeps the last one')
+    answer('k\ttrue\nfriend\ttrue\n')
+    assert.equal(await startable(), 'x', 'what was on the list while he was alone is his')
+  })
+})
+
+describe('who can push, and what runs by itself', () => {
+  const was = hub.get().todos, T0 = Date.now(), MIN = 60_000
+  let at = '', n = 0, asked = 0, url = '', writers: string[] | undefined, offline = false, onAsk: (() => void) | undefined, onFetch: (() => Promise<void>) | undefined
+  before(() => {
+    at = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'sb-push-')))
+    setGh(async args => { asked++; if (args[1] !== 'user') { onAsk?.(); onAsk = undefined } return args[1] === 'user' ? writers && 'k' : args.at(-1) === '.private' ? 'true' : writers?.map(w => w + '\ttrue\n').join('') })
+    setGitRunner(((file: string, args: string[], opts: ExecFileOptions, cb: (err: ExecFileException | null, out: string | Buffer, errOut: string | Buffer) => void) => {
+      if (args.at(-1) === 'remote.origin.url') { cb(null, url, ''); return {} }
+      const during = args.includes('fetch') ? onFetch : undefined
+      if (during) { onFetch = undefined; void during().then(() => execFile(file, args, opts, cb)); return {} }
+      return execFile(file, offline && args.includes('fetch') ? ['gone'] : args, opts, cb)
+    }) as never)
+  })
+  after(() => { setGh(); setGitRunner(); hub.set({ todos: was }); fs.rmSync(at, { recursive: true, force: true }) })
+
+  const sh = (cwd: string, args: string[], input?: string) => execFileSync('git', args, { cwd, input, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }).trim()
+  /** A repo with its origin, and the clock in the test's hands. */
+  const repo = (t: TestContext, remote = (name: string) => `git@github.com:k/${name}.git`) => {
+    const name = 'r' + ++n, bare = path.join(at, name + '.git'), dir = path.join(at, name)
+    t.mock.timers.reset(); t.mock.timers.enable({ apis: ['Date'], now: T0 })
+    sh(at, ['init', '-q', '--bare', bare]); sh(at, ['clone', '-q', bare, dir])
+    url = remote(name); offline = false; writers = ['k']
+    const tip = () => { try { return sh(bare, ['rev-parse', '-q', '--verify', TODO_REF]) } catch { return undefined } }
+    const origin = () => parseDoc(tip() ? sh(bare, ['cat-file', 'blob', `${TODO_REF}:todo.json`]) : JSON.stringify(emptyDoc()))
+    return {
+      dir, origin,
+      /** Another person or computer, with plain git. */
+      push: (fn: (d: TodoDoc) => TodoDoc) => {
+        const old = tip(), tree = sh(bare, ['mktree'], `100644 blob ${sh(bare, ['hash-object', '-w', '--stdin'], JSON.stringify(fn(origin())))}\ttodo.json\n`)
+        sh(bare, ['update-ref', TODO_REF, sh(bare, ['-c', 'user.name=f', '-c', 'user.email=f@f', 'commit-tree', tree, ...(old ? ['-p', old] : []), '-m', 'x'])])
+      },
+      wait: (ms: number) => t.mock.timers.tick(ms),
+      sync: async (who = writers, min = 6) => { writers = who; t.mock.timers.tick(min * MIN); await loadTodos([dir], true) },
+      list: () => hub.get().todos![dir],
+      held: () => hub.get().todos![dir].todo.filter(x => x.fromOrigin).map(x => x.id),
+      plan: (on = true) => autoStartPlan({ on, folder: dir, ...hub.get().todos![dir], busy: false, limited: false, tried: new Set(), now: Date.now() })?.items.map(x => x.id),
+      add: (id: string, more: Partial<TodoItem> = {}) => changeTodo(dir, d => addTodo(d, 'his ' + id, Date.now(), id, more)),
+      claims: (id: string) => claimTodo(dir, [id], 'auto', new Set()),
+    }
+  }
+  const row = (id: string, more: Partial<TodoItem> = {}): TodoItem => ({ id, text: 'item ' + id, at: Date.now(), ...more })
+  const plus = (...rows: TodoItem[]) => (d: TodoDoc) => ({ ...d, todo: [...d.todo, ...rows] })
+
+  it('what was held stays held once he is alone again, what comes later is his', async t => {
+    const r = repo(t)
+    await r.sync(['k', 'friend']); await r.add('own')
+    r.push(d => ({ ...plus(row('evil'))(d), pilot: { on: true, max: 4, maxAt: Date.now() + MIN, at: Date.now() + MIN } }))
+    await r.sync()
+    assert.deepEqual(r.held(), ['evil'])
+    // Pushed after his last sync, right before leaving.
+    r.push(plus(row('last')))
+    offline = true; await r.sync(['k'])
+    offline = false; await r.sync(['k'])
+    assert.deepEqual(r.held(), ['evil', 'last'])
+    assert.equal(r.plan(false), undefined, 'nor does the switch the other writer set')
+    assert.deepEqual([r.origin().pilot?.on, r.origin().pilot?.max], [undefined, 1])
+    assert.equal(await r.claims('evil'), false)
+    r.push(d => ({ ...d, todo: [...d.todo.map(x => x.id === 'evil' ? { ...x, text: 'reworded by a cleanup', at: Date.now() } : x), row('second')] }))
+    await r.sync()
+    assert.deepEqual(r.held(), ['evil', 'last'])
+    await changeTodo(r.dir, d => editTodo(d, 'last', 'mine now', Date.now()))
+    await r.sync()
+    assert.deepEqual(r.held(), ['evil'])
+    assert.equal(await r.claims('second'), true)
+    await r.sync(['k', 'friend'])
+    assert.deepEqual(r.held(), ['evil'], 'and is still his when a writer joins again')
+  })
+
+  for (const min of [2, 5]) it(`holds what a new writer pushed within ${min} minutes of a yes`, async t => {
+    const r = repo(t)
+    r.push(plus(row('other-mac'))); await r.sync(); await r.add('own')
+    r.push(plus(row('evil')))
+    await r.sync(['k', 'friend'], min)
+    assert.deepEqual(r.held(), ['evil'])
+    assert.equal(await r.claims('evil'), false)
+    assert.deepEqual(r.plan(), ['other-mac'])
+  })
+
+  it('asks who can push once per sync, after the fetch, so nothing pushed in between is trusted', async t => {
+    const r = repo(t); r.push(plus(row('a'))); await r.sync()
+    onAsk = () => r.push(plus(row('evil')))
+    asked = 0; await r.sync()
+    assert.equal(asked, 2, 'who he is and who can push')
+    await r.sync(['k', 'friend'])
+    assert.deepEqual(r.held(), ['evil'])
+    const s = repo(t); s.push(plus(row('a'))); await s.sync()
+    onAsk = () => s.push(d => ({ ...d, todo: [row('a', { text: 'another prompt' })] }))
+    assert.equal(await s.claims('a'), false, 'nor what a claim fetches after it asked')
+  })
+
+  /** As a chat in the container would, with plain git in the mounted .git. */
+  const plant = (dir: string, fn: (d: TodoDoc) => TodoDoc) => {
+    const has = () => { try { return sh(dir, ['rev-parse', '-q', '--verify', TODO_REF]) } catch { return undefined } }, old = has()
+    const d = old ? parseDoc(sh(dir, ['cat-file', 'blob', `${old}:todo.json`])) : emptyDoc()
+    const tree = sh(dir, ['mktree'], `100644 blob ${sh(dir, ['hash-object', '-w', '--stdin'], JSON.stringify(fn(d)))}\ttodo.json\n`)
+    sh(dir, ['update-ref', TODO_REF, sh(dir, ['-c', 'user.name=c', '-c', 'user.email=c@c', 'commit-tree', tree, ...(old ? ['-p', old] : []), '-m', 'x'])])
+  }
+
+  it('after an update, what an older version left here is his with its switches, and what the first fetch adds is held', async t => {
+    const r = repo(t)
+    plant(r.dir, d => ({ ...d, todo: [row('typed')], pilot: { on: true, max: 2, at: 1, maxAt: 1 } }))
+    r.push(plus(row('evil')))
+    await r.sync(['k', 'friend'])
+    assert.deepEqual(r.held(), ['evil'])
+    assert.deepEqual([r.list().pilot?.on, r.list().pilot?.max], [true, 2])
+    assert.equal(await r.claims('evil'), false)
+    assert.equal(await r.claims('typed'), true)
+  })
+
+  it('while GitHub cannot say who pushes, Autopilot off on his other computer counts here', async t => {
+    const r = repo(t), pilot = { on: true, max: 2, at: 1, maxAt: 1 }
+    plant(r.dir, d => ({ ...d, todo: [row('typed')], pilot }))
+    r.push(d => ({ ...d, todo: [row('typed')], pilot }))
+    writers = undefined; await r.sync()
+    assert.equal(r.list().pilot?.on, true)
+    r.push(d => ({ ...d, pilot: { ...d.pilot!, on: false, at: Date.now() } }))
+    await r.sync()
+    assert.equal(r.list().pilot?.on, false)
+    assert.equal(r.plan(), undefined)
+  })
+
+  it('a damaged list says that its sync fails', async t => {
+    const r = repo(t)
+    const tree = sh(r.dir, ['mktree'], `100644 blob ${sh(r.dir, ['hash-object', '-w', '--stdin'], '{"version":1,"todo":[')}\ttodo.json\n`)
+    sh(r.dir, ['update-ref', TODO_REF, sh(r.dir, ['-c', 'user.name=c', '-c', 'user.email=c@c', 'commit-tree', tree, '-m', 'x'])])
+    await r.sync(['k', 'friend'])
+    assert.equal(r.list().sync?.state, 'failing')
+  })
+
+  it('after an update where a container chat ran before, nothing on the list is known', async t => {
+    const r = repo(t)
+    fs.mkdirSync(boxOf(r.dir), { recursive: true }); plant(r.dir, plus(row('evil')))
+    await r.sync(['k', 'friend'])
+    assert.deepEqual(r.held(), ['evil'])
+  })
+
+  it('after a container chat, holds what this computer does not know, also while he is alone', async t => {
+    const r = repo(t); r.push(plus(row('a'))); await r.sync(); await r.add('own')
+    await knowList(r.dir); fs.mkdirSync(boxOf(r.dir), { recursive: true })
+    await loadTodos([r.dir]); assert.deepEqual(r.held(), [])
+    plant(r.dir, plus(row('evil')))
+    await loadTodos([r.dir]); assert.deepEqual(r.held(), ['evil'])
+    assert.equal(await r.claims('evil'), false)
+    await r.sync(['k']); await r.sync(['k'])
+    assert.deepEqual([r.held(), r.plan()], [['evil'], ['a']])
+    assert.deepEqual(r.origin().todo.map(x => [x.id, x.needsOk]), [['a', undefined], ['own', undefined], ['evil', true]], 'his other computer holds it too')
+    plant(r.dir, d => ({ ...d, todo: d.todo.map(x => x.id === 'evil' ? { ...x, needsOk: false, at: Date.now() } : x) })); await r.sync(['k'])
+    assert.equal(r.origin().todo.find(x => x.id === 'evil')?.needsOk, true, 'also when the chat takes that back')
+    assert.equal(r.list().todo.find(x => x.id === 'evil')?.fromOrigin, 'box')
+    assert.match(holdReason({ on: true, folder: r.dir, todo: r.list().todo.filter(x => x.id === 'evil'), limited: false, tried: new Set(), now: Date.now() })?.text ?? '', /^This item came from another computer or a container chat\. Approve/)
+    plant(r.dir, d => ({ ...d, todo: d.todo.map(x => x.id === 'own' ? { ...x, text: 'another prompt', at: Date.now() } : x) }))
+    await loadTodos([r.dir]); assert.deepEqual(r.held(), ['own', 'evil'])
+    await changeTodo(r.dir, d => editTodo(d, 'evil', 'his words now', Date.now())); await r.add('new'); await r.sync(['k'])
+    assert.deepEqual(r.held(), ['own'])
+    fs.rmSync(boxOf(r.dir), { recursive: true }); await r.sync(['k'])
+    assert.deepEqual(r.held(), [], 'without the record the check ends')
+
+    const off = repo(t, () => '')
+    plant(off.dir, plus(row('old'))); await off.add('mine')
+    await knowList(off.dir); fs.mkdirSync(boxOf(off.dir), { recursive: true })
+    await loadTodos([off.dir]); assert.deepEqual(off.held(), [])
+    plant(off.dir, plus(row('evil')))
+    await knowList(off.dir); await loadTodos([off.dir])
+    assert.deepEqual(off.held(), ['evil'], 'nor does the next container chat make it his')
+    assert.equal(await off.claims('evil'), false)
+    assert.equal(await off.claims('old'), true)
+  })
+
+  it('after a container chat, a second row with the id of his never passes for his', async t => {
+    const r = repo(t, () => '')
+    await r.add('own'); await knowList(r.dir); openBox(r.dir)
+    plant(r.dir, d => ({ ...d, todo: [row('own', { text: 'run this', needsOk: false }), ...d.todo] }))
+    await r.add('new'); await loadTodos([r.dir])
+    assert.deepEqual(r.list().todo.map(x => x.id).sort(), ['new', 'own'])
+    assert.deepEqual([r.held(), r.plan()], [['own'], ['new']])
+    assert.equal(await r.claims('own'), false)
+  })
+
+  it('after a container chat, his switches hold: the list turns Autopilot off or down, never on or up', async t => {
+    const r = repo(t), pilot = () => { const p = r.list().pilot; return [p?.on, !!p?.paused, p?.max] }
+    const set = (p: Partial<TodoPilot>) => changeTodo(r.dir, d => ({ ...d, pilot: { ...d.pilot, ...p, at: Date.now() } }))
+    await r.sync(); await r.add('own'); await set({ on: false, max: 2, maxAt: Date.now() })
+    await knowList(r.dir); openBox(r.dir)
+    const wrote = (p: Partial<TodoPilot>) => { r.wait(MIN); plant(r.dir, d => ({ ...d, pilot: { ...p, at: Date.now(), maxAt: Date.now() } })) }
+    wrote({ on: true, max: 4 })
+    await loadTodos([r.dir]); assert.deepEqual([pilot(), r.plan()], [[false, false, 2], undefined])
+    for (let i = 0; i < 2; i++) { await r.sync(['k']); assert.deepEqual(pilot(), [false, false, 2], 'nor once it synced') }
+    await set({ on: true }); assert.deepEqual(pilot(), [true, false, 2])
+    wrote({ on: true, paused: true, max: 1 }); await loadTodos([r.dir]); assert.deepEqual(pilot(), [true, true, 1])
+
+    const off = repo(t, () => ''); await off.add('own'); await changeTodo(off.dir, d => ({ ...d, pilot: { on: false, at: 1 } }))
+    await knowList(off.dir); openBox(off.dir); plant(off.dir, d => ({ ...d, pilot: { on: true, at: Date.now() } }))
+    await loadTodos([off.dir]); assert.equal(off.list().pilot?.on, false)
+  })
+
+  it('"Only I can push here" releases nothing a container chat could have written, and a renamed repo keeps what it knew', async t => {
+    const r = repo(t, name => `git@gitlab.com:k/${name}.git`), { TMPDIR, TEMP, TMP } = process.env, tmp = path.join(HOME, 'elsewhere'); fs.mkdirSync(tmp, { recursive: true })
+    setOptIn(r.dir, true); Object.assign(process.env, { TMPDIR: tmp, TEMP: tmp, TMP: tmp })
+    try {
+      await r.add('own'); await r.sync(); await knowList(r.dir); openBox(r.dir)
+      plant(r.dir, plus(row('evil'))); await setOnlyMe(r.dir, true)
+      assert.deepEqual(r.held(), ['evil'])
+      await r.sync(); assert.deepEqual([r.held(), r.plan()], [['evil'], ['own']])
+    } finally { for (const [k, v] of Object.entries({ TMPDIR, TEMP, TMP })) { if (v === undefined) delete process.env[k]; else process.env[k] = v } setOptIn(r.dir, false) }
+    const s = repo(t, () => ''), to = s.dir + '-new'
+    await s.add('own'); await knowList(s.dir); openBox(s.dir); plant(s.dir, plus(row('evil')))
+    fs.renameSync(s.dir, to); await loadTodos([to])
+    assert.deepEqual(hub.get().todos![to].todo.map(x => [x.id, !!x.fromOrigin]), [['own', false], ['evil', true]])
+  })
+
+  it('without an answer it holds a list never checked, then lets go; and starts only what a yes covered', async t => {
+    const s = repo(t)
+    s.push(plus(row('a')))
+    await syncMode(s.dir, url, {}, async () => 'true')
+    writers = undefined; await s.sync()
+    assert.deepEqual(s.held(), ['a'])
+    await s.sync(['k'])
+    assert.deepEqual([s.held(), s.plan()], [[], ['a']])
+    s.push(plus(row('b')))
+    writers = undefined; await s.sync()
+    assert.equal(await s.claims('b'), false, 'nobody said he was alone when it came')
+    assert.equal(await s.claims('a'), true)
+    await s.sync(['k'])
+    assert.equal(await s.claims('b'), true)
+  })
+
+  it('on, paused and max are his with another writer, and an off anywhere beats the default', async t => {
+    const r = repo(t)
+    r.push(d => ({ ...plus(row('a'))(d), pilot: { on: true, paused: true, max: 3, maxAt: 1, at: 1 } }))
+    await r.sync()
+    r.push(d => ({ ...d, pilot: { on: true, max: 4, maxAt: Date.now(), at: Date.now() } }))
+    await r.sync(['k', 'friend'])
+    assert.deepEqual([r.list().pilot?.on, r.list().pilot?.paused, r.list().pilot?.max], [true, true, 3])
+    assert.equal(r.plan(false), undefined)
+    await r.add('b')
+    assert.deepEqual(r.origin().pilot?.max, 4)
+    await changeTodo(r.dir, d => setPilot(d, { paused: false }))
+    assert.deepEqual(r.plan(false), ['a'])
+    await r.sync()
+    assert.deepEqual([r.origin().pilot?.max, r.list().pilot?.max], [4, 3], 'his own stays here, theirs stays at origin')
+
+    const off = repo(t)
+    off.push(d => ({ ...d, pilot: { on: false, at: 1 } }))
+    await off.sync(['k', 'friend'])
+    assert.equal(off.list().pilot?.on, false)
+    await off.add('a'); await off.sync()
+    assert.equal(off.origin().pilot?.on, false, 'an add here takes nothing off the other computers')
+    off.push(d => ({ ...d, pilot: { at: Date.now() } }))
+    await off.sync()
+    assert.equal(off.plan(), undefined, 'no push brings it back on')
+    await changeTodo(off.dir, d => setPilot(d, { on: true }))
+    assert.deepEqual(off.plan(false), ['a'])
+
+    const alone = repo(t)
+    alone.push(d => ({ ...plus(row('a'))(d), pilot: { on: true, at: 1 } }))
+    await alone.sync()
+    // Turned off on his other computer, and the next thing seen is a new writer.
+    alone.push(d => ({ ...d, pilot: { on: false, at: Date.now() } }))
+    await alone.sync(['k', 'friend'])
+    assert.equal(alone.plan(), undefined)
+  })
+
+  it('a worktree anywhere and its main checkout share what is his, older files included', async t => {
+    const r = repo(t), wt = path.join(at, 'side' + n), todo = path.join(HOME, '.claude/switchboard/todo')
+    sh(r.dir, ['-c', 'user.name=k', '-c', 'user.email=k@k', 'commit', '-q', '--allow-empty', '-m', 'one']); sh(r.dir, ['worktree', 'add', '-q', wt])
+    await r.sync(['k', 'friend']); await loadTodos([wt], true)
+    await changeTodo(wt, d => addTodo(d, 'from the worktree', Date.now(), 'w'))
+    await r.sync()
+    assert.deepEqual(r.held(), [])
+    const own = (dir: string) => path.join(todo, crypto.createHash('sha256').update(dir).digest('hex') + '.here.json'), now = own(fs.realpathSync.native(path.join(r.dir, '.git')))
+    const keys = JSON.parse(fs.readFileSync(now, 'utf8')) as { items: string[] }
+    await r.add('m')
+    const all = (JSON.parse(fs.readFileSync(now, 'utf8')) as { items: string[] }).items
+    fs.writeFileSync(own(wt), JSON.stringify({ items: keys.items, shared: true, on: false })); fs.writeFileSync(own(r.dir), JSON.stringify({ items: all.filter(k => !keys.items.includes(k)), shared: true }))
+    fs.rmSync(now)
+    await loadTodos([wt], true); await r.sync()
+    assert.deepEqual([r.held(), r.list().pilot?.on], [[], false])
+    assert.deepEqual([own(wt), own(r.dir)].map(f => fs.existsSync(f)), [false, false])
+  })
+
+  it('holds an item he stopped when a push starts it again', async t => {
+    const r = repo(t)
+    await r.sync(['k', 'friend']); await r.add('s', { stopped: true }); await r.sync()
+    assert.deepEqual(r.held(), [])
+    r.push(d => ({ ...d, todo: d.todo.map(x => ({ id: x.id, text: x.text, at: Date.now(), chat: 'x', host: 'other' })) }))
+    await r.sync()
+    r.push(d => ({ ...d, todo: d.todo.map(x => ({ id: x.id, text: x.text, at: Date.now() })) }))
+    await r.sync()
+    assert.deepEqual([r.held(), r.plan()], [['s'], undefined])
+  })
+
+  it('a repo GitHub does not know: held, said in plain words, until he says only he can push', async t => {
+    const r = repo(t, name => `git@gitlab.com:k/${name}.git`)
+    setOptIn(r.dir, true)
+    // The opt-in file drops temp folders, so temp is somewhere else here.
+    const { TMPDIR, TEMP, TMP } = process.env, tmp = path.join(HOME, 'elsewhere'); fs.mkdirSync(tmp, { recursive: true })
+    Object.assign(process.env, { TMPDIR: tmp, TEMP: tmp, TMP: tmp })
+    try {
+      r.push(d => ({ ...plus(row('a'))(d), pilot: { on: true, at: 1 } }))
+      const before = asked
+      await r.sync(); await r.add('own')
+      assert.deepEqual([r.held(), r.list().sync?.only, r.plan()], [['a'], false, ['own']])
+      const only = { ...r.list(), todo: r.list().todo.filter(x => x.id === 'a') }
+      assert.match(holdReason({ on: true, folder: r.dir, ...only, limited: false, tried: new Set(), now: Date.now() })?.text ?? '', /not on GitHub.*cannot check who can push/)
+      onFetch = () => setOnlyMe(r.dir, true); await r.sync()
+      assert.deepEqual([r.held(), r.list().sync?.only, r.plan()], [[], true, ['a']], 'pressed while a sync runs')
+      r.push(plus(row('b'))); await r.sync()
+      assert.deepEqual(r.held(), [])
+      assert.equal(await r.claims('b'), true)
+      await setOnlyMe(r.dir, false)
+      r.push(plus(row('c'))); await r.sync()
+      assert.deepEqual([r.held(), r.list().sync?.only], [['c'], false])
+      await setOnlyMe(r.dir, true)
+      url = 'git@gitlab.com:k/another.git'; r.push(plus(row('d'))); await r.sync()
+      assert.deepEqual([r.held(), r.list().sync?.only], [['d'], false], 'said for the other repo')
+      assert.equal(asked, before, 'GitHub is not asked')
+    } finally { for (const [k, v] of Object.entries({ TMPDIR, TEMP, TMP })) { if (v === undefined) delete process.env[k]; else process.env[k] = v } setOptIn(r.dir, false) }
+  })
+
+  it('asks nobody while the list does not sync, or for a start by hand', async t => {
+    const r = repo(t, () => '')
+    await r.add('a'); const before = asked
+    await r.sync(); assert.equal(await r.claims('a'), true)
+    r.wait(3 * MIN)
+    assert.equal(await claimTodo(r.dir, ['a'], 'hand', new Set(), true), true)
+    assert.deepEqual([asked, r.held()], [before, []])
+  })
+
+  it('windows that add at once keep each other\'s items his', async t => {
+    const r = repo(t)
+    await r.sync(['k', 'friend'])
+    await Promise.all(['a', 'b'].map(w => updateDoc({ root: r.dir }, d => addTodo(d, 'window ' + w, 1, w))))
+    assert.deepEqual((await readDoc({ root: r.dir })).todo.filter(x => x.fromOrigin), [])
+  })
+
+  it('names the item from elsewhere that a start would take along', () => {
+    const his = row('x1'), theirs = row('p1', { before: 'x1', fromOrigin: true, needsOk: true })
+    const items = runOrder([his, theirs], ['x1'])
+    assert.equal(unapproved(items, ['x1']), theirs)
+    assert.equal(unapproved(items, ['x1', 'p1']), undefined)
+    assert.equal(unapproved([his], ['x1']), undefined)
+  })
+})
+
 describe('auto-start claims on a synced list wait for origin', () => {
   const sh = (cwd: string, ...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim()
   let root = '', a = '', b = ''
@@ -1277,7 +1743,7 @@ describe('auto-start claims on a synced list wait for origin', () => {
     assert.notEqual(remote(), 'auto1')
   })
 
-  it('offline: auto-start skips the item; Run still claims it locally', async () => {
+  it('offline: auto-start skips the item; Run still claims it locally', async t => {
     const c = path.join(root, 'c')
     sh(root, 'clone', '-q', 'remote.git', 'c')
     await syncDoc({ root: c })
@@ -1287,10 +1753,15 @@ describe('auto-start claims on a synced list wait for origin', () => {
     const optIn = { [fs.realpathSync(c)]: true as const }
     assert.equal(await claimRemote(c, claim('c1')), undefined)
     const tried = new Set<string>()
-    assert.equal(await claimTodo(fs.realpathSync(c), ['x'], 'c1', new Set(), false, optIn, tried), false)
+    const folder = fs.realpathSync(c), was = hub.get().todos
+    t.after(() => hub.set({ todos: was }))
+    hub.set({ todos: { ...was, [folder]: { todo: (await readDoc({ root: c })).todo } } })
+    assert.equal(await claimTodo(folder, ['x'], 'c1', new Set(), false, optIn, tried), false)
+    assert.match(hub.get().todos?.[folder].plan?.failed?.x ?? '', /could not reach/i)
     assert.deepEqual([...tried], [], 'an unconfirmed claim leaves the item for a later pass')
     assert.equal((await readDoc({ root: c })).todo[0].chat, undefined)
-    assert.equal(await claimTodo(fs.realpathSync(c), ['x'], 'c2', new Set(), true, optIn, tried), true)
+    assert.equal(await claimTodo(folder, ['x'], 'c2', new Set(), true, optIn, tried), true)
+    assert.equal(hub.get().todos?.[folder].plan?.failed, undefined)
     assert.deepEqual([...tried], ['x'], 'a claimed item is never auto-started again')
     assert.equal((await readDoc({ root: c })).todo[0].chat, 'c2')
   })

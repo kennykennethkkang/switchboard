@@ -6,14 +6,14 @@ describe('codexPanel runInNewChat', () => {
   const Module = require('module') as { _load: (...args: any[]) => any }
   const item = { id: 'a1', text: 'do it' }
 
-  const load = (calls: unknown[][], switchboard: Record<string, unknown> = {}) => {
+  const load = (calls: unknown[][], switchboard: Record<string, unknown> = {}, problem?: string, startFailed?: (...args: unknown[]) => void) => {
     const original = Module._load
     const noop: any = new Proxy(function () {}, { get: (_t, k) => (k === Symbol.toPrimitive ? () => '' : noop), apply: () => noop })
     Module._load = function (request: string, ...args: any[]) {
       if (request === 'vscode') return noop
-      if (request === './actions') return { codexClaims: () => [], newChat: async (...a: unknown[]) => { calls.push(a); return undefined } }
+      if (request === './actions') return { codexClaims: () => [], newChat: async (...a: unknown[]) => { calls.push(a); return problem } }
       if (request === './hub-service') return { hub: { set() {}, get: () => ({ chats: [], todos: {}, controls: { switchboard } }) } }
-      if (request === './todo') return { claimTodo: async () => true, runLabel: () => undefined, runMessage: () => 'msg', runningChats: () => new Set(), changeTodo: async () => {}, startTodo: (d: unknown) => d }
+      if (request === './todo') return { startFailed, claimTodo: async () => true, runLabel: () => undefined, runMessage: () => 'msg', runningChats: () => new Set(), changeTodo: async () => {}, startTodo: (d: unknown) => d }
       return original.call(this, request, ...args)
     }
     const drop = () => { delete require.cache[require.resolve('../src/hub/hub-panel-codex')] }
@@ -24,6 +24,16 @@ describe('codexPanel runInNewChat', () => {
   const panel = (mod: typeof import('../src/hub/hub-panel-codex')) => mod.codexPanel({
     state: () => ({}) as any, store: () => undefined, workspace: () => undefined, pendingWaits: new Map(), refuse: p => p,
     sendToChat: () => true, startWaits() {}, refreshStages() {}, controlsKey: 'c', handedKey: 'h',
+  })
+
+  it('shows an unsuccessful chat launch on the claimed rows', async () => {
+    const errors: unknown[][] = []
+    const { restore, mod } = load([], {}, 'Sign in first', (...args) => errors.push(args))
+    try {
+      await panel(mod).runInNewChat('/a', [item as any])
+      await new Promise(resolve => setImmediate(resolve))
+      assert.deepEqual(errors, [['/a', ['a1'], 'Sign in first']])
+    } finally { restore() }
   })
 
   it('hands the run picks to newChat as its run argument', async () => {

@@ -283,29 +283,43 @@ export function isCited(answer: string | undefined, url: string): boolean {
   return (answer.match(URL_RE) ?? []).some(u => normUrl(u) === key)
 }
 
-export type Block = { type: 'h'; text: string } | { type: 'p'; text: string } | { type: 'li'; text: string; n?: number }
-/** A small markdown subset: headings, list items, paragraphs. */
+/** in: how deep a list item sits in other lists. */
+export type Block = { type: 'h'; text: string } | { type: 'p'; text: string } | { type: 'li'; text: string; n?: number; in?: number } | { type: 'pre'; text: string }
+/** A small markdown subset: headings, list items, code blocks, paragraphs, a table as one line per row. */
 export function answerBlocks(text: string): Block[] {
   const out: Block[] = []
-  let para: string[] = []
+  let para: string[] = [], code: string[] | undefined, mark = '', indents: number[] = []
   const flush = () => { if (para.length) out.push({ type: 'p', text: para.join(' ') }); para = [] }
+  const shut = () => { if (code?.length) out.push({ type: 'pre', text: code.join('\n') }); code = undefined }
   for (const raw of text.split('\n')) {
     const line = raw.trim()
-    if (!line || /^\|?\s*:?-{3,}/.test(line)) { flush(); continue }
+    const fence = line.match(/^(`{3,}(?=[^`]*$)|~{3,})(.*)$/)
+    // Only a mark as long as the opening one, alone on its line, ends the block.
+    if (fence && !code) { flush(); code = []; mark = fence[1]; continue }
+    if (fence && fence[1].startsWith(mark) && !fence[2].trim()) { shut(); continue }
+    if (code) { code.push(raw); continue }
+    if (!line || /^\|?\s*:?-{3,}|^\|[\s|:-]+$/.test(line)) { flush(); continue }
     const h = line.match(/^#{1,6}\s+(.*)$/)
     const ul = line.match(/^[-*•]\s+(.*)$/)
     const ol = line.match(/^(\d+)[.)]\s+(.*)$/)
+    if (ul || ol) {
+      const at = raw.search(/\S/)
+      indents = [...indents.filter(n => n < at), at]
+      flush()
+      out.push({ type: 'li', text: ul ? ul[1] : ol![2], ...(ol ? { n: Number(ol[1]) } : {}), ...(indents.length > 1 ? { in: indents.length - 1 } : {}) })
+      continue
+    }
+    if (raw.search(/\S/) === 0) indents = []
     if (h) { flush(); out.push({ type: 'h', text: h[1] }) }
-    else if (ul) { flush(); out.push({ type: 'li', text: ul[1] }) }
-    else if (ol) { flush(); out.push({ type: 'li', text: ol[2], n: Number(ol[1]) }) }
+    else if (/^\|.*\|$/.test(line)) { flush(); out.push({ type: 'p', text: line.split('|').map(c => c.trim()).filter(Boolean).join(' \u00b7 ') }) }
     else para.push(line)
   }
-  flush()
+  flush(); shut()
   return out
 }
 
 export type Inline = { t: 'text' | 'b' | 'code'; s: string } | { t: 'link'; s: string; href: string } | { t: 'cite'; s: string; n: number }
-const INLINE = /\*\*([^*]+)\*\*|`([^`]+)`|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|\[(\d+)\]|(https?:\/\/[^\s<>()\]]+[^\s<>()\].,;:!?'"])/g
+const INLINE = /\*\*([^*]+)\*\*|`+([^`]+)`+|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|\[(\d+)\]|(https?:\/\/[^\s<>()\]]+[^\s<>()\].,;:!?'"])/g
 export function inline(text: string): Inline[] {
   const out: Inline[] = []
   let at = 0

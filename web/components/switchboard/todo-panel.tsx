@@ -1,7 +1,9 @@
 'use client'
 // To-do: the add box, the smart bar, what needs you, then each project's line, and what is done.
-import { useContext, useEffect, useId, useState } from 'react'
+import { useContext, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { clearDraft, getDraft, setDraft } from '@/lib/drafts'
+import { BLANK, planDraft } from '@/lib/plan-opts'
 import { useDraft } from '@/hooks/use-draft'
 import type { ArchivedChat, ChatRow, TodoList, WindowInfo } from '@/lib/hub-types'
 import type { HubCommand } from '@/lib/vscode-bridge'
@@ -12,7 +14,7 @@ import { shownProjects, titleOf } from '@/lib/todo-view'
 import { baseName } from '@/lib/path'
 import { panel, caps } from './look'
 import { ItemRow, Shipped } from './todo-rows'
-import { ForceOpen } from './plan-page'
+import { ForceOpen, TabCtx } from './plan-page'
 import { refocus, useTodoOps, type FormCtx, type Ops } from './todo-ops'
 import { PlanBox, Word } from './plan-box'
 import { PlanText, usePlanForm } from './plan-form'
@@ -21,6 +23,7 @@ import { SmartBar, useSmart } from './plan-bar'
 import './todo-panel.css'
 
 type Props = FormCtx & {
+  onSeen: (seen: boolean) => void
   folder: string; todos: Record<string, TodoList>; chats: ChatRow[]; windows?: WindowInfo[]; archive?: ArchivedChat[]
   /** The global Auto-start, which a project's own Auto-run overrides. */
   autoStart?: boolean
@@ -51,7 +54,7 @@ function useFold(): Fold {
   }
 }
 
-export function TodoPanel({ folder, todos, chats, windows, archive, autoStart = false, starting, known, send, hub, upload, onSignIns }: Props) {
+export function TodoPanel({ onSeen, folder, todos, chats, windows, archive, autoStart = false, starting, known, send, hub, upload, onSignIns }: Props) {
   const ops = useTodoOps({ todos, chats, archive, windows, starting, send, hub, upload, onSignIns })
   const now = Date.now(), uid = useId(), fold = useFold()
   const shown = shownProjects(todos, folder, now)
@@ -66,7 +69,7 @@ export function TodoPanel({ folder, todos, chats, windows, archive, autoStart = 
   return <section aria-labelledby={`${uid}-h`} className="tdo tdx" style={panel}>
     <h3 id={`${uid}-h`} style={{ ...caps, flex: 'none' }} title="Work for later, shared by every chat in the project">To-do</h3>
     {none && <p className="tdx-tally">Nothing waiting on you</p>}
-    <AddBox ops={ops} folders={shown} folder={folder} />
+    <AddBox onSeen={onSeen} ops={ops} folders={shown} folder={folder} />
     {ops.snoozedCount > 0 && <button type="button" className="hub-link tdx-wake" onClick={ops.wake}>{ops.snoozedCount} snoozed. Show {ops.snoozedCount === 1 ? 'it' : 'them'} again</button>}
     {none && <p className="tdx-empty">Nothing here yet. Add something above, or chats will leave work here when they finish.</p>}
     {/* The last item taken off still has its Undo here. */}
@@ -93,24 +96,56 @@ function Note({ ops }: { ops: Ops }) {
   </div>, document.getElementById('notes') ?? document.body)
 }
 
+const PICKS = 'todo:new:picks'
+
 /** One box for every project: the project picker sits beside it. */
-function AddBox({ ops, folders, folder }: { ops: Ops; folders: string[]; folder: string }) {
+function AddBox({ ops, folders, folder, onSeen }: { onSeen: Props['onSeen']; ops: Ops; folders: string[]; folder: string }) {
+  const box = useRef<HTMLFormElement>(null)
+  useEffect(() => {
+    const el = box.current!
+    let visible = false
+    const update = () => onSeen(visible || el.matches(':focus-within'))
+    const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; update() })
+    observer.observe(el)
+    el.addEventListener('focusin', update)
+    el.addEventListener('focusout', update)
+    return () => { observer.disconnect(); el.removeEventListener('focusin', update); el.removeEventListener('focusout', update); onSeen(false) }
+  }, [onSeen])
   const [project, setProject] = useState(folder)
   const [added, setAdded] = useState<{ kind: When['kind']; words: string }>()
   useEffect(() => setProject(folder), [folder])
-  useEffect(() => { if (added) { const id = setTimeout(() => setAdded(undefined), 4000); return () => clearTimeout(id) } }, [added])
+  const tab = useContext(TabCtx)
+  useEffect(() => setAdded(undefined), [tab])
   const [text, setText, clearText] = useDraft('todo:new'), [used, setUsed] = useState(false)
   const projects = folders.includes(folder) ? folders : [folder, ...folders]
   const form = usePlanForm({ hub: ops.hub, upload: ops.upload, folder: project, text, setText: v => { setAdded(undefined); setText(v) } })
   const others = canWaitFor('', ops.todos[project]?.todo ?? []).filter(t => !ops.hidden.has(t.id)).map(t => ({ id: t.id, title: titleOf(t) }))
-  const go = () => { if (ops.add(project, form.msg, form.opts, form.when) === 'ok') { setUsed(false); clearText(); form.clear(); setAdded({ kind: form.when.kind, words: whenWords(form.when, Date.now(), id => others.find(o => o.id === id)?.title) }); refocus('[data-add]') } }
+  const [loaded, setLoaded] = useState(false)
+  useEffect(() => {
+    const saved = planDraft(getDraft(PICKS))
+    if (saved) {
+      if (projects.includes(saved.project)) setProject(saved.project)
+      form.set(saved.f)
+      if (saved.picked?.kind !== 'after' || projects.includes(saved.project)) form.setWhen(saved.picked)
+      if (saved.keep) form.keepWords()
+      form.setTook(saved.took)
+    }
+    setLoaded(true)
+  }, [])
+  const { f, picked, keep, took } = form, hasText = !!text
+  useEffect(() => {
+    if (!loaded) return
+    if (hasText || f !== BLANK || picked) setDraft(PICKS, JSON.stringify({ project, f, picked, keep, took }))
+    else clearDraft(PICKS)
+  }, [loaded, hasText, project, f, picked, keep, took])
+  const go = () => { if (ops.add(project, form.msg, form.opts, form.when) === 'ok') { setUsed(false); clearText(); form.clear(); setAdded({ kind: form.when.kind, words: whenWords(form.when, Date.now(), id => others.find(o => o.id === id)?.title) }); if (!matchMedia('(pointer: coarse)').matches) refocus('[data-add]') } }
   const waits = !!added && added.kind !== 'queue' && added.kind !== 'next'
   const view = () => {
     window.dispatchEvent(new Event('switchboard:plan-add-queue'))
     if (waits) requestAnimationFrame(() => document.querySelector(`.pln[data-proj=${JSON.stringify(baseName(project))}] [data-sec="waiting"]`)?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }))
     setAdded(undefined)
   }
-  return <form className="tdx-add" data-small={(!used && !text) || undefined} onFocus={() => setUsed(true)} onSubmit={e => { e.preventDefault(); if (form.ready) go(); else if (!form.msg) refocus('[data-add]') }}>
+  return <form ref={box} className="tdx-add" data-small={(!used && !text) || undefined} onFocus={() => setUsed(true)} onSubmit={e => { e.preventDefault(); if (form.ready) go(); else if (!form.msg) refocus('[data-add]') }}>
     <PlanBox form={form} onSignIns={ops.onSignIns} text={<PlanText form={form} label="New to-do item" />} others={others} project={{ list: projects, value: project, onPick: p => { setProject(p); if (form.when.kind === 'after') form.setWhen(undefined) } }}
       acts={<button type="submit" className={`hub-btn sm${form.ready ? ' primary' : ''}`}>Add</button>} />
     {added && <span role="status" className="tdx-added">{waits ? `Added, ${added.words}` : added.kind === 'next' ? 'Added on top of the queue' : 'Added to Queue'} <button type="button" className="hub-link" onClick={view}>{waits ? 'View it' : 'View Queue'}</button></span>}
@@ -189,6 +224,13 @@ function SyncFold({ folders, todos, ops }: { folders: string[]; todos: Record<st
           </label>}
         </div>
         {!sync.canSync && sync.state === 'local' && <p className="hub-todo-sync" style={{ color: 'var(--hub-ash)' }}>Sync this project needs a git repo with an origin remote.</p>}
+        {sync.only !== undefined && <div className="hub-todo-sync" style={{ color: 'var(--hub-ash)' }}>
+          <span style={{ flex: '1 1 200px' }}>This repo is not on GitHub, so Switchboard cannot check who can push to it.{sync.only ? '' : ' Items from elsewhere wait for your OK.'}</span>
+          <label className="hub-check" style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+            <input type="checkbox" checked={sync.only} onChange={() => ops.send({ type: 'hub-todo-only', path: f, on: !sync.only })} />
+            Only I can push here
+          </label>
+        </div>}
         {sync.remote && <p className="hub-todo-sync">
           <span style={{ flex: '1 1 200px' }}>The list on origin cannot be read, so sync is stopped. Replacing it pushes only this list.</span>
           <button type="button" className="hub-btn sm" onClick={() => { if (replacing === f) { setReplacing(null); ops.send({ type: 'hub-todo-replace', path: f, remote: sync.remote! }) } else setReplacing(f) }}>
